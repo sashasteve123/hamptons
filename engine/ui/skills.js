@@ -101,7 +101,7 @@ export function makeSkillsUI(G, ui, root) {
   };
 
   // ---- the party in the diary, and the button to host one ----
-  G.diaryExtra = pane => {
+  G.on('diary', pane => { // HOOKS: your parties and Host a party… in the diary
     const H = G.host, m = G.me(); if (!H || !m) return; const evs = H.H().events.filter(e => e.host === m.id && e.state !== 'done').sort((a, b) => a.at - b.at);
     const mk = pane.querySelector('[data-make]'); if (mk && G.atHome()) { const b = el('button', 'btn', 'Host a party…'); b.type = 'button'; b.style.marginLeft = '8px'; b.addEventListener('click', () => openHost()); mk.after(b); }
     if (!evs.length) return; const box = el('div', 'list'); box.style.marginBottom = '8px';
@@ -110,7 +110,7 @@ export function makeSkillsUI(G, ui, root) {
       if (ev.state === 'live' && G.host.atVenue(ev)) { const b = el('button', 'btn primary', 'Host…'); b.type = 'button'; b.addEventListener('click', () => { ui.close(); G.host.hostMenu(); }); row.appendChild(b); }
       box.appendChild(row); }
     const h3 = el('h3', '', 'Your parties'); const first = pane.querySelector('h3'); if (first) { first.before(h3); first.before(box); } else { pane.appendChild(h3); pane.appendChild(box); }
-  };
+  }, { name: 'skills' });
   G.hostMenuItem = () => { const H = G.host, m = G.me(); if (!H || !m) return []; if (H.live()?.host === m.id && H.atVenue(H.live())) return [['Your party…', () => { ui.close(); H.hostMenu(); }]]; return G.atHome() ? [['Host a party…', () => openHost()]] : []; };
   G.skillsPane = skillsPane;
 

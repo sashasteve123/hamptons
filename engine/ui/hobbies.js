@@ -112,7 +112,8 @@ export function makeHobbiesUI(G, ui, root, H) {
     const tabs = el('div', 'htabs'); for (const [k, t] of TABS) { const b = btn(t, () => book(k), 'chip' + (k === tab ? ' on' : '')); tabs.appendChild(b); } body.appendChild(tabs);
     const pane = el('div'); body.appendChild(pane);
     if (tab === 'garden') gardenPane(pane, me, m); else if (tab === 'shells') shellPane(pane, m); else if (tab === 'dock') dockPane(pane, m); else if (tab === 'recipes') recipePane(pane, m); else fairPane(pane, m);
-    ui.panel(`${me.short}'s pastimes`, 'Things to do with a slow day: the garden, the beach, the dock, the kitchen, and the fair once a year.', body, true); }
+    const strip = ui.thingsStrip?.('pastimes'); if (strip) body.prepend(strip);
+    ui.panel('Things', `${me.short}'s pastimes: things to do with a slow day, the garden, the beach, the dock, the kitchen, and the fair once a year.`, body, true); }
   function gardenPane(pane, me, m) {
     const gd = H.garden.mine(me), beds = H.garden.beds().filter(b => b.g === gd), se = clock.season();
     if (!gd || !beds.length) pane.appendChild(el('p', 'hnote', 'Where you live has no garden of its own. A friend with a lawn might lend you a bed.'));
@@ -242,14 +243,13 @@ export function makeHobbiesUI(G, ui, root, H) {
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== 'toast' && !n.classList?.contains('hob-find')) decorate(n); }).observe(root, { childList: true, subtree: true });
 
   // ---- the diary: the fair, if it's this week ----
-  { const d0 = G.diaryExtra; G.diaryExtra = pane => { d0?.(pane); try { const t = clock.dayIndex(); let d = null; for (let k = t; k < t + 7; k++) if (H.fair.isDay(k)) { d = k; break; } if (d == null) return;
+  G.on('diary', pane => { try { const t = clock.dayIndex(); let d = null; for (let k = t; k < t + 7; k++) if (H.fair.isDay(k)) { d = k; break; } if (d == null) return;
       const pl = [].concat(FE.place || []).map(id => G.places[id]).find(Boolean), row = el('div', 'row', `<span><b>${esc(FE.lines?.diary || FE.name)}</b><br><small>${d === t ? 'Today' : d === t + 1 ? 'Tomorrow' : WD[d % 7]}, ${G.venues?.hh?.(FE.from) || ''} to ${G.venues?.hh?.(FE.to) || ''} · ${esc(FE.lines?.diaryHow || '')}</small></span>`);
       if (d === t && pl && H.fair.live()) row.appendChild(btn('Go', () => { ui.close(); G.goTo?.(pl.scene, pl.id); }));
-      const box = el('div', 'list'); box.style.marginBottom = '8px'; box.appendChild(row); const h = pane.querySelector('h3'); if (h) h.before(box); else pane.prepend(box); } catch (e) { console.error(e); } }; }
+      const box = el('div', 'list'); box.style.marginBottom = '8px'; box.appendChild(row); const h = pane.querySelector('h3'); if (h) h.before(box); else pane.prepend(box); } catch (e) { console.error(e); } }, { name: 'hobbies:fair' });
 
-  // ---- Menu → Pastimes, and O ----
-  { const m0 = G.hostMenuItem; G.hostMenuItem = () => [...(m0?.() || []), ['Pastimes (O)', () => book()]]; }
-  addEventListener('keydown', e => { if (e.code !== 'KeyO' || e.target?.closest?.('input,textarea,select') || e.ctrlKey || e.metaKey) return; if (ui.blocking()) { if (root.querySelector('.hob')) { e.preventDefault(); ui.close(); } return; } if (G.paused || G.build?.active?.()) return; e.preventDefault(); book(); });
+  // ---- O: Things, on your pastimes (the Things button and its tabs are ui.js's) ----
+  addEventListener('keydown', e => { if (e.code !== 'KeyO' || e.target?.closest?.('input,textarea,select') || e.ctrlKey || e.metaKey) return; if (ui.blocking()) { if (root.querySelector('.hob,.inv')) { e.preventDefault(); ui.close(); } return; } if (G.paused || G.build?.active?.()) return; e.preventDefault(); book(); });
 
   return { found, fishing, catchCard, book, sandBuilder, results, prizes, race, raceResults, recipeCards };
 }

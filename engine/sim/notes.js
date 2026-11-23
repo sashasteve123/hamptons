@@ -80,7 +80,7 @@ export function makeNotes(G) {
     const now = clock.time, keep = [];
     for (const o of state.outbox) { if (o.due <= now) deliver(o.to, o.n); else keep.push(o); }
     state.outbox = keep;
-    if ((state.noteClock = (state.noteClock || 0) + minutes) > 50) { state.noteClock = 0; if (!G.ui.blocking()) unprompted(); }
+    if ((state.noteClock = (state.noteClock || 0) + minutes) > 50) { state.noteClock = 0; if (!G.ui.blocking() && chance(G.calm ? G.calm.fewer(1) : 1)) unprompted(); } // CALM: fewer letters at the calm pace
   }
   // people write to you on their own: invitations, hellos, love notes, the morning after, a rival's warning
   function unprompted() {
@@ -104,7 +104,7 @@ export function makeNotes(G) {
     if (!who || !text) return;
     state.lastIn = clock.time;
     // at home, near a telephone in the day, it might ring instead
-    if (G.atHome() && h < 22 && chance(.35)) { G.ui.ring?.(who, kind, text, invite); return; }
+    if (G.atHome() && h < 22 && chance(.35) && (!G.calm || G.calm.ok('call'))) { G.ui.ring?.(who, kind, text, invite); return; } // CALM: the telephone rings only if nothing else is going on; else it's a note
     deliver(m.id, { from: who.id, kind: kind === 'invite' ? 'invite' : 'note', text: sign(who, text), invite, mood: kind });
   }
   function invitationFrom(who) { // something from the world's plans that fits the next few hours: tonight's party, or lunch, a swim, a sail
@@ -141,5 +141,6 @@ export function makeNotes(G) {
     G.ui.choose('The telephone', said, [{ t: 'Leave a message', f: () => write(npc, 'hello') }, { t: 'Hang up', f: () => {} }]);
   }
 
-  return { box, visible, unread, kinds, write, answer, call, canCall, tick, deliver, hereAsPlace };
+  // HOOKS: 'noteKinds' adds kinds of note (ROMANCE: a love letter, something sent with a note); 'write' may take one over
+  return { box, visible, unread, kinds: npc => (G.hooks ? G.hooks.filter('noteKinds', kinds(npc), npc) : kinds(npc)), write: (npc, k, extra) => (G.hooks?.claim('write', npc, k, extra) ? undefined : write(npc, k, extra)), answer, call, canCall, tick, deliver, hereAsPlace };
 }

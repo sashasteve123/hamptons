@@ -110,7 +110,7 @@ a telephone: you must be indoors. If they're home and awake they pick up (a call
 kissing down the line); otherwise someone else answers and says where they are, or nobody does, and
 you can leave a message. People also write to **you** on their own: invitations, love notes, the note
 after a kiss, a rival's warning; at home the telephone may ring instead. Everything sits in the Notes
-panel (N): Received, Write or call, Diary.
+Journal (N): Notes, Write or call, Diary, Ambition, Skills.
 
 ## Look
 
@@ -189,7 +189,7 @@ vanity, the barre, a desk, any act whose words fit) and adds the nicer ones a sk
 paper, going over the figures, your signature cocktail (mixology 5+), a round for the room, a serve or a set on the
 grass court, a sail on Wind Song. Nothing is ever locked: skill makes it come out better. The kitchen teaches cooking
 (drinks teach mixology) and plates better with it (a sauce, herbs, flowers, gold); talking teaches charm, and charm
-makes people warm to you faster (`ui.converse` is wrapped); swimming and dancing teach as you do them, and E on any
+makes people warm to you faster (a `talkMenu` hook); swimming and dancing teach as you do them, and E on any
 dance floor at night dances (dancing 5+ draws a little crowd); fitness spares your energy. `G.skills.level(p, id)`,
 `.practise(id, n, p)` (a toast when a level comes), `.set(p, id, L)`. Saved as `state.skills[personId][skillId]`.
 Notes → Skills shows them; the cheats set any of them.
@@ -225,7 +225,7 @@ book, the fire, the desk, the barre, the telephone, the tub (head and shoulders 
 through `G.venues.seatFor` and order when seated. The drawer shows it (`doing()` in people.js), and umbrellas in rain or snow.
 
 **Natures** (`def.personality`) shift the scores, the chemistry between people, how fast they warm to you, and what they say
-(`lines.nature.chat`). The Cast card shows their traits and what they want now (`G.mindOf(p)`); talking, they sometimes say it.
+(`lines.nature.chat`). Their page in People shows their traits and what they want now (`G.mindOf(p)`); talking, they sometimes say it.
 
 **Lives**: every twenty game minutes, people near each other drift closer or apart by how well their natures suit; some pairs have a
 spark and fall for each other. A few changes a week at most: friends, a crush, dating, a falling-out, making up, breaking up, now
@@ -332,14 +332,17 @@ Menu → Cheats (or the \` key) opens a tabbed paper panel; `ui.openCheats(tab)`
   "Back to my own home" restores it).
 - **Rules**: free shopping, needs never drop, `noWork` (shifts pay as worked, no warnings: wraps `G.work.tick`), `quiet` (no
   rumours about you, no memories: wraps `G.social.rumour` and `G.memory.note`, and quiets rumours raised inside social.js
-  since it was switched on), `travel` (wraps `G.travelTo`; the map offers "Be there now" through `G.cheatTrip`), `walls`
+  since it was switched on, on the `tick` hook), `travel` (a `beforeTravel` hook makes every trip instant; the map offers "Be there
+  now" through the `trip` hook), `walls`
   (`G.noclip`, checked by the player's `blocked()` in game.js).
 <!-- ==== /CHEATS ==== -->
 
 <!-- ==== RELATIONS ==== -->
 ## People: everyone you know, and the web (`ui/relations.js`, `G.relations`)
 
-K or the People button (an icon on narrow screens). Always about whoever you're playing.
+K (or C) or the People button (an icon on narrow screens). Always about whoever you're playing. Three tabs: Everyone you know, The
+web, and **Play as…** (the cast with their portraits and the parts they play, and everyone else: tap one to become them; it replaced
+the old Cast panel, and C and your own portrait in the HUD open it).
 - **Everyone you know**: a card each (portrait, where you stand in words: family, friends, close/best friends, a crush either
   way or both, sweethearts, dating, in love, engaged, ex, rivals, enemies; the public tie; bars for their friendship and
   romance toward you with a tick for yours; where they are now with a little map pin; the day's mood and what they want now).
@@ -365,7 +368,7 @@ K or the People button (an icon on narrow screens). Always about whoever you're 
   flowers, drink, dish, gift, sketch, bags). A routine's `goal.act` never puts anything in the player's hands (it used to
   leave a book there forever after taking someone over). `G.inventory.hold(k, name, item?, minutes?)`, `putAway()`.
   Reading sets a book in hand; a drink is in hand for 25 game minutes and then finished.
-- **Bag panel** (I, or the Bag button): what's in your hands (Put it away / Give / Set it down), the bag with actions per
+- **Things → Bag** (I, or the Things button; Pastimes is the other tab): what's in your hands (Put it away / Give / Set it down), the bag with actions per
   kind (read, hold, eat, set on the table, give to someone near, leave), plates on tables nearby, wallet, closet, and
   what's waiting in storage at home.
 - **Plates on tables.** `G.inventory.setOnTable(dish)` puts the dish on the nearest table-like piece (`TOPS` lists them
@@ -409,11 +412,11 @@ K or the People button (an icon on narrow screens). Always about whoever you're 
   own "Put the kettle on" and adds a cup in your hands: `held.k = 'tea'`).
 - **Comfort**: sitting or lying indoors near a lit lamp, fire or candles in the evening (a fire at any hour), or holding
   tea: Joy +~4/hour, a little rest; the needs card glows (`.needs.cozy`); one line per kind per evening (`state.cozy.said`).
-- **Needs**: `ui.needNote` is wrapped: kinder words from `world.cozy.needs`, each need at most once per `needsEvery`
+- **Needs**: a `needNote` hook: kinder words from `world.cozy.needs`, each need at most once per `needsEvery`
   minutes (`state.cozy.nag`), Joy left alone while you're being comfortable.
 - **UI** (`ui/ui.js` `CSS`): warm paper and cream, rounder corners, softer shadows and type contrast, toasts that fade out
   rather than vanish. The HUD fits every width: words above 1100px, drawn icons below, the clock on its own line below
-  860px, and on phones Diary (a tab in Notes) and Full screen (in the Menu) step aside; the inner voice becomes a subtitle
+  860px (Map, People, Things, Journal, pause, full screen, Menu fit at 390px); the inner voice becomes a subtitle
   above the hint below 1100px so it never covers the needs card or the toasts.
 - **Sound**: softer, lower UI tick and quieter UI sounds; at home in the evening the music is a little quieter and warmer
   (a gentle low-pass) and the fire a little nearer.
@@ -485,7 +488,7 @@ K or the People button (an icon on narrow screens). Always about whoever you're 
   the cut, worn, colour, a wash and blow-dry; minutes and a price (cheats make it free); she says something, you feel it
   (polish, joy, fresh), and it's remembered. Its building, place, `where` entry and Mireille herself are added from
   `data/glam.js` (the salon's building is in data/map.js with the rest).
-- **Dressing for where you're going**: `G.travelTo` and `G.journeyTo` are wrapped. On the way out, `verdict(pl, mins)` checks
+- **Dressing for where you're going**: every trip (`G.travelTo`, `G.journeyTo`, `G.feel.drive` to a place) passes the `beforeTravel` hook, where this holds it. On the way out, `verdict(pl, mins)` checks
   where and when you'll arrive: a set piece's dress code or a scene's `drama.dress.codes`, swimwear anywhere but the
   beach, an evening gown on the sand by day, night things out of the house. If you're wrong: "Change first?" with the best
   outfit for it (`outfitFor`): slip it on (at home, or a dress over a swimsuit), open the closet (at home), stop at home on
@@ -574,12 +577,12 @@ Everything is read off the ground, so a redrawn map keeps working; the only outd
   tests and cheats). A toast each day, people talking about it, the radio. Plywood goes up on house windows through the warning
   day and tape on shop glass; shops and restaurants shut (`G.venueHours` → closed, a card on the door); the power goes at dusk
   (lamps and street lights off, most lit windows dark, candles lit at home and on tables everywhere else); everyone goes
-  indoors (`life.decide` is wrapped): at home, or, from a flimsy home (`hurricane.shelter.weak`) or sometimes a small one, with
+  indoors (a `decide` hook): at home, or, from a flimsy home (`hurricane.shelter.weak`) or sometimes a small one, with
   friends in a big house; a neighbour may knock at yours. By candlelight: beats now and then (a gust, a story, a toast, cards),
   and E: cards, ghost stories, listen at the window, sleep through it. Outside: the gale shoves you, things fly past, big surf
   on the beach, the howl (`gale` bed). After: branches and shingles about, seaweed along every tideline, and treasures on the
   ocean beach (E or tap: into the bag, giftable) for a couple of days; the washed, bright morning.
-- Drawing goes into the depth-sorted list (`view.draw` wrapped; people aboard are taken out of the scene's crowd and drawn
+- Drawing goes into the depth-sorted list (the `draw` hook; people aboard are taken out of the scene's crowd and drawn
   with the boat or car); headlights and the masthead lamp in `view.overlay`. Particles are counted down at quality ≥ 2; no new
   full-screen passes. Sound: `sound.update` gets `state.feel` (music override, beds `road`/`hull`/`gale`); `sound.fx(name)`.
 - Saved: `state.feel = { cars: { id: { x, y, h } } (the cast only), radio, hur: { d0, said, found } }`; `state.wx.hur` (a forced
@@ -588,7 +591,7 @@ Everything is read off the ground, so a redrawn map keeps working; the only outd
 <!-- ==== LOOPS ==== -->
 ## Pastimes for ever (`sim/hobbies.js` as `G.hobbies`, `ui/hobbies.js`, `render/hobbies.js`; the recipe box in `ui/cook.js`)
 
-All optional, nothing to lose; Menu → Pastimes (or O) opens a book of them.
+All optional, nothing to lose; Things → Pastimes (or O) opens a book of them.
 - **The garden**: beds by each home's door (data offsets checked against the ground, moved to good ground if need be), drawn
   as cedar beds, stone troughs or half-barrels, each a prop whose sprite is repainted only when a bed's state changes. Seed
   packets in the florist's and hardware store's sections, in season. Plant, water (rain does it), and a watered day grows a
@@ -603,9 +606,9 @@ All optional, nothing to lose; Menu → Pastimes (or O) opens a book of them.
   tap layer takes the taps and keys.
 - **The kitchen**: a "Your basket" shelf (what you grew and caught, counted), home-grown and caught things make a dish a
   little better and say so; the recipe box (cards for what you've cooked, and recipes people give you when you ask them in
-  conversation: `ui.converse` gets an extra choice); taught recipes join the cookbook once given.
+  conversation: a `talkMenu` hook adds the choice); taught recipes join the cookbook once given.
 - **The Summer Fair**: once a year on the data's day: stalls and bunting on free lawn by the place, townspeople come and go
-  (`life.decide` is wrapped), a pie contest (enter a pie you baked), sandcastles on the beach (a builder: towers, a keep, walls,
+  (a `decide` hook), a pie contest (enter a pie you baked), sandcastles on the beach (a builder: towers, a keep, walls,
   a moat, your shells as windows), a dinghy race (`G.feel.race(...)` to sail it, or watch it and cheer, with a little wager),
   prizes and rosettes, a rumour and people remembering it when you talk. A storm puts it off a day. The diary shows it.
 - Saved as `state.hob` (bounded: decor by age and count, the last three fairs, the last six wins).
@@ -634,3 +637,69 @@ All optional, nothing to lose; Menu → Pastimes (or O) opens a book of them.
   walking distances. Old saves: `map.version` above `state.mapV` lets go of everyone's outdoor spot (they're placed
   afresh), and on every load nobody is left inside something solid.
 <!-- ==== /MAP ==== -->
+<!-- ==== TIDY ==== -->
+## A calm screen, and four places (`sim/calm.js` as `G.calm`, `ui/ui.js`)
+
+- **Notices** (`ui.toast(title, text, { now })`): one at a time, each shown briefly (longer for more words, quicker while others
+  wait); at most three wait their turn, and the oldest of a burst goes straight to the **chip** under the buttons ("3 new"),
+  which also counts notes not yet read. The chip opens **Lately**: notes waiting to be read, then the last forty notices with
+  when. `{ now: true }` replaces whatever is showing (a race countdown). Notices are kept in memory only, never saved, and
+  nothing secret is ever a notice (secrets open a look, never a toast).
+- **The inner voice** (`ui.inner`): queued, one line after another, and it waits (six seconds at most) while someone near you
+  is talking (`G.bubbling()`); the room's small talk doesn't start while it speaks (`ui.innerBusy()`).
+- **The interruption gate** (`G.calm`): anything that breaks in on you asks first. `ok(kind, holdMs)` says yes and records
+  it, or no; `free(kind)` asks without recording; `did(kind)` records one that was let in another way; `why(kind)` says what is
+  in the way: a dialog or panel (`ui.blocking()`), a journey, a date, a moment (letterbox), sailing or driving, another
+  interruption still on screen, a scene playing (`drama.live()`), a guest, or the last one less than `gap()` game minutes ago.
+  Hard kinds: the knock (town drop-bys, the hurricane neighbour), the telephone (town calls, notes that ring at home), a note
+  under the door, flowers on the step (they wait there until you pass when nothing else is on), a scene starting near you
+  (town stories and party scenes, written vignettes, generated scenes). Soft kinds (`overheard`, `glance`: an admirer's
+  look and people who like you coming over, `needs`: the nudge in the needs card) only need the screen free and a shorter gap,
+  and don't hold back the hard ones. Refused callers just try again later (they all run on timers). `reset()` lets the next one
+  through (the town's debug helpers use it). Saved: `state.calm = { last, soft }`.
+- **Pace** (Settings → Pace, `settings.pace`): *Calm*, the default (75 game minutes between interruptions, the town's own gaps
+  ×1.7 through `G.calm.scale`, one story scene a day fewer, fewer letters and glances through `G.calm.fewer`), or *Lively* (15
+  minutes, everything at the old pace).
+- **Four places plus the Menu.** The HUD is Map, People, Things, Journal, then pause, full screen and Menu (icons below 1100px;
+  all seven fit at 390px). **People** (`G.relations`; K or C): everyone you know, the web, Play as… (`ui.castGrid`).
+  **Things** (I or O): Bag (`G.inventory.open`) and Pastimes (`G.hobbies.book`), switched by `ui.thingsStrip`. **Journal** (N):
+  notes, write or call, the diary, the ambition, skills (`ui.openNotes(tab)`). **Map** (M). `ui.openPeople(tab)`,
+  `ui.openThings(tab)`, `ui.openJournal(tab)`, `ui.openNotices()`; `ui.openCast()` is People → Play as….
+- **The opening** holds the camera only for its first lines (2 s a line, three at most); any key or tap lets it go at once
+  (`G.endMoment()`); the lines carry on as the inner voice.
+
+## Hooks (`core/hooks.js` as `G.hooks`; `G.on`)
+
+One feature extends another by listening on a named event, never by replacing another feature's function. `G.on(name, fn,
+{ priority, name })` adds a handler (higher priority runs first; equal ones in the order they were added) and returns a
+function that removes it. The owner of the event runs the handlers one of four ways: `emit` (all of them), `claim` (in order
+until one returns `true`), `filter` (each may return a new value; `undefined` keeps it) or `passage` (a trip goes past each in
+turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.hooks.names()` lists who listens, in order.
+
+| hook | how | run by | handlers, in order |
+|---|---|---|---|
+| `act` | claim | `G.act` (E), before the thing in front of you | FEEL 20 (car, boat, sea, storm), SKILLS 10 (your party's menu, a dance) |
+| `use` | claim `(o)` | `use(o)` in game.js | VENUES (tables, seats, rails, shelves) |
+| `hint` | filter `(text, { key, orig })` | `ui.hint` | LOOPS 30 and VENUES 20 (a thing's own word), SKILLS 10 (Your party…, Dance), FEEL −10 (last: the car or the boat) |
+| `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, FEEL, LOOPS |
+| `draw` | filter `(list, sc, state, time)` | `view.items` at the start of `view.draw` | FEEL 10 (boats, cars, people aboard), VENUES (plates, glasses, trays) |
+| `overlay` | emit `(ctx, time, sc)` | `view.overlay` | SKILLS 10 (string lights), the game (names, door pills, bubbles, the marker), build mode, CHEATS (secrets' glow), FEEL, debug −10 |
+| `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (where the car was left), CHEATS 10 (instant travel) |
+| `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (Drive there yourself) |
+| `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), SKILLS 10 (your guests) / build mode's seats |
+| `talk` | claim `(npc, phone)` | `G.social.talk` | TOWN (news or a question first) |
+| `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LOOPS 10 (ask for a recipe, the fair), SKILLS (charm) |
+| `hush` | claim `(a, b, withPlayer)` | `G.social.exchange` | TOWN (small talk waits for a scene) |
+| `menu` | filter `(items, o)` | `G.skillMenu` | COZY |
+| `blocking` / `back` | claim | `ui.blocking(skip)` / `ui.back` (Esc) | cook, build mode, fishing / fishing 40, People 30, build 20, cook 10 |
+| `sound` | filter `(state)` | `sound.update` | FEEL 10, SKILLS (your party's music) |
+| `diary` | emit `(pane)` | the Journal's diary | SKILLS, VENUES, LOOPS |
+| `hud`, `close`, `rebuilt` | emit | `ui.hud`, `G.onClose`, `G.rebuildScene` | WILD (forecast) / ROMANCE / COZY, LOOPS |
+| `needNote`, `hours` | filter | `ui.needNote`, `G.venueHours` | COZY ('' = not now) / FEEL (shut for a hurricane) |
+| `noteKinds`, `write` | filter / claim | `G.notes.kinds`, `G.notes.write` | ROMANCE (a love letter, something sent) |
+| `danceHere`, `move` / `moved` | claim / emit | `G.danceHere`, the player's movement | SKILLS (clubs at night) / FEEL (the car or the boat moves you) |
+
+Still wrapped (a function of another module replaced, on purpose): the cheats' `G.social.rumour`, `G.memory.note` and
+`G.work.tick` (rules that veto inside other modules' own APIs), and `sim/map.js` riding on `G.build.camera` (it runs every
+frame, paused or not, which no hook does).
+<!-- ==== /TIDY ==== -->

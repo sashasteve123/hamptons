@@ -201,7 +201,8 @@ export function makeLife(G) {
     if (Math.abs(dx) > Math.abs(dy)) p.face = dx > 0 ? 'right' : 'left'; else p.face = dy > 0 ? 'down' : 'up';
     if (d <= sp) { p.x = gx; p.y = gy; p.path.shift(); } else { p.x += dx / d * sp; p.y += dy / d * sp; }
   }
-  return { decide, update, spotFor, partyPlace, places };
+  // HOOKS: 'decide' handlers may take someone's next move first (a party you host, a hurricane, the fair); 'decided' after it's chosen
+  return { decide: (p, force) => { if (G.hooks?.claim('decide', p, force)) return; decide(p, force); G.hooks?.emit('decided', p, force); }, update, spotFor, partyPlace, places };
 }
 
 // ---- drawing a person: the restyled painted figure, or the vector one while it loads ----

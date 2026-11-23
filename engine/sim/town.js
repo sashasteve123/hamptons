@@ -36,6 +36,8 @@ export function makeTown(G) {
   const busy = /work|sleep|train|lifeguard|shoot|study/;
   const free = p => p && !p.playing && !p.extra && !p.follow && !p.hold && !(p.approach > now()) && p.pose !== 'sleep' && !busy.test(p.goal?.act || '') && p.id !== guest?.id;
   const awake = p => p.pose !== 'sleep' && G.routineNow?.(p)?.act !== 'sleep';
+  // CALM: one interruption at a time (G.calm, sim/calm.js); at the calm pace the town's own gaps are longer and scenes fewer
+  const C = G.calm || { free: () => true, why: () => '', did() {}, scale: n => n, fewer: p => p, pace: () => 'lively' }, calmPace = () => C.pace() === 'calm';
 
   // ---------------------------------------------------------------- scenes: compile a beat list into drama beats
   function leave(p) { if (!p || p.playing) return; p.gone = true; p.hold = false; p.approach = 0; p.pair = null; p.mind = null; p.goalKey = null;
@@ -85,12 +87,13 @@ export function makeTown(G) {
     const s = S(), live = G.drama.live(), no = r => { if (why) why.push(r); }; if (live || G.ui.blocking() || guest) return no('busy');
     const day = clock.dayIndex(); if (s.day.d !== day) s.day = { d: day, n: 0, a: 0 };
     s.st = s.st.filter(q => clock.time - q.t < PACE.storyDays * 1440 && P(q.a) && P(q.b));
-    if (s.day.n >= PACE.scenesPerDay || clock.time - (s.lastScene ?? -1e9) < PACE.sceneGap || !s.st.length) return no('pace');
+    if (s.day.n >= PACE.scenesPerDay - (calmPace() ? 1 : 0) || clock.time - (s.lastScene ?? -1e9) < C.scale(PACE.sceneGap) || !s.st.length) return no('pace');
+    if (!C.free('scene')) return no('calm: ' + C.why('scene'));
     for (const st of [...s.st].reverse()) { const d = T.stories?.[st.s], a = P(st.a), b = P(st.b); if (!d || !hourIn(d.hours)) { no(st.s + ': hour'); continue; }
       if (!free(a) || (!d.solo && !free(b))) { no(st.s + ': not free'); continue; }
       if (!stillTrue(st, a, b)) { no(st.s + ': no longer true'); s.st = s.st.filter(q => q !== st); continue; }
       const at = whereFor(d, st, a, b); if (!at) { no(st.s + ': not here'); continue; } no(st.s + ': at ' + at.at);
-      if (play(st, d, a, b, at)) { s.st = s.st.filter(q => q !== st); s.day.n++; s.lastScene = clock.time; return; } }
+      if (play(st, d, a, b, at)) { C.did('scene'); s.st = s.st.filter(q => q !== st); s.day.n++; s.lastScene = clock.time; return; } }
   }
   // the world moved on since: a couple who've made up don't have last week's row in front of you
   function stillTrue(st, a, b) { const X = R(a.id, b.id); if (st.s === 'row') return !!(X.dating && X.rough); if (st.s === 'making_up' || st.s === 'first_date') return !!X.dating;
@@ -194,7 +197,7 @@ export function makeTown(G) {
   function knock() { G.sound?.ui?.('click'); setTimeout(() => G.sound?.ui?.('click'), 190); setTimeout(() => G.sound?.ui?.('click'), 380); }
   function dropBy() {
     const s = S(), m = me(), h = clock.hour(); if (guest || !G.atHome() || h < 10 || h > 21.5 || m.pose === 'sleep' || G.ui.blocking() || G.drama.live()) return;
-    if (clock.time - (s.visT ?? -1e9) < PACE.dropEvery * 1440 || clock.time - (G.state.drama?.lastT ?? -1e9) < 30 || Math.random() > .3) return; // not on top of a scene
+    if (clock.time - (s.visT ?? -1e9) < C.scale(PACE.dropEvery) * 1440 || clock.time - (G.state.drama?.lastT ?? -1e9) < 30 || Math.random() > .3 || !C.free('knock')) return; // not on top of a scene, nor of anything else
     const house = new Set((G.household(m.scene)?.people || []).map(p => p.id));
     const ok = p => free(p) && awake(p) && !house.has(p.id) && p.scene !== m.scene && R(p.id, m.id).met && clock.time - (s.vis[p.id] ?? -1e9) > 4 * 1440 && R(p.id, m.id).f >= 15;
     const asks = Object.keys(s.asks).map(P).filter(p => p && myAsk(p) && ok(p));
@@ -203,7 +206,7 @@ export function makeTown(G) {
     const who = pick(asks) || pick(sad) || (friends.length ? friends.sort((x, y) => R(y.id, m.id).f + Math.random() * 30 - R(x.id, m.id).f - Math.random() * 30)[0] : null); if (!who) return;
     s.visT = clock.time; s.vis[who.id] = clock.time; for (const k in s.vis) if (clock.time - s.vis[k] > 7 * 1440) delete s.vis[k];
     const L = T.door || {}, v = { ...aboutVars(who, who), who: who.short };
-    knock(); G.ui.choose(L.title, fillT(asks.includes(who) ? L.textAsk : sad.includes(who) ? L.textSad : L.text, v), [
+    C.did('knock'); knock(); G.ui.choose(L.title, fillT(asks.includes(who) ? L.textAsk : sad.includes(who) ? L.textSad : L.text, v), [
       { t: fillT(L.in, v), f: () => letIn(who, sad.includes(who) && !asks.includes(who) ? 'sad' : '') },
       { t: fillT(L.out, v), f: () => { G.social.bump(who.id, m.id, -1, 0); G.notes.deliver(m.id, { from: who.id, kind: 'note', text: `${fillT(pick(T.plain?.noteMissed || ['I came by.']), v)}\n— ${who.short}`, mood: 'hello' }); } }]);
   }
@@ -244,7 +247,7 @@ export function makeTown(G) {
   // ---------------------------------------------------------------- 2. they ring you
   function calls() {
     const s = S(), m = me(), h = clock.hour(); if (guest || !G.notes?.canCall?.() || h < 9.5 || h > 22.5 || m.pose === 'sleep' || G.ui.blocking() || G.drama.live()) return;
-    if (clock.time - (s.callT ?? -1e9) < PACE.callEvery * 1440 || clock.time - (G.state.drama?.lastT ?? -1e9) < 30 || Math.random() > .3) return;
+    if (clock.time - (s.callT ?? -1e9) < C.scale(PACE.callEvery) * 1440 || clock.time - (G.state.drama?.lastT ?? -1e9) < 30 || Math.random() > .3 || !C.free('call')) return;
     const can = p => p && !p.playing && !p.extra && p.scene && p.scene !== m.scene && G.scene(p.scene)?.inside && awake(p) && !busy.test(p.goal?.act || '') && R(p.id, m.id).met; // they need a telephone too
     let who = pick(Object.keys(s.asks).map(P).filter(p => p && myAsk(p) && can(p))), topic = who ? 'ask' : null, line = '';
     if (!who) { const fr = Object.values(G.people).filter(p => can(p) && R(p.id, m.id).f >= 30); who = pick(fr); if (!who) return;
@@ -254,7 +257,7 @@ export function makeTown(G) {
       else if (h >= 12 && h < 20 && pname && Math.random() < .5) { topic = 'party'; line = fillT(pick(T.callNews.party), { party: pname }); }
       else if (R(who.id, m.id).f >= 45 && Math.random() < .4) { topic = 'hello'; line = pick(T.callNews.hello); }
       else return; }
-    s.callT = clock.time; ring(who, topic, line);
+    s.callT = clock.time; C.did('call'); ring(who, topic, line);
   }
   function ring(who, topic, line) {
     const L = T.phone || {}, home = G.atHome(), v = { who: who.short, name: me().short }; G.sound?.ui?.('ring');
@@ -283,7 +286,7 @@ export function makeTown(G) {
     return out.filter(t => (s.heard[t.key]?.[0] || 0) < PACE.overheardTimes);
   }
   function overheard() {
-    const s = S(), m = me(); if (oh || G.drama.live() || G.ui.blocking() || clock.time < (s.ohT ?? 0) || clock.time - (G.state.drama?.lastT ?? -1e9) < 25) return; // not straight after a scene
+    const s = S(), m = me(); if (oh || G.drama.live() || G.ui.blocking() || clock.time < (s.ohT ?? 0) || clock.time - (G.state.drama?.lastT ?? -1e9) < 25 || !C.free('overheard')) return; // not straight after a scene, nor over anything else
     const pid = G.notes?.hereAsPlace?.(), party = !!partyNow(); if (!(party || (T.overheard?.places || []).includes(pid))) return;
     const near = G.peopleHere().filter(p => p !== m && !p.playing && !p.extra && !p.moving && !p.hold && !p.follow && !(p.approach > now()) && !p.pair && ['stand', 'sit', 'lie', 'dance', undefined].includes(p.pose) && dist(p, m) < 7 * TS);
     const pairs = []; for (let i = 0; i < near.length && pairs.length < 8; i++) for (let j = i + 1; j < near.length; j++) if (dist(near[i], near[j]) < 56) pairs.push([near[i], near[j]]);
@@ -298,7 +301,7 @@ export function makeTown(G) {
       a.face = b.x > a.x ? 'right' : 'left'; b.face = a.x > b.x ? 'right' : 'left';
       s.heard[t.key] = [(s.heard[t.key]?.[0] || 0) + 1, Math.round(clock.time)]; if (t.r && !t.r.knows.includes(m.id)) t.r.knows.push(m.id); // overheard: now you know it too
       const ks = Object.keys(s.heard); if (ks.length > 60) ks.sort((p, q) => s.heard[p][1] - s.heard[q][1]).slice(0, ks.length - 60).forEach(k => delete s.heard[k]);
-      s.ohT = clock.time + rand(PACE.overheard); return; }
+      s.ohT = clock.time + C.scale(rand(PACE.overheard)); C.did('overheard', 3000 + oh.lines.length * 2600); return; }
     s.ohT = clock.time + 15;
   }
   function ohStep() { if (!oh || now() < oh.next) return; const m = me(); if (m.scene !== oh.scene || G.drama.live()) { oh = null; return; }
@@ -315,17 +318,18 @@ export function makeTown(G) {
   }
   function partyScenes(why) {
     const s = S(), m = me(), pty = partyNow(), no = r => { if (why) why.push(r); }; if (!pty) return no('no party'); if (s.pty?.k !== pty.key) s.pty = { k: pty.key, n: 0, t: -1e9, arr: clock.time, done: [] };
-    const Y = s.pty; if (G.drama.live() || G.ui.blocking() || Y.n >= PACE.partyScenes || clock.time - Y.arr < PACE.partyAfter || clock.time - Y.t < PACE.partyGap || Math.random() > .35) return no('pace ' + [!!G.drama.live(), G.ui.blocking(), Y.n, clock.time - Y.arr, clock.time - Y.t]);
+    const Y = s.pty; if (G.drama.live() || G.ui.blocking() || Y.n >= PACE.partyScenes || clock.time - Y.arr < PACE.partyAfter || clock.time - Y.t < C.scale(PACE.partyGap) || Math.random() > .35) return no('pace ' + [!!G.drama.live(), G.ui.blocking(), Y.n, clock.time - Y.arr, clock.time - Y.t]);
     const here = G.peopleHere().filter(p => free(p) && dist(p, m) < 12 * TS), D = T.party || {}, opts = [];
     for (let i = 0; i < here.length; i++) for (let j = 0; j < here.length; j++) { if (i === j) continue; const a = here[i], b = here[j], X = R(a.id, b.id), Y2 = R(b.id, a.id);
       if (i < j && (X.f <= -20 || Y2.f <= -20) && D.clash && !Y.done.includes('clash')) opts.push(['clash', a, b]);
       if (X.r >= 35 && !X.dating && D.confess && !Y.done.includes('confess') && !G.social.partnerOf(a.id) && G.lives.canRomance(a.id, b.id)) opts.push(['confess', a, b]);
       if (X.f <= -10 && D.toast && !Y.done.includes('toast') && (traits(a).some(t => ['party_animal', 'hothead', 'jealous'].includes(t)) || a.drunk > 30)) opts.push(['toast', a, b]); }
     if (why) no('here ' + here.map(p => p.id).join(',') + ' opts ' + opts.map(o => o[0] + ':' + o[1].id + '>' + o[2].id).join(','));
+    if (!C.free('scene')) return no('calm: ' + C.why('scene'));
     const o = pick(opts); if (!o) return; const [k, a, b] = o, nook = D.nooks?.[pty.place] || D.nooks?._ || '', v0 = pairVars(a, b, { place: G.placeName(), nook });
     const at = [Math.round((a.x + b.x) / 2 / TS - .5), Math.round((a.y + b.y) / 2 / TS - .5)];
     const v = k === 'clash' ? clash(a, b, v0) : k === 'confess' ? confess(a, b, v0) : toast(a, b, v0); if (!v) return;
-    if (G.drama.stage(v, { at: k === 'confess' ? nookAt(a) || at : at })) { Y.n++; Y.t = clock.time; Y.done.push(k); }
+    if (G.drama.stage(v, { at: k === 'confess' ? nookAt(a) || at : at })) { C.did('scene'); Y.n++; Y.t = clock.time; Y.done.push(k); }
   }
   function nookAt(a) { const m = me(), sc = G.scene(m.scene); if (sc.outdoor) return null; const e = G.entranceTo(m.scene); if (!e) return null; const x = e[0], y = e[1] - 2;
     return sc.solid?.[y]?.[x] === false && Math.hypot(x - m.x / TS, y - m.y / TS) < 9 ? [x, y] : null; }
@@ -360,9 +364,9 @@ export function makeTown(G) {
 
   // ---------------------------------------------------------------- the clock
   // the talk menu: someone with something to tell you, or ask you, brings it up first
-  { const t0 = G.social.talk; G.social.talk = (npc, phone) => { try { if (!npc.extra && (followUp(npc) || askFlow(npc, phone))) return; } catch (e) { console.warn(e); } return t0(npc, phone); }; }
+  G.on('talk', (npc, phone) => { try { if (!npc.extra && (followUp(npc) || askFlow(npc, phone))) return true; } catch (e) { console.warn(e); } return false; }, { name: 'town:news' });
   // while a scene plays out, or two people near you are talking about something, the room's small talk hushes (so the bubbles don't trip over each other)
-  { const x0 = G.social.exchange; if (x0) G.social.exchange = (a, b, withPlayer) => { const L = G.drama.live(); if (!withPlayer && ((L && !L.stage) || oh)) return []; return x0(a, b, withPlayer); }; }
+  G.on('hush', (a, b, withPlayer) => { const L = G.drama.live(); return !!(!withPlayer && ((L && !L.stage) || oh)); }, { name: 'town' });
   // their memories of you, in words (lines.memory kinds)
   if (T.memory) { const L = world.lines.memory ||= {}; for (const k in T.memory) L[k] ||= T.memory[k]; }
   G.lives.on(onNews);
@@ -385,10 +389,10 @@ export function makeTown(G) {
     try { [stories, overheard, partyScenes, dropBy, calls, adviceTick][(slow / 3) % 6](); } catch (e) { console.warn('town', e); }
   }
   // for tests and the cheats
-  const debug = { ask: (id, k, o) => { S().asks[id] = { k, o, t: Math.round(clock.time), pl: G.notes?.hereAsPlace?.() || null, to: me().id }; }, story: (s, a, b) => { S().st.push({ s, a, b, t: Math.round(clock.time), pl: null }); S().lastScene = -1e9; S().day.n = 0; },
-    drop: () => { S().visT = -1e9; if (G.state.drama) G.state.drama.lastT = -1e9; S().vis = {}; const r = Math.random; Math.random = () => 0; try { dropBy(); } finally { Math.random = r; } },
-    call: () => { S().callT = -1e9; if (G.state.drama) G.state.drama.lastT = -1e9; const r = Math.random; Math.random = () => 0; try { calls(); } finally { Math.random = r; } },
-    overhear: () => { S().ohT = 0; overheard(); return !!oh; }, party: why => { const s = S(), k = partyNow()?.key; if (k && s.pty?.k !== k) s.pty = { k, n: 0, t: -1e9, arr: -1e9, done: [] }; if (s.pty) { s.pty.arr = -1e9; s.pty.t = -1e9; } const r = Math.random; Math.random = () => 0; try { partyScenes(why); } finally { Math.random = r; } },
+  const debug = { ask: (id, k, o) => { S().asks[id] = { k, o, t: Math.round(clock.time), pl: G.notes?.hereAsPlace?.() || null, to: me().id }; }, story: (s, a, b) => { C.reset?.(); S().st.push({ s, a, b, t: Math.round(clock.time), pl: null }); S().lastScene = -1e9; S().day.n = 0; },
+    drop: () => { C.reset?.(); S().visT = -1e9; if (G.state.drama) G.state.drama.lastT = -1e9; S().vis = {}; const r = Math.random; Math.random = () => 0; try { dropBy(); } finally { Math.random = r; } },
+    call: () => { C.reset?.(); S().callT = -1e9; if (G.state.drama) G.state.drama.lastT = -1e9; const r = Math.random; Math.random = () => 0; try { calls(); } finally { Math.random = r; } },
+    overhear: () => { C.reset?.(); S().ohT = 0; overheard(); return !!oh; }, party: why => { C.reset?.(); const s = S(), k = partyNow()?.key; if (k && s.pty?.k !== k) s.pty = { k, n: 0, t: -1e9, arr: -1e9, done: [] }; if (s.pty) { s.pty.arr = -1e9; s.pty.t = -1e9; } const r = Math.random; Math.random = () => 0; try { partyScenes(why); } finally { Math.random = r; } },
     resolve: () => { for (const a of S().adv) a.due = Math.min(a.due, clock.time); adviceTick(); }, stories, onNews };
   return { tick, askFlow, followUp, partyNow, debug, guest: () => guest };
 }

@@ -383,10 +383,10 @@ export function makeCheats(G, ui) {
     pane.appendChild(s0);
   }
 
-  // ================= the rules at work: wrapped hooks =================
+  // ================= the rules at work: hooks (G.on), and three wrapped functions (rumour, memory, work.tick) =================
   // instant travel: every trip arrives at once (the map offers it first)
-  { const t0 = G.travelTo; G.travelTo = (pl, instant, trip) => (C().travel ? t0(pl, true) : t0(pl, instant, trip)); }
-  G.cheatTrip = pl => { if (!C().travel) return false; ui.choose(pl.label || pl.name, 'Instant travel is on: no time passes, no fare.', [{ t: 'Be there now', f: () => G.travelTo(pl, true) }, { t: 'Walk there and watch', f: () => G.journeyTo(pl, 'walk') }, { t: 'Back to the map', f: () => ui.openMap?.() }]); return true; };
+  G.on('beforeTravel', t => { if (t.kind === 'travel' && C().travel) { t.instant = true; t.trip = undefined; } }, { priority: 10, name: 'cheats:travel' });
+  G.on('trip', pl => { if (!C().travel) return false; ui.choose(pl.label || pl.name, 'Instant travel is on: no time passes, no fare.', [{ t: 'Be there now', f: () => G.travelTo(pl, true) }, { t: 'Walk there and watch', f: () => G.journeyTo(pl, 'walk') }, { t: 'Back to the map', f: () => ui.openMap?.() }]); return true; }, { priority: 10, name: 'cheats:travel' });
   // walk through walls: game.js blocked() asks G.noclip
   Object.defineProperty(G, 'noclip', { get: () => !!G.state.cheats?.walls, configurable: true });
   // no consequences: no rumours about you, no memories of you
@@ -405,13 +405,13 @@ export function makeCheats(G, ui) {
     if (up) setTimeout(() => done(`Promoted: ${up}`, ''), 1200); }
   if (G.work) { const w0 = G.work.tick; G.work.tick = dt => { if (C().noWork) autoWork(); w0(dt); }; }
   // the hidden things, softly lit (only where: the overlay never says what a thing is)
-  { const o0 = G.view.overlay; G.view.overlay = (ctx, time, sc) => { o0?.(ctx, time, sc); if (!C().secrets || !sc?.objects || G.build?.active?.()) return; const t = performance.now() / 1000;
+  G.on('overlay', (ctx, time, sc) => { if (!C().secrets || !sc?.objects || G.build?.active?.()) return; const t = performance.now() / 1000;
     for (const o of sc.objects) { if (!unfound(o)) continue; const w = (o.f.w || 1) * TS, d = (o.f.d || 1) * TS, x = o.x + w / 2, y = o.y - d / 2 - 3, r = Math.max(w, d) * .62 + 4 + Math.sin(t * 2.4) * 1.2;
       ctx.save(); const g = ctx.createRadialGradient(x, y, r * .2, x, y, r * 1.5); g.addColorStop(0, 'rgba(255,214,140,.38)'); g.addColorStop(1, 'rgba(255,214,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.5, 0, 7); ctx.fill();
       ctx.strokeStyle = `rgba(232,186,96,${.65 + Math.sin(t * 2.4) * .25})`; ctx.lineWidth = .9; ctx.setLineDash([2.2, 1.6]); ctx.lineDashOffset = -t * 4; ctx.beginPath(); ctx.ellipse(x, y, r, r * .78, 0, 0, 7); ctx.stroke();
-      ctx.setLineDash([]); ctx.fillStyle = 'rgba(255,244,214,.95)'; for (let k = 0; k < 3; k++) { const a = t * 1.3 + k * 2.1; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * .78, .9, 0, 7); ctx.fill(); } ctx.restore(); } }; }
+      ctx.setLineDash([]); ctx.fillStyle = 'rgba(255,244,214,.95)'; for (let k = 0; k < 3; k++) { const a = t * 1.3 + k * 2.1; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * .78, .9, 0, 7); ctx.fill(); } ctx.restore(); } }, { name: 'cheats:secrets' });
   // what runs with the game: quiet rumours away
-  { let acc = 0; const d0 = G.drama.tick; G.drama.tick = dt => { d0(dt); if ((acc += dt) < .5) return; acc = 0; hush(); }; }
+  { let acc = 0; G.on('tick', dt => { if ((acc += dt) < .5) return; acc = 0; hush(); }, { name: 'cheats:quiet' }); }
 
   // ---------------- at load: what was chosen before ----------------
   applyHomes();

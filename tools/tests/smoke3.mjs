@@ -2,7 +2,7 @@ import { createRequire } from 'module'; const { chromium } = createRequire('/hom
 const S = '/tmp/claude-0/-home-user/6baf35b6-edd4-5081-b216-fd84a6495f4c/scratchpad/rc/';
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-await p.goto('http://127.0.0.1:8765/dist/_rc/index.html#debug'); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(3000);
+await p.goto('http://127.0.0.1:8765/dist/hamptons/index.html#debug'); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(3000);
 await p.evaluate(() => __game.moment?.(0, 0, 1, 1));
 const step = async (n, f, wait = 900) => { try { const r = await p.evaluate(f); await p.waitForTimeout(wait); await p.screenshot({ path: S + 'smoke-' + n + '.png' }); console.log(n, 'ok', r ?? ''); } catch (e) { console.log(n, 'FAIL', e.message.slice(0, 200)); } await p.evaluate(() => __game.ui?.close?.()); await p.waitForTimeout(200); };
 await step('systems', () => ['glam', 'romance', 'town', 'hobbies', 'feel', 'cozy', 'inventory', 'relations', 'cheats'].map(k => k + ':' + !!__game[k]).join(' '));

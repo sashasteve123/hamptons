@@ -238,7 +238,7 @@ export function makeVenues(G) {
     for (const [p] of walkers) { const T = p._vserving; if (!T || T.carry !== p) continue; list.push({ x: p.x, y: p.y, z: p.y + .3, drawPerson: ctx => tray(ctx, p.x + (p.face === 'left' ? -4 : 4), p.y - 15, !T.plates) }); }
     for (const T of Object.values(live)) if (T.carry && !walkers.has(T.carry)) { const p = T.carry; list.push({ x: p.x, y: p.y, z: p.y + .3, drawPerson: ctx => tray(ctx, p.x + 4, p.y - 15, !T.plates) }); }
     for (const f of drawers) f(sc, list); }
-  { const d0 = G.view.draw; G.view.draw = (sc, cam, list, st, t) => { try { if (list) drawables(sc, list); } catch (e) { console.error(e); } return d0(sc, cam, list, st, t); }; }
+  G.on('draw', (list, sc) => { try { drawables(sc, list); } catch (e) { console.error(e); } }, { name: 'venues' }); // plates, glasses and trays join the depth-sorted list
 
   // ---- shops: stock that changes with the season and comes in every week ----
   const week = () => Math.floor(clock.dayIndex() / 7);

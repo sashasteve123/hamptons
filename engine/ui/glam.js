@@ -387,9 +387,15 @@ export function makeGlam(G) {
     opts.push({ t: OW.asIs || 'Go as I am', f: () => setTimeout(go, 50) });
     ui.choose(OW.title || 'Change first?', v.text, opts);
   }
-  { const t0 = G.travelTo; G.travelTo = (pl, instant, trip) => { if (instant || G._glamGo) return t0(pl, instant, trip); before(pl, trip?.mins || 0, () => { G._glamGo = 1; try { t0(pl, instant, trip); } finally { G._glamGo = 0; } }); }; }
-  if (G.feel?.drive) { const d0 = G.feel.drive; G.feel.drive = (opts = {}) => { const pl = opts.to && typeof opts.to === 'object' ? opts.to : null; if (!pl || G._glamGo) return d0(opts); let r = true; before(pl, G.tripsTo(pl)[1]?.mins || 0, () => { G._glamGo = 1; try { r = d0(opts); } finally { G._glamGo = 0; } }); return r; }; } // a drive to a place asks too (a drive to Montauk, or just driving, doesn't)
-  { const j0 = G.journeyTo; G.journeyTo = (pl, mode) => { if (G._glamGo) return j0(pl, mode); const mins = G.tripsTo(pl)[0]?.mins || 0; G.ui.close(); before(pl, mins, () => { G._glamGo = 1; try { j0(pl, mode); } finally { G._glamGo = 0; } }); }; }
+  // HOOKS: every trip asks first (G.travelTo, G.journeyTo, G.feel.drive to a place; a drive to Montauk, or just driving, doesn't).
+  // Held while you answer; then on (G._glamGo: the rest of the way without asking again, as G.goQuietly does)
+  G.on('beforeTravel', (t, go) => {
+    const on = () => { G._glamGo = 1; try { go(); } finally { G._glamGo = 0; } };
+    if (G._glamGo) return false;
+    if (t.kind === 'travel') { if (t.instant) return false; before(t.pl, t.trip?.mins || 0, on); return true; }
+    if (t.kind === 'journey') { const mins = G.tripsTo(t.pl)[0]?.mins || 0; G.ui.close(); before(t.pl, mins, on); return true; }
+    if (t.kind === 'drive') { if (!t.pl) return false; before(t.pl, G.tripsTo(t.pl)[1]?.mins || 0, on); return true; }
+    return false; }, { priority: 30, name: 'glam:change-first' });
 
   // ---- Settings: dress for where I'm going ----
   function settings(body) {

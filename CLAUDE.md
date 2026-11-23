@@ -17,7 +17,7 @@ The world bible is the **Three Cities cast bible**: https://claude.ai/artifact/L
 
 - Free movement; every home is enterable, built from tiles and furniture; every home has a spare bed
   (or names its main house in `spareIn`).
-- Sandbox: play as anyone (Cast). Background characters can be chatted to, dated and invited.
+- Sandbox: play as anyone (People → Play as…). Background characters can be chatted to, dated and invited.
 - No pets, no gossip column. Seasons change the light and clothes; nobody ages.
 - Real money; the cheats can always override it. Drinking goes up to a blackout, which the player may
   refuse ("Hold it together and keep going").
@@ -35,8 +35,8 @@ engine/            shared, world-agnostic. No Hamptons-only code here, ever.
   world/           scene building (outdoor + interiors), floor-plan helper, A* and scene routes
   sim/             people (routines, outfits, drawing), social (feelings, talk, plans, rumours), extras (passers-by), drama (opening, set pieces, scenes, whispers, ambitions)
   audio/           procedural sound: music by place and hour, ambience beds, UI sounds (Web Audio, no files)
-  ui/              all DOM UI (HUD, dialogue, panels)
-  game.js          the loop and everything that ties it together
+  ui/              all DOM UI (HUD, dialogue, panels: People, Things, Journal, Map, Menu)
+  game.js          the loop and everything that ties it together (features join in through G.on hooks, core/hooks.js)
 worlds/hamptons/   the first world: content is data, not code
   world.js         the manifest
   data/            characters, background, roles, places, map, homes, lines, events, relations, shop (see data/SCHEMA.md)

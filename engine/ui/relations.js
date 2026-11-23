@@ -266,9 +266,11 @@ export function makeRelations(G, ui, root) {
     if (id && P(id)) showDetail(P(id), t); else show(t);
   }
   function tabsBar(on) { const n = Object.values(G.people).filter(knows).length, d = el('div', 'rtabs');
-    d.innerHTML = `<button class="chip${on === 'all' ? ' on' : ''}" data-t="all" type="button">Everyone you know <small>${n}</small></button><button class="chip${on === 'web' ? ' on' : ''}" data-t="web" type="button">The web</button>`;
+    d.innerHTML = `<button class="chip${on === 'all' ? ' on' : ''}" data-t="all" type="button">Everyone you know <small>${n}</small></button><button class="chip${on === 'web' ? ' on' : ''}" data-t="web" type="button">The web</button>${ui.castGrid ? `<button class="chip${on === 'play' ? ' on' : ''}" data-t="play" type="button">Play as…</button>` : ''}`;
     d.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) show(b.dataset.t); }); return d; }
-  function show(t) { tab = t; detailOf = null; body.innerHTML = ''; body.appendChild(tabsBar(t)); if (panelEl) panelEl.scrollTop = 0; if (t === 'web') renderWeb(); else renderAll(); }
+  function show(t) { tab = t; detailOf = null; body.innerHTML = ''; body.appendChild(tabsBar(t)); if (panelEl) panelEl.scrollTop = 0; if (t === 'web') renderWeb(); else if (t === 'play' && ui.castGrid) renderPlay(); else renderAll(); }
+  // ---- Play as…: step into anyone's life (the cast with their portraits and parts, and everyone else) ----
+  function renderPlay() { body.appendChild(el('p', 'legend', `<span>Step into anyone's life. The rest of the town keeps living.</span>`)); const box = el('div', 'play'); body.appendChild(box); ui.castGrid(box); }
 
   // ---- 1. everyone you know ----
   function renderAll() {
@@ -473,6 +475,6 @@ export function makeRelations(G, ui, root) {
   addEventListener('keydown', e => { if (e.code !== 'KeyK' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input,textarea,select')) return; if (root.classList.contains('prestart') || !G.me()) return;
     if (isOpen()) { e.preventDefault(); ui.close(); return; } if (G.paused || ui.blocking()) return; e.preventDefault(); open(); });
   root.addEventListener('click', e => { if (e.target.closest('[data-a="people"]')) open(); });
-  { const b0 = ui.back; ui.back = () => { if (isOpen() && detailOf) { show(tab); return true; } return b0(); }; }
+  G.on('back', () => { if (isOpen() && detailOf) { show(tab); return true; } return false; }, { priority: 30, name: 'relations' }); // Esc on a person's page: back to the list
   return { open, isOpen, standing, link, scan: scanCouples };
 }

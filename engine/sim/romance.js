@@ -248,7 +248,7 @@ export function makeRomance(G) {
   }
 
   // closing the card any other way (Close, Esc) still says goodnight
-  { const c0 = G.onClose; G.onClose = () => { c0?.(); if (L?.carded) release(); }; }
+  G.on('close', () => { if (L?.carded) release(); }, { name: 'romance' });
 
   // ---- "are we...?" ----
   function areWe(npc) {
@@ -354,7 +354,7 @@ export function makeRomance(G) {
     const m = me(); if (!m || L || G.ui.blocking() || G.momentView?.()) return; const s0 = S(); if (mins() - (s0.t.amb || -1e9) < 25) return;
     const cands = G.peopleHere().filter(p => p !== m && !p.playing && !p.extra && !p.hold && !p.moving && !p.follow && ['stand', 'sit', undefined].includes(p.pose) && dist(p, m) < 9 * TS && can(p, m) && !sulk(p)
       && rel(p.id, m.id).r >= 30 && rel(p.id, m.id).f >= 0 && mins() - (s0.t['a:' + p.id] || -1e9) > 120);
-    if (!cands.length || !chance(.03)) return;
+    if (!cands.length || !chance(G.calm ? G.calm.fewer(.03) : .03) || (G.calm && !G.calm.ok('glance', 4000))) return; // CALM
     const p = pick(cands), R = rel(p.id, m.id), shy = nature(p).has('shy'), vars = { who: p.short, name: m.short }; s0.t.amb = mins(); s0.t['a:' + p.id] = mins();
     p.face = m.x > p.x ? 'right' : 'left';
     const kinds = ['look', 'say']; if (p.pose !== 'sit' && R.r >= 45 && G.scene(m.scene)) kinds.push('close'); if (dist(p, m) < 30) kinds.push('brush');
@@ -381,7 +381,7 @@ export function makeRomance(G) {
     const fans = admirers(m); if (!fans.length) return;
     const home = G.atHome(m);
     // a note under the door (you find it at home)
-    if (home && chance(.25)) { const p = pick(fans.filter(f => t - (s0.t['n:' + f.id] || -1e9) > 1440 * 2.5)); if (p && t - (s0.t.note || -1e9) > 1440) { s0.t.note = s0.t.gift = s0.t['n:' + p.id] = t;
+    if (home && chance(.25)) { const p = pick(fans.filter(f => t - (s0.t['n:' + f.id] || -1e9) > 1440 * 2.5)); if (p && t - (s0.t.note || -1e9) > 1440 && (!G.calm || G.calm.ok('note'))) { // CALM: not over anything else s0.t.note = s0.t.gift = s0.t['n:' + p.id] = t;
       G.notes?.deliver(m.id, { from: p.id, kind: 'note', mood: 'love', text: signed(p, V(p, 'notes')) }); setTimeout(() => G.inner(pick(D.inner?.noteDoor || ['A note under the door.'])), 1200); return; } }
     // flowers left on the step (early, while you're out or asleep), for someone you've been out with
     const door = homeDoor(m); if (door && h < 11 && chance(.15)) { const p = pick(fans.filter(f => (stage(f, m) >= 2 || rel(f.id, m.id).r >= 55) && t - (s0.t['s:' + f.id] || -1e9) > 1440 * 6));
@@ -395,7 +395,7 @@ export function makeRomance(G) {
   function homeDoor(m) { const hs = m.def.home?.scene; if (!hs) return null; const sc = G.scene(hs); return G.outdoor?.doors?.find(d => d.to === hs) || G.outdoor?.doors?.find(d => G.scene(d.to)?.home?.links && Object.values(G.scene(d.to).home.links).some(l => l.to === hs)) || (sc && null); }
   // flowers on the step: drawn at the door; you pick them up passing by
   function stepCheck(m) { const s0 = S(); if (!s0.step.length) return; s0.step = s0.step.filter(x => mins() - x.t < 2880 && P(x.from));
-    if (m.scene !== world.map.id || G.ui.blocking()) return; const x = s0.step.find(e => e.to === m.id && Math.hypot(m.x - (e.x * TS + 8), m.y - (e.y * TS + 16)) < 30); if (!x) return;
+    if (m.scene !== world.map.id || G.ui.blocking()) return; const x = s0.step.find(e => e.to === m.id && Math.hypot(m.x - (e.x * TS + 8), m.y - (e.y * TS + 16)) < 30); if (!x || (G.calm && !G.calm.ok('flowers'))) return; // CALM: they wait on the step
     s0.step.splice(s0.step.indexOf(x), 1); G.bag().push(x.item); const p = P(x.from); rel(m.id, x.from).r = clamp(rel(m.id, x.from).r + 3, 0, 100);
     G.ui.choose('On the step', `Flowers on the step, and a card in ${p.short}'s hand: “${x.card}”`, [{ t: 'Take them in', f: () => G.toast('In your bag', x.item.name) }]); }
   if (G.venues?.drawers) G.venues.drawers.push((sc, list) => {
@@ -426,11 +426,11 @@ export function makeRomance(G) {
     G.toast(it.flowers ? 'Left on their step' : 'Sent round', `${it.name}, for ${npc.short}`);
   }
   // the Notes panel's "write to someone" offers these too
-  if (G.notes) { const k0 = G.notes.kinds, w0 = G.notes.write;
-    G.notes.kinds = npc => { const out = k0(npc), m = me(); if (!m || !can(npc, m)) return out; const R = rel(npc.id, m.id), M = rel(m.id, npc.id);
+  if (G.notes) {
+    G.on('noteKinds', (out, npc) => { const m = me(); if (!m || !can(npc, m)) return out; const R = rel(npc.id, m.id), M = rel(m.id, npc.id);
       if (R.r >= 15 || M.r >= 20 || stage(npc, m) >= 1) out.splice(1, 0, { k: 'rm_letter', t: 'A love letter…' });
-      if (G.bag().some(it => it.kind === 'gift' || it.flowers)) out.splice(2, 0, { k: 'rm_gift', t: 'Send something with a note…' }); return out; };
-    G.notes.write = (npc, k, extra) => { if (k === 'rm_letter') return void setTimeout(() => G.romanceUI?.letter?.(npc), 30); if (k === 'rm_gift') return void setTimeout(() => G.romanceUI?.send?.(npc), 30); return w0(npc, k, extra); }; }
+      if (G.bag().some(it => it.kind === 'gift' || it.flowers)) out.splice(2, 0, { k: 'rm_gift', t: 'Send something with a note…' }); return out; }, { name: 'romance' });
+    G.on('write', (npc, k) => { if (k === 'rm_letter') { setTimeout(() => G.romanceUI?.letter?.(npc), 30); return true; } if (k === 'rm_gift') { setTimeout(() => G.romanceUI?.send?.(npc), 30); return true; } return false; }, { name: 'romance' }); }
 
   // ---- the clock ----
   function tick(dt) {

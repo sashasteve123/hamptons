@@ -24,8 +24,7 @@ export function makeDebug(G, root) {
   function badge() { if (S().fps) hud.dataset.err = errors.length; }
 
   // ---- overlays: drawn in world space after everything else ----
-  const prev = G.view.overlay;
-  G.view.overlay = (ctx, time, sc) => { prev?.(ctx, time, sc); const o = S(); if (!(o.who || o.grid || o.spots)) return;
+  G.on('overlay', (ctx, time, sc) => { const o = S(); if (!(o.who || o.grid || o.spots)) return;
     const cam = G.view.cam, VW = G.view.VW / (G.view.zoom || 1), VH = G.view.VH / (G.view.zoom || 1), x0 = Math.max(0, Math.floor(cam.x / TS)), y0 = Math.max(0, Math.floor(cam.y / TS)), x1 = Math.min(sc.w, Math.ceil((cam.x + VW) / TS) + 1), y1 = Math.min(sc.h, Math.ceil((cam.y + VH) / TS) + 1);
     ctx.save();
     if (o.grid) { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { if (sc.solid?.[y]?.[x]) { ctx.fillStyle = 'rgba(220,40,60,.22)'; ctx.fillRect(x * TS, y * TS, TS, TS); } ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = .3; ctx.strokeRect(x * TS, y * TS, TS, TS); }
@@ -36,7 +35,7 @@ export function makeDebug(G, root) {
       const lines = [p.short + (p.def.core ? ' ★' : ''), `${p.goal?.act || p.pose || '-'} @ ${G.places?.[p.goal?.place]?.name || p.goal?.place || '-'}`, low.length ? 'low: ' + low.join(' ') : '', (p.def.traits || []).slice(0, 3).join(', ')].filter(Boolean);
       ctx.font = '4px monospace'; const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 4, X = p.x - w / 2, Y = p.y - 62 - lines.length * 5;
       ctx.fillStyle = 'rgba(20,14,20,.7)'; ctx.fillRect(X, Y, w, lines.length * 5 + 2); ctx.fillStyle = '#fff'; lines.forEach((l, i) => ctx.fillText(l, X + 2, Y + 5 + i * 5)); }
-    ctx.restore(); };
+    ctx.restore(); }, { priority: -10, name: 'debug' }); // over everything (it used to be overwritten by the game's own overlay)
   // the corner readout
   let fr = 0, acc = 0, last = performance.now(), ms = 0;
   (function tick() { const t = performance.now(), dt = t - last; last = t; acc += dt; fr++; if (acc > 500) { ms = acc / fr; acc = 0; fr = 0;

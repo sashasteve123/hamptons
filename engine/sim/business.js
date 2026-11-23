@@ -17,7 +17,7 @@ export function makeBusiness(G) {
   const bizOfVenue = vid => Object.keys(FS).find(id => (FS[id].venue || id) === vid) || null;
 
   // ---- what the rest of the game asks ----
-  G.venueHours = vid => { const id = bizOfVenue(vid), b = id && ownedBy(id); return b ? hoursOf(b) : null; };
+  G.venueHours = vid => { const id = bizOfVenue(vid), b = id && ownedBy(id); return G.hooks ? G.hooks.filter('hours', b ? hoursOf(b) : null, vid) : b ? hoursOf(b) : null; }; // HOOKS: FEEL shuts everything for a hurricane
   const nameOf = vid => { const id = bizOfVenue(vid), b = id && ownedBy(id); return b?.name || null; };
   const priceAt = vid => { const id = bizOfVenue(vid), b = id && ownedBy(id); return b ? priceK(b) : 1; };
   const busyAt = vid => { const id = bizOfVenue(vid), b = id && ownedBy(id); return b ? clamp(.5 + b.rep / 80, .4, 1.6) * (b.staff.length ? 1 : .5) : 1; };

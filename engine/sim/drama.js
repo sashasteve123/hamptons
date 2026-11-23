@@ -41,15 +41,21 @@ export function makeDrama(G) {
   // ---- a moment: the camera leans in, black bars, then lets go ----
   let moment = null;
   G.moment = (x, y, ms = 6000, zoom = 1.85) => { moment = { x, y, until: now() + ms, zoom }; G.ui.letterbox?.(true); };
+  G.endMoment = () => { if (moment) { moment = null; G.ui.letterbox?.(false); } };
   G.momentView = () => { if (!moment) return null; if (now() > moment.until) { moment = null; G.ui.letterbox?.(false); return null; } return moment; };
 
   // ---- the opening ----
   function opening() {
     const O = D.opening; if (!O || S().opened) return; S().opened = 1; const m = me(), v = { name: m.short };
     const lines = (O.byWho?.[m.id] || O.lines || []).map(t => fill(t, v));
-    G.moment(m.x, m.y - 10, 2600 + lines.length * 3600, 1.6);
-    lines.forEach((t, i) => setTimeout(() => G.ui.inner(t), 1200 + i * 3600));
-    if (O.note) setTimeout(() => G.notes.deliver(m.id, { from: O.note.from || null, kind: O.note.invite ? 'invite' : 'note', text: fill(O.note.text, v), anon: !O.note.from }), 2600 + lines.length * 3600);
+    // the camera holds on you for the first lines only (any key or tap lets it go at once); the lines carry on, one after another
+    const hold = Math.min(8000, 2000 + Math.min(lines.length, 3) * 2000);
+    G.moment(m.x, m.y - 10, hold, 1.6);
+    setTimeout(() => lines.forEach(t => G.ui.inner(t)), 900);
+    const go = e => { if (e?.type === 'keydown' && /^(Shift|Control|Alt|Meta)/.test(e.key || '')) return; off(); G.endMoment(); };
+    const off = () => { removeEventListener('keydown', go, true); removeEventListener('pointerdown', go, true); };
+    setTimeout(() => { if (!G.momentView()) return; addEventListener('keydown', go, true); addEventListener('pointerdown', go, true); setTimeout(off, hold); }, 400);
+    if (O.note) setTimeout(() => G.notes.deliver(m.id, { from: O.note.from || null, kind: O.note.invite ? 'invite' : 'note', text: fill(O.note.text, v), anon: !O.note.from }), hold + 1500);
   }
 
   // ---- the calendar: invitations, beats, being there ----
@@ -81,7 +87,7 @@ export function makeDrama(G) {
   let live = null;
   function vignettes() {
     if (live) return play();
-    const m = me(), here = G.here(); if (G.ui.blocking() || clock.time - (S().lastT ?? -1e9) < 40) return;
+    const m = me(), here = G.here(); if (G.ui.blocking() || clock.time - (S().lastT ?? -1e9) < 40 || (G.calm && !G.calm.free('scene'))) return; // CALM: a scene waits for a quiet moment
     for (const v of D.vignettes || []) {
       if ((S().seen[v.id] && !(v.repeat && clock.dayIndex() + 1 - S().seen[v.id] >= v.repeat)) || !dayOk(v) || !flagsOk(v) || (v.season && v.season !== clock.season()) || (v.hours && !hourIn(v.hours)) || (v.fromDay && seasonDay() < v.fromDay)) continue;
       const scId = v.scene || placeScene(v.at); if (scId !== here) continue;
@@ -89,7 +95,7 @@ export function makeDrama(G) {
       const cast = v.who.map(P); if (cast.some(p => !p || p === m || p.follow || p.playing)) continue;
       const sc = G.scene(here), spots = v.at ? spotsOf(v.at, sc) : [], spot = v.tile || spots[Math.floor(hash(v.id.length, 3) * spots.length)] || null; if (!spot) continue;
       const sx = (spot[0] + .5) * TS, sy = (spot[1] + .5) * TS + 4, d = Math.hypot(m.x - sx, m.y - sy); if (sc.outdoor && d > 15 * TS) continue; // outdoors, only near you
-      bring(v, cast, sx, sy); return;
+      G.calm?.did('scene'); bring(v, cast, sx, sy); return;
     }
   }
   // they come to it: anyone in the room walks over; anyone elsewhere comes in by the door (or, outdoors, from out of sight) and walks over
@@ -151,7 +157,7 @@ export function makeDrama(G) {
   // talk about someone who isn't there. Templates in world.drama.generated; it changes feelings and starts gossip.
   function generated() {
     const Gd = D.generated, party = G.host?.live?.() && G.host.atVenue(G.host.live()); // at your own party, things happen more often
-    if (!Gd || live || G.ui.blocking() || clock.time - (S().lastT ?? -1e9) < (party ? 25 : 80) || Math.random() > (party ? .4 : .15)) return;
+    if (!Gd || live || G.ui.blocking() || clock.time - (S().lastT ?? -1e9) < (G.calm ? G.calm.scale(party ? 25 : 80) : party ? 25 : 80) || Math.random() > (party ? .4 : .15) || (G.calm && !G.calm.free('scene'))) return; // CALM
     const m = me(), R = (a, b) => G.social.rel(a.id, b.id), free = p => p !== m && !p.extra && !p.moving && !p.hold && !p.follow && !p.playing && (!p.pose || p.pose === 'stand' || p.pose === 'sit');
     const ppl = G.peopleHere().filter(p => free(p) && Math.hypot(p.x - m.x, p.y - m.y) < 9 * TS), opts = [];
     for (let i = 0; i < ppl.length; i++) for (let j = i + 1; j < ppl.length; j++) { const a = ppl[i], b = ppl[j]; if (Math.hypot(a.x - b.x, a.y - b.y) > 46) continue; const ab = R(a, b), ba = R(b, a);
@@ -165,7 +171,7 @@ export function makeDrama(G) {
     const v = { id: 'gen', gen: true, kind, who: [a.id, b.id], beats: tpl.map(([s, t]) => [s === 'a' ? a.id : s === 'b' ? b.id : 'inner', fill(t, vars)]), inner: Gd.inner?.[kind] ? fill(pick(Gd.inner[kind]), vars) : null,
       rumour: Gd.rumours?.[kind] ? fill(pick(Gd.rumours[kind]), vars) : null, rel: kind === 'quarrel' ? [[a.id, b.id, -4, 0], [b.id, a.id, -4, 0]] : kind === 'flirt' ? [[a.id, b.id, 1, 3], [b.id, a.id, 1, 3]] : kind === 'tender' ? [[a.id, b.id, 1, 2], [b.id, a.id, 1, 2]] : kind === 'makeup' ? [[a.id, b.id, 6, 0], [b.id, a.id, 6, 0]] : [[a.id, b.id, 2, 0], [b.id, a.id, 2, 0]] };
     if (kind === 'quarrel') { R(a, b).wasRival = R(b, a).wasRival = 1; }
-    live = { v, cast: [a, b], i: -1, next: now() + 500, sx: (a.x + b.x) / 2, sy: (a.y + b.y) / 2 }; [a, b].forEach(p => { p.hold = true; p.moving = false; p.path = null; }); S().lastT = clock.time;
+    G.calm?.did('scene'); live = { v, cast: [a, b], i: -1, next: now() + 500, sx: (a.x + b.x) / 2, sy: (a.y + b.y) / 2 }; [a, b].forEach(p => { p.hold = true; p.moving = false; p.path = null; }); S().lastT = clock.time;
   }
   // a save that runs for years stays light: day-stamped keys older than a season are let go
   function prune() { const s = S(), year = Math.floor(clock.dayIndex() / clock.seasonLength);

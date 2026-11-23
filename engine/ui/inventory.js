@@ -117,7 +117,8 @@ export function makeInventory(G, ui, root) {
         <div class="fact"><small>Closet</small><b>${owned} bought</b><small>${p.def.wardrobe?.length || 0} outfits in all</small></div>
         ${key ? `<div class="fact"><small>Waiting at home</small><b>${stash} ${stash === 1 ? 'piece' : 'pieces'}</b><small>in storage, for redecorating</small></div>` : ''}
       </div>`;
-    ui.panel(`${p.short}'s things`, 'What you carry, and what you have.', body);
+    const strip = ui.thingsStrip?.('bag'); if (strip) body.prepend(strip);
+    ui.panel('Things', `What ${p.short} carries, and has.`, body);
     body.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.h) { const a = b.dataset.h; if (a === 'away') { putAway(); open(); } else if (a === 'give') { const it = h.item; p.held = null; if (!bag.includes(it)) bag.push(it); giveTo(it); } else if (a === 'table') { const it = h.item; p.held = null; if (!bag.includes(it)) bag.push(it); setOnTable(it); open(); } return; }
       if (b.dataset.p2) { const pl = here[+b.closest('[data-pl]').dataset.pl]; if (b.dataset.p2 === 'eat') { ui.close(); eatPlate(pl, p); } else { plates().splice(plates().indexOf(pl), 1); bag.push({ id: 'dish:' + (pl.rid || 'own'), name: pl.name, kind: 'dish', food: pl.food, q: pl.q, drink: pl.drink, desc: 'Off a plate on a table.' }); open(); } return; }
@@ -126,9 +127,8 @@ export function makeInventory(G, ui, root) {
       else if (a === 'drop') ui.choose(`Leave ${it.name.replace(/^(A|An) /, m => m.toLowerCase())}?`, 'It\'s gone once you do.', [{ t: 'Leave it', f: () => { G.takeFromBag(it); ui.toast('Left behind', it.name); open(); } }, { t: 'Keep it', f: () => open() }]); });
   }
 
-  // a Bag button beside the others, and I to open it
-  { const btns = root.querySelector?.('.btns'); if (btns && !btns.querySelector('[data-inv]')) { const b = el('button', 'btn', 'Bag'); b.type = 'button'; b.dataset.inv = '1'; b.title = 'Your bag (I)'; b.addEventListener('click', () => open()); btns.insertBefore(b, btns.querySelector('[data-a="pause"]')); } }
-  addEventListener('keydown', e => { if (e.code !== 'KeyI' || e.target?.closest?.('input,textarea,select') || e.ctrlKey || e.metaKey) return; if (ui.blocking()) { if (root.querySelector?.('.inv')) { e.preventDefault(); ui.close(); } return; } if (G.paused || G.build?.active?.()) return; e.preventDefault(); open(); });
+  // I opens Things on the bag (the Things button in the HUD is ui.js's); I again, or O, closes it
+  addEventListener('keydown', e => { if (e.code !== 'KeyI' || e.target?.closest?.('input,textarea,select') || e.ctrlKey || e.metaKey) return; if (ui.blocking()) { if (root.querySelector?.('.inv,.hob')) { e.preventDefault(); ui.close(); } return; } if (G.paused || G.build?.active?.()) return; e.preventDefault(); open(); });
 
   return { open, hold, putAway, take, setOnTable, tableNear, plates, tick, eatPlate };
 }

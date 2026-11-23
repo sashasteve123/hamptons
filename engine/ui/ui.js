@@ -1,5 +1,5 @@
-// The interface: a slim top bar, one context hint, one quiet text box at the bottom (talk, looks, choices), and a few
-// calm panels (closet, vanity, map, diary, cast, shop, cheats, settings). Built as plain DOM over the
+// The interface: a slim top bar, one context hint, one quiet text box at the bottom (talk, looks, choices), one notice
+// at a time (the rest wait in the "new" chip), and four places: People, Things, Journal and the Map (plus the Menu). Built as plain DOM over the
 // canvas so text stays crisp and every control is a real button (keyboard and touch alike).
 import { esc, el, fill, pick } from '../core/util.js';
 
@@ -50,6 +50,14 @@ export const CSS = `
 .toast{position:relative;background:linear-gradient(180deg,#fffaf2,var(--paper));border:1px solid var(--line2);border-radius:16px;padding:9px 16px 9px 26px;max-width:340px;box-shadow:var(--shadow);font-size:16px;line-height:1.25;color:var(--ink);animation:tin .55s cubic-bezier(.2,.7,.3,1),tout .7s ease-in 4.5s forwards}
 .toast::before{content:'';position:absolute;left:12px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(201,160,90,.18)}
 .toast b{font:600 15px var(--f-display);display:block;margin-bottom:1px}
+.toast.out{animation:tout .5s ease forwards}
+.newchip{pointer-events:auto;align-self:flex-end;font:600 12.5px var(--f-display);letter-spacing:.02em;color:var(--ink);background:rgba(252,246,236,.92);border:1px solid rgba(228,209,178,.95);border-radius:999px;padding:3px 11px 3px 9px;box-shadow:var(--soft);cursor:pointer;display:flex;align-items:center;gap:6px;animation:tin .6s ease}
+.newchip::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 3px rgba(196,110,128,.16)}
+.newchip:hover,.newchip:focus-visible{border-color:var(--gold);outline:none}
+.newchip[hidden]{display:none}
+.lately .it{display:flex;gap:10px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line2);padding:8px 4px}.lately .it b{font:600 15px var(--f-display)}.lately .it small{color:var(--ink2);white-space:nowrap}.lately .it span{min-width:0}.lately .it.new b::after{content:" ●";color:var(--rose);font-size:10px}
+.lately .it span>i{display:block;font-style:normal;color:var(--ink2);font-size:15px}.lately h3:first-child{margin-top:0}
+.strip{display:flex;gap:6px;margin:-4px 0 14px;flex-wrap:wrap}.strip .chip{font-size:15px;padding:7px 16px}
 @keyframes tin{from{opacity:0;transform:translateY(-6px)}}@keyframes tout{to{opacity:0;transform:translateY(-4px)}}
 .banner{position:absolute;left:12px;right:12px;margin:0 auto;width:fit-content;max-width:min(760px,calc(100vw - 24px));top:18%;font:italic 600 26px var(--f-display);color:#fff8ee;text-shadow:0 3px 24px rgba(40,16,10,.55);pointer-events:none;transition:opacity 1.2s;text-align:center}
 .banner small{display:block;font:italic 17px var(--f-body);opacity:.9}
@@ -157,13 +165,14 @@ export const CSS = `
 /* the HUD buttons: words while there's room; below that, small drawn icons (the words stay for screen readers) */
 .btns .btn::before{content:none;display:inline-block;width:18px;height:16px;vertical-align:-3px;background:no-repeat center/contain}
 @media (max-width:1100px){
-  .btns .btn[data-a]:not([data-a=pause]):not([data-a=full]),.btns .btn[data-inv]{font-size:0;padding:5px 9px;min-width:34px}
-  .btns .btn[data-a]:not([data-a=pause]):not([data-a=full])::before,.btns .btn[data-inv]::before{content:''}
-  .btns .btn[data-a=cast]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='9' cy='8' rx='5.6' ry='6.6'/%3E%3Ccircle cx='9' cy='6.3' r='2'/%3E%3Cpath d='M5.9 12.2c.7-1.8 1.8-2.7 3.1-2.7s2.4.9 3.1 2.7'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-a=map]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.8 3.6l4.7-1.9 5 1.9 4.7-1.9v10.7l-4.7 1.9-5-1.9-4.7 1.9z'/%3E%3Cpath d='M6.5 1.7v10.7M11.5 3.6v10.7'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-a=diary]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.4 2.2h9.4a1.4 1.4 0 0 1 1.4 1.4v10.6H4.9a1.5 1.5 0 0 1-1.5-1.5z'/%3E%3Cpath d='M3.4 12.7a1.5 1.5 0 0 1 1.5-1.5h9.3'/%3E%3Cpath d='M10.2 2.4v4.8l1.2-.9 1.2.9V2.4'/%3E%3C/g%3E%3C/svg%3E")}
-  .btns .btn[data-a=notes]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.8' y='3.2' width='14.4' height='10' rx='1.6'/%3E%3Cpath d='M2.4 4.2L9 9l6.6-4.8'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-a=people]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6.6' cy='5' r='2.5'/%3E%3Cpath d='M2 13.6c.4-2.8 2.2-4.3 4.6-4.3s4.2 1.5 4.6 4.3'/%3E%3Ccircle cx='12.4' cy='5.6' r='2' opacity='.7'/%3E%3Cpath d='M12.6 9.4c1.9.2 3.1 1.5 3.4 3.7' opacity='.7'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-inv]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 6.2h11.6l-1 8H4.2z'/%3E%3Cpath d='M6.4 6.2V5a2.6 2.6 0 0 1 5.2 0v1.2'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-a=menu]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.6h11M3.5 8.4h11M3.5 12.2h11'/%3E%3C/g%3E%3C/svg%3E")}
+  .btns .btn[data-a]:not([data-a=pause]):not([data-a=full]){font-size:0;padding:5px 9px;min-width:34px}
+  .btns .btn[data-a]:not([data-a=pause]):not([data-a=full])::before{content:''}
+  .btns .btn[data-a=cast]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='9' cy='8' rx='5.6' ry='6.6'/%3E%3Ccircle cx='9' cy='6.3' r='2'/%3E%3Cpath d='M5.9 12.2c.7-1.8 1.8-2.7 3.1-2.7s2.4.9 3.1 2.7'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-a=map]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.8 3.6l4.7-1.9 5 1.9 4.7-1.9v10.7l-4.7 1.9-5-1.9-4.7 1.9z'/%3E%3Cpath d='M6.5 1.7v10.7M11.5 3.6v10.7'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-a=journal]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.4 2.2h9.4a1.4 1.4 0 0 1 1.4 1.4v10.6H4.9a1.5 1.5 0 0 1-1.5-1.5z'/%3E%3Cpath d='M3.4 12.7a1.5 1.5 0 0 1 1.5-1.5h9.3'/%3E%3Cpath d='M10.2 2.4v4.8l1.2-.9 1.2.9V2.4'/%3E%3C/g%3E%3C/svg%3E")}
+  .btns .btn[data-a=notes]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.8' y='3.2' width='14.4' height='10' rx='1.6'/%3E%3Cpath d='M2.4 4.2L9 9l6.6-4.8'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-a=people]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6.6' cy='5' r='2.5'/%3E%3Cpath d='M2 13.6c.4-2.8 2.2-4.3 4.6-4.3s4.2 1.5 4.6 4.3'/%3E%3Ccircle cx='12.4' cy='5.6' r='2' opacity='.7'/%3E%3Cpath d='M12.6 9.4c1.9.2 3.1 1.5 3.4 3.7' opacity='.7'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-a=things]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 6.2h11.6l-1 8H4.2z'/%3E%3Cpath d='M6.4 6.2V5a2.6 2.6 0 0 1 5.2 0v1.2'/%3E%3C/g%3E%3C/svg%3E")}.btns .btn[data-a=menu]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.6h11M3.5 8.4h11M3.5 12.2h11'/%3E%3C/g%3E%3C/svg%3E")}
   .btns .btn[data-a=pause],.btns .btn[data-a=full]{padding:4px 8px;min-width:32px}
   .inner{top:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:min(620px,calc(100vw - 28px))} /* a subtitle, clear of the HUD */
   .ui:has(.dlg:not(.off)) .inner{opacity:0} /* the talk box speaks for itself */
+  .ui:has(.vn-chip:not(.off)) .inner{bottom:calc(112px + env(safe-area-inset-bottom,0px))} /* clear of a place's corner card */
   .btns .dot{position:absolute;top:-3px;right:-3px;margin:0;min-width:15px;height:15px;line-height:15px;font-size:9.5px;border-radius:8px;padding:0 3px;box-shadow:0 0 0 2px rgba(252,246,236,.95)}
 }
 @media (max-width:860px){
@@ -174,11 +183,11 @@ export const CSS = `
 }
 @media (max-width:640px){
   .ui{font-size:16px}.me small{display:none}.me{padding-right:11px}
-  .btns .btn[data-a=diary],.btns .btn[data-a=full]{display:none} /* the diary is a tab in Notes; full screen is in the Menu */
-  .btns .btn[data-a]:not([data-a=pause]),.btns .btn[data-inv]{padding:5px 8px;min-width:32px}
+  .btns .btn[data-a]{padding:5px 7px;min-width:31px}
   .needs{gap:3px 9px;padding:6px 10px;border-radius:16px}.needs i{width:30px}.needs b{width:40px}.needs .nnote{max-width:168px;font-size:13px}
   .toasts{left:auto;right:10px;width:max(160px,calc(100vw - 222px));align-items:stretch}.toast{max-width:none;font-size:14.5px;padding:8px 12px 8px 22px;border-radius:14px}.toast::before{left:9px;top:13px}.toast b{font-size:13.5px}
   .inner{font-size:17px;padding:7px 16px 8px}
+  .ui:has(.vn-chip:not(.off)) .inner{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
   .dlg .pic{width:84px}.dlg .box{padding:16px 13px 11px 15px;gap:10px;border-radius:20px}.dlg .choices.two{grid-template-columns:1fr}.dlg p{font-size:17.5px}
   .split{grid-template-columns:1fr}.panel{padding:18px 16px;border-radius:20px;max-height:86vh}.panel h2{font-size:23px;padding-right:72px}.panel .x{right:12px;top:12px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px}.maplist,.maplist.wide{grid-template-columns:1fr}
@@ -191,7 +200,7 @@ export function makeUI(G, root) {
   root.innerHTML = `
     <div class="bar"><button class="me" type="button" data-a="cast" aria-label="Who you are"><canvas width="80" height="80"></canvas><span><b></b><small></small></span></button>
       <div class="clock" role="status"></div>
-      <div class="btns"><button class="btn" data-a="cast" type="button">Cast</button><button class="btn" data-a="map" type="button">Map</button><button class="btn" data-a="diary" type="button">Diary</button><button class="btn" data-a="notes" type="button">Notes</button><button class="btn" data-a="people" type="button" title="People (K)">People</button><button class="btn" data-a="pause" type="button" aria-label="Pause (P)" title="Pause (P)">❙❙</button><button class="btn" data-a="full" type="button" aria-label="Full screen (F)" title="Full screen (F)">⛶</button><button class="btn" data-a="menu" type="button">Menu</button></div></div>
+      <div class="btns"><button class="btn" data-a="map" type="button" title="Map (M)">Map</button><button class="btn" data-a="people" type="button" title="People (K)">People</button><button class="btn" data-a="things" type="button" title="Things: your bag and pastimes (I)">Things</button><button class="btn" data-a="journal" type="button" title="Journal: notes, diary, skills (N)">Journal</button><button class="btn" data-a="pause" type="button" aria-label="Pause (P)" title="Pause (P)">❙❙</button><button class="btn" data-a="full" type="button" aria-label="Full screen (F)" title="Full screen (F)">⛶</button><button class="btn" data-a="menu" type="button">Menu</button></div></div>
     <button class="needs" type="button" aria-label="Your needs (click to fold)"><span data-n="food"><i>Food</i><b><u></u></b></span><span data-n="fresh"><i>Fresh</i><b><u></u></b></span><span data-n="sleep"><i>Sleep</i><b><u></u></b></span><span data-n="joy"><i>Joy</i><b><u></u></b></span></button>
     <div class="inner off"></div><div class="banner off"></div><div class="toasts"></div>
     <button class="hint off" type="button"></button>
@@ -200,21 +209,22 @@ export function makeUI(G, root) {
     <div class="layer"></div>
     <div class="fade"></div>`;
   $('.needs').addEventListener('click', () => $('.needs').classList.toggle('fold'));
-  root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'cast') openCast(); if (a === 'map') openMap(); if (a === 'notes') openNotes(); if (a === 'diary') openNotes('plans'); if (a === 'menu') openMenu(); if (a === 'pause') ui.togglePause(); if (a === 'full') ui.fullscreen(); });
+  root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'cast') openCast(); if (a === 'people') openPeople(); if (a === 'things') openThings(); if (a === 'journal') openNotes(); if (a === 'notices') openNotices(); if (a === 'map') openMap(); if (a === 'menu') openMenu(); if (a === 'pause') ui.togglePause(); if (a === 'full') ui.fullscreen(); });
   root.addEventListener('click', e => { if (e.target.closest?.('button,.chip,.row,[data-a],[data-k]')) G.sound?.ui('click'); }, true); // a soft click for every button (one listener)
   const layer = $('.layer'), dlg = $('.dlg'), hint = $('.hint'), inner = $('.inner'), banner = $('.banner'), toasts = $('.toasts'), tip = $('.tip'), fadeEl = $('.fade');
   hint.addEventListener('click', () => G.act());
-  const ui = { open: false, blocking: () => !dlg.classList.contains('off') || !!layer.firstChild };
+  const ui = { open: false, blocking: skip => !dlg.classList.contains('off') || !!layer.firstChild || !!G.hooks?.claim('blocking', skip) }; // HOOKS: anything else that holds the screen (cooking, build mode, fishing) says so
   const closeLayer = () => { layer.innerHTML = ''; };
   const pauseEl = el('button', 'paused off', '<b>Paused</b><small>The clock has stopped. Press P, or here, to carry on.</small>'); pauseEl.type = 'button'; root.appendChild(pauseEl); pauseEl.addEventListener('click', () => ui.togglePause(false));
   ui.togglePause = on => { G.paused = on ?? !G.paused; pauseEl.classList.toggle('off', !G.paused); const b = $('.btns [data-a="pause"]'); if (b) b.textContent = G.paused ? '▶' : '❙❙'; };
   ui.fullscreen = () => { const d = document, no = () => ui.toast('Full screen is blocked here', 'Open the game in its own tab (the ↗ button on the page) and try again, or use your browser\'s full screen (F11, or ⌃⌘F on a Mac).');
     try { if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; } const e = d.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; if (!f || d.fullscreenEnabled === false) return no(); const r = f.call(e, { navigationUI: 'hide' }); if (r?.catch) r.catch(no); } catch (e) { no(); } };
   ui.close = () => { dlg.classList.add('off'); dlg.innerHTML = ''; closeLayer(); G.onClose?.(); };
-  ui.back = () => { if (layer.firstChild) { closeLayer(); return true; } if (!dlg.classList.contains('off')) { ui.close(); return true; } return false; };
+  ui.back = () => { if (G.hooks?.claim('back')) return true; if (layer.firstChild) { closeLayer(); return true; } if (!dlg.classList.contains('off')) { ui.close(); return true; } return false; };
 
   // ---- HUD ----
-  ui.hud = () => {
+  ui.hud = () => { hud(); G.hooks?.emit('hud'); }; // HOOKS: others add to the HUD (the forecast under the clock)
+  const hud = () => {
     ui.badge?.();
     const me = G.me(); if (!me) return;
     const N = G.needs(me); for (const k in N) { const u = $(`.needs [data-n="${k}"] u`); if (u) { u.style.width = Math.round(N[k]) + '%'; u.classList.toggle('low', N[k] < 20); } }
@@ -222,12 +232,37 @@ export function makeUI(G, root) {
     $('.clock').textContent = `${G.clock.weekdayName()} ${G.clock.clockStr()} · ${cap(G.clock.season())} · ${G.placeName()}`;
     const c = $('.me canvas'); if (c._who !== me.id + me.outfit) { const pc = G.portrait(me, 'smile', 1); if (pc) { c.getContext('2d').clearRect(0, 0, 80, 80); c.getContext('2d').drawImage(pc, pc.width * .2, pc.height * .08, pc.width * .6, pc.width * .6, 0, 0, 80, 80); c._who = me.id + me.outfit; } }
   };
-  ui.hint = (text, key = 'E') => { if (!text) { hint.classList.add('off'); return; } hint.innerHTML = `<kbd>${key}</kbd>${esc(text)}`; hint.classList.remove('off'); };
+  ui.hint = (text, key = 'E') => { if (G.hooks) text = G.hooks.filter('hint', text, { key, orig: text }); /* HOOKS: the word for E: a place's own (LOOPS, VENUES), your party or a dance (SKILLS), the car or the boat (FEEL, last) */ if (!text) { hint.classList.add('off'); return; } hint.innerHTML = `<kbd>${key}</kbd>${esc(text)}`; hint.classList.remove('off'); };
   // a need running low: a quiet line inside the needs card (no toast), until it's seen to
-  let nnT; ui.needNote = text => { let n = $('.needs .nnote'); if (!n) { n = document.createElement('div'); n.className = 'nnote'; $('.needs').appendChild(n); } n.textContent = text; clearTimeout(nnT); nnT = setTimeout(() => n.remove(), 14000); };
-  let innerT; ui.inner = text => { inner.textContent = text; inner.classList.remove('off'); clearTimeout(innerT); innerT = setTimeout(() => inner.classList.add('off'), 4200 + text.length * 30); };
+  let nnT; ui.needNote = text => { text = G.hooks ? G.hooks.filter('needNote', text) : text; if (!text) return; let n = $('.needs .nnote'); if (!n) { n = document.createElement('div'); n.className = 'nnote'; $('.needs').appendChild(n); } n.textContent = text; clearTimeout(nnT); nnT = setTimeout(() => n.remove(), 14000); };
+  // the inner voice: one line at a time, in turn, never over people talking near you (it waits for their bubbles, a few seconds at most)
+  const innerQ = []; let innerOn = false, innerWait = false;
+  function innerNext() { if (innerOn || innerWait || !innerQ.length) return; const it = innerQ[0];
+    if (G.bubbling?.() && performance.now() - it.at < 6000) { innerWait = true; setTimeout(() => { innerWait = false; innerNext(); }, 250); return; }
+    innerQ.shift(); innerOn = true; inner.textContent = it.text; inner.classList.remove('off');
+    const ms = Math.min(7200, 2800 + it.text.length * 38) * (innerQ.length ? .8 : 1);
+    setTimeout(() => { inner.classList.add('off'); setTimeout(() => { innerOn = false; innerNext(); }, 500); }, ms); }
+  ui.inner = text => { if (!text) return; text = String(text); if (innerQ.some(q => q.text === text) || (innerOn && inner.textContent === text)) return;
+    innerQ.push({ text, at: performance.now() }); if (innerQ.length > 5) innerQ.shift(); innerNext(); };
+  ui.innerBusy = () => innerOn || innerQ.length > 0;
   let bannerT; ui.banner = (t, s) => { banner.innerHTML = `${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}`; banner.classList.remove('off'); clearTimeout(bannerT); bannerT = setTimeout(() => banner.classList.add('off'), 2600); };
-  ui.toast = (t, s) => { const d = el('div', 'toast', `<b>${esc(t)}</b>${s ? esc(s) : ''}`); toasts.appendChild(d); setTimeout(() => d.remove(), 5200); while (toasts.children.length > 4) toasts.firstChild.remove(); };
+  // notices: one at a time, each shown briefly; a few wait their turn, and anything that never got its turn (or a note not
+  // yet read) waits in the little chip under the buttons ("3 new"), which opens the list
+  const log = [], tq = []; let tOn = null;
+  const chip = el('button', 'newchip', ''); chip.type = 'button'; chip.dataset.a = 'notices'; chip.hidden = true; toasts.appendChild(chip);
+  let tWait = false;
+  function toastNext() { if (tOn || tWait || !tq.length) return; if (G.momentView?.() && !tq[0].now) { tWait = true; setTimeout(() => { tWait = false; toastNext(); }, 600); return; } // not over a moment (the camera leaning in)
+    const n = tq.shift(); n.seen = true;
+    const d = el('div', 'toast', `<b>${esc(n.t)}</b>${n.s ? esc(n.s) : ''}`); toasts.appendChild(d); tOn = d;
+    const ms = Math.min(5000, 2400 + (n.t.length + n.s.length) * 28) * (tq.length ? .7 : 1);
+    d._t = setTimeout(() => { d.classList.add('out'); d._t = setTimeout(() => { d.remove(); if (tOn === d) tOn = null; ui.badge(); setTimeout(toastNext, 260); }, 480); }, ms); }
+  ui.toast = (t, s, o = {}) => { if (!t && !s) return; const n = { t: String(t || ''), s: s ? String(s) : '', at: G.clock?.time ?? 0, ms: performance.now(), seen: false, open: o.open };
+    const last = log[0]; if (last && last.t === n.t && last.s === n.s && n.ms - last.ms < 2000) return; // the same thing twice at once
+    log.unshift(n); if (log.length > 40) log.length = 40;
+    if (o.now) { n.now = true; tq.length = 0; if (tOn) { clearTimeout(tOn._t); tOn.remove(); tOn = null; } } // a countdown: this one, now
+    tq.push(n); while (tq.length > 3) tq.shift(); // too many at once: the oldest waiting goes to the chip, unseen
+    toastNext(); ui.badge(); };
+  ui.notices = () => log;
   ui.fade = (mid, after, ms = 700) => { fadeEl.classList.add('on'); setTimeout(() => { try { mid && mid(); } finally { setTimeout(() => { fadeEl.classList.remove('on'); after && setTimeout(after, 500); }, 250); } }, ms); };
   ui.tip = (x, y, title, text) => { if (!title) { tip.classList.add('off'); return; } tip.innerHTML = `<b>${esc(title)}</b>${text ? esc(text) : ''}`; tip.style.left = Math.min(x + 16, innerWidth - 300) + 'px'; tip.style.top = (y + 16) + 'px'; tip.classList.remove('off'); };
 
@@ -249,6 +284,7 @@ export function makeUI(G, root) {
     else bs[0]?.focus({ preventScroll: true });
   }
   ui.converse = (npc, mood, lines, choices) => { // lines: their words, or [1, your words] / [0, theirs] for a back-and-forth
+    if (G.hooks) { const c = { npc, mood, lines, choices }; G.hooks.emit('talkMenu', c); ({ mood, lines, choices } = c); } // HOOKS: a recipe to ask for (LOOPS), then charm (SKILLS)
     const me = G.me(), heart = G.social.header ? G.social.header(npc, me) : '';
     let i = 0; const ls = lines.filter(l => Array.isArray(l) ? l[1] : l);
     const show = () => { const l = ls[i], mine = Array.isArray(l) && l[0] === 1, text = Array.isArray(l) ? l[1] : l;
@@ -266,17 +302,26 @@ export function makeUI(G, root) {
   function panel(title, sub, body, wide) { if (!layer.firstChild) G.sound?.ui('open'); closeLayer(); dlg.classList.add('off'); const p = el('div', 'panel', `<button class="btn x" type="button" aria-label="Close">Close</button><h2>${esc(title)}</h2>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}`); if (wide) p.style.width = 'min(1100px,96vw)'; p.appendChild(body); layer.appendChild(p); p.querySelector('.x').addEventListener('click', ui.close); p.querySelector('.x').focus({ preventScroll: true }); return p; }
   const div = (cls, html) => el('div', cls, html);
 
-  function openCast() {
-    const body = div('');
-    const tabs = div('chips'); tabs.innerHTML = `<button class="chip on" data-t="core">The cast</button><button class="chip" data-t="all">Everyone else</button>`; body.appendChild(tabs);
-    const grid = div('grid'); body.appendChild(grid);
+  // Play as…: the cast with their portraits and the parts they play, and everyone else (People → Play as…)
+  function castGrid(body) {
+    const tabs = div('chips'); tabs.innerHTML = `<button class="chip on" data-t="core" type="button">The cast</button><button class="chip" data-t="all" type="button">Everyone else</button>`; body.appendChild(tabs);
+    const grid = div('grid'); grid.style.marginTop = '12px'; body.appendChild(grid);
     const fillGrid = which => { grid.innerHTML = ''; const list = Object.values(G.people).filter(p => which === 'core' ? p.core : !p.core);
-      for (const p of list) { const b = el('button', 'card' + (p.playing ? ' on' : '')); b.type = 'button'; b.innerHTML = `<canvas width="250" height="300"></canvas><b>${esc(p.name)}</b><small>${esc(p.def.core ? (p.def.role || p.def.title || '') : (p.def.title || G.world.roleNames?.[p.def.role] || ''))}</small><small>${esc(G.whereIs(p))}</small>${(m => m ? `<small class="mind"><i>${esc(m.traits.join(' · '))}</i>${m.now ? `<br>${esc(m.now)}` : ''}</small>` : '')(G.mindOf?.(p))}`; // PEOPLE: their nature, and what they want now
+      for (const p of list) { const b = el('button', 'card' + (p.playing ? ' on' : '')); b.type = 'button'; b.innerHTML = `<canvas width="250" height="300"></canvas><b>${esc(p.name)}</b><small>${esc(p.def.core ? (p.def.role || p.def.title || '') : (p.def.title || G.world.roleNames?.[p.def.role] || ''))}</small>`;
         const pc = G.portrait(p, 'smile', 2.5); if (pc) b.querySelector('canvas').getContext('2d').drawImage(pc, 0, 0, 250, 300); b.addEventListener('click', () => { ui.close(); G.switchTo(p.id); }); grid.appendChild(b); } };
     tabs.addEventListener('click', e => { const c = e.target.closest('[data-t]'); if (!c) return; tabs.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); fillGrid(c.dataset.t); });
     fillGrid('core');
-    panel('Who will you be?', 'Step into anyone\'s life. The rest of the East End keeps living.', body, true);
   }
+  function openCast() { if (G.relations?.open) return G.relations.open('play'); const body = div(''); castGrid(body); panel('Who will you be?', 'Step into anyone\'s life. The rest of the East End keeps living.', body, true); }
+  // the four places: People (everyone you know, the web, Play as…), Things (your bag, your pastimes), Journal (notes,
+  // diary, ambition, skills) and the Map. Old keys still work: C and K people, I and O things, N journal, M map.
+  function openPeople(tab) { if (G.relations?.open) G.relations.open(tab); else openCast(); }
+  let thingsTab = 'bag';
+  function openThings(tab = thingsTab) { thingsTab = tab === 'pastimes' && G.hobbies?.book ? 'pastimes' : 'bag'; if (thingsTab === 'pastimes') G.hobbies.book(); else G.inventory?.open(); }
+  // the tabs across the top of Things
+  ui.thingsStrip = on => { if (!G.hobbies?.book) return null; thingsTab = on; const d = div('strip'); d.innerHTML = [['bag', 'Bag'], ['pastimes', 'Pastimes']].map(([k, t]) => `<button class="chip${k === on ? ' on' : ''}" data-th="${k}" type="button">${t}</button>`).join('');
+    d.addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b && b.dataset.th !== on) openThings(b.dataset.th); }); return d; };
+  ui.castGrid = castGrid;
 
   // The map: tap a pin (or a name in the list) to go there. Pins name themselves on hover or focus;
   // the list below groups everything by area, with who you'd find there right now.
@@ -358,7 +403,7 @@ export function makeUI(G, root) {
     const g = c.getContext('2d'); if (pc) g.drawImage(pc, pc.width * .2, pc.height * .1, pc.width * .6, pc.width * .6, 0, 0, size * 2, size * 2); else { g.fillStyle = p.def.color || '#c9b49a'; g.fillRect(0, 0, size * 2, size * 2); g.fillStyle = '#fff'; g.font = `600 ${size}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.short[0], size, size * 1.05); } return c; };
   function openNotes(tab = 'received', arg) {
     const N = G.notes, me = G.me(), body = div('notes');
-    const tabs = [['received', `Received${N.unread() ? ` · ${N.unread()}` : ''}`], ['write', 'Write or call'], ['plans', 'Diary'], ...(G.ambition?.() ? [['dream', 'Ambition']] : []), ...(G.skillsPane ? [['skills', 'Skills']] : [])]; // SKILLS: the Skills tab
+    const tabs = [['received', `Notes${N.unread() ? ` · ${N.unread()}` : ''}`], ['write', 'Write or call'], ['plans', 'Diary'], ...(G.ambition?.() ? [['dream', 'Ambition']] : []), ...(G.skillsPane ? [['skills', 'Skills']] : [])]; // SKILLS: the Skills tab
     body.innerHTML = `<div class="tabs">${tabs.map(([k, t]) => `<button class="chip${k === tab ? ' on' : ''}" data-tab="${k}" type="button">${t}</button>`).join('')}</div><div class="pane"></div>`;
     body.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => openNotes(b.dataset.tab)));
     const pane = body.querySelector('.pane');
@@ -366,7 +411,7 @@ export function makeUI(G, root) {
       const list = N.visible();
       if (!list.length) pane.innerHTML = `<p class="sub">Nothing yet. Notes find you wherever you are: a waiter brings them to your table, the housekeeper leaves them on the hall stand.</p>`;
       for (const n of list) { const p = G.people[n.from] || ANON; const b = el('button', 'msg' + (n.read ? '' : ' new'), `<span class="who"><b>${esc(p.short)}</b>${n.kind === 'invite' ? '<i class="tag">Invitation</i>' : ''}<small>${esc(ago(n.at))}</small></span><span class="first">${esc(n.text.split('\n')[0])}</span>`); b.type = 'button'; b.prepend(thumb(p, 22)); b.addEventListener('click', () => openNote(n)); pane.appendChild(b); }
-      panel('Notes', 'Cards, invitations and messages left for you.', body, true);
+      panel('Journal', 'Cards, invitations and messages left for you.', body, true);
     } else if (tab === 'write') {
       const people = Object.values(G.people).filter(p => p !== me && (G.social.rel(me.id, p.id).met || G.social.rel(p.id, me.id).met));
       const R = p => G.social.rel(p.id, me.id), Rm = p => G.social.rel(me.id, p.id);
@@ -377,12 +422,12 @@ export function makeUI(G, root) {
         for (const [name, test] of groups) { const ps = people.filter(p => !seen.has(p.id) && test(p) && (!q || p.name.toLowerCase().includes(q))).sort((a, b) => (b.core - a.core) || a.short.localeCompare(b.short)); if (!ps.length) continue; ps.forEach(p => seen.add(p.id));
           const sec = el('div', 'group', `<h4>${name}</h4>`); for (const p of ps) { const b = el('button', 'contact', `<span><b>${esc(p.name)}</b><small>${esc(relWord(p))}</small></span>`); b.type = 'button'; b.prepend(thumb(p, 18)); b.addEventListener('click', () => openContact(p)); sec.appendChild(b); } gEl.appendChild(sec); } };
       draw(''); const inp = pane.querySelector('input'); inp.addEventListener('keydown', e => e.stopPropagation()); inp.addEventListener('input', () => draw(inp.value.trim().toLowerCase()));
-      panel('Write or call', 'Choose someone. A note always arrives; a call needs a telephone.', body, true);
-    } else if (tab === 'skills' && G.skillsPane) { G.skillsPane(pane); panel('Notes', `What ${G.me().short} is good at. Skills grow by doing.`, body, true); // SKILLS
+      panel('Journal', 'Write or call: choose someone. A note always arrives; a call needs a telephone.', body, true);
+    } else if (tab === 'skills' && G.skillsPane) { G.skillsPane(pane); panel('Journal', `What ${G.me().short} is good at. Skills grow by doing.`, body, true); // SKILLS
     } else if (tab === 'dream') { // what they want this year, and how far along they are
       const A = G.ambition(), done = A.steps.filter(s => s.done).length;
       pane.innerHTML = `<div class="dream"><h3>${esc(A.dream)}</h3>${A.why ? `<p class="sub">${esc(A.why)}</p>` : ''}<div class="bar"><u style="width:${Math.round(done / A.steps.length * 100)}%"></u></div><ol>${A.steps.map((s, i) => `<li class="${s.done ? 'done' : i === done ? 'next' : ''}"><span>${esc(s.text)}</span>${!s.done && i === done && s.hint ? `<small>${esc(s.hint)}</small>` : ''}</li>`).join('')}</ol></div>`;
-      panel('Notes', `${G.me().short}'s summer: what ${G.me().sex === 'm' ? 'he' : 'she'} wants, step by step.`, body, true);
+      panel('Journal', `${G.me().short}'s summer: what ${G.me().sex === 'm' ? 'he' : 'she'} wants, step by step.`, body, true);
     } else { // the diary: today by the hour, the week ahead, invitations waiting
       const tags = G.world.lines.planTags || {}, dayOf = at => Math.floor(at / 1440), today = G.clock.dayIndex(), parties = G.world.events.parties || {}, specials = G.world.events.special || [];
       const plans = G.state.plans.filter(p => !p.done && (p.by === me.id || p.with === me.id)).sort((a, b) => a.at - b.at);
@@ -398,12 +443,12 @@ export function makeUI(G, root) {
       if (G.forecast) html += `<h3>The weather</h3><p class="sub" style="margin:0 0 6px">${esc(G.forecast())}</p><p class="sub" style="margin:0 0 10px"><small>Tomorrow: ${esc(G.forecast(today + 1))}</small></p>`; // WILD: the forecast
       const T = entriesFor(today); html += `<h3>Today, by the hour</h3>${T.length ? `<div class="list">${T.map(e => row(e, today)).join('')}</div>` : '<p class="sub">Nothing yet. A quiet day, or make one.</p>'}`;
       html += '<h3>The week ahead</h3>'; for (let d = today + 1; d <= today + 6; d++) { const L = entriesFor(d); html += `<div class="wk"><b>${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][(d % 7 + 7) % 7]}</b>${L.length ? L.map(e => `<div><small>${esc(hh(e.h))}</small> ${esc(e.t)}${e.s ? ` <small>· ${esc(e.s)}</small>` : ''}</div>`).join('') : '<div><small>A quiet day.</small></div>'}</div>`; }
-      pane.innerHTML = html; G.diaryExtra?.(pane); // SKILLS: your parties, and Host a party…
+      pane.innerHTML = html; G.hooks?.emit('diary', pane); // HOOKS: your parties and Host a party… (SKILLS), shifts (VENUES), the fair (LOOPS)
       pane.querySelector('[data-make]').addEventListener('click', () => { closeLayer(); ui.makePlan(); });
       pane.querySelectorAll('[data-yes]').forEach(b => b.addEventListener('click', () => { G.notes.answer(waiting[+b.dataset.yes], true); openNotes('plans'); }));
       pane.querySelectorAll('[data-no]').forEach(b => b.addEventListener('click', () => { G.notes.answer(waiting[+b.dataset.no], false); openNotes('plans'); }));
       pane.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const [sc, pl] = b.dataset.go.split('|'); closeLayer(); G.goTo(sc, pl); }));
-      panel('Your diary', 'Your plans, the parties, and the week ahead.', body, true);
+      panel('Journal', 'Your diary: your plans, the parties, and the week ahead.', body, true);
     }
   }
   function openNote(n) {
@@ -430,13 +475,25 @@ export function makeUI(G, root) {
     panel(`To ${p.short}`, 'What will you say?', body);
   }
   // a note arrives: a small toast and the badge; a telephone rings if you're at home
-  ui.noteArrived = n => { const p = G.people[n.from]; G.sound?.ui('note'); ui.badge(); ui.toast(!p ? (n.kind === 'invite' ? 'An invitation' : 'A note, unsigned') : n.kind === 'invite' ? `An invitation from ${p.short}` : `A note from ${p.short}`, 'Press N to read it.'); };
+  ui.noteArrived = n => { const p = G.people[n.from]; G.sound?.ui('note'); ui.toast(!p ? (n.kind === 'invite' ? 'An invitation' : 'A note, unsigned') : n.kind === 'invite' ? `An invitation from ${p.short}` : `A note from ${p.short}`, 'In your journal (N).'); if (log[0]) log[0].note = n; ui.badge(); };
   // the camera leaning in: black bars top and bottom
   ui.letterbox = on => { let L = $('.letterbox'); if (!L) { L = document.createElement('div'); L.className = 'letterbox'; L.innerHTML = '<i></i><i></i>'; root.prepend(L); } /* under the HUD and every panel */ L.classList.toggle('on', !!on); };
-  ui.badge = () => { const b = $('.btns [data-a="notes"]'), d = $('.btns [data-a="diary"]'); if (!b) return; const n = G.notes?.unread() || 0, me = G.me();
-    const w = (G.notes?.visible() || []).filter(x => x.invite?.state === 'open').length, today = me ? G.state.plans.filter(p => !p.done && (p.by === me.id || p.with === me.id) && Math.floor(p.at / 1440) === G.clock.dayIndex()).length : 0;
-    if (b._n !== n) { b._n = n; b.innerHTML = `Notes${n ? `<span class="dot">${n}</span>` : ''}`; }
-    if (d && d._n !== w + ':' + today) { d._n = w + ':' + today; d.innerHTML = `Diary${w ? `<span class="dot">${w}</span>` : today ? ` <small>· ${today}</small>` : ''}`; } };
+  // the chip: notices you never saw, and notes not yet read
+  ui.badge = () => { const n = (G.notes?.unread() || 0) + log.filter(x => !x.seen && !x.note && !tq.includes(x)).length; // (those still waiting their turn will be shown)
+    if (chip._n === n) return; chip._n = n; chip.hidden = !n; chip.textContent = `${n} new`; chip.title = 'Notes and news you haven\'t seen yet'; };
+  // the list behind the chip: notes waiting to be read, then everything lately, newest first
+  function openNotices() {
+    const body = div('lately'), unread = (G.notes?.visible() || []).filter(n => !n.read);
+    let html = '';
+    if (unread.length) html += `<h3>Waiting for you</h3>${unread.map((n, k) => { const p = G.people[n.from] || ANON; return `<button class="row" type="button" data-n="${k}"><span><b>${esc(n.kind === 'invite' ? 'An invitation' : n.phone ? 'A telephone message' : 'A note')} · ${esc(p.short)}</b><br><small>${esc(n.text.split('\n')[0].slice(0, 80))}</small></span><small>${esc(ago(n.at))}</small></button>`; }).join('')}`;
+    const L = log.filter(x => !x.note);
+    html += `<h3>Notices</h3>${L.length ? L.slice(0, 24).map(x => `<div class="it${x.seen ? '' : ' new'}"><span><b>${esc(x.t)}</b>${x.s ? `<i>${esc(x.s)}</i>` : ''}</span><small>${esc(ago(x.at))}</small></div>`).join('') : '<p class="sub">Nothing lately. A quiet day.</p>'}`;
+    html += `<p style="margin:14px 0 0"><button class="btn" type="button" data-j>The journal</button></p>`;
+    body.innerHTML = html; for (const x of log) x.seen = true;
+    body.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => openNote(unread[+b.dataset.n])));
+    body.querySelector('[data-j]').addEventListener('click', () => openNotes());
+    panel('Lately', 'What came while you were busy, and what is waiting to be read.', body); ui.badge();
+  }
   ui.ring = (who, kind, text, invite) => {
     G.sound?.ui('ring');
     ui.choose('The telephone rings', `It's ${who.short}.`, [
@@ -455,6 +512,7 @@ export function makeUI(G, root) {
   function openSettings() {
     const s = G.state.settings, body = div('');
     body.innerHTML = `<h3>How long a day lasts</h3><div class="chips" data-s="day">${[20, 30, 45, 60].map(m => `<button class="chip${s.dayMinutes === m ? ' on' : ''}" data-v="${m}">${m} minutes</button>`).join('')}</div>
+      <h3>Pace</h3><div class="chips" data-s="pace"><button class="chip${s.pace !== 'lively' ? ' on' : ''}" data-v="calm">Calm</button><button class="chip${s.pace === 'lively' ? ' on' : ''}" data-v="lively">Lively</button></div><p class="sub" style="margin:6px 0 0">Calm: one thing at a time, with long, slow gaps between knocks, calls and scenes in town. Lively: the town comes to you more often.</p>
       <h3>Blackouts</h3><div class="chips" data-s="blackouts"><button class="chip${s.blackouts === 'ask' ? ' on' : ''}" data-v="ask">Ask me when it happens</button><button class="chip${s.blackouts === 'off' ? ' on' : ''}" data-v="off">Never: I'll keep going</button></div>
       <h3>People</h3><p class="sub" style="margin:0 0 6px">A gold ring and a little diamond: one of the cast. A faint ring: someone you can talk to. No ring: a passer-by.</p><div class="chips" data-s="names">${[['off', 'No names'], ['near', 'Names near me'], ['always', 'Names always']].map(([v, l]) => `<button class="chip${(s.names || 'near') === v ? ' on' : ''}" data-v="${v}">${l}</button>`).join('')}</div><div class="chips" data-s="rings" style="margin-top:6px"><button class="chip${s.rings !== false ? ' on' : ''}" data-v="1">Rings on</button><button class="chip${s.rings === false ? ' on' : ''}" data-v="0">Rings off</button></div>
       <h3>Rooms</h3><div class="chips" data-s="focus"><button class="chip${!s.roomFocus ? ' on' : ''}" data-v="0">Show the whole house</button><button class="chip${s.roomFocus ? ' on' : ''}" data-v="1">Darken the other rooms</button></div>
@@ -463,7 +521,7 @@ export function makeUI(G, root) {
       <p class="sub" style="margin:10px 0 4px">Graphics${G.view?.quality ? ` <small>(now: ${['full detail', 'lighter effects', 'lighter effects, a little softer', 'smoothest'][G.view.quality.level]})</small>` : ''}</p><div class="chips" data-s="quality">${[['auto', 'Auto: smooth first'], ['best', 'Best looking'], ['smooth', 'Smoothest']].map(([v, t]) => `<button class="chip${(s.quality || 'auto') === v ? ' on' : ''}" data-v="${v}" type="button">${t}</button>`).join('')}</div>
       <h3>Look</h3><div class="chips" data-s="bloom"><button class="chip${s.bloom !== false ? ' on' : ''}" data-v="1">Hazy and glowing</button><button class="chip${s.bloom === false ? ' on' : ''}" data-v="0">Plain (faster)</button></div>
       ${soundChips(s.sound || { music: .7, ambience: .8, muted: false })}`;
-    body.addEventListener('click', e => { if (e.target.closest('[data-fs]')) { ui.fullscreen(); return; } const c = e.target.closest('[data-v]'); if (!c) return; const k = c.parentElement.dataset.s; if (k === 'day') s.dayMinutes = +c.dataset.v; if (k === 'blackouts') s.blackouts = c.dataset.v; if (k === 'bloom') s.bloom = c.dataset.v === '1'; if (k === 'focus') s.roomFocus = c.dataset.v === '1'; if (k === 'names') s.names = c.dataset.v; if (k === 'rings') s.rings = c.dataset.v === '1'; if (k === 'run') s.alwaysRun = c.dataset.v === '1'; if (k === 'quality') s.quality = c.dataset.v; c.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); G.saveNow(); });
+    body.addEventListener('click', e => { if (e.target.closest('[data-fs]')) { ui.fullscreen(); return; } const c = e.target.closest('[data-v]'); if (!c) return; const k = c.parentElement.dataset.s; if (k === 'day') s.dayMinutes = +c.dataset.v; if (k === 'blackouts') s.blackouts = c.dataset.v; if (k === 'pace') s.pace = c.dataset.v; if (k === 'bloom') s.bloom = c.dataset.v === '1'; if (k === 'focus') s.roomFocus = c.dataset.v === '1'; if (k === 'names') s.names = c.dataset.v; if (k === 'rings') s.rings = c.dataset.v === '1'; if (k === 'run') s.alwaysRun = c.dataset.v === '1'; if (k === 'quality') s.quality = c.dataset.v; c.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); G.saveNow(); });
     body.addEventListener('click', e => { const c = e.target.closest('[data-v]'), k = c?.parentElement.dataset.s; if (!k || !k.startsWith('snd-')) return; const so = s.sound ||= { music: .7, ambience: .8, muted: false };
       if (k === 'snd-on') so.muted = c.dataset.v === '0'; else so[k.slice(4)] = +c.dataset.v; G.sound?.setLevels(so); G.sound?.mute(so.muted); G.saveNow(); });
     G.glam?.settings?.(body); // ==== GLAM ==== Clothes: dress for where I'm going
@@ -481,8 +539,9 @@ export function makeUI(G, root) {
   function openHelp() {
     const body = div(''); body.innerHTML = `<p><span class="kbd">←↑↓→</span> or <span class="kbd">WASD</span> walk, <span class="kbd">Shift</span> run. Or tap where you want to go.</p>
       <p><span class="kbd">E</span> or <span class="kbd">Space</span> talk or use what's in front of you. Tap a person or a thing to walk over and use it.</p>
-      <p><span class="kbd">M</span> map · <span class="kbd">C</span> cast · <span class="kbd">N</span> notes &amp; diary · <span class="kbd">K</span> people · <span class="kbd">T</span> let time pass · <span class="kbd">H</span> go home · <span class="kbd">I</span> your bag · <span class="kbd">U</span> unstuck · drag to look around (<span class="kbd">R</span> back to you) · <span class="kbd">?</span> help · <span class="kbd">Esc</span> back · <span class="kbd">\`</span> cheats · <span class="kbd">Shift</span>+<span class="kbd">\`</span> debug</p>
+      <p><span class="kbd">M</span> map · <span class="kbd">K</span> people (or <span class="kbd">C</span>) · <span class="kbd">I</span> things: your bag and pastimes (or <span class="kbd">O</span>) · <span class="kbd">N</span> journal: notes, diary, skills · <span class="kbd">T</span> let time pass · <span class="kbd">H</span> go home · <span class="kbd">P</span> pause · <span class="kbd">F</span> full screen · <span class="kbd">U</span> unstuck · drag to look around (<span class="kbd">R</span> back to you) · <span class="kbd">?</span> help · <span class="kbd">Esc</span> back · <span class="kbd">\`</span> cheats · <span class="kbd">Shift</span>+<span class="kbd">\`</span> debug</p>
       <p>Every home is open. Try someone's closet, sit at their vanity, put on a record, lie on the bed. Things in a room sometimes catch the light: look closer. Nothing is written down for you; you remember, the way a reader does.</p>
+      <p>Four places hold everything: <b>People</b> (everyone you know, the web between them, and Play as… to step into someone else's life), <b>Things</b> (your bag and your pastimes), the <b>Journal</b> (notes, your diary, your ambition and skills) and the <b>Map</b>. News you missed waits in the little chip under the buttons.</p>
       <p>People keep their own days. Notes and invitations find you wherever you are; to telephone someone, find a telephone indoors. Plans go in your diary. Drink and the night gets looser; the morning after, it's quieter.</p>`;
     panel('How to play', '', body);
   }
@@ -530,7 +589,7 @@ export function makeUI(G, root) {
     const d = el('div', 'title', `<h1>${esc(G.world.title)}</h1><p>${esc(G.world.subtitle)}</p><button class="btn primary" data-s type="button">${G.hasSave ? 'Continue' : 'Begin: a Friday in early summer'}</button>${G.hasSave ? '<button class="btn" data-n type="button">Start again</button>' : ''}<p style="font-size:16px;opacity:.8;margin-top:14px">Arrows or tap to walk · E to talk and use · M map · C cast</p>`);
     layer.appendChild(d); d.querySelector('[data-s]').focus(); d.querySelector('[data-s]').addEventListener('click', () => { closeLayer(); root.classList.remove('prestart'); onStart(false); }); d.querySelector('[data-n]')?.addEventListener('click', () => { closeLayer(); onStart(true); });
   };
-  ui.openCast = openCast; ui.openMap = openMap; ui.openDiary = () => openNotes('plans'); ui.openNotes = openNotes; ui.openCheats = openCheats; ui.openHelp = openHelp;
+  ui.openCast = openCast; ui.openPeople = openPeople; ui.openThings = openThings; ui.openJournal = openNotes; ui.openNotices = openNotices; ui.openMap = openMap; ui.openDiary = () => openNotes('plans'); ui.openNotes = openNotes; ui.openCheats = openCheats; ui.openHelp = openHelp;
   ui.openContact = openContact; // RELATIONS: the note-writing card, from the People panel
   ui.panel = (title, sub, body, wide) => panel(title, sub, body, wide); // ==== SHARED: panels for other UI files ====
   return ui;

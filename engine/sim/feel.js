@@ -231,8 +231,8 @@ export function makeFeel(G, D) {
       const boats = others.map((p, i) => { const [x, y] = line(i + 1), col = (R.colours || [])[i % (R.colours?.length || 1)] || ['#1f3a62', '#f4f0e6'];
         return { x, y, h: toFirst, v: 0, side: 1, sideS: 1, boom: .2, fill: 0, luff: 1, heel: 0, hull: col[0], sail: col[1], deck: '#eae2cc', trim: '#d8d0c0', seed: i + 2, crew: [{ p, fx: -15, fy: 0 }], wake: [], skill: -.12 + Math.random() * .14, wait: true, next: 0, ai: true, burgee: col[0] }; });
       race = { marks, a, b, mid, back, boats, me: { next: 0 }, t0: now() + 9000, done: false, finish: [], opts, name: opts.name || R.name || 'The race', laps: opts.laps || R.laps || 1, lap: 0 };
-      ui.toast(race.name, R.say?.start || 'The start'); [5, 4, 3, 2, 1].forEach((s2, i) => setTimeout(() => race && ui.toast(String(s2), ''), 4000 + i * 1000));
-      setTimeout(() => { if (!race) return; G.sound?.fx?.('horn'); ui.toast(R.say?.gun || 'Go!', `Round the marks in order: ${race.marks.length}, then back across the line.`); for (const x of [B, ...race.boats]) x.wait = false; }, 9000); };
+      ui.toast(race.name, R.say?.start || 'The start'); [5, 4, 3, 2, 1].forEach((s2, i) => setTimeout(() => race && ui.toast(String(s2), '', { now: true }), 4000 + i * 1000));
+      setTimeout(() => { if (!race) return; G.sound?.fx?.('horn'); ui.toast(R.say?.gun || 'Go!', `Round the marks in order: ${race.marks.length}, then back across the line.`, { now: true }); for (const x of [B, ...race.boats]) x.wait = false; }, 9000); };
     if (BOAT) go(); else { ui.fade(() => { const s = slip(); if (s) G.place(me(), out().id, s.dock[0], s.dock[1]); go(); }, null, 600); }
     return true;
   }
@@ -434,9 +434,9 @@ export function makeFeel(G, D) {
       if (B) { if (B.k === 'gust') { G.sound?.thunder?.(.2, .8); here.forEach(q => G.emote(q, 'bang', 1200)); } if (B.k === 'toast') { const q = here.find(x => x !== p); if (q) G.pair(p, q, 'toast', 3000); } G.say(p, pick(B.say)); } }
     if (shelterNow() && sc?.outdoor && once('outside', 60)) say(HU.shelter?.outside);
     // a knock at the door: someone from a flimsy house asks to wait it out with you
-    if (shelterNow() && G.atHome?.(m) && !knocked && clock.hour() < 19 && !ui.blocking()) { knocked = h.d0; const weak = new Set(HU.shelter?.weak || []);
+    if (shelterNow() && G.atHome?.(m) && !knocked && clock.hour() < 19 && !ui.blocking() && (!G.calm || G.calm.free('knock'))) { knocked = h.d0; // CALM: not over anything else const weak = new Set(HU.shelter?.weak || []);
       const p = Object.values(G.people).filter(q => q !== m && !q.playing && !q.hold && (weak.has(q.def.home?.scene) || shelterOf(q) !== 'home') && (G.social.rel(q.id, m.id).f >= 15 || G.social.rel(q.id, m.id).r >= 15)).sort((a, b) => G.social.rel(b.id, m.id).f - G.social.rel(a.id, m.id).f)[0];
-      if (p) { G.sound?.ui?.('ring'); ui.choose(p.short, fill(HU.shelter?.knock || '{who} is at the door.', { who: p.short }), [{ t: HU.shelter?.knockYes || 'Come in', f: () => { hosts[p.id] = m.id; p.goalKey = null; G.life.decide(p, true); G.social.bump(p.id, m.id, 8, 0); } }, { t: HU.shelter?.knockNo || 'No', f: () => G.social.bump(p.id, m.id, -4, 0) }]); } } }
+      if (p) { G.calm?.did('knock'); G.sound?.ui?.('ring'); ui.choose(p.short, fill(HU.shelter?.knock || '{who} is at the door.', { who: p.short }), [{ t: HU.shelter?.knockYes || 'Come in', f: () => { hosts[p.id] = m.id; p.goalKey = null; G.life.decide(p, true); G.social.bump(p.id, m.id, 8, 0); } }, { t: HU.shelter?.knockNo || 'No', f: () => G.social.bump(p.id, m.id, -4, 0) }]); } } }
   function shelterMenu() { const m = me(), acts = HU.shelter?.acts || [], here = G.peopleHere().filter(p => p !== m && !p.extra && p.pose !== 'sleep');
     ui.look('The storm', pick(HU.shelter?.enter || ['The wind.']), acts.map(a => ({ t: a.t, f: () => {
       if (a.sleep) return ui.fade(() => { const day = clock.day() + (clock.hour() > 6 ? 1 : 0); st().time = clock.at(day, 7); m.energy = 100; G.skip?.(0); }, () => say([a.say]), 1200);
@@ -571,7 +571,7 @@ export function makeFeel(G, D) {
   const api = {
     depth, depthAt, move, after: afterMove, act, hint, tap, key, tick, items, overlay, sound: soundState, init, trip, travelled,
     shelter: shelterDecide, venueShut: () => shutNow(),
-    sail: (opts = {}) => sail({ ...opts, with: [].concat(opts.with || []) }), race: raceStart, drive: (opts = {}) => drive({ ...opts, with: [].concat(opts.with || []) }),
+    sail: (opts = {}) => sail({ ...opts, with: [].concat(opts.with || []) }), race: raceStart, drive: (opts = {}) => { const t = { kind: 'drive', pl: opts.to && typeof opts.to === 'object' ? opts.to : null, opts }; const go = t => (t.result = drive({ ...t.opts, with: [].concat(t.opts.with || []) })); if (G.hooks) G.hooks.passage('beforeTravel', t, go); else go(t); return t.result ?? true; }, // HOOKS: a drive to a place asks first (GLAM)
     sailing: () => BOAT, driving: () => CAR, racing: () => race, station: () => (DR.stations || [])[S().radio], setStation, stations: () => DR.stations || [],
     // tests and the cheats: hurricane('watch'|'warning'|'landfall'|'after'|'off') makes today that day of one
     hurricane(phase) { const PH = ['watch', 'warning', 'landfall', 'after'], k = PH.indexOf(phase); G.wx?.forceHurricane?.(k < 0 ? null : clock.dayIndex() - k); leftFor = null; },

@@ -300,7 +300,7 @@ export function makeHobbies(G, ui, root) {
     fairSoon: () => fair.near(),
   };
   // people who give you their recipes: a line in the talk menu, if you're friendly enough
-  { const c0 = ui.converse; ui.converse = (npc, mood, lines, choices) => {
+  G.on('talkMenu', c => { const c0 = ui.converse, { npc } = c; let { lines, choices } = c; // HOOKS: before the charm (SKILLS) reads the menu
     const main = (choices || []).some(c => c.t === 'Goodbye') && (choices || []).some(c => c.t === 'Chat') && !(choices || []).some(c => c.t === 'Hang up');
     if (main && npc && !npc.playing) { const T = (CK.teach || {})[npc.id], me = G.me();
       if (T && T.recipes.some(id => !H.recipes.knows(id))) { const i = choices.findIndex(c => c.t === 'Goodbye'); choices = [...choices.slice(0, i), { t: T.ask || 'Ask for a recipe', f: () => {
@@ -308,7 +308,7 @@ export function makeHobbies(G, ui, root) {
         const id = T.recipes.find(x => !H.recipes.knows(x)); H.recipes.learn(id, npc.id); G.social.bump(npc.id, me.id, 3); G.emote?.(npc, 'heart', 2200);
         c0(npc, 'smile', [fill(pick(T.yes || ['Here you are.']), { name: me.short })], [{ t: 'Thank you', f: () => ui.close() }]); } }, ...choices.slice(i)]; } }
     if (main && npc && !npc.playing) lines = fair.fameLine(npc, lines);
-    return c0(npc, mood, lines, choices); }; }
+    c.lines = lines; c.choices = choices; }, { priority: 10, name: 'hobbies:recipes' });
 
   // =====================================================================================================================
   // THE SUMMER FAIR
@@ -452,7 +452,7 @@ export function makeHobbies(G, ui, root) {
     return { isDay, live, near: () => isDay(today()) || isDay(today() + 1), tick, steer, fameLine, stallMenu, plotMenu, raceMenu, FS, setUp, takeDown, layout: () => L, judgePies, judgeSand, runRace, award, castleScore, slots };
   })();
   H.fair = fair;
-  { const d0 = G.life.decide; G.life.decide = (p, force) => { if (!fair.steer(p, force)) d0(p, force); }; }
+  G.on('decide', (p, force) => fair.steer(p, force), { priority: 30, name: 'hobbies:fair' }); // the fair day: townspeople come and go
 
   // =====================================================================================================================
   // TAPS, LABELS, THE TICK
@@ -481,11 +481,11 @@ export function makeHobbies(G, ui, root) {
     if (['rain', 'storm'].includes(G.state.weather) || (G.weatherNow?.rain || 0) > .35) { const s = S(), t = today(); if (!s.rain.includes(t)) { s.rain.push(t); refreshBeds(); } if (G.state.weather === 'storm' && !s.storm.includes(t)) s.storm.push(t); }
     if ((acc2 += .5) >= 3) { acc2 = 0; refreshBeds(); decorTick(); }
     const sc = G.here(); if (sc !== lastScene) { lastScene = sc; if (F.on && sc !== OUT) stopFishing(); } }
-  { const t0 = G.drama.tick; G.drama.tick = dt => { t0(dt); try { tick(dt); } catch (e) { console.error(e); } }; }
+  G.on('tick', dt => tick(dt), { name: 'hobbies' });
   // build mode rebuilds a scene: the outdoor one never is, but keep the beds' ground solid if it were
-  { const r0 = G.rebuildScene; if (r0) G.rebuildScene = id => { const sc = r0(id); if (id === OUT && sc) { for (const b of beds) { for (let k = 0; k < b.w; k++) sc.solid[b.y][b.x + k] = true; if (!sc.objects.includes(b.obj)) sc.objects.push(b.obj); } } return sc; }; }
+  G.on('rebuilt', (sc, id) => { if (id === OUT && sc) { for (const b of beds) { for (let k = 0; k < b.w; k++) sc.solid[b.y][b.x + k] = true; if (!sc.objects.includes(b.obj)) sc.objects.push(b.obj); } } }, { name: 'hobbies' });
   // fishing holds the keys and taps (the panel of the mini-game is yours while you're at it)
-  { const b0 = ui.blocking, k0 = ui.back; ui.blocking = () => b0() || F.on; ui.back = () => { if (F.on && !b0()) { stopFishing(); return true; } return k0(); }; }
+  G.on('blocking', skip => skip !== 'fishing' && F.on, { name: 'fishing' }); G.on('back', () => { if (F.on && !ui.blocking('fishing')) { stopFishing(); return true; } return false; }, { priority: 40, name: 'fishing' });
 
   layGardens(); refreshBeds(); growDays(); layGlints();
   const U = makeHobbiesUI(G, ui, root, H);

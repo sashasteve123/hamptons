@@ -44,6 +44,7 @@ export function makeView(canvas, world) {
   view.toWorld = (px, py) => ({ x: view.cam.x + px * view.VW / (view.zoom || 1), y: view.cam.y + py * view.VH / (view.zoom || 1) });
 
   view.draw = (sc, focus, people, state, time) => {
+    if (view.items) people = view.items(sc, people, state, time); // the game's 'draw' hook: others add to the depth-sorted list
     const SW = sc.w * TS, SH = sc.h * TS, se = state.season, P = world.palette.ground;
     if (state.player) WX.frame(time); const wx = state.player && sc.outdoor ? WX.now : CALM; state.wx = wx; // the weather overhead (the title screen and rooms: calm)
     // indoors the camera frames the room you are in, far wall and all, like a photograph of it; it eases

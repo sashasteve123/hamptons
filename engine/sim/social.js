@@ -389,5 +389,6 @@ export function makeSocial(G) {
     }
     if (state.plans.length > 60) state.plans = state.plans.filter(p => !p.done).concat(state.plans.filter(p => p.done).slice(-20));
   }
-  return { sensible, rel, bump, talk, menu, giveGift, propose, planFor, tickPlans, spreadAmong, rumour, line, moodOf, status, tie, header, exchange, partnerOf, activePlan };
+  // HOOKS: 'talk' — someone with something to tell you brings it up first (TOWN); 'hush' — the room's small talk waits (TOWN)
+  return { sensible, rel, bump, talk: (npc, phone) => (G.hooks?.claim('talk', npc, phone) ? undefined : talk(npc, phone)), menu, giveGift, propose, planFor, tickPlans, spreadAmong, rumour, line, moodOf, status, tie, header, exchange: (a, b, withPlayer) => (G.hooks?.claim('hush', a, b, withPlayer) ? [] : exchange(a, b, withPlayer)), partnerOf, activePlan };
 }

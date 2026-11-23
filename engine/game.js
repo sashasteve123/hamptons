@@ -36,6 +36,8 @@ import { makeFeel } from './sim/feel.js'; import { makeFeelUI } from './ui/feel.
 import { makeHobbies } from './sim/hobbies.js'; // LOOPS
 import { makeGlam } from './ui/glam.js'; // GLAM
 import { makeMapLife } from './sim/map.js'; import { makeMapArt } from './ui/map.js'; // MAP
+import { makeCalm } from './sim/calm.js'; // CALM
+import { makeHooks } from './core/hooks.js'; // HOOKS
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -51,6 +53,8 @@ export async function startGame(world, mount) {
   const store = makeStore(world.savePrefix);
   const saved = store.load('auto');
   const G = { world, hasSave: !!saved };
+  // HOOKS: one feature extends another through named events, never by wrapping its functions (core/hooks.js; README "Hooks")
+  const hooks = G.hooks = makeHooks(); G.on = hooks.on;
   const fresh = () => ({ time: (world.calendar.startDay - 1) * 1440 + world.calendar.startHour * 60, cur: world.start.who, people: {}, bags: {}, found: [], settings: { dayMinutes: 30, blackouts: 'ask', bloom: true }, cheats: {}, weather: 'clear', flags: {} });
   let state = G.state = saved || fresh();
   const clock = G.clock = makeClock(state, world.calendar);
@@ -89,6 +93,8 @@ export async function startGame(world, mount) {
 
   // ---- view & input ----
   const view = G.view = makeView(canvas, world);
+  view.overlay = (ctx, time, sc) => hooks.emit('overlay', ctx, time, sc); // HOOKS: what's drawn over the world, in order
+  view.items = (sc, list, st, t) => (list ? hooks.filter('draw', list, sc, st, t) : list); // HOOKS: what joins the depth-sorted list (VENUES plates, FEEL boats and cars)
   const fit = () => { const r = mount.getBoundingClientRect(); view.resize(r.width, r.height); canvas.style.aspectRatio = `${view.VW}/${view.VH}`; };
   addEventListener('resize', fit); fit();
   // how close: the mouse wheel, a two-finger pinch, + and -
@@ -99,14 +105,14 @@ export async function startGame(world, mount) {
   // where a tap lands: the canvas can be letterboxed inside its box (portrait phones), so map through the drawn picture, not the element
   const input = makeInput(canvas, e => { const b = canvas.getBoundingClientRect(), k = Math.min(b.width / view.VW, b.height / view.VH), w = view.VW * k, h = view.VH * k, r = { left: b.left + (b.width - w) / 2, top: b.top + (b.height - h) / 2, width: w, height: h }; return view.toWorld((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
   const ui = G.ui = makeUI(G, uiRoot);
+  G.calm = makeCalm(G); // CALM: one interruption at a time, and the pace (sim/calm.js)
   // sound: music and ambience from the world's rules; browsers let it start only after a click or a key
   const sound = G.sound = makeSound(world, { doors: () => G.outdoor.doors }); { const ss = state.settings.sound; if (ss) { sound.setLevels(ss); sound.mute(!!ss.muted); } }
   { const go = () => { sound.start(); removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); }; addEventListener('pointerdown', go, true); addEventListener('keydown', go, true); }
   // ==== WILD ==== the weather (engine/render/weather.js, data/weather.js): spells within the day, wet ground, snow lying,
   // lightning and thunder; G.weatherNow for detail, state.weather stays one plain word for everyone else
   const wx = G.wx = makeWeather(G, world, clock, state); G.setWeather = wx.set; G.forecast = wx.forecast;
-  { const eh = extras.here; extras.here = (sc, dt, c, w, p) => eh(sc, dt, c, w === 'storm' ? 'rain' : w, p); } // a storm empties the beach like rain
-  { const h0 = ui.hud; ui.hud = () => { h0(); const c = uiRoot.querySelector('.clock'); if (c && G.me()) { const f = wx.forecast(); if (c.title !== f) c.title = f; } }; } // the forecast, under the clock
+  G.on('hud', () => { const c = uiRoot.querySelector('.clock'); if (c && G.me()) { const f = wx.forecast(); if (c.title !== f) c.title = f; } }, { name: 'wild:forecast' }); // the forecast, under the clock
   // ==== /WILD ====
   G.fx = { fireworks: 0 }; G.outfitOf = p => currentOutfit(p);
   // fenced fields (world.wildlife paddocks) are solid all round, with a gate in the middle of the near side
@@ -123,7 +129,7 @@ export async function startGame(world, mount) {
   G.pair = (a, b, kind, ms = 3000) => { if (!a || !b) return; const t = performance.now(); a.pair = { with: b, kind, from: t, until: t + ms, lead: true }; b.pair = { with: a, kind, from: t, until: t + ms, lead: false };
     a.face = b.x > a.x ? 'right' : 'left'; b.face = a.x > b.x ? 'right' : 'left'; };
   const drama = G.drama = makeDrama(G); // the summer: opening, set pieces, scenes between people, whispers, dress codes, ambitions
-  const cook = makeCook(G, ui, uiRoot); { const b0 = ui.blocking, k0 = ui.back; ui.blocking = () => b0() || cook.isOpen(); ui.back = () => cook.isOpen() ? (cook.close(), true) : k0(); }
+  const cook = makeCook(G, ui, uiRoot); G.on('blocking', () => cook.isOpen(), { name: 'cook' }); G.on('back', () => (cook.isOpen() ? (cook.close(), true) : false), { priority: 10, name: 'cook' });
   G.cook = o => { ui.close(); cook.open(G.placeName()); };
   G.toast = ui.toast; G.inner = t => ui.inner(t);
   // ---- build mode (engine/ui/build.js): redecorating your own home. Rebuild one interior from its data and the player's
@@ -141,18 +147,18 @@ export async function startGame(world, mount) {
       if (p.playing || p.hold || p.follow) { if (!free(tx, ty)) { const t = near(tx, ty); if (t) { p.x = centre(t[0]); p.y = centre(t[1]) + 4; } } if (p.playing) { p.sitting = false; p.pose = 'stand'; } continue; }
       p.goalKey = null; p.path = null; life.decide(p, true); const g = p.goal;
       if (g && g.scene === id) { p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.face = g.face || p.face; p.moving = false; } }
-    return sc;
+    hooks.emit('rebuilt', sc); return sc; // HOOKS: the cozy touches go back on
   };
-  { const d0 = life.decide; life.decide = (p, force) => { d0(p, force); const g = p.goal;
+  G.on('decided', (p, force) => { const g = p.goal; // a home made your own: people at home sit in its seats
     if (!g || g === p._seated || !state.build?.[g.scene] || !['home', 'visit'].includes(g.place) || g.pose !== 'stand' || ['dress', 'sleep', 'cook', 'wash', 'work'].includes(g.act)) return;
     p._seated = g; const sc = scenes[g.scene]; if (!sc || strHash(p.id + g.act) % 10 < 3) return; // now and then they'd rather stand about
     const room = sc.roomOf(g.x, g.y), taken = new Set(Object.values(people).filter(q => q !== p && q.goal?.scene === g.scene).map(q => q.goal.x + ',' + q.goal.y));
     const seats = Object.entries(sc.spots).filter(([, s]) => Array.isArray(s) && (s[2] === 'sit' || s[2] === 'lie') && !taken.has(s[0] + ',' + s[1]) && (s[3] || sc.solid[s[1]]?.[s[0]] === false))
       .filter(([, s]) => sc.roomOf(s[0], s[1]) === room).sort((a, b) => strHash(p.id + a[0]) - strHash(p.id + b[0])); // a seat in the same room, each their own favourite
     const s = seats[0]?.[1]; if (!s) return;
-    Object.assign(g, { x: s[0], y: s[1], pose: 'sit', face: s[3] }); }; } // (on a chaise too: they sit on its edge)
+    Object.assign(g, { x: s[0], y: s[1], pose: 'sit', face: s[3] }); }, { name: 'build:seats' }); // (on a chaise too: they sit on its edge)
   const build = G.build = makeBuild(G, { scenes, homes, view, canvas, uiRoot });
-  { const b0 = ui.blocking, k0 = ui.back; ui.blocking = () => b0() || build.active(); ui.back = () => build.active() ? build.back() : k0(); }
+  G.on('blocking', () => build.active(), { name: 'build' }); G.on('back', () => (build.active() ? build.back() : false), { priority: 20, name: 'build' });
   // ---- end of build mode hooks ----
 
   // ---- helpers the interface uses ----
@@ -182,7 +188,8 @@ export async function startGame(world, mount) {
   G.setSeason = se => { state.seasonOverride = se || null; for (const sc of Object.values(scenes)) sc.chunks.clear(); };
   G.saveNow = () => save();
   G.newGame = () => { store.clear('auto'); location.reload(); };
-  G.onClose = () => { state.callWith = null; canvas.focus?.(); };
+  G.onClose = () => { state.callWith = null; canvas.focus?.(); hooks.emit('close'); }; // HOOKS: a card closed any way (ROMANCE: goodnight)
+  G.cheatTrip = pl => hooks.claim('trip', pl); // HOOKS: the map's place card asks first (CHEATS: be there now; FEEL: drive there yourself)
 
   // portraits: the restyled painting, or the drawn one while it loads
   const pcache = new Map();
@@ -296,7 +303,9 @@ export async function startGame(world, mount) {
   // out of the house by its doors, across the map by the paths, in at the door: the clock runs as you go. Any key or
   // tap of your own takes over and the journey stops.
   let journey = null;
-  G.journeyTo = (pl, mode = 'walk') => { const me = G.me(); if (!me) return; ui.close(); me.sitting = false; me.pose = 'stand';
+  // HOOKS: every trip goes past 'beforeTravel' first (GLAM: change first?; FEEL: the car stays where it was; CHEATS: instant)
+  G.journeyTo = (pl, mode = 'walk') => { hooks.passage('beforeTravel', { kind: 'journey', pl, mode }, t => journey0(t.pl, t.mode)); };
+  const journey0 = (pl, mode = 'walk') => { const me = G.me(); if (!me) return; ui.close(); me.sitting = false; me.pose = 'stand';
     const dest = pl.door ? G.outdoor.doors.find(d => d.x === pl.door[0] && d.y === pl.door[1])?.to : null;
     journey = { pl, dest, mode, start: clock.time, stuck: 0 }; ui.toast(`On foot to ${pl.label || pl.name}`, 'Press a key or tap to stop.'); };
   G.journey = () => journey;
@@ -322,7 +331,8 @@ export async function startGame(world, mount) {
     const d = G.outdoor.doors.find(d => d.to === hs) || G.outdoor.doors.find(d => scenes[d.to]?.home?.links && Object.values(scenes[d.to].home.links).some(l => l.to === hs)); if (!d) return;
     const pl = { name: 'home', x: d.x, y: d.y, door: [d.x, d.y] }, mins = G.tripsTo(pl)[0].mins;
     ui.choose('Home', `About ${mins} minutes on foot.`, [{ t: 'Walk home and watch', f: () => G.journeyTo(pl, 'walk') }, { t: `Skip ahead, be home in ${mins} min`, f: () => G.travelTo(pl, false, { mode: 'walk', mins }) }, { t: 'Not yet', f: () => {} }]); };
-  G.travelTo = (pl, instant, trip) => {
+  G.travelTo = (pl, instant, trip) => { hooks.passage('beforeTravel', { kind: 'travel', pl, instant, trip }, t => travel0(t.pl, t.instant, t.trip)); };
+  const travel0 = (pl, instant, trip) => {
     const me = G.me(), from = G.outdoorPos(me) || [pl.x, pl.y], mins = instant ? 0 : trip ? trip.mins : Math.round(4 + Math.hypot(from[0] - pl.x, from[1] - pl.y) / (G.ride(me) === 'car' ? 9 : 5));
     if (trip?.fare) { if (!state.cheats.money && me.money < trip.fare) return ui.toast('Not enough for a taxi', `It's about ${G.price(trip.fare)}.`); if (!state.cheats.money) me.money -= trip.fare; }
     if (trip?.mode === 'walk') { bump0(me, 'energy', -Math.min(10, mins / 6)); }
@@ -419,7 +429,8 @@ export async function startGame(world, mount) {
   };
   const venueAt = me => world.places.find(pl => pl.scene === me.scene && pl.offers && (!pl.open || inOpen(pl)));
   G.venueHere = () => { const me = G.me(); return me && venueAt(me); };
-  G.danceHere = () => { const me = G.me(), h = clock.hour(); if (!me) return false; const pp = G.places[G.partyPlace()], out = scenes[me.scene]?.outdoor, near = (x, y, r) => !out || dist(x, y, me.x, me.y) < r; /* outdoors is one big scene: the dancing has to be near you */
+  G.danceHere = () => dance0() || hooks.claim('danceHere'); // HOOKS: other dance floors (SKILLS: a club at night)
+  const dance0 = () => { const me = G.me(), h = clock.hour(); if (!me) return false; const pp = G.places[G.partyPlace()], out = scenes[me.scene]?.outdoor, near = (x, y, r) => !out || dist(x, y, me.x, me.y) < r; /* outdoors is one big scene: the dancing has to be near you */
     return (pp && pp.scene === me.scene && (h >= 19 || h < 4) && (!out || (pp.spots || []).some(t => Array.isArray(t) && near(centre(t[0]), centre(t[1]), 220)))) || G.peopleHere().some(p => p.pose === 'dance' && near(p.x, p.y, 110)); };
   const inOpen = pl => { const h = clock.hour(); return h >= pl.open[0] && h < pl.open[1] || (pl.open[1] > 24 && h < pl.open[1] - 24); };
   function interactables() {
@@ -436,8 +447,9 @@ export async function startGame(world, mount) {
     for (const o of interactables()) { let d; if (o.rect) { const [x, y, w, h] = o.rect; d = Math.hypot(Math.max(x - px, 0, px - (x + w)), Math.max(y - py, 0, py - (y + h))); } else d = dist(o.x, o.y - 10, px, py); if (o.isPerson) d -= 4; if (o.decor) d += 2; if (d < 14 && d < bd) { bd = d; best = o; } }
     return best;
   }
-  G.act = () => { if (ui.blocking()) return; const me = G.me(); const o = target || nearest(me); if (o) use(o); };
+  G.act = () => { if (ui.blocking()) return; if (hooks.claim('act')) return; const me = G.me(); const o = target || nearest(me); if (o) use(o); }; // HOOKS: 'act' handlers answer E first (FEEL, SKILLS)
   function use(o) {
+    if (hooks.claim('use', o)) return; // HOOKS: a place's own tables and rails first (VENUES)
     const me = G.me(); target = null; tapTarget = null; me.path = null;
     if (o.isPerson) { face(me, o.p); face(o.p, me); social.talk(o.p); return; }
     if (o.door) { const e = G.edges[world.map.id].find(e => e.tile[0] === o.door.x && e.tile[1] === o.door.y); if (e) ui.fade(() => enterVia(e), null, 350); return; }
@@ -630,7 +642,8 @@ export async function startGame(world, mount) {
 
   // ---- the player's body ----
   function blocked(sc, x, y) { for (const [dx, dy] of [[-4, -1], [4, -1], [-4, -5], [4, -5]]) { const tx = tileOf(x + dx), ty = tileOf(y + dy); if (tx < 0 || ty < 0 || tx >= sc.w || ty >= sc.h || (sc.solid[ty][tx] && !G.noclip)) return true; } return false; } // CHEATS: G.noclip walks through walls
-  function moveMe(dt) {
+  function moveMe(dt) { if (hooks.claim('move', dt)) return; moveOn(dt); hooks.emit('moved', dt); } // HOOKS: a car or a boat moves you instead (FEEL)
+  function moveOn(dt) {
     const me = G.me(); if (!me || ui.blocking() || me.sitting) { if (me) me.moving = false; return; }
     const sc = scenes[me.scene]; let [dx, dy] = input.dir();
     if (!dx && !dy && me.path && me.path.length) { const [nx, ny] = me.path[0], gx = centre(nx), gy = centre(ny) + 4; const ddx = gx - me.x, ddy = gy - me.y, d = Math.hypot(ddx, ddy); if (d < 2) { me.path.shift(); if (!me.path.length && tapTarget) { const t = tapTarget; tapTarget = null; use(t); } return; } dx = ddx / d; dy = ddy / d; }
@@ -671,12 +684,12 @@ export async function startGame(world, mount) {
     }
     if (minutes >= 30 && minutes < 4000 && me && !state.cheats.needs) { const k = minutes > 300 ? .35 : .6, hrs = minutes / 60; me.food = clamp((me.food ?? 75) - 6.6 * hrs * k, 0, 100); me.fresh = clamp((me.fresh ?? 75) - 5 * hrs * k, 0, 100); }
     // a gentle word when something runs low (never more than once every few hours for each)
-    if (minutes > 0 && me && !ui.blocking()) { const L = world.lines.needs || {}, nudge = (k, v) => { me.nudged ||= {}; if (v < 20 && (me.nudged[k] || -1e9) < state.time - 240 && L[k]) { me.nudged[k] = state.time; ui.needNote(fill(L[k][0], { name: me.short }) + (L[k][1] ? '. ' + L[k][1] : '')); } };
+    if (minutes > 0 && me && !ui.blocking()) { const L = world.lines.needs || {}, nudge = (k, v) => { me.nudged ||= {}; if (v < 20 && (me.nudged[k] || -1e9) < state.time - 240 && L[k] && G.calm.ok('needs', 2000)) { me.nudged[k] = state.time; ui.needNote(fill(L[k][0], { name: me.short }) + (L[k][1] ? '. ' + L[k][1] : '')); } };
       nudge('food', me.food ?? 75); nudge('sleep', me.energy); nudge('fresh', me.fresh ?? 75); nudge('joy', me.mood); }
     // rumours spread among people in the same place; plans come due; notes arrive
     if (minutes > 0 && me) { const here = G.peopleHere().map(p => p.id); social.spreadAmong(here); social.tickPlans(); notes.tick(minutes < 30 ? minutes : 0); }
     // little lines between people in the same room
-    if (chance(dt * .35) && me && !ui.blocking()) { const here = G.peopleHere().filter(p => p !== me && !p.moving && dist(p.x, p.y, me.x, me.y) < 240 && !bubble.some(b => b.p === p || b.pair?.includes(p)));
+    if (chance(dt * .35) && me && !ui.blocking() && !ui.innerBusy?.()) { const here = G.peopleHere().filter(p => p !== me && !p.moving && dist(p.x, p.y, me.x, me.y) < 240 && !bubble.some(b => b.p === p || b.pair?.includes(p)));
       for (let k = 0; k < 6 && here.length; k++) { const a = pick(here), b = here.find(q => q !== a && dist(q.x, q.y, a.x, a.y) < 60);
         if (b) { const ex = social.exchange(a, b, false); if (ex.length) { const [w, t] = ex[0]; bubble.push({ p: w ? b : a, text: t, t: performance.now(), next: ex.slice(1), pair: [a, b] }); a.face = b.x > a.x ? 'right' : 'left'; b.face = a.x > b.x ? 'right' : 'left'; break; } }
         else if (a.def.voice?.chat?.length && chance(.3)) { bubble.push({ p: a, text: social.line(a, 'chat', { name: me.short, me: a.short }) || pick(a.def.voice.chat), t: performance.now() }); break; } }
@@ -687,7 +700,7 @@ export async function startGame(world, mount) {
   }
 
   // ---- drawing ----
-  view.overlay = (ctx, time, sc) => {
+  G.on('overlay', (ctx, time, sc) => {
     const me = G.me(); whoNames(ctx, sc);
     // the name of a house when you're near its door
     if (sc.outdoor) for (const d of sc.doors) { if (dist(centre(d.x), centre(d.y), me.x, me.y) > 70) continue; const hh = G.isHouse(G.outdoor.objects.find(o => o.kind === 'building' && o.b.id === d.building)?.b) ? G.household(d.to) : null; textPill(ctx, hh ? hh.title : d.name, centre(d.x), d.y * TS - 52, .95); }
@@ -695,8 +708,8 @@ export async function startGame(world, mount) {
     placed.length = 0; if (!ui.blocking()) for (const b of bubble) { const age = (performance.now() - b.t) / 1000, dur = Math.min(5.5, 2 + b.text.length * .045); if (age > dur || b.p.scene !== me.scene) continue; speech(ctx, b.text, b.p.x, b.p.y - 44, Math.min(1, (dur - age) * 2, age * 5)); }
     // what you can use
     if (target && !ui.blocking()) { const y = target.isPerson ? target.y - 46 : (target.rect ? target.rect[1] - 8 : target.y - 20) + Math.sin(time / 260) * 1.2; ctx.fillStyle = 'rgba(255,250,240,.95)'; ctx.beginPath(); ctx.moveTo(target.x - 3, y - 4); ctx.lineTo(target.x + 3, y - 4); ctx.lineTo(target.x, y); ctx.fill(); }
-  };
-  { const o0 = view.overlay; view.overlay = (ctx, time, sc) => { o0(ctx, time, sc); build.overlay(ctx, time, sc); }; } // build mode: the selection and the ghost
+  }, { name: 'game' }); // names, door pills, speech bubbles, the marker over what you can use
+  G.on('overlay', (ctx, time, sc) => build.overlay(ctx, time, sc), { name: 'build' }); // build mode: the selection and the ghost
 
   const placed = [];
   function speech(ctx, t, x, y, a = 1) { // a speech bubble that wraps to a few lines instead of cutting the words off
@@ -743,10 +756,10 @@ export async function startGame(world, mount) {
   // hello and waits a little so you can talk (never anyone working or asleep, never during a scene)
   function comeOver(t) { const me = G.me(); if (!me || ui.blocking() || G.paused) return;
     for (const p of G.peopleHere()) if (p.approach && p.approach > performance.now() && !p.greeted && dist(p.x, p.y, me.x, me.y) < 34) { p.greeted = true; p.face = p.x < me.x ? 'right' : 'left'; G.say(p, social.line(p, 'greet', { name: me.short, me: p.short }) || `There you are, ${me.short}.`); }
-    if (t < (comeOver.next ||= 45)) return; comeOver.next = t + 50 + Math.random() * 60; if (G.drama.live()) return;
+    if (t < (comeOver.next ||= 45)) return; comeOver.next = t + G.calm.scale(50 + Math.random() * 60); if (G.drama.live() || !G.calm.free('glance')) return;
     const tx = tileOf(me.x), ty = tileOf(me.y - 4), R = p => social.rel(p.id, me.id);
     const c = G.peopleHere().filter(p => p !== me && !p.extra && !p.moving && !p.hold && !p.follow && ['stand', 'sit', undefined].includes(p.pose) && dist(p.x, p.y, me.x, me.y) < 220 && dist(p.x, p.y, me.x, me.y) > 50 && (R(p).f >= 25 || R(p).r >= 25) && !/work|sleep|train|shoot|lifeguard|study|play/.test(p.goal?.act || ''));
-    const p = pick(c); if (!p) return; const side = p.x < me.x ? -1 : 1, sc = scenes[me.scene], free = (x, y) => !sc.solid?.[y]?.[x];
+    const p = pick(c); if (!p) return; G.calm.did('glance', 3000); const side = p.x < me.x ? -1 : 1, sc = scenes[me.scene], free = (x, y) => !sc.solid?.[y]?.[x];
     const gx = free(tx + side, ty) ? tx + side : free(tx - side, ty) ? tx - side : null; if (gx == null) return;
     p.goal = { scene: me.scene, x: gx, y: ty, pose: 'stand', act: 'chat', face: gx < tx ? 'right' : 'left' }; p.path = null; p.greeted = false; p.approach = performance.now() + 30000; }
   // footprints in the sand (and in the snow, anywhere soft): a print every stride, the oldest let go
@@ -767,6 +780,8 @@ export async function startGame(world, mount) {
   input.on('dragend', () => { canvas.style.cursor = ''; });
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.target.closest?.('input,textarea,select') && !G.build?.active?.()) { look.x = look.y = 0; } }); // R: back to you
   G.say = (p, text) => { if (p && text) bubble.push({ p, text, t: performance.now() }); };
+  // CALM: someone near you is talking (the inner voice waits for them)
+  G.bubbling = () => { const me = G.me(), t = performance.now(); return !!me && bubble.some(b => b.p.scene === me.scene && (t - b.t) / 1000 < Math.min(5.5, 2 + b.text.length * .045) && dist(b.p.x, b.p.y, me.x, me.y) < 260); };
   function turnToTalk(list) { const me = G.me();
     for (const p of list) { p.chatting = false; if (p === me || p.moving || (p.pose && p.pose !== 'stand')) continue; let best = null, bd = 30;
       if (me && me.moving && Math.hypot(me.x - p.x, me.y - p.y) < 44 && (p._seed || 0) % 1 < .6) { const dx = me.x - p.x, dy = me.y - p.y; p.face = Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); continue; } // they look up as you pass
@@ -778,15 +793,15 @@ export async function startGame(world, mount) {
       const me = G.me();
       if (!me || !me.scene || !me.playing) { // behind the title: the lawn at Grand Dune, the light moving
         view.draw(G.outdoor, { x: (world.map.spots?.title || [118, 74])[0] * TS, y: (world.map.spots?.title || [118, 74])[1] * TS }, /* MAP: the map's own view */ [], { season: clock.season(), darkness: clock.darkness(), grade: clock.grade(), hour: clock.hour(), weather: 'clear', drunk: 0, hangover: 0, day: clock.day(), bloom: true, golden: clock.golden() }, t);
-        if ((frame.snd = (frame.snd || 0) + dt) > .25) { frame.snd = 0; sound.update({ title: true, outdoor: true, sceneId: world.map.id, place: '', hour: clock.hour(), darkness: clock.darkness(), season: clock.season(), weather: 'clear', nearWater: 0 }); }
+        if ((frame.snd = (frame.snd || 0) + dt) > .25) { frame.snd = 0; sound.update(hooks.filter('sound', { title: true, outdoor: true, sceneId: world.map.id, place: '', hour: clock.hour(), darkness: clock.darkness(), season: clock.season(), weather: 'clear', nearWater: 0 })); }
         requestAnimationFrame(frame); return; }
-      if (!G.paused) { tick(dt); journeyStep(); moveMe(dt); drama.tick(dt); }
+      if (!G.paused) { tick(dt); journeyStep(); moveMe(dt); drama.tick(dt); hooks.emit('tick', dt); } // HOOKS: everyone else's tick, in the order they joined
       const sc = scenes[me.scene];
       target = !ui.blocking() && !me.moving ? nearest(me) : null; ui.hint(target ? useLabel(target, me) : null);
       { const h = clock.hour(), dk = clock.darkness(), u = (h - 6) / 14; // the sun: shadows lie the way the buildings' do, longest early and late
         G.sun = sc.outdoor && u > 0 && u < 1 && dk < .4 ? { ang: .3 + (u - .5) * .5, len: 14 + 34 * (1 - Math.sin(u * Math.PI)), a: Math.min(1, (1 - dk / .4)) * Math.min(1, Math.sin(u * Math.PI) * 4) * (['clear', 'heat', 'wind'].includes(state.weather) ? 1 : .25) } : null; }
       if ((frame.face = (frame.face || 0) + dt) > .6) { frame.face = 0; turnToTalk(G.peopleHere()); comeOver(frame.cv = (frame.cv || 0) + .6); slowDance(G.peopleHere()); }
-      const here = G.peopleHere(), crowd = extras.here(sc, dt, clock, state.weather, here);
+      const here = G.peopleHere(), crowd = extras.here(sc, dt, clock, state.weather === 'storm' ? 'rain' : state.weather, here); // WILD: a storm empties the beach like rain
       if (sc.outdoor) footprints(sc, here.concat(crowd)); G._crowdCount = crowd.length;
       const list = [...here, ...crowd].map(p => ({ z: p.y + (p.pose === 'lie' || p.pose === 'sleep' ? 6 : 0), drawPerson: (ctx, time) => { whoRing(ctx, p, time); drawFigure(ctx, p, time); }, x: p.x, y: p.y }));
       const mo = build.camera() || G.momentView(); // a moment: the camera leans in on it (or build mode frames the room)
@@ -794,7 +809,7 @@ export async function startGame(world, mount) {
       view.draw(sc, mo ? { x: mo.x, y: mo.y + 18 } : (look.x || look.y) ? { x: me.x + look.x, y: me.y + look.y } : me, list, { zoom: mo ? mo.zoom : undefined, quality: state.settings.quality || 'auto', zoomOut: build.active() || !state.settings.roomFocus, /* the other rooms stay lit unless you ask (Settings, Rooms) */ userZoom: state.settings.zoom || 1, player: { x: me.x, y: me.y }, prints: G.prints[sc.id], fireworks: G.fx.fireworks > performance.now(), season: clock.season(), darkness: clock.darkness(), grade: clock.grade(), hour: clock.hour(), weather: sc.inside ? 'clear' : state.weather, drunk: me.drunk, hangover: me.hangover, day: clock.day(), bloom: state.settings.bloom, golden: clock.golden() }, t);
       if ((frame.hud = (frame.hud || 0) + dt) > .25) { frame.hud = 0; ui.hud(); }
       if ((frame.snd = (frame.snd || 0) + dt) > .25) { frame.snd = 0; const tx = tileOf(me.x), ty = tileOf(me.y - 4), dw = sc.outdoor && sc.distWater ? sc.distWater[ty * sc.w + tx] ?? 99 : 99; // what you'd hear here, now
-        sound.update({ sceneId: me.scene, outdoor: !!sc.outdoor, place: G.placeName(), tile: [tx, ty], hour: clock.hour(), darkness: clock.darkness(), season: clock.season(), weekday: clock.weekday(), weather: state.weather, nearWater: clamp(1 - dw / 10, 0, 1), party: G.partyPlace?.(), home: G.atHome(), crowd: here.length, paused: !!G.paused, panel: ui.blocking(), fireworks: G.fx.fireworks > performance.now(), money: state.cheats.money ? null : me.money, who: me.id }); }
+        sound.update(hooks.filter('sound', { sceneId: me.scene, outdoor: !!sc.outdoor, place: G.placeName(), tile: [tx, ty], hour: clock.hour(), darkness: clock.darkness(), season: clock.season(), weekday: clock.weekday(), weather: state.weather, nearWater: clamp(1 - dw / 10, 0, 1), party: G.partyPlace?.(), home: G.atHome(), crowd: here.length, paused: !!G.paused, panel: ui.blocking(), fireworks: G.fx.fireworks > performance.now(), money: state.cheats.money ? null : me.money, who: me.id })); } // HOOKS: SKILLS (your party's music), FEEL (the car radio, the gale)
     } catch (e) { console.error(e); }
     requestAnimationFrame(frame);
   }
@@ -811,30 +826,30 @@ export async function startGame(world, mount) {
   const skillMenu = (o, items) => (G.skillMenu ? G.skillMenu(o, items) : items);
   G.drinkThis = it => drink(it); G.routeTo = (a, b) => routeScenes(G.edges, a, b);
   const skills = G.skills = makeSkills(G), host = G.host = makeHost(G, { dress }); makeSkillsUI(G, ui, uiRoot);
-  G.skillMenu = (o, items) => skills.menu(o, items);
-  { const d0 = life.decide; life.decide = (p, force) => { if (!host.steer(p, force)) d0(p, force); }; } // guests go where your party puts them
-  { const t0 = drama.tick; drama.tick = dt => { t0(dt); skills.tick(dt); host.tick(dt); }; }
-  { const c0 = ui.converse; ui.converse = (npc, mood, lines, choices) => c0(npc, mood, lines, (choices || []).map(c => skills.talkChoice(npc, c))); } // charm
-  { const o0 = view.overlay; view.overlay = (ctx, time, sc) => { host.overlay(ctx, time, sc); o0(ctx, time, sc); }; } // string lights
-  { const u0 = sound.update; sound.update = s => u0(host.soundState(s)); } // your party's music
+  G.skillMenu = (o, items) => hooks.filter('menu', skills.menu(o, items), o); // HOOKS: others add to a thing's menu (COZY)
+  G.on('decide', (p, force) => host.steer(p, force), { priority: 10, name: 'host:guests' }); // guests go where your party puts them
+  G.on('tick', dt => { skills.tick(dt); host.tick(dt); }, { name: 'skills' });
+  G.on('talkMenu', c => { c.choices = (c.choices || []).map(x => skills.talkChoice(c.npc, x)); }, { name: 'skills:charm' }); // charm
+  G.on('overlay', (ctx, time, sc) => host.overlay(ctx, time, sc), { priority: 10, name: 'host:lights' }); // string lights, under the rest
+  G.on('sound', s => host.soundState(s), { name: 'host:music' }); // your party's music
   // a club or a party room at night is a dance floor, whoever else is dancing (Saint every night, not only party nights)
-  { const dh = G.danceHere; G.danceHere = () => { if (dh()) return true; const me = G.me(), h = clock.hour(), sc = scenes[me?.scene]; if (!sc || !(h >= 20.5 || h < 4)) return false;
-    return world.places.some(pl => pl.party && pl.scene === me.scene && (!pl.open || inOpen(pl)) && (!sc.outdoor || pl.spots.some(s => Array.isArray(s) && s[2] === 'dance' && Math.hypot(s[0] - me.x / TS, s[1] - me.y / TS) < 8))); }; }
+  G.on('danceHere', () => { const me = G.me(), h = clock.hour(), sc = scenes[me?.scene]; if (!sc || !(h >= 20.5 || h < 4)) return false;
+    return world.places.some(pl => pl.party && pl.scene === me.scene && (!pl.open || inOpen(pl)) && (!sc.outdoor || pl.spots.some(s => Array.isArray(s) && s[2] === 'dance' && Math.hypot(s[0] - me.x / TS, s[1] - me.y / TS) < 8))); }, { name: 'skills:floors' });
   // E with nothing in front of you: your party's menu while you're hosting it; on any dance floor, a dance
   // (a chandelier overhead or a picture on the wall doesn't count as something in front of you)
   const idle = o => !o || o.decor || o.obj?.overhead;
-  { const a0 = G.act; G.act = () => { if (ui.blocking()) return; const me = G.me(); if (me && idle(target || nearest(me))) { if (host.hostMenu()) return; if (me.pose === 'dance') return; if (G.danceHere() && me.pose !== 'swim' && !me.sitting) return skills.dance(); } a0(); };
-    const h0 = ui.hint; ui.hint = (text, key) => { const me = G.me(); if (idle(target) && me && !me.moving && !ui.blocking()) { const ev = host.live(); if (ev && ev.host === me.id && host.atVenue(ev)) return h0('Your party…', key); if (!['dance', 'swim'].includes(me.pose) && !me.sitting && G.danceHere()) return h0('Dance', key); } return h0(text, key); }; }
+  G.on('act', () => { const me = G.me(); if (me && idle(target || nearest(me))) { if (host.hostMenu()) return true; if (me.pose === 'dance') return true; if (G.danceHere() && me.pose !== 'swim' && !me.sitting) { skills.dance(); return true; } } return false; }, { priority: 10, name: 'skills:party-dance' });
+  G.on('hint', text => { const me = G.me(); if (idle(target) && me && !me.moving && !ui.blocking()) { const ev = host.live(); if (ev && ev.host === me.id && host.atVenue(ev)) return 'Your party…'; if (!['dance', 'swim'].includes(me.pose) && !me.sitting && G.danceHere()) return 'Dance'; } return text; }, { priority: 10, name: 'skills:party-dance' });
   // ==== /SKILLS ====
 
   // ==== VENUES ==== places that work: tables, waiters, plates on the table, the bill, shops with stock (sim/venues.js,
   // ui/venue.js); jobs and shifts (sim/work.js); a business of your own (sim/business.js). Tapping a table, a seat, a rail
   // or a shelf in such a place is theirs first; the chip in the corner says what you can do here.
   G.venues = makeVenues(G); G.venueUI = makeVenueUI(G, uiRoot); G.work = makeWork(G); G.business = makeBusiness(G);
-  { const u0 = use; use = o => (G.venues.use(o) ? undefined : u0(o)); } // eslint-disable-line no-func-assign
-  { const h0 = ui.hint; ui.hint = (text, key) => h0((text && target && G.venues.label(target)) || text, key); }
-  { const t0 = drama.tick; drama.tick = dt => { t0(dt); G.venues.tick(dt); G.dining.tick(dt); G.work.tick(dt); G.business.tick(dt); }; }
-  { const d0 = G.diaryExtra; G.diaryExtra = pane => { d0?.(pane); G.venueUI.diary(pane); }; }
+  G.on('use', o => !!G.venues.use(o), { name: 'venues' }); // a table, a seat, a rail: theirs first
+  G.on('hint', text => (text && target && G.venues.label(target)) || text, { priority: 20, name: 'venues' });
+  G.on('tick', dt => { G.venues.tick(dt); G.dining.tick(dt); G.work.tick(dt); G.business.tick(dt); }, { name: 'venues' });
+  G.on('diary', pane => G.venueUI.diary(pane), { name: 'venues' });
   // ==== /VENUES ====
 
   // ==== CHEATS ==== the Cheats panel and the rules it can suspend (engine/ui/cheats.js; state.cheats)
@@ -843,7 +858,7 @@ export async function startGame(world, mount) {
 
   // ==== INVENTORY ==== what you carry (ui/inventory.js): your hands, your bag, plates left on tables for anyone
   G.inventory = makeInventory(G, ui, uiRoot);
-  { const t0 = drama.tick; drama.tick = dt => { t0(dt); G.inventory.tick(dt); }; }
+  G.on('tick', dt => G.inventory.tick(dt), { name: 'inventory' });
   // ==== /INVENTORY ====
 
   // ==== RELATIONS ==== the People panel (ui/relations.js): everyone you know, the web, a page per person; K or the People button
@@ -853,7 +868,7 @@ export async function startGame(world, mount) {
   // ==== ROMANCE ==== romance with more feeling, stopping at a kiss (sim/romance.js, ui/romance.js; data world.romance): dates staged
   // as little scenes, flirting in talk and in the world, notes under the door and flowers on the step, the slow arc, jealousy. state.romance
   G.romanceUI = makeRomanceUI(G, ui, uiRoot); G.romance = makeRomance(G);
-  { const t0 = drama.tick; drama.tick = dt => { t0(dt); G.romance.tick(dt); }; }
+  G.on('tick', dt => G.romance.tick(dt), { name: 'romance' });
   // ==== /ROMANCE ====
 
   // ==== COZY ==== lived-in homes (the small things left about: render/furniture.js livedIn, data/cozy.js dress), candles lit
@@ -880,7 +895,7 @@ export async function startGame(world, mount) {
         for (const th of there) { const tips = CANDLE_TIPS[th.t]; if (!tips) continue; const x = o.x + th.x, y = o.y + th.y, cluster = th.t === 'candles';
           sc.lights.push({ x, y: y - (cluster ? 5 : 7), r: cluster ? 30 : 22, c: [255, 186, 112], kind: 'candle', cozy: true, of: o, room: sc.roomAt?.[f.y]?.[f.x] ?? -1, off: true, flames: cluster ? tips.map(([dx, dy]) => [x + dx, y + dy]) : null }); } } }
     for (const h of world.homes) dressScene(G.scene(h.id));
-    { const r0 = G.rebuildScene; G.rebuildScene = id => { const sc = r0(id); if (sc) dressScene(sc); return sc; }; } // build mode: the same touches, where the pieces now are
+    G.on('rebuilt', sc => dressScene(sc), { name: 'cozy' }); // build mode: the same touches, where the pieces now are
     // candles: lit from dusk till bedtime while anyone who lives here is in and awake; you can light them or put them out yourself
     const roomKey = (sc, room) => sc.id + '#' + room;
     function candles(sc) { if (!sc?._cozy) return; const z = CZ(), now = state.time, h = clock.hour(), dusk = clock.darkness() > .12 && (h >= 15 || h < 1);
@@ -909,7 +924,7 @@ export async function startGame(world, mount) {
       if (A.book && (f.book || th.includes('open_book'))) add.push({ t: A.book.t, f: () => ui.fade(() => { state.time += A.book.time || 30; bump('mood', A.book.mood || 0); }, () => say(A.book.say)) });
       return add.length ? [...items, ...add] : items;
     }
-    { const m0 = G.skillMenu; G.skillMenu = (o, items) => cozyMenu(o, m0 ? m0(o, items) : items); }
+    G.on('menu', (items, o) => cozyMenu(o, items), { name: 'cozy' });
     // a slow evening: settled by a lamp, a fire or candles (or anywhere with a cup of tea) Joy warms a little and you rest
     let cozyNow = null, lastT = state.time, acc = 0;
     function comfort(quiet) { const me = G.me(), sc = G.scene(me?.scene); let k = null;
@@ -926,11 +941,11 @@ export async function startGame(world, mount) {
       const mins = state.time - lastT; lastT = state.time; const me = G.me();
       if (cozyNow && me && mins > 0 && mins < 30) { bump('mood', mins * (.06 + (cozyNow.tea ? .03 : 0))); bump('energy', mins * .02); }
       const z = CZ(); for (const k in z.set) if (z.set[k].until < state.time) delete z.set[k]; } // keep only what's still in force
-    { const t0 = drama.tick; drama.tick = dt => { t0(dt); cozyTick(dt); }; }
+    G.on('tick', dt => cozyTick(dt), { name: 'cozy' });
     // the needs, asked after kindly and not too often (and Joy is left alone while you're being kind to yourself)
-    { const n0 = ui.needNote, every = C.needsEvery || 480; ui.needNote = text => { const me = G.me(), L = world.lines.needs || {}, k = Object.keys(L).find(k => text.startsWith(fill(L[k][0], { name: me?.short })));
-      if (!k || !me) return n0(text); const z = CZ(); if (state.time - (z.nag[k] ?? -1e9) < every || (k === 'joy' && cozyNow)) return; z.nag[k] = state.time;
-      n0(C.needs?.[k] ? fill(pick(C.needs[k]), { name: me.short }) : text); }; }
+    { const every = C.needsEvery || 480; G.on('needNote', text => { const me = G.me(), L = world.lines.needs || {}, k = Object.keys(L).find(k => text.startsWith(fill(L[k][0], { name: me?.short })));
+      if (!k || !me) return text; const z = CZ(); if (state.time - (z.nag[k] ?? -1e9) < every || (k === 'joy' && cozyNow)) return ''; z.nag[k] = state.time; // '' : not now
+      return C.needs?.[k] ? fill(pick(C.needs[k]), { name: me.short }) : text; }, { name: 'cozy' }); }
   }
   // ==== /COZY ====
 
@@ -938,7 +953,7 @@ export async function startGame(world, mount) {
   // downs played where they'd happen, people dropping by and ringing you, asking your advice and telling you how it went,
   // what everyone's talking about overheard near you, scenes at parties. state.town.
   G.town = makeTown(G);
-  { const t0 = drama.tick; drama.tick = dt => { t0(dt); G.town.tick(dt); }; }
+  G.on('tick', dt => G.town.tick(dt), { name: 'town' });
   // ==== /TOWN ====
 
   // ==== FEEL ==== being there (sim/feel.js as G.feel, ui/feel.js, render/vehicles.js; data world.feel, world.weather.hurricane):
@@ -946,25 +961,25 @@ export async function startGame(world, mount) {
   // (G.feel.drive; the map offers "Drive there yourself"), hurricane week (boards, shops shut, the power out, everyone indoors).
   // It moves you while you're in a car or a boat, adds what it draws to the depth-sorted list, and answers E first when it can.
   { const feel = G.feel = makeFeel(G, { input, blocked, isWater, dress, target: () => target || nearest(G.me()), ui: makeFeelUI(G, ui, uiRoot) });
-    { const m0 = moveMe; moveMe = dt => { if (!feel.move(dt)) { m0(dt); feel.after(dt); } }; } // eslint-disable-line no-func-assign
-    { const t0 = drama.tick; drama.tick = dt => { t0(dt); if (!feel._i) { feel._i = 1; feel.init(); } feel.tick(dt); }; }
-    { const a0 = G.act; G.act = () => { if (!ui.blocking() && feel.act()) return; a0(); }; }
-    { const h0 = ui.hint, el = uiRoot.querySelector('.hint'); ui.hint = (text, key) => { const f = feel.hint(text); h0(f ?? text, key); if (f && el) { const k = `<kbd>${key || 'E'}</kbd>${f.replace(/[<&]/g, c => (c === '<' ? '&lt;' : '&amp;'))}`; if (el.innerHTML !== k) el.innerHTML = k; el.classList.remove('off'); } }; } // (over anything else's word for E)
-    { const d0 = view.draw; view.draw = (sc, f, list, s, t) => d0(sc, f, feel.items(sc, list, s, t), s, t); }
-    { const o0 = view.overlay; view.overlay = (ctx, t, sc) => { o0(ctx, t, sc); feel.overlay(ctx, t, sc); }; }
-    { const u0 = sound.update; sound.update = s => u0(feel.sound(s)); }
+    G.on('move', dt => feel.move(dt), { name: 'feel' }); G.on('moved', dt => feel.after(dt), { name: 'feel' }); // in a car or a boat, it moves you
+    G.on('tick', dt => { if (!feel._i) { feel._i = 1; feel.init(); } feel.tick(dt); }, { name: 'feel' });
+    G.on('act', () => feel.act(), { priority: 20, name: 'feel' }); // E: the car, the boat, the sea, the storm, first
+    G.on('hint', (text, c) => feel.hint(c.orig), { priority: -10, name: 'feel' }); // last: over anything else's word for E
+    G.on('draw', (list, sc, s, t) => feel.items(sc, list, s, t), { priority: 10, name: 'feel' }); // people aboard go with the boat or the car
+    G.on('overlay', (ctx, t, sc) => feel.overlay(ctx, t, sc), { name: 'feel' });
+    G.on('sound', s => feel.sound(s), { priority: 10, name: 'feel' });
     input.on('tap', p => feel.tap(p)); input.on('key', k => feel.key(k));
-    { const c0 = G.cheatTrip; G.cheatTrip = pl => c0?.(pl) || feel.trip(pl); }
-    { const t0 = G.travelTo; G.travelTo = (pl, i, trip) => { feel.travelled(pl, trip); return t0(pl, i, trip); }; }
-    { const d0 = life.decide; life.decide = (p, force) => { if (!feel.shelter(p, force)) d0(p, force); }; } // hurricane night: everyone indoors
-    { const v0 = G.venueHours; G.venueHours = id => (feel.venueShut() ? [0, 0] : v0?.(id)); } } // shut for the storm
+    G.on('trip', pl => feel.trip(pl), { name: 'feel' }); // the map: "Drive there yourself"
+    G.on('beforeTravel', t => { if (t.kind === 'travel') feel.travelled(t.pl, t.trip); }, { priority: 20, name: 'feel' });
+    G.on('decide', (p, force) => feel.shelter(p, force), { priority: 20, name: 'feel:shelter' }); // hurricane night: everyone indoors
+    G.on('hours', h => (feel.venueShut() ? [0, 0] : h), { name: 'feel' }); } // shut for the storm
   // ==== /FEEL ====
 
   // ==== LOOPS ==== cozy things to do for ever (sim/hobbies.js as G.hobbies, ui/hobbies.js, render/hobbies.js; data world.hobbies):
   // a garden at home, shells and sea glass, fishing off the dock, the recipe box (ui/cook.js), the Summer Fair. Its beds, glints,
   // tackle and stalls are props it claims a tap on (G.venues.claimers); the hint says what they'll do. state.hob.
   if (world.hobbies) { G.hobbies = makeHobbies(G, ui, uiRoot);
-    { const h0 = ui.hint; ui.hint = (text, key) => h0((text && target && G.hobbies.label(target)) || text, key); } }
+    G.on('hint', text => (text && target && G.hobbies.label(target)) || text, { priority: 30, name: 'hobbies' }); }
   // ==== /LOOPS ====
 
   // ==== GLAM ==== the dressing room (closet, a mix-and-match atelier, saved looks), the vanity (make-up looks, hair worn up),
