@@ -1,0 +1,636 @@
+# The engine
+
+World-agnostic. A world pack (`worlds/<name>/world.js`) hands `startGame(world, mount)` everything it
+needs as data; nothing in here may name a Hamptons place or person.
+
+## Units and time
+
+- 1 tile = 16 world units (`TS`). The view is 225 units tall, wider or narrower with the screen;
+  outdoors zooms 1.18x, interiors 1.45x. Rendering is 3 device pixels per unit (`R`).
+- `state.time` is minutes since the start. `clock` (core/time.js) gives day, weekday, season (7 days
+  each by default), sun times per season, darkness, and the colour grade for the hour.
+- A day lasts 20/30/45/60 real minutes (Settings). Skips (sleep, waiting, cheats) call `settle()`, so
+  everyone is already where the hours took them.
+
+## Scenes
+
+- The outdoor map is built from `world.map`: ground ops (`rect`, `ellipse`, `path`, `wavy`),
+  buildings (styles in render/buildings.js), props (render/props.js), scatter, spots, zones, labels.
+- Interiors come from `world.homes`: an ASCII layout (usually from `plan()`), a legend, furniture
+  (render/furniture.js), wall decor, exits (capital letters) and `links` (stairs, lifts).
+- `linkScenes` joins scenes through doors; `routeScenes` finds the doors between two scenes; `findPath`
+  is A* inside one.
+
+## People
+
+- `buildPeople` makes core characters and background characters (role kits for wardrobe and routine;
+  `world.routineVariety` spreads a role's day across alternatives so a crowd isn't a flock).
+- `makeLife`: each person's goal comes from a plan (if any) or their routine; `spotFor` finds a free
+  spot at the place (or free floor in the same room when the spots are full). On screen they walk; off
+  screen they travel in a moment.
+- `occasionFor` decides what to dress for (beach places win over the act); `outfitFor` picks from the
+  wardrobe, falling back sensibly (no beach outfit: swimwear, then day clothes).
+- `makeDrawer` draws restyled sprites: stand/walk, sit, lie (face up, along the towel), sleep (head on
+  the pillow), swim (head and shoulders, ripples), dance.
+
+## Social
+
+`makeSocial`: feelings `rel[a][b] = { f, r, met, kissed, dating, lovers, engaged, nights, gift }`, shown as a status in
+words ("friends", "a crush", "rivals", "a secret affair ♥") plus a public tie from the relations data ("best
+friends since six", "the Summer Set"). Never the designer's `note`.
+
+Talking to someone opens one box: their greeting, which shifts with closeness, their mood that day
+(`lines.moods`), what they've heard about you lately and the gift they still have, then the menu:
+- **Chat**: their own line, or a back-and-forth from `lines.topics`, chosen by place, hour, weather and how
+  you stand.
+- **Ask about their life**, **Compliment them**.
+- **Gossip…**: ask for the latest, or talk about someone. That costs them a little regard for the person,
+  and the person may hear who said it.
+- **Give a gift**, **Buy them a drink** (at a bar), **Ask them to dance** (at the party), **Make a plan**.
+- **Come along with me / Part ways**: they follow you through every door, up to three at a time.
+- **Romance…**: flirt (a menu of small moves), a walk together, hold hands, kiss, ask them on a date, "are we...?",
+  "I love you", a secret meeting, stay the night, end it. Nobody proposes (see ROMANCE below).
+- **Quarrel…**: argue, insult, apologise, throw your drink.
+- **Mention Sloane**, **Play as** (core cast), **Goodbye**.
+
+An affair noticed by someone in the room becomes a rumour, and the partner cools. People standing together
+talk to each other in back-and-forth bubbles drawn from the same topics.
+
+## Needs, things, the kitchen, the map
+
+- **Who lives where**: houses are known by who lives in them (`G.household(sceneId)`: a family sharing a surname is
+  "The Harts", otherwise first names, then "& N more"), on the map pins, in the "Where to?" list (the house name
+  under it) and on the pill at the door. Venues, shops, inns and hotels keep their names (`G.isHouse`).
+- **Who's where** (the map's second face): the cast as portrait pins where they are now (fanned round a shared
+  door), everyone else as dots, filtered to the cast, people you know or everyone; a list grouped by where they are
+  with each person's usual day (`G.usualDay`: mornings, afternoons, evenings, late, from their routine); tap
+  someone to see who they live with and go to them.
+- **Needs** (Uptown Downtown's four): food, fresh, sleep (energy) and joy (mood), shown under your name (click to fold).
+  They drain over the day, more gently across a long skip. A soft nudge comes when one runs low (`lines.needs`). Food comes
+  from shops, the fridge and cooking. Fresh comes from baths, showers, the basin and the sea. Sleep comes from beds and naps.
+  `cheats.needs` stops them dropping.
+- **Things offer menus.** Pressing E on a bed, sofa, vanity, closet, tub, basin, bar cart, fridge, stove, record player, piano,
+  bookshelf, desk, mirror, fireplace, barre or easel lists everything you could do with it (`useMenu` in game.js; the words
+  are in `lines.use`), then whatever that particular piece offers (`acts`). A bed offers a nap of one or two hours, sleep till
+  morning, read in bed, lie awake and think, or change into night things. Things never pop up a card on hover; click them.
+- **Cooking** (`ui/cook.js`, Golden Harbour's way): a painted, animated counter. Marble, a cream range with burners and a
+  brass rail, a copper pot that bubbles and steams, an iron pan that sizzles, an oven that glows, a blue-and-white bowl,
+  a plate on a linen placemat, and the open cookbook showing the recipe. What you pick up follows your hand. The larder is
+  on shelves (the sea, the garden, fruit, dairy, the butcher, the pantry, the bar), and gold dots mark what the chosen
+  recipe needs. You can slice, dice, chop, fill a pastry, mix, whisk, knead, boil, fry and bake; the bowl makes whatever
+  `made.from` says (pastry, cookie dough, batter, meringue, vinaigrette, lemonade, guacamole, a Bellini, a mojito).
+  The recipe card ticks off as things exist. Serve names the dish (the recipe, or "your own"), then you eat or drink it,
+  bag it (it can be a gift) or share it. Everything is `world.cooking` (shelves, ingredients, made, recipes).
+- **Map** (Uptown Downtown's): category tabs from `world.where` (Beach & sea, Food & drink, Nightlife, Shopping, Work, Homes,
+  Sights & clubs), pins, everyone you've met as a coloured dot, and Where to? by category. Picking a place offers walking, your
+  own wheels or a taxi, with minutes and a fare.
+- **Pause** (P or the ❙❙ button) stops the clock. **Full screen** is F or ⛶. **Cheats** (`) cover time, season, weather,
+  money (any amount, for anyone), needs, relationships (set friendship and romance with anyone, bring them to you, everyone
+  adores you), how you feel, and going anywhere.
+
+## Plans
+
+Uptown Downtown's way: **what, with whom, when**. The kinds are world data (`world.plans`: place, hours, minutes,
+price, season, date-worthiness, and how it goes as `friends` or `date` lines). Make one in person (Make a
+plan… → what → when, answered on the spot) or from the diary (what → who → when, sent as a note and
+answered later). Each plan is tagged "A date", "Maybe a date" or "As friends" from how you stand. An hour
+before, a reminder. At the time they go there (your place, theirs, or the venue); when you're both there the
+talk menu opens with **Our …**, which passes the time, costs what it costs, and brings you closer (a date is
+seen, and talked about). If you never come, they write: "I waited for you…". People invite you too, from the
+same kinds; the diary shows today by the hour (with Go), the week ahead with every night's party, and any
+invitations waiting.
+
+## Notes and the telephone
+
+`makeNotes` (sim/notes.js): the world is timeless, so nobody carries a phone. You **write a note** to anyone
+you've met (it is carried for you and always arrives): hello, come and find me (they may come), an
+invitation, a love note, gossip, an apology, or a cold little note. Replies come back later in the
+person's own voice; sooner if they like you, in the morning if they're asleep. To **telephone**, you need
+a telephone: you must be indoors. If they're home and awake they pick up (a call has its own menu: no
+kissing down the line); otherwise someone else answers and says where they are, or nobody does, and
+you can leave a message. People also write to **you** on their own: invitations, love notes, the note
+after a kiss, a rival's warning; at home the telephone may ring instead. Everything sits in the Notes
+panel (N): Received, Write or call, Diary.
+
+## Look
+
+Ground is painted in cached 16x16-tile chunks; everything is depth-sorted by baseline. Light: colour
+grade layers per hour and season, darkness, lamps/candles/fires, window beams, lit windows and neon at
+night; then a bloom and haze pass, a soft-light warmth and a vignette. Drunk sway and ghosting,
+hangover pallor. The look is golden and cinematic: `clock.golden()` (0..1 in the hour before sunset) drives a
+warm wash and soft sun shafts from the west; nights are a deep blue (whites go slate) and only the brights
+bloom, so lamps, windows and fires carry the scene; rooms at night are amber and candlelit.
+
+## Ambient life (`render/ambient.js`, data `world.ambient`)
+
+Outdoors, things move that aren't anyone: gulls wheeling (with shadows), gulls on the wet sand that lift off
+when someone comes close, boats under sail tacking along stretches of water (with wakes) and a motor yacht,
+surfers riding the break and paddling out, kites staked in the sand, cars and bicycles on the roads (they slow
+and stop for anyone in the road or a car ahead, headlights at night), butterflies over gardens by day, fireflies
+on summer nights, bonfires burning after dark and a lighthouse beam sweeping round. Seasons, weather and night
+thin it out. Four layers: `under` (ground and water), `items` (depth-sorted with everything), `over` (the air)
+and `glow` (after the light).
+
+Passers-by (`sim/extras.js`, data `world.ambient.crowds`) fill the outdoors with a crowd that isn't the cast:
+on free towels, in the shallows, along the waterline and the sidewalks, window-shopping. They borrow the
+background cast's looks and wardrobes, keep a crowd's hours and seasons, and stop for anyone in the way.
+The ground is lush (`ground.js`: broad patches, a warm-cool drift, blades in three greens, wildflower drifts,
+grass spilling over path edges, autumn leaves, worn roads, shade at the foot of houses); roofs are cedar
+shakes (`buildings.js`), big houses get a cupola; trees, grasses and flowers sway (`view.js` SWAY); cloud
+shadows drift and sun dapples under the trees (`ambient.js`).
+
+More outdoor props live in `render/props-outdoor.js` (merged into `PROPS`): beach_bar, beach_chair, cooler,
+blanket, bonfire, volley_net, surf_rack, life_ring, driftwood, windbreak, gazebo, statue, urn, garden_set,
+pool_float, tennis_court, lantern, lighthouse, flower_cart, ice_cream_cart, yacht, lobster_traps, bunting,
+hydrant. `tools/preview/outdoor.js` takes `&grid=1` to number the tiles when placing them.
+
+## The summer's drama (`sim/drama.js`, data `world.drama`)
+
+What pulls you through a season: an **opening** (a short letterboxed scene for a new game and a note for tonight);
+a **calendar** of set pieces (each becomes that night's party, with an invitation the morning before, a dress code,
+and beats during it: a toast, a line, the fireworks); **vignettes**, scenes between other people that you stumble on
+(the two of them are brought to the place just out of sight, face each other and talk in bubbles while the camera
+leans in; afterwards the gossip spreads, feelings change, flags are set that unlock later scenes); **whispers**,
+unsigned notes on their days (the Sloane thread: they point, they never solve); **dress codes** (what you're
+wearing is noticed, for better or worse); and **ambitions** (each of the cast wants something, in steps; Notes →
+Ambition). `G.moment(x, y, ms, zoom)` is the camera leaning in with black bars, used by scenes, toasts, kisses and the
+fireworks. People in a scene are held (`p.hold`) so their routines don't walk them off mid-line.
+
+## People who act, rooms that fill
+
+Idle people shift their weight; people standing near each other turn to talk (a nod, a lean); what they're doing is
+in their hands (a glass, a cigarette with its smoke, a book, a sketchbook, shopping bags, now and then a phone);
+sunbathers wear sunglasses; dancers move on the beat; outdoors everyone casts a sun shadow, longest early and late.
+Passers-by fill the venues at their hours (`kind: 'room'` around a place's own spots, `kind: 'spots'` in its seats,
+`party: placeId` only on the night it's the party), and Saint puts on a show (`world.ambient.venues`: beams, chasing
+colour, a pulse on the beat, the odd strobe).
+
+## Memory, stepping in, and feeling it
+
+`sim/memory.js`: everything you do to or for someone is remembered (`sided_with`, `sided_against`, `kept`, `told`,
+`cut_in`, `kiss`, `gift`, `stood_up`, `outfit_yes`/`outfit_no`, `came`), with where and when; when you next talk, the
+strongest and most recent memory comes back in their words (`world.lines.memory`), each only a couple of times,
+fading after a year or so. Watch a scene up close and you're seen seeing it: **step in** (take a side, keep it to
+yourself, tell someone of your choosing, or, for a flirtation, leave them to it or cut in). It changes feelings both
+ways and is remembered. `G.pair(a, b, kind, ms)` acts out a moment between two people (`hug`, `kiss`, `dance`,
+`toast` with glasses raised and a clink, `slap`); `G.emote(p, kind, ms)` shows a feeling over someone's head
+(`heart`, `cross`, `bang`, `dots`, `tear`, `note`). Kisses, gifts, toasts, scenes, dress codes and late slow dances
+use them; people walk with a light step.
+
+<!-- ==== SKILLS ==== -->
+## Skills, and parties you throw (`sim/skills.js`, `sim/host.js`, `ui/skills.js`; data `world.skills`, `world.hosting`)
+
+**Skills, sandbox-style.** Fourteen (cooking, mixology, charm, style, dancing, tennis, swimming, sailing, painting, piano,
+writing, modelling & photography, fitness, business), 0 to 10 on a gentle curve, each person their own (the cast start
+where the bible puts them; background people from their role). They grow by doing: every thing's menu passes through
+`G.skillMenu(o, items)`, which marks the choices that teach (the piano, the easel, the bar cart, the closet, the
+vanity, the barre, a desk, any act whose words fit) and adds the nicer ones a skill brings: improvising at the piano
+(people come to listen), finishing a canvas (the gallery may sell it: a note arrives with the money), a piece for the
+paper, going over the figures, your signature cocktail (mixology 5+), a round for the room, a serve or a set on the
+grass court, a sail on Wind Song. Nothing is ever locked: skill makes it come out better. The kitchen teaches cooking
+(drinks teach mixology) and plates better with it (a sauce, herbs, flowers, gold); talking teaches charm, and charm
+makes people warm to you faster (`ui.converse` is wrapped); swimming and dancing teach as you do them, and E on any
+dance floor at night dances (dancing 5+ draws a little crowd); fitness spares your energy. `G.skills.level(p, id)`,
+`.practise(id, n, p)` (a toast when a level comes), `.set(p, id, L)`. Saved as `state.skills[personId][skillId]`.
+Notes → Skills shows them; the cheats set any of them.
+
+**Hosting.** At home, from the diary or the menu: Host a party… (what, when, who, the food: cook it yourself or caterers;
+the drinks, the music, string lights, flowers, candles). Cards go out; each guest answers by note from how they feel
+about you, their nature, what else they have on and your name as a host. At the hour they come, dressed for it, and
+`host.steer` (before anyone's own day, in `life.decide`) puts them through the evening's phases: arriving, mingling in
+little groups, at the table, dancing, swimming, the cake. The rooms are dressed for it (the dust sheet comes off the
+chandelier), the music is yours (`hostMusic` in the sound state), scenes happen more often, and E with nothing in
+front of you opens your party's menu: a toast, the food, the cake, the music, call it a night. Afterwards the verdict
+(food, drinks, music, rooms, who came, their moods, the toast, any scene) becomes gossip, `came` memories, a thank-you
+note in the morning and a reputation that makes the next invitations land. Saved as `state.host` (events let go once
+judged; the last eight kept as the past).
+<!-- ==== /SKILLS ==== -->
+
+<!-- ==== PEOPLE ==== -->
+## Needs, natures and other people's lives (`sim/needs.js` as `G.wants`, `sim/lives.js` as `G.lives`)
+
+Everyone you are not playing lives by **needs** (the player's own fields: `food`, `fresh`, `energy`, `mood`, plus `social` and
+`comfort`), which run down through the day and fill up with what they do (eating, sleeping, swimming, a bath, company, a soft
+chair). `decide()` asks `G.wants.choose(p)`: the written routine is a **habit** (a strong pull to the usual place at that hour; a job
+stronger still, a workaholic's all but certain, and now and then someone calls in sick), scored against what they need and like
+(Sims-style utility): eat at home or out (open, affordable, a seat free, to their taste), sleep or nap, a swim (summer, or a
+heatwave) or a bath, where the people are, a friend at home, the telephone, tonight's party, a pastime by trait. Plans still beat
+everything; held people (`hold`, `approach`, `follow`) are left alone. A choice is kept for a while (`p.mind`: what, why, until).
+Weather counts: rain and storms empty the beach and the terraces (people walk off under umbrellas), heat sends them to the water,
+nobody swims in winter or eats in a closed restaurant. Skips are lived by habit in half-hours (`catchUp`). Saved as `state.life.n`.
+
+**Using the world**: `G.wants.useWorld(p, goal, r)` turns an hour at home (or a guest's hour somewhere) into using what's there by
+nature: the piano (seated at the keys, a tune rising), a record (swaying), the stove (steam), the easel (a palette), an armchair and a
+book, the fire, the desk, the barre, the telephone, the tub (head and shoulders in the foam), lengths of the pool. Diners take a table
+through `G.venues.seatFor` and order when seated. The drawer shows it (`doing()` in people.js), and umbrellas in rain or snow.
+
+**Natures** (`def.personality`) shift the scores, the chemistry between people, how fast they warm to you, and what they say
+(`lines.nature.chat`). The Cast card shows their traits and what they want now (`G.mindOf(p)`); talking, they sometimes say it.
+
+**Lives**: every twenty game minutes, people near each other drift closer or apart by how well their natures suit; some pairs have a
+spark and fall for each other. A few changes a week at most: friends, a crush, dating, a falling-out, making up, breaking up, now
+and then moving in. Each becomes a rumour (the player hears it through gossip) and a flag (`life_dating_a_b`, `life_fallout_a_b`,
+`life_movein_a_b`). Family never, people the story has spoken for never, and authored feelings drift only a little.
+`G.lives.force(kind, a, b)` and `G.wants.force(p, place, act, mins)` make something happen now (tests, cheats).
+
+**Sense**: `social.sensible(text, speaker)` filters every line people say by hour, weather, season and place
+(`lines.nature.sense`): no "have you been to the club yet?" at the club, no "good morning" at midnight, no sunburn in the rain.
+<!-- ==== /PEOPLE ==== -->
+
+<!-- ==== WILD ==== -->
+## Weather that does things (`render/weather.js`, data `world.weather`)
+
+Each day has a shape picked from the season's kinds of day (fair, showers, a hot day that breaks in a thunderstorm, a heat
+wave, a windy day, fog rolling in at dusk or lying in the morning, snow), worked out from the date itself, so the Diary can
+forecast today and tomorrow (`G.forecast(day)`, also the clock's tooltip) without saving it. Spells ramp in and out, so a
+shower builds and passes within the hour; a spell can run past midnight. `G.weatherNow` = `{ kind, intensity, rain, storm, wind,
+wet, snow, snowing, fog, front, cloud, heat, frost, washed }` (0..1); `state.weather` stays one plain word ('clear', 'rain',
+'storm', 'fog', 'snow', 'heat', 'wind') for everyone else. Setting `state.weather` (the Cheats) or `G.setWeather(kind, i)`
+overrides the rest of the day. `state.wx` keeps what builds up with the hours: how wet the ground is (puddles), how much snow is
+lying, the washed light after a storm.
+
+The view draws it: clouds darken and grey the light (a storm slate-dark), rain drives at the wind's angle with splashes
+everywhere and ripples in the puddles, which gather on roads and paths and hold the sky; the ground darkens and shines; eaves
+drip after rain; lightning lights the whole frame and the thunder (`sound.thunder`) follows a beat later, further off the
+longer the wait; heat bleaches the light and shimmers over the road and the sand; wind bends the trees and grass, snaps flags,
+blows sand off the beach, raises whitecaps, heels the boats; fog comes in off the sea in long drifting banks; snow settles
+patchy and then white (wheel ruts on the roads) and melts away over the next days; frost on cold clear mornings.
+
+## Wild animals (`render/wildlife.js`, data `world.wildlife`)
+
+To watch, never to keep. Each kind has its places (areas in tiles, a stretch of shore, the rocks, the trees, stations by back
+doors, a fenced paddock), its hours ('dawn', 'day', 'evening', 'dusk', 'night' or [from, to]), seasons and weather. They graze,
+peck, hop, rest and wander; people (and cars) coming close make them go: the cautious ones (deer, rabbits, foxes, raccoons,
+geese, seals, squirrels) freeze and stare first, running at them makes everything jumpier; birds lift off, crabs go down their
+holes, squirrels go up the trunk, seals slide into the water, swans swim off, and they come back later, out of sight, walking
+in. Only animals near the view move or draw. A deer now and then crosses a road at night and stops dead in the headlights (the
+cars brake for it). Sounds for them are ordinary ambience beds in `world.sound` (geese, fox, horses, seals, ducks) plus
+`sound.animal(kind)` when a flock goes up. `G.wx.wild()` lists them (debug).
+<!-- ==== /WILD ==== -->
+
+<!-- ==== VENUES ==== -->
+## Places that work, work, and a place of your own (`sim/venues.js`, `ui/venue.js`, `sim/work.js`, `sim/business.js`)
+
+**Restaurants, cafés and bars** (`world.venues.menus`, data/menus.js): walk into Ondine or the Linden Hill Club and the
+host greets you ("A table for two?"), picks a table (the window if they know who you are), and walks you there with whoever
+is with you (you face out into the room, your company across from you). A real member of staff on shift (routine `work` at
+the place, a waiting role) walks to the table, the menu card opens (ivory and gold at Ondine, red at Dot's, blue at Café
+Lila), they go to the pass, wait for the kitchen and come back with a tray; the plates (`ui/plating.js` styles, small) and
+glasses sit on the table until eaten and cleared. Eat (time passes, food and joy fill, company brings you closer and talks),
+something sweet, another round, then the bill: tip or not, my treat / split it / let them get it, remembered (`G.memory`
+kinds `treated`, `went_dutch`, `they_paid`, `tipped`, `stiffed`, `dined`). Walk out unpaid and it goes on your account, no
+tip, and the waiter remembers. Diners and bars: sit anywhere. Counters (Café Lila, the ice cream stand, the soda fountain,
+Le Bleu on the sand): order and pay, then take it to a table (it's brought over) or have it standing. Bar drinks go
+through the drinking system. Closed means closed. **Everyone else eats too**: anyone who sits at a table in such a place is
+seated properly (facing the table), served by the staff and gets plates; dining rooms (`seatAll`) fill with real people at
+lunch and dinner, a party of one or two to an empty table, already mid-meal when you walk in; nobody stands about in a
+dining room (no seat: they go and come back later); staff do rounds between the tables and the kitchen. Only the scene you
+are in is acted out. API for other systems: `G.venues.seatFor(p, placeId)` (a goal to walk to, or null), `G.venues.order(p)`
+(at a table: served; off stage: fed and charged), `isOpen`, `menuOf`, `eateries()`, `dining(p)`; `G.venues.drawers` (draw
+table-top things), `G.venues.claimers` (claim a tap on a thing).
+
+**Shops** (`world.venues.stores`, data/shop.js `stores`): each rail, shelf and counter is a section; tap it (or Browse in
+the corner card) for a paper counter with what's on it this week (seasonal stock, a few of each, restocked weekly; sold
+counts in `state.venues.sold`). Clothes show on you in the mirror and go into your closet (`state.owned[personId]`, merged
+into the wardrobe at start); gifts and flowers into the bag (give them as gifts); books to read now or keep; furniture and
+art are delivered to your house's store room for build mode (`state.stash`). The keeper chats if they're in.
+
+**Jobs** (`world.venues.jobs`, data/jobs.js): ask where the work is (the host's menu or the corner card). Shifts are set
+days and hours and show in the diary (with Go). On shift a short game: serve tables (take the order at the table, fetch it
+from the pass when the dot shows, carry it over; tips), carry things where they go, watch the water and swim out to whoever's
+in trouble, or a shoot (the photographer calls a pose, you strike it). "Work the rest of the shift" skips to the end. Pay by
+rank and how it went; good shifts bring a promotion (a note from the boss); a missed shift a warning, three and you're let go.
+A uniform comes with some jobs (and comes off after). Skills: `G.skills.practise` / `level` scale pay and tips.
+Saved as `state.work[personId].jobs`.
+
+**A business** (`world.venues.business`, data/business.js): Café Lila, the ice cream stand, Maison Blanche, Saint and the
+General Store are for sale (the corner card). Name it, set prices and hours, choose what it sells, hire from the background
+people. Each morning the day is settled (season, weekday, weather, prices, hours, staff, reputation, the hours you spent
+there) and money comes in or goes out; while you're there your staff are on the floor and regulars come in. The ledger keeps
+a fortnight. Saved as `state.biz[id]`.
+<!-- ==== /VENUES ==== -->
+
+<!-- ==== CHEATS ==== -->
+## Cheats (`ui/cheats.js`, saved in `state.cheats`)
+
+Menu → Cheats (or the \` key) opens a tabbed paper panel; `ui.openCheats(tab)` opens it on a tab.
+- **You**: money (any amount, for you or the whole cast), needs, how you feel, skills and hosting (`G.cheatsExtra`, ui/skills.js).
+- **People**: anyone, searched by name with portraits. Bring them to you (they stay a while: `p.approach`), go to them, have them
+  follow you, play as them (cast); send them anywhere now (`G.wants.force`), walking or there at once; dress them from their own
+  closet (`dressedByPlayer` keeps it on until you let them choose); set mood and every need (`food fresh energy social comfort`)
+  and drink; set how they stand with you; set how any two people stand, both ways (`G.social.rel`): friends, best friends, a
+  crush, dating, engaged, rivals, a falling-out, a break-up, making up, strangers (with the `life_*` flags sim/lives.js uses);
+  end any feud.
+- **World**: time, season, weather, fireworks, go to any place or any room.
+- **Story**: any written scene, set piece or whisper now (time moves to when it can happen); **where** the unfound secret
+  objects are (a list of rooms, and a soft gold light on them in the room you're in) and never what they mean; start the
+  summer's story over (`state.drama` seen/sent/beats/coded and the flags drama sets; friends, money and ambitions stay).
+- **Unlocks**: every outfit into your closet (from every closet, rail and uniform; built at load, only the choice is saved:
+  `cheats.outfits[personId] = 'same' | 'all'`), everything free (`cheats.money`, which shops, venues, build mode, taxis and
+  parties already respect), any job at any rank, any business owned at once (`state.biz`), live in any house
+  (`cheats.homes[personId] = { scene, bed }` moves `def.home`, so sleep, H, `G.atHome`, build mode and the store room follow;
+  "Back to my own home" restores it).
+- **Rules**: free shopping, needs never drop, `noWork` (shifts pay as worked, no warnings: wraps `G.work.tick`), `quiet` (no
+  rumours about you, no memories: wraps `G.social.rumour` and `G.memory.note`, and quiets rumours raised inside social.js
+  since it was switched on), `travel` (wraps `G.travelTo`; the map offers "Be there now" through `G.cheatTrip`), `walls`
+  (`G.noclip`, checked by the player's `blocked()` in game.js).
+<!-- ==== /CHEATS ==== -->
+
+<!-- ==== RELATIONS ==== -->
+## People: everyone you know, and the web (`ui/relations.js`, `G.relations`)
+
+K or the People button (an icon on narrow screens). Always about whoever you're playing.
+- **Everyone you know**: a card each (portrait, where you stand in words: family, friends, close/best friends, a crush either
+  way or both, sweethearts, dating, in love, engaged, ex, rivals, enemies; the public tie; bars for their friendship and
+  romance toward you with a tick for yours; where they are now with a little map pin; the day's mood and what they want now).
+  Closest, Romance, Rivals, The cast, By place, and a search.
+- **The web**: the cast on a ring (circles kept together), you in the middle, plus anyone you add; one line per pair, coloured
+  by kind (friends, lovers, crushes with a heart toward the one they're for, rivals, family, exes), thicker when stronger.
+  Hover or tap someone to light their lines and list them in words; tap again for their page. Kinds toggle from the legend.
+- **A person's page**: big portrait, their nature and what they want now, your history together (`G.memory.of`, in plain words
+  with when), the rumours you've heard about them, who they love / are fond of / can't stand, family and circles, their week,
+  their ambition (the cast) and their best skills; Go to them (walk and watch, or skip ahead), Invite (in person if they're
+  here, else by note), Telephone (indoors), Send a note (`ui.openContact`).
+- **Only what you could know**: friendships, families and rivalries are plain to see; a romance between two other people
+  shows only when it's public (together and not an affair, or a spoken tie like "the intended"), when you've heard a rumour
+  about the two of them, or when one of them confides in you (friendship 50+). Designers' `note`s are never shown.
+- Saved as `state.relx`: `ex` (pair → day it ended, newest 40), `tog` (couples now, to notice a break-up), `web` (who you
+  added, up to 14). A pass every 5 s keeps them; `G.lives` break-ups count too. Portraits are drawn a few per frame and kept.
+<!-- ==== /RELATIONS ==== -->
+
+<!-- ==== INVENTORY ==== -->
+## What you carry (`ui/inventory.js`, `G.inventory`)
+
+- **Hands.** `me.held = { k, name, item, until }` is the only thing the figure of the one you play holds (`k`: book,
+  flowers, drink, dish, gift, sketch, bags). A routine's `goal.act` never puts anything in the player's hands (it used to
+  leave a book there forever after taking someone over). `G.inventory.hold(k, name, item?, minutes?)`, `putAway()`.
+  Reading sets a book in hand; a drink is in hand for 25 game minutes and then finished.
+- **Bag panel** (I, or the Bag button): what's in your hands (Put it away / Give / Set it down), the bag with actions per
+  kind (read, hold, eat, set on the table, give to someone near, leave), plates on tables nearby, wallet, closet, and
+  what's waiting in storage at home.
+- **Plates on tables.** `G.inventory.setOnTable(dish)` puts the dish on the nearest table-like piece (`TOPS` lists them
+  and their heights) as `state.plates[]` (scene, x, y, approach tile, maker, food, quality). Anyone may eat it: tap the
+  table (a venues claimer), or a hungry NPC nearby walks over (`p.approach` holds them) and eats it, with a word and a
+  warmer feeling toward whoever cooked. Off screen someone gets to it eventually; uneaten plates go after a day.
+  Cooking offers "Set it on the table" when a table is near.
+<!-- ==== /INVENTORY ==== -->
+
+<!-- ==== SMOOTH ==== -->
+## Smoothness (keep this when changing the look)
+
+- **Quality governor** (`view.quality`, `view.govern`): an average of real frame intervals; above ~24 ms it steps down a
+  level, and when there's room it steps back up (waiting longer each time it had to retreat). Level 0 is everything; 1
+  drops the frame-over-itself overlay and heat shimmer and refreshes the bloom every 4th frame; 2 draws at 0.84 of the
+  resolution; 3 at 0.7. Settings → Screen → Graphics: Auto / Best looking / Smoothest (`settings.quality`). Any new
+  full-screen pass should be folded into an existing fill, or kept off at level ≥ 2.
+- Upscaling a blurred layer (bloom, night mask, fog) uses `imageSmoothingQuality = 'low'`: identical look, half the
+  cost. The night mask is half resolution. The camera is snapped to whole device pixels.
+- **Ground** is pre-painted a few ms a frame in the ring just off screen (`warmChunks`, `paintChunkSteps` is the
+  resumable painter); the chunk cache is least-recently-seen, so what's on screen is never thrown away.
+- **People**: at most 4 new A* searches and 2 new sprite sheets per ~frame (the rest wait a frame). A* uses typed
+  arrays and a per-scene map of connected areas, so an unreachable target is answered at once instead of searching
+  40,000 tiles. Goals between two tiles (x.5) are walked to by the tile their centre falls in.
+<!-- ==== /SMOOTH ==== -->
+<!-- ==== COZY ==== -->
+## Cozy: warm light, lived-in homes, slow evenings (`game.js` COZY block, data `world.cozy`)
+
+- **Light** (`core/time.js` `grade()`, `render/view.js`): the golden hour builds slowly through the late afternoon
+  (`golden()` is 2.4 h on the way in, 1.5 h out, eased) and lingers a little after sunset; dusk is rose-lilac, night indigo
+  rather than slate. Rooms: a warm umber dark at night with wider lamp pools, honeyed window light late in the day, a
+  warmer bloom (a touch of sepia in the same filter), a brown-plum vignette. All folded into existing fills: no new passes.
+  Lights can carry `off` (skipped) and `flames` ([[x, y]]: little live candle flames drawn with the glow).
+- **Lived-in homes**: `render/furniture.js` `livedIn(f, rnd, opts)` says what a home would leave on or about a piece;
+  `thingsAt(f)` where each piece lays out its `things`; `CANDLE_TIPS` where the flames sit. The COZY block dresses every
+  home scene at start (and again after build mode rebuilds one), swapping the piece's painting, adding candle lights
+  (`L.cozy`, `L.room`, `L.of`) and naming a coffee table that now has something to do.
+- **Candles** are lit from dusk to bedtime while a member of the household is in and awake; the player can light them or
+  put them out per room (`state.cozy.set['scene#room'] = { on, until }`, pruned when it lapses).
+- **Cozy acts** ride on `G.skillMenu` (they are added to whatever a piece already offers; the tea replaces the kitchen's
+  own "Put the kettle on" and adds a cup in your hands: `held.k = 'tea'`).
+- **Comfort**: sitting or lying indoors near a lit lamp, fire or candles in the evening (a fire at any hour), or holding
+  tea: Joy +~4/hour, a little rest; the needs card glows (`.needs.cozy`); one line per kind per evening (`state.cozy.said`).
+- **Needs**: `ui.needNote` is wrapped: kinder words from `world.cozy.needs`, each need at most once per `needsEvery`
+  minutes (`state.cozy.nag`), Joy left alone while you're being comfortable.
+- **UI** (`ui/ui.js` `CSS`): warm paper and cream, rounder corners, softer shadows and type contrast, toasts that fade out
+  rather than vanish. The HUD fits every width: words above 1100px, drawn icons below, the clock on its own line below
+  860px, and on phones Diary (a tab in Notes) and Full screen (in the Menu) step aside; the inner voice becomes a subtitle
+  above the hint below 1100px so it never covers the needs card or the toasts.
+- **Sound**: softer, lower UI tick and quieter UI sounds; at home in the evening the music is a little quieter and warmer
+  (a gentle low-pass) and the fire a little nearer.
+<!-- ==== /COZY ==== -->
+<!-- ==== TOWN ==== -->
+## The town's own stories (`sim/town.js` as `G.town`, `sim/lives.js`, `sim/drama.js`; data `world.town`)
+
+- **Ups and downs** (`sim/lives.js`): besides friends, crushes, dating, falling out, making up, breaking up and moving in,
+  a couple has a bad evening now and then (`quarrel`: hotheads and the jealous more often, couples who don't suit more
+  still), a rough patch that ends in `reconcile` or a break-up, and a feud left alone cools. Every change goes to
+  `G.lives.on(fn)` listeners; `G.lives.happen(kind, a, b, place)` makes one happen on purpose (advice taken, a party
+  scene), never for family or the story's own ties. Nothing is marriage-like: nobody proposes, gets engaged or marries.
+  `world.town.lives` overrides the pace and adds `spokenFor` (people the story has already married or promised).
+- **Scenes you come across**: each change waits (`state.town.st`, two days) for you to be somewhere it would happen, at a
+  sensible hour: a row on the porch of one of their homes (outside its door) or at the bar, someone alone on the dunes,
+  at the end of the wharf or at Dot's counter, a truce or a reconciliation over a drink, a first date on the wharf. At
+  most three a day, an hour and a quarter apart, only with people who are awake and not at work, and only if it's still
+  true (a couple who've made up don't have last week's row in front of you). `G.drama.stage(v, { at })` plays them:
+  people come in from out of sight, face each other (or sit, alone, facing the water), and speak in bubbles; beats can be
+  actions (`hug`, `kiss`, `slap`, `toast`, someone walking out, an emote) or a pause for you to step in (`{ choose }`).
+  Step in on a row (calm them, take a side, look away), sit with someone who's crying.
+- **They come to you**: at home, now and then (about every day and a half) a knock: a friend, someone with something on
+  their mind, someone who's been crying. Let them in: they come to you; put the kettle on (a cup in your hands, they take a
+  seat for an hour), talk, or say you're on your way out; or leave it and find a note. Indoors anywhere, the telephone
+  rings (at home, or "Telephone for you" at a bar): someone with news of the week, tonight's party, or a question. People
+  who like you and are caught up in something ask your advice ("Should I forgive him?"); what you say is remembered
+  (`state.town.adv`), decides what happens some hours later through `lives.happen`, and the next time you talk they tell
+  you how it went, grateful or not (or write, if you don't see them). `G.memory` keeps it too (`advice_good`,
+  `advice_bad`, `comforted`, `calmed`, `visited`, `saved_toast`).
+- **Overheard**: at the places people gather (`world.town.overheard.places`) and at parties, every 35 to 75 minutes two
+  people near you talk about what's really going on: this week's changes, a rumour one of them actually knows, tonight's
+  party, last night's, a set piece coming up, your own party. In bubbles, a few lines; never a list, nothing about the
+  thing nobody talks about (`world.town.never`), each piece of news at most twice; you now know what you heard.
+- **Scenes at a party** (tonight's party place after nine, or your own party): two a night at most, after you've been
+  there a while: rivals clash and someone storms out (they go home), a confession somewhere quieter (you can nod at the
+  one being asked, stay out of it, or, if it's someone you care about, cut in), a toast that goes wrong (raise your own
+  glass and save it, charm helps; laugh it off; steer the speaker away). Your party's verdict hears about them.
+- Pace and words are all data (`world.town`, see SCHEMA.md). Work is event-driven: one small job every 1.5 s by turn
+  (stories, overheard, party, drop-bys, calls, advice), a line sequencer per frame only while someone is talking.
+  `G.town.debug` (`stories(why)`, `ask(id, kind, other)`, `drop()`, `call()`, `overhear()`, `party()`, `resolve()`) for tests.
+<!-- ==== /TOWN ==== -->
+<!-- ==== GLAM ==== -->
+## The dressing room, the vanity, the salon, dressing for the occasion (`ui/glam.js` as `G.glam`; data `world.glam`)
+
+- **The dressing room** (`ui.closet` → `G.glam.closet`): a gilt oval mirror with your portrait, and the whole figure walking
+  in place beside it (Front / Profile / Back; tap it to stand still). *My closet* (filter by Day, Evening, Black tie, Beach,
+  Swim, Work, Night things; Wear this; Change something), *Make a look* (the atelier: a dress, separates or swimwear, then
+  piece by piece: cut, length, neckline, sleeves, finish, top, skirt or trousers, swimwear, a coat, shoes, earrings, a
+  necklace, the wrist, a bag; every piece from a curated palette in families and seven prints, live in the mirror), and
+  *My looks* (wear, change, let go). A look is an ordinary outfit (`own_look_…`, `look: true`, its `for` tags read from the
+  pieces and changeable) kept in `state.owned` through `G.venues.addOutfit`, so the closet, the cheats' outfit unlocks
+  (they skip `own_` ids) and `outfitFor` all see it. Sixteen looks a person at most.
+- **The vanity** (`ui.vanity` → `G.glam.vanity`): named make-up looks (natural day, barefaced, sun-kissed, dewy, evening,
+  a red lip, smoky, sixties doll) and fine-tuning (lips in nine shades, eyes, lids, cheeks, skin). `p.makeup` gains `lid`,
+  `skin` (`dewy`, `sunkissed`), `gloss` and blush strengths (`soft`, `peach`, `rosy`). `restyle.js beauty()` paints them
+  subtly (Alix's blush stays a whisper; her glow untouched); a coloured lip also tints the walking sprite (`look.glam.lips`).
+  Hair can be worn up here too (below).
+- **Hair** (`state.glam.hair[id] = { src, length, hairDo, dyed }`, applied to `p.src` / `look.hair` / `look.glam` by
+  `G.glam.apply`): a *cut* swaps to another painting of the same face that is already baked (Alix: BelGold ↔ Bel; Celeste:
+  WidowDown ↔ Widow; Coco: PhoebeChestnut ↔ Phoebe; Lola: LolaLinnet ↔ Imogen; `world.glam.salon.cuts`); *worn up*
+  (`hairDo`: `up` a sleek chignon, `bun` a ballerina knot, `ponytail` / `braid` over one shoulder) is done at run time
+  (`restyle.js sweepUp` keeps what hugs the head, feathered; the knot, tail and plait are painted strand by strand in the
+  hair's own colour; the sprite gets the same, and `neckFix` finds the neck when no long hair hides it); a *colour*
+  (`dyed`) recolours the painted hair. Both need to know where the hair is: baked heads label it, and for the cast's other
+  paintings `tools/bake-hair-mask.py <name> [--long]` writes `<name>-face-hairmask.png` (marked `hairMask` in
+  `art/cast.json`; loaded with the painting and used only when dyed or worn up, so default portraits never change). A
+  painting without one isn't offered colour (Mireille wouldn't touch it); found heads get colours near their own.
+- **Mireille's** (scene `salon`, place `salon`, Main Street): tap a styling chair or a basin when she's in and it's open:
+  the cut, worn, colour, a wash and blow-dry; minutes and a price (cheats make it free); she says something, you feel it
+  (polish, joy, fresh), and it's remembered. Its building, place, `where` entry and Mireille herself are added from
+  `data/glam.js` (the salon's building is in data/map.js with the rest).
+- **Dressing for where you're going**: `G.travelTo` and `G.journeyTo` are wrapped. On the way out, `verdict(pl, mins)` checks
+  where and when you'll arrive: a set piece's dress code or a scene's `drama.dress.codes`, swimwear anywhere but the
+  beach, an evening gown on the sand by day, night things out of the house. If you're wrong: "Change first?" with the best
+  outfit for it (`outfitFor`): slip it on (at home, or a dress over a swimsuit), open the closet (at home), stop at home on
+  the way (the minutes there and back), or go as you are. Settings → Clothes → "Dress for where I'm going"
+  (`settings.autoDress`) does the quick change for you with a toast.
+- `dress.js` additions: necklines `halter`, `bardot`, `sweetheart`, `square` and `neck`/`sleeves` on any top or dress;
+  sleeves `puff`, `elbow`; prints `stripe`, `breton`, `pinstripe`, `check` (gingham), `dots`, `floral` on tops, skirts,
+  dresses, trousers, shorts and swimwear (sprite and portrait); wide-leg trousers (`bottom.type: 'wide'`); pleats; bags on
+  the body (`hand` `bag`/`shoulder_bag`/`tote`/`clutch`/`basket`; a strap on the portrait); bracelets and watches; necklaces
+  `locket`, `pendant`, `diamonds`, `choker`; earrings on portraits (`drawEarrings`, hidden under hair worn down).
+<!-- ==== /GLAM ==== -->
+<!-- ==== ROMANCE ==== -->
+## Romance with more feeling (`sim/romance.js` as `G.romance`, `ui/romance.js` as `G.romanceUI`; data `world.romance`)
+
+It always stops at a kiss, then fades to black. Nobody proposes and nobody marries.
+- **The slow arc**, per pair (`state.romance.arc['a|b'] = { d dates, g good ones, st, ask, last }`): a crush (romance 20+ either
+  way), a first date (one that went well), seeing each other (two), "are we...?" said yes (`dating`), together (the kiss
+  after it: `lovers`). `G.romance.stage(npc)` 0..5, `stageWord`, `standing(p)` ([label, kind] for the People panel; null
+  below a first date). The talk header (`social.status`) shows it ("seeing each other ♥").
+- **Dates**: a plan that comes due as a date (`G.planTag`) is staged by its kind (`world.romance.dates`): `dining` hands it
+  to the venue (your date follows you in, the host seats you, the waiter, the meal, the bill with its who-pays), and the
+  moments come while you wait for the food; `stage` places the two of you (a venue's seats with something on the counter,
+  a place's spots drawn together, the waterline above a place's spot, a row of seats) with the camera leaning in
+  (`G.moment`), an opening line and two moments, each met one of four ways (deep, funny, bold, sweet, or telling them what
+  you love); `sail` / `drive` go to `G.feel.sail` / `G.feel.drive` (`onStart`, `onSunset`, `onEnd`: a moment at sea or on the
+  road, one at the sunset, how it went when you're back), or become a painted postcard under the words. How each moment
+  lands depends on how open they are to you (`receptive`: romance, friendship, natures, mood, drink, how you look, whether
+  their heart is elsewhere or their partner is watching; someone who dislikes you never swoons) and whether the style suits
+  their nature (`world.romance.styles`). Then the card: both your faces, the verdict (wonderful, sweet, pleasant, awkward),
+  the line that stayed with you, the arc, and goodnight (a kiss once you're official, "are we...?" when you're seeing each
+  other, a hug, another date). Feelings, a `date` memory, a rumour and jealousy follow. **Ask them on a date…** (Romance…)
+  opens a card for each kind with a little painted picture, then when; by note if they aren't here.
+- **Flirting**: Romance… > Flirt… offers a compliment that fits who they are, a hand brushed, a look held, a laugh, standing
+  too close, with emotes and pair moves; lines in each character's own voice (`world.romance.voices`, then `natures`, then
+  `generic`). In the world, people sweet on you look over, say something in passing, drift closer, brush your hand
+  (rate-limited).
+- **Notes and gifts**: notes under the door when you're home, flowers on your step (drawn at your door; you pick them up
+  passing, with the card), and a small gift remembered from what you told them on a date (`state.romance.said`/`gave`).
+  You can write too: Notes > to someone > A love letter… (four registers) and Send something with a note… (from your bag;
+  flowers are left on their step); their replies come later in their voice (`state.romance.out`).
+- **Jealousy**: `G.romance.seen(other, act)` (flirt, dance, walk, hands, kiss, date; social.js calls it) finds everyone
+  sweet on you: there in the room, they see it (a pang, or a scene in public for the hot-headed and dramatic, then they
+  leave); elsewhere, a rumour among the witnesses reaches them in time (`state.romance.pend`). A sulk (`state.romance.jeal`)
+  cools their greeting and adds **Talk about {them}…**: sorry, only you, the truth, none of your business, maybe we should
+  stop; it mends (a hug, `mended`) or ends (a break-up) by who they are. A one-sided crush only aches.
+- Everything in `state.romance` is created lazily and pruned (arcs 120, said 60, timers, the post 20; sulks fade).
+<!-- ==== /ROMANCE ==== -->
+<!-- ==== FEEL ==== -->
+## Being there: the sea, a sailboat, a convertible, hurricane week (`sim/feel.js` as `G.feel`, `ui/feel.js`, `render/vehicles.js`; data `world.feel`, `world.weather.hurricane`)
+
+Everything is read off the ground, so a redrawn map keeps working; the only outdoor coordinates are `OUTDOOR_SPOTS` in data/feel.js.
+- **The sea.** `G.feel.depth(p)` / `depthAt(sc, x, y)`: tiles of water between you and a shore you could wade out from (sand,
+  grass, marsh; a dock or a wharf stands in deep water), smoothed between tiles. The drawer (`feelSwim` in sim/people.js FEEL
+  block) sinks a wader to the knees, the hips, the waist (the legs a pale shape under the water), then swims (head and shoulders,
+  strokes, treading water). E in the water: float on your back, dive under the next wave (a crest goes over, bubbles, up in
+  spray), splash (someone near gets it too). Everyone else drifts through floating, diving and splashing on their own clock;
+  on hot afternoons someone on a towel gets up and goes in (`G.wants.force`, at most `swim.heat.max`). Walking in: in a storm
+  (or a hurricane) a lifeguard on duty whistles you out (`sound.fx('whistle')`), otherwise you think better of it; a red-flag
+  wind keeps you in the shallows; past the buoys gets a whistle; in winter only a polar plunge (run in screaming, out again,
+  cheers); not in swimwear: "In that?" (change first, go in as you are, not now). Out of the water: wet hair, skin glistening
+  and dripping for a while (`feelGlisten`); everyone dries (`p.wet`) in the sun, slower in cloud and at night, never in rain.
+- **The sailboat** lies at `OUTDOOR_SPOTS.slip` (or the nearest water by a dock at the marina place), sail under its cover.
+  E on the dock: take her out alone or with whoever is with you (`G.feel.sail({ with, sunset, onStart, onSunset, onEnd })`, from
+  anywhere: you're brought to the dock). She turns toward the way you press (or a tap on the water); the wind (from
+  `sail.windFrom` ± a daily swing) sets her speed by the point of sail: nothing head to wind (in irons, the sail shaking), fastest
+  on a reach; she heels, the boom swings across in a gybe, the sails fill, a wake spreads behind; hulls stay on water (a soft
+  bump off docks and sand). E aboard: drop/weigh anchor (she swings to face the wind), swim off the boat (and back up the
+  ladder; someone fond of you jumps in too), watch the sunset (time skips to the golden hour; a moment, a lean), sail her home
+  (autopilot over a water route, tacking) or skip ahead. Night, storms and winter keep her in. `G.feel.race({ rivals, n, name,
+  prize, onEnd({ rank, of, results }) })`: a regatta off the marina: a start line, the gun, marks to round in order (an arrow
+  points to the next), rivals that tack for themselves, the finish, the prize.
+- **The convertible.** Each player's car is parked by their house (`state.feel.cars[id]`), drawn at any heading, top down
+  (up in the rain), passengers' hair streaming. E by it: just drive, drive to… (the map), out to Montauk, ask someone along.
+  Driving keeps to road and gravel tiles; the car turns toward the way you press, keeps to the right-hand side of the road,
+  stops for people and the traffic ahead (render/ambient.js exposes `WX.cars`), and slows in town (a sidewalk beside the road)
+  and on gravel. Cruise: an A* route over road and gravel (`findPath` on a drive grid); where the map's roads don't join, the
+  route leaves by one road off the edge and comes back by another (a fade, a few minutes). Off an edge by hand: a choice (east:
+  on to Montauk Point, a painted interlude with things to do; or loop back by another road; or turn round). Parking: the gravel
+  nearest the door, then you walk in. The map's place card offers "Drive there yourself" (via `G.cheatTrip`); skipping ahead
+  by car leaves the car at the other end. `G.feel.drive({ with, to: place | 'montauk', onEnd })`.
+- **The radio** (only while driving): `world.feel.drive.stations`, each a music style from `audio/radio.js` (softrock,
+  girlgroup, tide) or music.js (jazz; ballad at night), through a car-radio tone, with the station's own bed (the sea under
+  Night Tide). 1-4 or the walnut dial (bottom right), static between stations, DJ lines, the forecast, hurricane bulletins.
+- **Hurricane week** (render/weather.js FEEL block, data `weather.hurricane`): now and then, late summer, never in the first
+  year, from the date itself: watch, warning, landfall, after (`G.wx.hurricane(d)`; `G.feel.hurricane(phase)` forces one for
+  tests and cheats). A toast each day, people talking about it, the radio. Plywood goes up on house windows through the warning
+  day and tape on shop glass; shops and restaurants shut (`G.venueHours` → closed, a card on the door); the power goes at dusk
+  (lamps and street lights off, most lit windows dark, candles lit at home and on tables everywhere else); everyone goes
+  indoors (`life.decide` is wrapped): at home, or, from a flimsy home (`hurricane.shelter.weak`) or sometimes a small one, with
+  friends in a big house; a neighbour may knock at yours. By candlelight: beats now and then (a gust, a story, a toast, cards),
+  and E: cards, ghost stories, listen at the window, sleep through it. Outside: the gale shoves you, things fly past, big surf
+  on the beach, the howl (`gale` bed). After: branches and shingles about, seaweed along every tideline, and treasures on the
+  ocean beach (E or tap: into the bag, giftable) for a couple of days; the washed, bright morning.
+- Drawing goes into the depth-sorted list (`view.draw` wrapped; people aboard are taken out of the scene's crowd and drawn
+  with the boat or car); headlights and the masthead lamp in `view.overlay`. Particles are counted down at quality ≥ 2; no new
+  full-screen passes. Sound: `sound.update` gets `state.feel` (music override, beds `road`/`hull`/`gale`); `sound.fx(name)`.
+- Saved: `state.feel = { cars: { id: { x, y, h } } (the cast only), radio, hur: { d0, said, found } }`; `state.wx.hur` (a forced
+  hurricane, pruned). Sailing and driving are not saved: a save mid-sail loads on the dock.
+<!-- ==== /FEEL ==== -->
+<!-- ==== LOOPS ==== -->
+## Pastimes for ever (`sim/hobbies.js` as `G.hobbies`, `ui/hobbies.js`, `render/hobbies.js`; the recipe box in `ui/cook.js`)
+
+All optional, nothing to lose; Menu → Pastimes (or O) opens a book of them.
+- **The garden**: beds by each home's door (data offsets checked against the ground, moved to good ground if need be), drawn
+  as cedar beds, stone troughs or half-barrels, each a prop whose sprite is repainted only when a bed's state changes. Seed
+  packets in the florist's and hardware store's sections, in season. Plant, water (rain does it), and a watered day grows a
+  stage; blooms and crops only in their seasons (buds just before); annuals are over when the season turns (clear the bed;
+  flowers leave you a packet of saved seed), perennials rest. Cut flowers into the bag (`flowers: true`, a gift id people
+  may love), then "Arrange in a vase" from the bag at a table at home (a vase drawn on the table for a few days; the room
+  lifts your mood once a day); vegetables and herbs into your basket (`hob.me[id].basket`).
+- **Shells and sea glass**: each day a few glints (seeded by the date) on sand within a few tiles of the ocean or the bay, more
+  after a storm; E picks one up; the book keeps what you've found (never secrets). A dish of them can go on a table at home.
+- **Fishing**: any dock tile at the water's edge (spread out, marked by a bait bucket). Hold and let go to cast, wait through
+  nibbles, tap on the bite; catches by season and hour; keep (basket) or let go. While fishing, `ui.blocking()` is true and a
+  tap layer takes the taps and keys.
+- **The kitchen**: a "Your basket" shelf (what you grew and caught, counted), home-grown and caught things make a dish a
+  little better and say so; the recipe box (cards for what you've cooked, and recipes people give you when you ask them in
+  conversation: `ui.converse` gets an extra choice); taught recipes join the cookbook once given.
+- **The Summer Fair**: once a year on the data's day: stalls and bunting on free lawn by the place, townspeople come and go
+  (`life.decide` is wrapped), a pie contest (enter a pie you baked), sandcastles on the beach (a builder: towers, a keep, walls,
+  a moat, your shells as windows), a dinghy race (`G.feel.race(...)` to sail it, or watch it and cheer, with a little wager),
+  prizes and rosettes, a rumour and people remembering it when you talk. A storm puts it off a day. The diary shows it.
+- Saved as `state.hob` (bounded: decor by age and count, the last three fairs, the last six wins).
+<!-- ==== /LOOPS ==== -->
+<!-- ==== MAP ==== -->
+## The outdoor map, drawn by hand (`world/shapes.js`, `render/runs.js`, `sim/map.js`, `ui/map.js`)
+
+- **Smooth shapes on the ground**: `curve` and `blob` ground ops are smoothed (Catmull-Rom) into polylines and laid onto
+  the tile grid (A* and `solid` as ever); the hard ones are also indexed per tile, and the ground painter asks each pixel
+  which shape it is in (`vecHit` in ground.js, a signed distance), so roads, lanes, trails, streams and squares have exact
+  curved edges, with kerbs, gutters, a dashed centre line, brick edging, planks laid across a curving boardwalk, bridge
+  rails, steps, stepping stones, stream banks and grass spilling over every edge drawn along them once per chunk
+  (`vecDetails`). `sc.under` is the ground beneath them. Chunks are still painted by `paintChunkSteps`, resumably.
+- **The woods**: `forest` ground (moss, litter, ferns, mushrooms, bluebells), trees' shade painted into the ground (deep
+  under the canopy, dappled with sun; thin in winter), `wood_tree` props (shared sprites by kind, scale and seed).
+- **Hedges and fences along curves** (`runs`): cut into short depth-sorted pieces, solid but for their gaps.
+- **Alive** (`sim/map.js` as `G.mapLife`): the market's stalls come out on its day; viewpoints ease the camera out to what
+  there is to see when you stand still there (or climb the lighthouse: an act `id: 'view:…'`), and back when you move. It
+  rides on the build-mode camera hook. Traffic follows the roads' curves (`render/ambient.js` MAP block, cars drawn at any
+  heading with FEEL's `drawConvertible`); passers-by linger, sit at the café tables, busk and shop the market.
+- **The Map screen** (`ui/map.js`, when `world.map.illustrated`): a hand-drawn map painted from the scene (watercolour
+  washes with smooth edges, inked coast and ripple lines, the roads from their curves, little houses with roofs, the woods
+  as inked crowns, boats, the lighthouse; names in a script, along the roads in italic, and who lives where under each
+  house), painted ahead in idle slices; `G.mapCanvas()` returns it, so Who's where and the People pages use it too.
+- `node tools/check-outdoor.mjs [--dist]`: doors, place spots, homes with no way in, unreachable pockets, overlaps;
+  walking distances. Old saves: `map.version` above `state.mapV` lets go of everyone's outdoor spot (they're placed
+  afresh), and on every load nobody is left inside something solid.
+<!-- ==== /MAP ==== -->

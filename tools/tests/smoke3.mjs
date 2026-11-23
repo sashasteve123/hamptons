@@ -1,0 +1,16 @@
+import { createRequire } from 'module'; const { chromium } = createRequire('/home/user/three-cities/tools/')('playwright');
+const S = '/tmp/claude-0/-home-user/6baf35b6-edd4-5081-b216-fd84a6495f4c/scratchpad/rc/';
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+await p.goto('http://127.0.0.1:8765/dist/_rc/index.html#debug'); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(3000);
+await p.evaluate(() => __game.moment?.(0, 0, 1, 1));
+const step = async (n, f, wait = 900) => { try { const r = await p.evaluate(f); await p.waitForTimeout(wait); await p.screenshot({ path: S + 'smoke-' + n + '.png' }); console.log(n, 'ok', r ?? ''); } catch (e) { console.log(n, 'FAIL', e.message.slice(0, 200)); } await p.evaluate(() => __game.ui?.close?.()); await p.waitForTimeout(200); };
+await step('systems', () => ['glam', 'romance', 'town', 'hobbies', 'feel', 'cozy', 'inventory', 'relations', 'cheats'].map(k => k + ':' + !!__game[k]).join(' '));
+await step('closet', () => { const G = __game, me = G.me(); G.ui.closet(me, () => {}); });
+await step('hobbies-book', () => { const e = new KeyboardEvent('keydown', { code: 'KeyO', bubbles: true }); dispatchEvent(e); });
+await step('hurricane', () => { __game.feel.hurricane('landfall'); __game.place(__game.me(), 'east_end', 60, 22); }, 2500);
+await step('after', () => { __game.feel.hurricane('off'); __game.jumpTo(14); }, 1500);
+await step('town-drop', () => { const G = __game, me = G.me(); G.place(me, me.def.home.scene, 3, 6); G.town.debug?.drop?.(); }, 2500);
+await step('people', () => __game.relations?.open?.());
+await step('night-out', () => { __game.jumpTo(22); __game.place(__game.me(), 'east_end', 90, 97); }, 2500);
+console.log(errs.length ? 'ERRORS ' + [...new Set(errs)].join('\n') : 'no errors'); await b.close();

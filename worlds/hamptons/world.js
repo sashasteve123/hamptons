@@ -1,0 +1,71 @@
+// The Hamptons: the world pack. Everything the engine needs to run this game, as data.
+import characters from './data/characters/index.js';
+import background from './data/background.js';
+import roles from './data/roles.js';
+import relations from './data/relations.js';
+import places from './data/places.js';
+import map from './data/map.js';
+import ambient from './data/ambient.js';
+import drama from './data/drama.js';
+import homes from './data/homes.js';
+import lines from './data/lines.js';
+import events from './data/events.js';
+import shop from './data/shop.js';
+import plans from './data/plans.js';
+import where from './data/where.js';
+import catalogue from './data/catalogue.js';
+import { SHELVES, INGREDIENTS, MADE, RECIPES } from './data/recipes.js';
+import palette from './art/palette.js';
+import cast from './art/cast.json';
+import sound from './data/sound.js';
+import weather from './data/weather.js'; // WILD
+import wildlife from './data/wildlife.js'; // WILD
+import skills from './data/skills.js'; import hosting from './data/hosting.js'; // SKILLS
+import menus, { memory as tableMemory } from './data/menus.js'; import jobs from './data/jobs.js'; import business from './data/business.js'; import { stores } from './data/shop.js'; // VENUES
+import cozy from './data/cozy.js'; // COZY
+import town from './data/town.js'; // TOWN
+import romance from './data/romance.js'; // ROMANCE
+import glam from './data/glam.js'; // GLAM
+import feel from './data/feel.js'; // FEEL
+import hobbies from './data/hobbies.js'; // LOOPS
+
+export default {
+  id: 'hamptons',
+  title: 'The Hamptons',
+  subtitle: 'An East End summer that never ends',
+  savePrefix: 'hamptons-v1',
+  fonts: { display: "'Playfair Display', Georgia, serif", body: "'Cormorant Garamond', Georgia, serif" },
+  palette, cast, peopleArt: 'art/people', weather, wildlife, // weather, wildlife: WILD
+  calendar: { seasonLength: 7, startSeason: 'summer', startDay: 5, startHour: 15.5 },   // early summer, a Friday afternoon
+  start: { who: 'alix' },
+  money: { currency: '$', start: { rich: 25000, comfortable: 3000, modest: 400, broke: 60 } },
+  // a role's day, varied per person: where else they might shop, play, lunch or drink at that hour
+  routineVariety: {
+    boutique: ['boutique', 'gallery', 'florist', 'pharmacy', 'main_street', 'atelier', 'bookshop', 'ice_cream'],
+    linden_tennis: ['linden_tennis', 'linden_croquet', 'linden_club', 'dune_club_pool', 'beach', 'polo_field'],
+    le_bleu: ['le_bleu', 'linden_club', 'cafe_lila', 'dune_club_pool', 'wharf'],
+    dune_club_bar: ['dune_club_bar', 'le_bleu', 'linden_club', 'marina', 'dune_club_pool'],
+    main_street: ['main_street', 'wharf', 'ice_cream', 'bookshop', 'boutique', 'marina'],
+    beach: ['beach', 'beach', 'beach', 'beach_swim', 'le_bleu'],
+    // not everyone goes to the same party: Saint is full every night, and Dot's catches the rest
+    party: ['party', 'party', 'saint', 'saint', 'dots_diner', 'dune_club_bar'],
+  },
+  // a night out instead of a night in, now and then (background people)
+  eveningOut: [['cinema', 'sit'], ['village_theatre', 'sit'], ['ondine', 'eat'], ['dots_diner', 'eat'], ['wharf', 'stroll'], ['ice_cream', 'sit'], ['dune_club_bar', 'drink'], ['linden_club', 'eat']],
+  // staff on their day off: a lie-in, the town, the beach, an evening out
+  dayOff: [[0, 'home', 'sleep'], [9.5, 'home', 'dress'], [11, 'main_street', 'stroll'], [13, 'cafe_lila', 'eat'], [14.5, 'beach', 'lounge'], [18, 'home', 'eat'], [20, 'party', 'drink'], [23.5, 'home', 'sleep']],
+  sound, // music and ambience: where and when (data/sound.js)
+  venues: { menus, stores, jobs, business, memory: tableMemory }, // VENUES: restaurants, shops, jobs, a business of your own
+  cozy, // COZY: lived-in homes, slow evenings, cozy acts, kinder needs (data/cozy.js)
+  romance, // ROMANCE: dates, flirting, notes and flowers, the slow arc, jealousy (data/romance.js)
+  glam, // GLAM: the dressing room, the vanity, Mireille's salon, dressing for where you're going (data/glam.js)
+  town, // TOWN: the town's own stories, people who come to you, overheard talk, scenes at parties (data/town.js)
+  skills, hosting, // SKILLS: skills that grow by doing, parties you throw (data/skills.js, data/hosting.js)
+  // what someone you haven't met looks like they are, over their head ("a lifeguard")
+  roleNames: { family_elder: 'a grande dame', family_parent: 'a summer resident', socialite: 'a socialite', investigator_parent: 'a worried parent', heir: 'an heir', shopkeeper: 'a shopkeeper', local: 'a local',
+    farmer: 'a farmer', waitress: 'a waitress', housekeeper: 'a housekeeper', photographer: 'a photographer', older_man: 'an old-timer', chef: 'a chef', staff_hotel: 'club staff', dj: 'a DJ', night_manager: 'the night manager',
+    bartender: 'a bartender', surfer: 'a surfer', beachgoer: 'a beachgoer', artist: 'an artist', refugee: 'a newcomer', worker: 'a worker' },
+  feel, // FEEL: the sea, a sailboat, a convertible with a radio, hurricane week (data/feel.js)
+  hobbies, // LOOPS: the garden, shells and sea glass, fishing, the recipe box, the Summer Fair (data/hobbies.js)
+  characters, background, roles, relations, places, map, ambient, drama, homes, lines, events, shop, plans, where, catalogue, cooking: { shelves: SHELVES, ingredients: INGREDIENTS, made: MADE, recipes: RECIPES },
+};

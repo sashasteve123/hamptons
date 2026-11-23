@@ -1,0 +1,10 @@
+import { createRequire } from 'module'; const { chromium } = createRequire('/home/user/three-cities/tools/')('playwright');
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+await p.goto('http://127.0.0.1:8765/dist/hamptons/#debug'); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(3000);
+await p.evaluate(() => __game.place(__game.me(), 'east_end', 60, 17)); await p.waitForTimeout(1200);
+await p.keyboard.press('KeyH'); await p.waitForTimeout(500);
+console.log('choices:', (await p.$$eval('.dlg .choices button', bs => bs.map(x => x.textContent))).join(' | '));
+const bs = await p.$$('.dlg .choices button'); await bs[1].click(); await p.waitForTimeout(2500);
+console.log('now at', await p.evaluate(() => __game.here()), 'home?', await p.evaluate(() => __game.atHome()));
+console.log(errs.length ? 'ERRORS ' + errs.join('\n') : 'no errors'); await b.close();

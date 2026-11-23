@@ -1,0 +1,455 @@
+// People: who they are (data), what they wear today, where their day takes them, and how they're
+// drawn. Everyone runs on the same rules; the one you play is moved by you instead of their routine.
+import { TS, hash, strHash, clamp, pick } from '../core/util.js';
+import { findPath, routeScenes, tileOf, centre } from '../world/path.js';
+import { outfitColours } from '../render/restyle.js';
+import { outfitSpec } from '../render/dress.js';
+import { drawPerson as drawVector, FIG_W } from '../render/people.js';
+
+const STAFF_ROLES = new Set(['staff_hotel', 'housekeeper', 'waitress', 'night_manager', 'bartender', 'chef']);
+
+export function buildPeople(world) {
+  const people = {}, kits = world.roles.kits || {}, roles = world.roles.roles || {};
+  for (const c of world.characters) people[c.id] = person(c, true);
+  for (const b of world.background) {
+    const role = roles[b.role] || {}, sex = b.look?.sex === 'm' ? 'm' : 'f';
+    const kit = (kits[b.style] || kits[role.kit] || kits.local || {})[sex] || [];
+    people[b.id] = person({ ...b, wardrobe: b.wardrobe || kit, routine: b.routine || (STAFF_ROLES.has(b.role) ? vary(role.routine, b.id, {}, { dayOff: world.dayOff, offAlts: world.routineVariety }) : vary(role.routine, b.id, world.routineVariety, { evening: world.eveningOut })), voice: b.voice || { greet: { warm: role.lines?.greet, cool: role.lines?.greet, first: role.lines?.greet }, chat: [...(b.lines || []), ...(role.lines?.chat || [])], flirt: role.lines?.flirt, invite: role.lines?.invite, drunk: role.lines?.drunk } }, false);
+  }
+  // who each one is painted from
+  const pool = world.cast.pool, src = world.cast.sources;
+  for (const p of Object.values(people)) {
+    if (world.cast.core[p.id]) p.src = world.cast.core[p.id];
+    else {
+      const old = (p.def.age || 30) >= (p.sex === 'm' ? 45 : 60), /* only two older women's paintings: under 60 she draws from the wider pool */ staff = STAFF_ROLES.has(p.def.role), sex = p.sex;
+      const list = sex === 'm' ? (old ? pool.m_older : pool.m_young) : staff && pool.f_staff ? pool.f_staff : old ? pool.f_older : pool.f_young;
+      // a painting whose hair is near theirs in lightness (portraits keep the painting's own depth of colour), then by hash
+      const tone = world.cast.tones, h = p.def.look?.hair; let L = list;
+      if (tone && /^#[0-9a-f]{6}$/i.test(h || '')) { const n = parseInt(h.slice(1), 16), want = .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255), off = x => Math.abs((tone[x] ?? 80) - want), best = Math.min(...list.map(off)); L = list.filter(x => off(x) <= best + 45); }
+      p.src = L[strHash(p.id) % L.length];
+    }
+    p.keepHair = !!src[p.src]?.keepHair;
+  }
+  return people;
+}
+
+function person(def, core) {
+  const sex = def.look?.sex === 'm' ? 'm' : 'f';
+  return { id: def.id, def, core, sex, name: def.name, short: def.short || def.name.split(' ')[0],
+    scene: null, x: 0, y: 0, face: 'down', step: 0, moving: false, pose: 'stand', path: null, route: null, goal: null,
+    outfit: null, makeup: { ...(def.makeup || (sex === 'm' ? { lips: 'bare', eyes: 'bare', blush: false } : { lips: 'nude', eyes: 'mascara', blush: true })) },
+    wet: false, drunk: 0, peak: 0, hangover: 0, energy: 80, mood: 65, polish: 30, money: 0, z: 0 };
+}
+
+// ---- clothes ----
+export const wardrobeOf = p => p.def.wardrobe || [];
+export function outfitFor(p, occasion, season) {
+  const w = wardrobeOf(p), winter = season === 'winter', cold = winter || season === 'autumn';
+  const fits = o => (o.for || []).includes(occasion), seasonOk = o => o.season === 'all' || !o.season || (winter ? o.season === 'winter' : o.season !== 'winter' || (cold && occasion !== 'swim'));
+  if (occasion === 'swim' && !w.some(fits)) occasion = 'beach'; else if (occasion === 'beach' && !w.some(fits)) occasion = 'swim';
+  const best = w.filter(o => fits(o) && seasonOk(o)), any_ = w.filter(fits), dayish = w.filter(o => (o.for || []).includes('day') && seasonOk(o));
+  const pickFrom = list => list[(strHash(p.id) + Math.floor(Date.now() / 8.64e7)) % list.length];
+  return (best.length && pickFrom(best)) || (any_.length && pickFrom(any_)) || (dayish.length && pickFrom(dayish)) || w[0];
+}
+export function occasionFor(act, place, hour) {
+  if (act === 'sleep') return 'sleep';
+  if (act === 'swim' || act === 'lifeguard' || act === 'bath') return 'swim';
+  if (place?.party || act === 'dance' || ((act === 'drink' || act === 'eat') && hour >= 19)) return 'night';
+  if (['beach', 'le_bleu', 'dune_club_pool', 'grand_dune_pool', 'glass_house_pool', 'beach_swim'].includes(place?.id)) return place.id === 'beach_swim' ? 'swim' : 'beach';
+  if (act === 'train' || act === 'play') return 'sport';
+  if (act === 'work' || act === 'shoot' || act === 'study') return 'work';
+  return hour >= 20 || hour < 4 ? 'night' : 'day';
+}
+export function dress(p, occasion, season) { const o = outfitFor(p, occasion, season); if (o) { p.outfit = o.id; p.wet = occasion === 'swim' ? p.wet : false; } return o; }
+export const currentOutfit = p => wardrobeOf(p).find(o => o.id === p.outfit) || wardrobeOf(p)[0];
+
+// ---- where the day takes them ----
+// People who share a role kit shouldn't move as a flock: each one keeps the shape of the role's day
+// but leaves a little earlier or later, and picks their own shop, court or lunch spot from the
+// world's alternatives (world.routineVariety: { placeId: [alternatives] }).
+// Each day of the week is its own: the picks and the timings change day to day (the same person isn't at the
+// same shop every morning), an evening in becomes a night out now and then (world.eveningOut: [[place, act]]),
+// and staff get a day off of their own (world.dayOff).
+const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+function vary(routine, id, alts = {}, extra = {}) {
+  if (!routine) return routine; const out = {};
+  const day = (base, d, opts0) => { const h = strHash(id + ':' + d);
+    const r = base.map(([hr, place, act], i) => { const shift = i === 0 ? 0 : ((h >>> (i % 8)) % 5 - 2) * .25, opts = act === 'work' ? null : opts0[place];
+      return [Math.max(0, hr + shift), opts ? opts[(h >>> (3 + i)) % opts.length] : place, act]; });
+    if (extra.evening && h % 7 < 2) { const k = r.findIndex(([hr, pl, act]) => hr >= 18 && hr <= 21.5 && pl === 'home' && !['sleep', 'dress'].includes(act)); if (k >= 0) { const [pl, act] = extra.evening[(h >>> 5) % extra.evening.length]; r[k] = [r[k][0], pl, act]; } }
+    return r; };
+  for (const d of WEEK) { const base = routine[d] || (d === 'sat' || d === 'sun' ? routine.weekend : routine.weekday) || routine.weekday; if (base) out[d] = day(base, d, alts); }
+  if (extra.dayOff) { const off = WEEK[strHash(id) % 6]; out[off] = day(extra.dayOff, off, extra.offAlts || {}); } // never the same day for everyone; staff rarely get Sunday
+  return out;
+}
+export function routineNow(p, clock) {
+  const R = p.def.routine || {}, day = clock.weekday(), list = R[day] || (clock.isWeekend() ? R.weekend : R.weekday) || R.weekday || [[0, 'home', 'sleep'], [9, 'main_street', 'stroll'], [18, 'home', 'sit'], [23, 'home', 'sleep']];
+  const h = clock.hour(); let cur = list[0];
+  for (const e of list) if (e[0] <= h) cur = e;
+  // after midnight, yesterday's late entries still hold until the first entry of today
+  if (list[0][0] > h) { const yd = R[WEEK[(clock.dayIndex() + 6) % 7]] || R.weekday || list; cur = yd[yd.length - 1]; }
+  return { place: cur[1], act: cur[2] || 'sit' };
+}
+
+// per-frame budgets (a "frame" here is any 8 ms window): how many new paths and new sprite sheets may be made
+const budget = (n) => { let t = 0, k = 0; return () => { const now = performance.now(); if (now - t > 8) { t = now; k = 0; } return k++ < n; }; };
+const pathBudget = budget(4), sheetBudget = budget(2);
+export function makeLife(G) {
+  const { world, clock } = G, places = Object.fromEntries(world.places.map(p => [p.id, p])), occupied = {};
+  const homeScene = p => p.def.home?.scene, bedId = p => p.def.home?.bed;
+  function partyPlace() { const sp = (world.events.special || []).find(s => s.dayOfSeason === clock.dayOfSeason() && (!s.season || s.season === clock.season()) && clock.hour() >= (s.from || 19)); return sp ? sp.place : world.events.parties[clock.weekday()] || 'saint'; }
+  function spotFor(p, placeId, act) {
+    let pid = placeId;
+    if (pid === 'party') pid = partyPlace();
+    if (typeof pid === 'string' && pid.startsWith('visit:')) { // round at someone else's: their sitting room, near the door they came in by
+      const host = G.people[pid.slice(6)], scId = host?.def.home?.scene, sc = G.scene(scId); if (!sc) return null;
+      const ex = Object.values(sc.exits || {})[0]?.[0], hb = sc.spots[host.def.home.bed], room = (hb && sc.roomOf(hb[0], hb[1])?.rect) || null;
+      const base = ex ? [ex[0], ex[1] - 2] : room ? [room[0] + 2, room[1] + 2] : [3, 3], [x, y] = freeNear(sc, base);
+      return { scene: scId, x, y, pose: 'stand', place: 'visit' };
+    }
+    if (pid === 'home' || pid === 'spare' || !places[pid]) {
+      const scId = homeScene(p), sc = G.scene(scId); if (!sc) return null;
+      const bed = sc.spots[bedId(p)];
+      if ((act === 'sleep' || act === 'nap') && bed) { const sh = p.def.home?.shared ? 1 : 0; return { scene: scId, x: bed[0] + sh, y: bed[1] - 1, pose: 'sleep', place: 'home', bed: bedId(p) }; } // a nap is in their own bed too; moved in with someone: their side of it
+      const room = bed ? sc.roomOf(bed[0], bed[1]) : null, r = room?.rect;
+      if (r) { const k = strHash(p.id + act), x = r[0] + 1 + (k % Math.max(1, r[2] - 2)), y = r[1] + 2 + ((k >> 4) % Math.max(1, r[3] - 3)); if (!sc.solid[y]?.[x]) return { scene: scId, x, y, pose: act === 'dress' ? 'stand' : 'stand', place: 'home' }; }
+      if (bed) return { scene: scId, x: bed[0], y: bed[1], pose: 'stand', place: 'home' };
+      const ex = Object.values(sc.exits || {})[0]?.[0]; return ex ? { scene: scId, x: ex[0], y: ex[1] - 2, pose: 'stand', place: 'home' } : null;
+    }
+    const pl = places[pid], sc = G.scene(pl.scene); if (!sc) return null;
+    const occ = (occupied[pid] ||= {}), n = pl.spots.length, start = strHash(p.id) % n;
+    for (let i = 0; i < n; i++) {
+      const idx = (start + i) % n; if (occ[idx] && occ[idx] !== p.id && G.people[occ[idx]]?.goal?.place === pid) continue; // a seat is only taken while its sitter is still here
+      let s = pl.spots[idx]; if (typeof s === 'string') { const sp = sc.spots[s]; if (!sp) continue; s = [sp[0], sp[1], poseOfUse(sp[2]), sp[3]]; } else s = freeNear(sc, s);
+      for (const k in occ) if (occ[k] === p.id) delete occ[k];
+      occ[idx] = p.id;
+      return { scene: pl.scene, x: s[0], y: s[1], pose: s[2] || 'stand', face: s[3], place: pid, swim: pl.swim };
+    }
+    // every spot taken: find some floor of their own in the same room (a crowd fills a room, it doesn't stack)
+    const s = pl.spots[start]; const sp = typeof s === 'string' ? sc.spots[s] : s; if (!sp) return null;
+    const room = sc.roomOf?.(sp[0], sp[1])?.rect || [sp[0] - 5, sp[1] - 3, 11, 7], k = strHash(p.id);
+    for (let t = 0; t < 40; t++) { const x = room[0] + 1 + ((k >>> (t % 16)) + t * 7) % Math.max(1, room[2] - 2), y = room[1] + 2 + ((k >>> ((t + 5) % 16)) + t * 3) % Math.max(1, room[3] - 3);
+      if (sc.solid[y]?.[x] === false && !Object.values(G.people || {}).some(o => o !== p && o.goal?.scene === pl.scene && o.goal.x === x && o.goal.y === y)) return { scene: pl.scene, x, y, pose: pl.party || pid === partyPlace() ? 'dance' : 'stand', place: pid }; }
+    return { scene: pl.scene, x: sp[0], y: sp[1] + 1, pose: 'stand', place: pid };
+  }
+  // a spot written as a coordinate should never land someone inside a lifeguard chair or a hedge
+  function freeNear(sc, s) {
+    const [x, y] = s, ok = (x, y) => sc.solid[y] && sc.solid[y][x] === false;
+    if (ok(x, y)) return s;
+    for (let r = 1; r < 5; r++) for (const [dx, dy] of [[0, r], [-r, 0], [r, 0], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) if (ok(x + dx, y + dy)) return [x + dx, y + dy, s[2]];
+    return s;
+  }
+  const poseOfUse = u => ({ sit: 'sit', eat: 'sit', write: 'sit', lie: 'lie', bed: 'lie', read: 'sit', play: 'stand', train: 'stand', music: 'stand' }[u] || 'stand');
+
+  // set where each person should be right now (plans beat routines; the one you play is free)
+  function decide(p, force) {
+    if (p.playing || p.hold || (p.approach && p.approach > performance.now())) return; // held: in a scene; or coming over to you
+    if (p.follow) { // came along with someone: stay a step behind them, through every door
+      const L = G.people[p.follow];
+      if (L && L.scene) { const sc = G.scene(L.scene), lx = tileOf(L.x), ly = tileOf(L.y - 4), k = Object.values(G.people).filter(q => q.follow === p.follow).indexOf(p), off = [[1, 1], [-1, 1], [0, 2]][k % 3];
+        const [x, y] = sc ? freeNear(sc, [lx + off[0], ly + off[1]]) : [lx, ly];
+        p.goalKey = 'follow'; p.goal = { scene: L.scene, x, y, pose: 'stand', place: L.goal?.place || 'with', act: 'follow' };
+        if (p.scene !== L.scene) { p.scene = L.scene; p.x = L.x + off[0] * 10; p.y = L.y + 4; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; }
+        return; }
+      p.follow = null;
+    }
+    const plan = G.planFor?.(p.id);
+    // a plan made with someone beats everything; otherwise what they need and want, or the habit of the hour (sim/needs.js)
+    const r = plan ? { place: plan.place, act: plan.act || 'sit' } : (G.wants?.choose(p) || routineNow(p, clock));
+    const key = r.place + ':' + r.act + (r.place === 'party' ? partyPlace() : '');
+    if (!force && p.goalKey === key && p.goal) return;
+    p.goalKey = key;
+    let g = spotFor(p, r.place, r.act); if (!g) return;
+    g = G.wants?.useWorld(p, g, r) || g; // where they are, they use what's there: the piano, the stove, an armchair, the pool
+    p.goal = { ...g, act: g.act || r.act };
+    const occ = occasionFor(r.act, places[g.place], clock.hour()); if (occ !== p.occasion) { p.occasion = occ; if (!p.dressedByPlayer) dress(p, occ, clock.season()); }
+    if (g.pose === 'swim') p.wet = true;
+    // somewhere else entirely: leave on foot if you can be seen, otherwise be on the way
+    if (p.scene !== g.scene) {
+      if (p.scene && p.scene === G.here()) { const route = routeScenes(G.edges, p.scene, g.scene); if (route && route.length) { p.route = route; p.path = null; p.pose = 'stand'; return; } }
+      p.scene = null; p.transitUntil = clock.time + travelMinutes(p, g);
+    } else { p.path = null; }
+  }
+  function travelMinutes(p, g) { return 6 + (strHash(p.id + g.place) % 18); }
+
+  // arrive (off screen) or walk (on screen)
+  function update(p, dt) {
+    if (p.playing || p.hold) return;
+    const here = G.here();
+    if (!p.scene) {
+      if (clock.time < (p.transitUntil || 0) || !p.goal) return;
+      p.scene = p.goal.scene;
+      if (p.scene === here && G.seenArrive) { const e = G.entranceTo(p.scene, p.goal); if (e) { p.x = centre(e[0]); p.y = centre(e[1]) + 4; p.path = null; return; } }
+      p.x = centre(p.goal.x); p.y = centre(p.goal.y) + 4; p.pose = p.goal.pose; p.face = p.goal.face || 'down'; return;
+    }
+    if (p.scene !== here) { if (p.goal && p.scene === p.goal.scene) { p.x = centre(p.goal.x); p.y = centre(p.goal.y) + 4; p.pose = p.goal.pose; } else if (p.goal) { p.route = null; p.path = null; p.moving = false; p.scene = null; p.transitUntil = clock.time + travelMinutes(p, p.goal); } return; } // left mid-walk when you went elsewhere: finish the trip off screen
+    // on screen: follow the route through doors, then the path to the spot
+    const sc = G.scene(p.scene);
+    let tx, ty;
+    if (p.route && p.route.length) { const e = p.route[0]; tx = e.tile[0]; ty = e.tile[1]; }
+    else if (p.goal && p.goal.scene === p.scene) { tx = Math.floor(p.goal.x + .5); ty = Math.floor(p.goal.y + .5); } /* a spot between two tiles (x.5) is walked to by the tile its centre falls in, then stood on exactly */
+    else return;
+    const ptx = tileOf(p.x), pty = tileOf(p.y - 4);
+    if (ptx === tx && pty === ty) {
+      p.path = null; p.moving = false; if (!(p.route && p.route.length) && p.goal && (p.goal.x % 1 || p.goal.y % 1)) { p.x = centre(p.goal.x); p.y = centre(p.goal.y) + 4; }
+      if (p.route && p.route.length) { const e = p.route.shift(); p.scene = null; p.transitUntil = clock.time + 4; return; }
+      p.pose = p.goal.pose; if (p.pose === 'sit' || p.pose === 'lie' || p.pose === 'sleep' || p.goal.use) p.face = p.goal.face || 'down'; return;
+    }
+    if (!p.path || !p.path.length || p.pathFor !== tx + ',' + ty) { if (!pathBudget()) return; /* a few searches a frame; the rest wait a frame */ p.path = findPath(sc, ptx, pty, tx, ty, { toSolid: true }) || []; p.pathFor = tx + ',' + ty; p.path.shift(); if (!p.path.length) { p.x = centre(tx); p.y = centre(ty) + 4; return; } }
+    const [nx, ny] = p.path[0], gx = centre(nx), gy = centre(ny) + 4, dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy), sp = 42 * dt;
+    p.pose = 'stand'; p.moving = true; p.step += dt * 6.5;
+    if (Math.abs(dx) > Math.abs(dy)) p.face = dx > 0 ? 'right' : 'left'; else p.face = dy > 0 ? 'down' : 'up';
+    if (d <= sp) { p.x = gx; p.y = gy; p.path.shift(); } else { p.x += dx / d * sp; p.y += dy / d * sp; }
+  }
+  return { decide, update, spotFor, partyPlace, places };
+}
+
+// ---- drawing a person: the restyled painted figure, or the vector one while it loads ----
+export function makeDrawer(G) {
+  const frameMaps = new Map();
+  const frames = src => { let m = frameMaps.get(src.name); if (!m) { m = {}; for (const f of src.meta.walk.frames) m[f.key] = f; frameMaps.set(src.name, m); } return m; };
+  return function draw(ctx, p, time) {
+    const o = currentOutfit(p), src = G.srcs.get(p.src), ready = src && src.ready;
+    if (!ready) { if (src === undefined) G.loadSource(p.src); drawVector(ctx, { look: p.def.look, layers: o?.layers || [], hairStyle: p.def.look?.hairStyle, makeup: p.makeup, wet: p.wet }, p.x, p.y, p.face, p.step, p.moving, p.pose === 'sleep' ? 'lie' : p.pose, { time }); return; }
+    const col = outfitColours(p.def.look, o?.layers || [], p.wet, p.keepHair);
+    if (!G.restyle.has(src.data, col) && !sheetBudget()) return; /* a new outfit's sheet: a couple a frame, so arriving somewhere busy never stalls */
+    const sheet = G.restyle.walkSheet(src.data, col), F = frames(src.data);
+    const night = o && ((o.for || []).includes('night') || (o.for || []).includes('formal')) && o.layers.some(l => l.k === 'dress');
+    const pre = night && F['stand+eve:front:0'] ? 'stand+eve' : 'stand';
+    let lx = 0; // swimming lengths: up and down the pool, turning at each end
+    if (p.pose === 'swim' && p.goal?.act === 'laps' && p.goal.lap && !p.moving) { const [a, b] = p.goal.lap, ph = time / 1000 * .16 + (strHash(p.id) % 97) / 15; lx = (a + b) / 2 + (b - a) / 2 * Math.sin(ph); p.face = Math.cos(ph) > 0 ? 'right' : 'left'; }
+    const dir = p.face === 'up' ? 'back' : p.face === 'down' ? 'front' : 'side', flip = p.face === 'left';
+    const stepI = p.moving ? [0, 1, 0, -1][Math.floor(p.step) % 4] : 0;
+    let f = F[`${pre}:${dir}:${stepI}`] || F[`stand:${dir}:${stepI}`] || F['stand:front:0'];
+    if (p.moving) { const gk = F[`gait:${dir}:${Math.floor(((p.step % 4) + 4) % 4 / 4 * 8) % 8}`]; if (gk && sheet.width >= gk.x + gk.w) f = gk; } // the smooth walk: eight poses round a stride
+    const base = F['stand:front:0'], H = (p.sex === 'm' ? 40 : 37.5) * ({ petite: .93, slight: .96, tall: 1.02, broad: 1.01 }[p.def.look?.build] || 1), k = H / base.oy;
+    const pose = p.pose;
+    ctx.save();
+    if (pose === 'sleep') { // in bed: just a head on the pillow, the covers drawn over
+      const fr = F['stand:front:0'], headH = fr.oy * .17; ctx.translate(p.x, p.y - 26);
+      ctx.drawImage(sheet, fr.x, 0, fr.w, headH, -fr.ox * k, -headH * k, fr.w * k, headH * k); ctx.restore(); return; }
+    if (pose === 'sit' && F[`sit:${dir === 'back' ? 'back' : dir}:0`]) f = F[`sit:${dir}:0`];
+    if (pose === 'lie') { // on a towel, a lounger or a daybed, face up, head toward the top: seen from above, a little foreshortened
+      const fr = F['stand:front:0'], ky = k * .74; ctx.translate(p.x, p.y + 4);
+      ctx.fillStyle = 'rgba(40,24,40,.14)'; ctx.beginPath(); ctx.ellipse(1, -fr.oy * ky * .5, 6, fr.oy * ky * .5, 0, 0, 7); ctx.fill();
+      ctx.drawImage(sheet, fr.x, 0, fr.w, fr.h, -fr.ox * k * .96, -fr.oy * ky, fr.w * k * .96, fr.h * ky);
+      if (G.sun && G.sun.a > .2 && !p.wet) { const ey = -fr.oy * ky * .905; ctx.fillStyle = 'rgba(20,16,20,.88)'; ctx.beginPath(); ctx.ellipse(-1.15, ey, 1.05, .62, 0, 0, 7); ctx.ellipse(1.15, ey, 1.05, .62, 0, 0, 7); ctx.fill(); ctx.fillRect(-.3, ey - .2, .6, .35); } // sunglasses for sunbathing
+      ctx.restore(); return; }
+    const t = time / 1000, seed = p._seed ??= (strHash(p.id || 'x') % 997) / 997 * 6.283, act = p.playing ? ({ book: 'read', sketch: 'sketch', drink: 'drink', flowers: 'flowers', dish: 'dish', gift: 'gift', bags: 'shop', tea: 'tea' })[p.held?.k] : p.goal?.act, idle = !p.moving && (!pose || pose === 'stand');
+    let rot = 0, bob = 0;
+    if (pose === 'dance') { const beat = t * 2 * Math.PI * 2 + seed; bob = -Math.abs(Math.sin(beat / 2)) * 2.2; rot = Math.sin(beat / 4) * .07; f = F[`${pre}:${['front', 'side', 'front', 'side'][Math.floor(time / 600 + p.x) % 4]}:${[0, 1, 0, -1][Math.floor(time / 160) % 4]}`] || f; }
+    else if (pose === 'use' && act === 'barre') bob = -Math.abs(Math.sin(t * 1.1 + seed)) * 1.6; // pliés at the barre
+    else if (pose === 'use' && act === 'music') rot = Math.sin(t * 1.9 + seed) * .04; // swaying to the record
+    else if (idle) { rot = Math.sin(t * (.5 + (seed % 1) * .4) + seed) * .018; if (p.chatting) { bob = -Math.max(0, Math.sin(t * 3.1 + seed)) * .5; rot += Math.sin(t * .9 + seed) * .02; } } // weight shifting; a nod and a lean when talking
+    const perched = pose === 'sit' && dir === 'back' && (act === 'piano' || act === 'write'); // on a piano bench or a desk chair, seen from behind
+    if (pose !== 'swim' && !perched) { // a soft contact shadow, and outdoors the sun's: longer in the morning and the golden hour
+      if (G.sun && G.sun.a > .02 && pose !== 'sit') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(G.sun.ang); const L = G.sun.len * (H / 38), gr = ctx.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, `rgba(40,26,50,${.3 * G.sun.a})`); gr.addColorStop(1, 'rgba(40,26,50,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(L * .45, 0, L * .55, 3.2, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = 'rgba(40,24,40,.22)'; ctx.beginPath(); ctx.ellipse(p.x + 1, p.y, 6.5, 2.2, 0, 0, 7); ctx.fill(); }
+    // two people in a moment together: they close the gap and lean in (a hug, a kiss, a slow dance, a toast), or one recoils (a slap)
+    const pr = p.pair && p.pair.until > time ? p.pair : null; let px = 0;
+    if (pr) { const q = pr.with, d = Math.sign(q.x - p.x) || 1, k = { hug: 4.2, kiss: 5, dance: 3.2, toast: 1.6, slap: pr.lead ? 2.4 : -1.2 }[pr.kind] || 0, ph = Math.min(1, (time - pr.from) / 500);
+      px = d * k * ph; rot += d * ({ hug: .05, kiss: .085, dance: .03 + Math.sin(t * 1.4 + seed) * .04, toast: .02, slap: pr.lead ? .06 : -.12 * Math.max(0, 1 - (time - pr.from) / 900) }[pr.kind] || 0) * ph;
+      if (pr.kind === 'dance') bob -= Math.abs(Math.sin(t * 1.3 + seed)) * .5; }
+    else if (p.moving && pose !== 'swim') bob -= Math.abs(Math.sin((p.step || 0) * Math.PI)) * .7; // a light step
+    const bath = pose === 'swim' && act === 'bath' && !p.moving, bx = bath ? p.goal.ox || 0 : lx, byy = bath ? -13 : 0; // in the tub: just behind the tile in front of it
+    ctx.translate(p.x + px + bx, p.y + bob + byy); if (rot) ctx.rotate(rot);
+    if (flip) ctx.scale(-1, 1);
+    if (pose === 'swim') return feelSwim(ctx, G, p, { F, sheet, f, k, H, time, lx, bath, bx }); // FEEL: wading, swimming, floating, diving, splashing (and the tub, and lengths)
+    if (p.def.look?.glow) { const G2 = ctx.createRadialGradient(0, -H * .55, 2, 0, -H * .55, H * .8); G2.addColorStop(0, 'rgba(255,240,200,.32)'); G2.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = G2; ctx.fillRect(-H, -H * 1.4, H * 2, H * 1.6); }
+    const sy = pose === 'sit' ? 2 : 0;
+    if (perched) { // the back and shoulders above the seat, the rest hidden by it
+      const cut = f.oy * .56; ctx.drawImage(sheet, f.x, 0, f.w, cut, -f.ox * k, -f.oy * k - 3, f.w * k, cut * k); doing(ctx, p, act, H + 3, dir, t, seed, -3, G); ctx.restore(); return; }
+    if (pose === 'sit') { // seated: the body from the hips up, lowered onto the seat; legs bent in front (seen from behind, hidden by the body and the table)
+      const fs = F[`${pre}:${dir}:0`] || F[`stand:${dir}:0`] || f, cut = fs.oy * .56, seat = H * .3, drop = fs.oy * k - cut * k - seat;
+      if (dir !== 'back') sitLegs(ctx, dir, H, seat, outfitSpec(o?.layers || []), p.def.look?.skin || '#e8c4a8');
+      ctx.drawImage(sheet, fs.x, 0, fs.w, cut, -fs.ox * k, -seat - cut * k, fs.w * k, cut * k);
+      if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, drop);
+      ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - 7 + drop, time); return; }
+    ctx.drawImage(sheet, f.x, 0, f.w, f.h, -f.ox * k, -f.oy * k + sy, f.w * k, f.h * k);
+    if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, sy);
+    doing(ctx, p, act, H, dir, t, seed, sy, G);
+    feelGlisten(ctx, G, p, H, time); // FEEL: just out of the sea: skin glistening, drips
+    ctx.restore();
+    if (pr?.kind === 'toast' && pr.lead && time - pr.from > 500 && time - pr.from < 1400) { const x = (p.x + pr.with.x) / 2, y = p.y - H * .62, a = 1 - (time - pr.from - 500) / 900; ctx.fillStyle = `rgba(255,250,220,${a})`; for (let i = 0; i < 6; i++) { const an = i / 6 * 6.28; ctx.fillRect(x + Math.cos(an) * 3 * (1.2 - a) - .4, y + Math.sin(an) * 3 * (1.2 - a) - .4, .8, .8); } } // the clink
+    if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - 7 + bob, time);
+  };
+}
+
+// What's in their hands: a glass when they're drinking, a book or a sketchbook, a cigarette (smoke curling),
+// shopping bags, and now and then a phone (lit up at night). Drawn in the figure's own frame (feet at 0,0).
+function inHand(g, act, p, H, dir, t, seed, sy) {
+  const side = dir === 'side', hx = side ? 2.4 : 5.2; let hy = -H * .43 + sy;
+  if (act === 'toast') { act = 'drink'; hy = -H * .62 + sy; } // glasses raised
+  if (act === 'drink' || act === 'dance' && (seed % 1) > .45) { // a coupe, a flute or a tumbler, catching the light
+    const kind = Math.floor(seed * 3) % 3, x = hx + .3, y = hy - .6 - Math.max(0, Math.sin(t * .7 + seed)) * (act === 'drink' ? 4 : 1);
+    g.fillStyle = 'rgba(235,245,250,.85)'; g.fillRect(x - .18, y, .36, 2.6);
+    if (kind === 0) { g.beginPath(); g.moveTo(x - 1, y - 3.2); g.lineTo(x + 1, y - 3.2); g.lineTo(x + .45, y); g.lineTo(x - .45, y); g.closePath(); g.fill(); g.fillStyle = '#f2d88a'; g.fillRect(x - .7, y - 2.6, 1.4, 2.2); }
+    else if (kind === 1) { g.beginPath(); g.moveTo(x - 1.6, y - 1.6); g.quadraticCurveTo(x, y + .4, x + 1.6, y - 1.6); g.fill(); g.fillStyle = '#e87a8a'; g.beginPath(); g.moveTo(x - 1.3, y - 1.5); g.quadraticCurveTo(x, y, x + 1.3, y - 1.5); g.fill(); }
+    else { g.fillRect(x - 1.1, y - 2.6, 2.2, 2.8); g.fillStyle = '#c8843a'; g.fillRect(x - .9, y - 1.4, 1.8, 1.5); }
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x - .9, y - 3, .3, 1.4); return; }
+  if (act === 'smoke') { const x = hx, y = hy - 1; g.fillStyle = '#f4f0e6'; g.fillRect(x - .2, y - 1.8, .4, 1.8); g.fillStyle = '#ff7a3a'; g.fillRect(x - .25, y - 2.1, .5, .4);
+    g.strokeStyle = 'rgba(230,230,235,.35)'; g.lineWidth = .5; for (let i = 0; i < 3; i++) { const ph = (t * .35 + i / 3) % 1; g.globalAlpha = 1 - ph; g.beginPath(); g.moveTo(x, y - 2.2 - ph * 10); g.quadraticCurveTo(x + Math.sin(t + i * 2) * 2, y - 4 - ph * 10, x + Math.sin(t * 1.3 + i) * 1.5, y - 6 - ph * 12); g.stroke(); } g.globalAlpha = 1; return; }
+  if (['read', 'study', 'write', 'sketch'].includes(act)) { const x = side ? 3 : 0, y = -H * .5 + sy; g.fillStyle = act === 'sketch' ? '#f4f0e6' : ['#7a2a2a', '#2f4a6a', '#3a5a3a'][Math.floor(seed) % 3]; g.fillRect(x - 2.2, y - 1.6, 4.4, 3.2); g.fillStyle = '#fbf8f0'; g.fillRect(x - 1.9, y - 1.3, 3.8, 2.6); g.fillStyle = 'rgba(60,40,40,.4)'; g.fillRect(x - .1, y - 1.3, .2, 2.6); return; }
+  if (act === 'flowers') { const x = hx - .4, y = hy - 1.4 + sy * 0; g.fillStyle = '#4a7a3a'; g.fillRect(x - .25, y, .5, 4.2); g.fillStyle = '#f4ece0'; g.beginPath(); g.moveTo(x - 2, y - .2); g.lineTo(x + 2, y - .2); g.lineTo(x + .5, y + 2.4); g.lineTo(x - .5, y + 2.4); g.closePath(); g.fill();
+    for (const [dx, dy, c] of [[-1.2, -1, '#e8a0b0'], [1.1, -1.2, '#f4f0e6'], [0, -2, '#d84a6a'], [-.3, -.6, '#f2d0a0'], [1.4, -.2, '#e8a0b0']]) { g.fillStyle = c; g.beginPath(); g.arc(x + dx, y + dy, .95, 0, 7); g.fill(); } return; }
+  if (act === 'tea') { const x = side ? 2.6 : 3.8, y = hy - .9 - Math.max(0, Math.sin(t * .6 + seed)) * 2.5; g.fillStyle = '#f4efe6'; g.beginPath(); g.ellipse(x, y + 1.7, 2, .55, 0, 0, 7); g.fill(); /* the saucer */
+    g.fillStyle = '#fbf8f2'; g.beginPath(); g.moveTo(x - 1.2, y - .2); g.lineTo(x + 1.2, y - .2); g.lineTo(x + .9, y + 1.5); g.lineTo(x - .9, y + 1.5); g.closePath(); g.fill(); g.fillStyle = '#b8743a'; g.fillRect(x - 1.05, y - .25, 2.1, .4);
+    g.strokeStyle = '#e8e0d4'; g.lineWidth = .3; g.beginPath(); g.arc(x + 1.35, y + .55, .5, -1.2, 1.2); g.stroke();
+    g.strokeStyle = 'rgba(245,245,250,.45)'; g.lineWidth = .35; for (let i = 0; i < 2; i++) { const ph = (t * .45 + i / 2) % 1; g.globalAlpha = .8 * (1 - ph); g.beginPath(); g.moveTo(x - .4 + i * .8, y - .6 - ph * 4); g.quadraticCurveTo(x + Math.sin(t * 1.6 + i) * .9, y - 1.6 - ph * 5, x - .2 + i * .6, y - 2.6 - ph * 6); g.stroke(); } g.globalAlpha = 1; return; }
+  if (act === 'dish') { const x = side ? 2.6 : 3.6, y = hy - .8; g.fillStyle = 'rgba(40,30,30,.18)'; g.beginPath(); g.ellipse(x, y + .6, 3, .9, 0, 0, 7); g.fill(); g.fillStyle = '#f7f4ee'; g.beginPath(); g.ellipse(x, y, 3, 1, 0, 0, 7); g.fill(); g.strokeStyle = '#3e5a8e'; g.lineWidth = .25; g.stroke(); g.fillStyle = '#d8945a'; g.beginPath(); g.ellipse(x - .3, y - .4, 1.6, .8, 0, 0, 7); g.fill(); g.fillStyle = '#5aa04a'; g.fillRect(x + .5, y - .9, .7, .5); return; }
+  if (act === 'gift') { const x = hx + .2, y = hy - .6; g.fillStyle = '#f2ece2'; g.fillRect(x - 1.6, y - 1.8, 3.2, 3); g.fillStyle = '#c8303a'; g.fillRect(x - .25, y - 1.8, .5, 3); g.fillRect(x - 1.6, y - .5, 3.2, .45); g.beginPath(); g.ellipse(x - .6, y - 2.1, .7, .4, -.4, 0, 7); g.ellipse(x + .6, y - 2.1, .7, .4, .4, 0, 7); g.fill(); return; }
+  if (act === 'shop') { const x = hx + .5, y = -H * .3 + sy; g.fillStyle = ['#f4e8d8', '#1d1a1c', '#e8a0b0'][Math.floor(seed) % 3]; g.fillRect(x - 1.6, y, 3.2, 3.6); g.strokeStyle = '#8a7a6a'; g.lineWidth = .3; g.beginPath(); g.arc(x, y, 1, Math.PI, 0); g.stroke(); return; }
+  if (!p.moving && (seed % 1) > .82 && (!act || ['sit', 'lounge', 'stroll', 'stand'].includes(act)) && Math.sin(t * .12 + seed * 7) > .2) { // on the phone, now and then
+    const x = side ? 2.6 : 3.4, y = -H * .74 + sy; g.fillStyle = '#1d1a1c'; g.fillRect(x - .7, y - 1.2, 1.4, 2.4); g.fillStyle = G_phoneGlow; g.fillRect(x - .5, y - 1, 1, 2); }
+}
+const G_phoneGlow = 'rgba(190,220,255,.85)';
+
+// What they're doing with the world around them, seen from any side: steam off the stove, a tune rising from the
+// piano or the record, a palette at the easel, the receiver at their ear, an ice cream, and outdoors in the rain or
+// snow an umbrella over them. Drawn in the figure's own frame.
+const UMBRELLAS = [['#1d1a1c', null], ['#a8243a', null], ['#f2ece2', '#2f4a6a'], ['#2f4a6a', '#f2ece2'], ['#e8b8c0', '#f7f3ec'], ['#3a5a3a', null]];
+function doing(g, p, act, H, dir, t, seed, sy, G) {
+  const pose = p.pose;
+  if (pose === 'use' && act === 'cook') { g.strokeStyle = 'rgba(245,245,250,.5)'; g.lineWidth = .7; for (let i = 0; i < 3; i++) { const ph = (t * .4 + i / 3) % 1; g.globalAlpha = .8 * (1 - ph); g.beginPath(); g.moveTo(-3 + i * 3, -H * .95 - ph * 9); g.quadraticCurveTo(-2 + i * 3 + Math.sin(t * 1.5 + i) * 2, -H * 1.05 - ph * 12, -3 + i * 3 + Math.sin(t + i) * 1.5, -H * 1.15 - ph * 14); g.stroke(); } g.globalAlpha = 1; }
+  if ((act === 'piano' && pose === 'sit') || (act === 'music' && pose === 'use')) { g.fillStyle = '#5a4a8e'; for (let i = 0; i < 2; i++) { const ph = (t * .32 + i * .5 + seed) % 1, x = (i ? 6 : -6) + Math.sin(t * 1.3 + i * 2) * 2, y = -H * .95 - ph * 12; g.globalAlpha = Math.min(1, (1 - ph) * 1.6) * .85;
+    g.beginPath(); g.ellipse(x, y, 1.05, .75, -.4, 0, 7); g.fill(); g.fillRect(x + .75, y - 3.2, .45, 3.2); g.fillRect(x + .75, y - 3.2, 1.6, .5); } g.globalAlpha = 1; }
+  if (pose === 'use' && act === 'paint') { const x = -5.2, y = -H * .45 + sy; g.fillStyle = '#d8b88a'; g.beginPath(); g.ellipse(x, y, 2.6, 1.7, -.3, 0, 7); g.fill(); for (const [dx, dy, c] of [[-1.2, -.4, '#c8303a'], [0, -.9, '#2f6ab8'], [1.1, -.3, '#e8c040'], [-.3, .5, '#3a8a4a']]) { g.fillStyle = c; g.fillRect(x + dx - .35, y + dy - .35, .7, .7); }
+    g.strokeStyle = '#5a3a2a'; g.lineWidth = .4; g.beginPath(); g.moveTo(4.6, -H * .5 + sy); g.lineTo(5.6 + Math.sin(t * 2) * .6, -H * .72 + sy); g.stroke(); }
+  if (pose === 'use' && act === 'phone') { const x = dir === 'side' ? 2.2 : 3.6, y = -H * .83; g.fillStyle = '#1d1a1c'; g.beginPath(); g.roundRect(x - .7, y - 1.8, 1.4, 3.6, .6); g.fill(); g.strokeStyle = 'rgba(29,26,28,.7)'; g.lineWidth = .3; g.beginPath(); g.moveTo(x, y + 1.8); for (let i = 0; i < 6; i++) g.quadraticCurveTo(x + (i % 2 ? 1 : -1), y + 2.6 + i * 1.3, x, y + 3.2 + i * 1.3); g.stroke(); }
+  if (act === 'treat' && dir !== 'back' && pose !== 'swim') { const x = (dir === 'side' ? 2.4 : 5.2), y = -H * .5 + sy - Math.max(0, Math.sin(t * .8 + seed)) * 3; g.fillStyle = '#d8a860'; g.beginPath(); g.moveTo(x - 1.1, y); g.lineTo(x + 1.1, y); g.lineTo(x, y + 3); g.fill(); g.fillStyle = ['#f4d0d8', '#f7efe0', '#8a5a3a'][Math.floor(seed * 7) % 3]; g.beginPath(); g.arc(x, y - .3, 1.3, 0, 7); g.fill(); }
+  // an umbrella, outdoors in the rain (most people) or the snow (some)
+  const w = G.state?.weather, wet = w === 'rain' || w === 'storm' || w === 'snow';
+  if (wet && !p.playing && (pose === 'stand' || pose === 'use' || !pose) && (seed % 1) < (w === 'snow' ? .35 : .85)) { /* never over the face of the one you play */ const sc = G.scene(p.scene || G.here()); if (sc?.outdoor) {
+    const [c, s2] = UMBRELLAS[Math.floor(seed * 13) % UMBRELLAS.length], hx = dir === 'side' ? 2.2 : 4.4, cy = -H * 1.24, R = 12, tilt = w === 'storm' ? Math.sin(t * 2.3 + seed) * .12 : Math.sin(t * .7 + seed) * .03;
+    g.save(); g.translate(hx * .4, 0); g.rotate(tilt);
+    g.strokeStyle = '#3a2e2a'; g.lineWidth = .55; g.beginPath(); g.moveTo(0, cy); g.lineTo(0, -H * .44); g.quadraticCurveTo(0, -H * .4, 1.2, -H * .41); g.stroke(); // the shaft and the crook
+    g.fillStyle = 'rgba(30,24,40,.14)'; g.beginPath(); g.ellipse(0, cy + 2.2, R * .95, 2, 0, 0, 7); g.fill();
+    g.fillStyle = c; g.beginPath(); g.moveTo(-R, cy + 1); g.quadraticCurveTo(-R * .9, cy - R * .62, 0, cy - R * .66); g.quadraticCurveTo(R * .9, cy - R * .62, R, cy + 1);
+    for (let i = 4; i > 0; i--) { const x0 = -R + i * R / 2, x1 = x0 - R / 2; g.quadraticCurveTo((x0 + x1) / 2, cy - 1.4, x1, cy + 1); } g.closePath(); g.fill();
+    if (s2) { g.save(); g.clip(); g.fillStyle = s2; for (let i = -2; i < 2; i++) { g.beginPath(); g.moveTo(0, cy - R * .66); g.lineTo(i * R / 2 + R / 8, cy + 2); g.lineTo(i * R / 2 + R * .35, cy + 2); g.closePath(); g.fill(); } g.restore(); }
+    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = .3; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(0, cy - R * .66); g.quadraticCurveTo(i * R * .3, cy - R * .3, i * R / 2, cy + .4); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(-R * .38, cy - R * .38, R * .3, R * .12, -.5, 0, 7); g.fill(); // a gloss
+    g.fillStyle = '#3a2e2a'; g.fillRect(-.35, cy - R * .66 - 1.4, .7, 1.5); g.restore(); } }
+}
+
+// A feeling, over someone's head for a moment: a heart, a cross little puff, a jolt, an awkward pause, a tear, a tune
+function emote(g, e, x, y, time) {
+  const age = time - e.from, life = e.until - e.from, a = Math.min(1, age / 220, (e.until - time) / 380), up = Math.min(1, age / 300) * 2.5;
+  g.save(); g.globalAlpha = Math.max(0, a); g.translate(x, y - up); const k = e.k;
+  if (k !== 'dots' && k !== 'tear') { g.fillStyle = 'rgba(251,245,236,.92)'; g.beginPath(); g.arc(0, 0, 4.2, 0, 7); g.fill(); g.beginPath(); g.moveTo(-1.2, 3.6); g.lineTo(1.2, 3.6); g.lineTo(0, 5.4); g.fill(); }
+  if (k === 'heart') { const s = 1 + Math.sin(age / 140) * .08; g.scale(s, s); g.fillStyle = '#d8405a'; g.beginPath(); g.moveTo(0, 2.2); g.bezierCurveTo(-3.6, -.6, -1.6, -3.4, 0, -1.2); g.bezierCurveTo(1.6, -3.4, 3.6, -.6, 0, 2.2); g.fill(); }
+  else if (k === 'cross') { g.strokeStyle = '#c8303a'; g.lineWidth = .9; g.lineCap = 'round'; for (const [ax, ay] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) { g.beginPath(); g.moveTo(ax * .45, ay * .45); g.lineTo(ax, ay); g.stroke(); } }
+  else if (k === 'bang') { g.fillStyle = '#c8303a'; g.fillRect(-.55, -2.8, 1.1, 3.6); g.beginPath(); g.arc(0, 2.2, .7, 0, 7); g.fill(); }
+  else if (k === 'dots') { g.fillStyle = 'rgba(251,245,236,.9)'; g.beginPath(); g.roundRect(-5, -2.6, 10, 5.2, 2.6); g.fill(); g.fillStyle = '#5a4a4e'; for (let i = -1; i <= 1; i++) { const b = Math.sin(age / 160 - i) > 0 ? -.4 : 0; g.beginPath(); g.arc(i * 2.4, b, .7, 0, 7); g.fill(); } }
+  else if (k === 'tear') { g.fillStyle = '#7ab8e8'; const ty = 4 + (age % 1400) / 1400 * 5; g.beginPath(); g.moveTo(1.6, ty - 1.8); g.quadraticCurveTo(2.7, ty, 1.6, ty + .9); g.quadraticCurveTo(.5, ty, 1.6, ty - 1.8); g.fill(); }
+  else if (k === 'note') { g.fillStyle = '#5a4a8e'; g.beginPath(); g.ellipse(-.8, 1.4, 1.2, .9, -.4, 0, 7); g.fill(); g.fillRect(.2, -2.6, .6, 4); g.fillRect(.2, -2.6, 2, .7); }
+  g.restore();
+}
+
+// Legs bent at the knee for someone sitting, in their own clothes: from the front the thighs come toward you (short)
+// and the shins go down to the floor; in profile the thighs go forward along the seat and the shins drop from the knee.
+function sitLegs(g, dir, H, seat, spec, skin) {
+  const lo = spec.lower || {}, long = lo.kind === 'trousers' || (lo.kind === 'skirt' && (lo.hem || 0) > .75), thighC = ['trousers', 'skirt', 'shorts', 'trunks'].includes(lo.kind) ? lo.c : skin;
+  const shinC = long ? lo.c : skin, shoeC = spec.shoes?.c || (spec.shoes?.type === 'barefoot' ? skin : '#2a2226'), tw = H * .04, sw = H * .028, knee = seat - H * .02;
+  const limb = (x1, y1, x2, y2, w1, w2, c) => { g.fillStyle = c; g.beginPath(); const a = Math.atan2(y2 - y1, x2 - x1), nx = -Math.sin(a), ny = Math.cos(a);
+    g.moveTo(x1 + nx * w1, y1 + ny * w1); g.lineTo(x2 + nx * w2, y2 + ny * w2); g.arc(x2, y2, w2, a + Math.PI / 2, a - Math.PI / 2, true); g.lineTo(x1 - nx * w1, y1 - ny * w1); g.arc(x1, y1, w1, a - Math.PI / 2, a + Math.PI / 2, true); g.fill();
+    g.strokeStyle = 'rgba(40,24,30,.25)'; g.lineWidth = .35; g.stroke(); };
+  if (dir === 'side') { // thighs along the seat, shins down
+    for (const dz of [-.6, .6]) { limb(H * .02, -seat, H * .19, -knee + dz * .3, tw, tw * .85, thighC); limb(H * .19, -knee + dz * .3, H * .2, -H * .03, sw, sw * .8, shinC);
+      g.fillStyle = shoeC; g.beginPath(); g.ellipse(H * .23, -H * .015, H * .05, H * .02, 0, 0, 7); g.fill(); }
+    return; }
+  for (const s of [-1, 1]) { const x = s * H * .038; // from the front: short foreshortened thighs, then the shins
+    limb(x, -seat, x * 1.05, -knee + H * .03, tw, tw * .95, thighC); limb(x * 1.05, -knee + H * .03, x * 1.1, -H * .03, sw, sw * .8, shinC);
+    g.fillStyle = shoeC; g.beginPath(); g.ellipse(x * 1.1, -H * .015, H * .035, H * .02, 0, 0, 7); g.fill(); }
+}
+
+// ==== FEEL ==== in the water and out of it, and people seen in a car or a boat (head and shoulders, the hair blowing).
+// feelSwim draws anyone in the swim pose (called from the drawer with its transform in place; it restores it once):
+//   the tub and lengths of the pool as before; in the sea, by how deep it is where they stand (G.feel.depth, tiles):
+//   wading (the figure sunk to the knees, the hips, the waist, the legs a pale shape under the water), swimming (head and
+//   shoulders, strokes as they go, treading water), floating on the back, diving under (gone, a ring, bubbles, then up
+//   with a splash) and splashing. The one you play does these when chosen (p.swim = { mode, at }); everyone else drifts
+//   through them on their own clock. feelGlisten: wet skin catching the light for a while after, and drips.
+const SKIN = p => p.def?.look?.skin || '#e8c4a8';
+function swimMode(p, time, depth) {
+  if (p.swim && p.swim.mode) { const dur = { dive: 1700, splash: 1500, float: 1e9 }[p.swim.mode] || 1500; if (time - p.swim.at < dur) return [p.swim.mode, (time - p.swim.at) / dur]; p.swim.mode = null; }
+  if (p.playing || p.moving || !(depth >= 1.5)) return [null, 0];
+  const seed = (strHash(p.id || 'x') % 997) / 997, s = (time / 1000 + seed * 41) % 40;
+  if (s > 20 && s < 30) return ['float', (s - 20) / 10]; if (s > 31 && s < 32.7) return ['dive', (s - 31) / 1.7]; if (seed > .5 && s > 35 && s < 36.5) return ['splash', (s - 35) / 1.5];
+  return [null, 0];
+}
+export function feelSwim(ctx, G, p, d) {
+  const { F, sheet, k, H, time, lx, bath, bx } = d, fr = F['stand:front:0'], t = time / 1000; p._lastSwimT = time;
+  const sc = G.scene?.(p.scene), depth = bath || lx || !sc?.outdoor ? 9 : (G.feel?.depth?.(p) ?? 9), [mode, u] = bath || lx ? [null, 0] : swimMode(p, time, depth);
+  if (depth < 1.45 && !mode) { // wading: the waterline climbs the body as the sea deepens
+    const f = d.f || fr, wl = .1 + Math.max(0, depth) / 1.45 * .44, sink = H * wl, img = () => ctx.drawImage(sheet, f.x, 0, f.w, f.h, -f.ox * k, -f.oy * k + sink, f.w * k, f.h * k);
+    ctx.save(); ctx.beginPath(); ctx.rect(-40, -80, 80, 80); ctx.clip(); img(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(-40, 0, 80, 40); ctx.clip(); ctx.globalAlpha = .22; ctx.translate(Math.sin(t * 3) * .5, 0); img(); ctx.restore();
+    ctx.restore();
+    const r = 5.5 + wl * 4; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = .7; ctx.beginPath(); ctx.ellipse(p.x, p.y, r + Math.sin(t * 3.3) * .8, r * .3, 0, 0, 7); ctx.stroke();
+    if (p.moving) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, r + 4 + (t * 8 % 4), r * .38, 0, 0, 7); ctx.stroke(); }
+    return;
+  }
+  if (mode === 'float') { // on the back, ears under, arms out, the swell lifting and letting go
+    ctx.restore(); const ky = k * .72, bob = Math.sin(t * 1.1) * .9, a = Math.sin(t * .4 + (p._seed || 0)) * .08;
+    ctx.save(); ctx.translate(p.x, p.y + 4 + bob); ctx.rotate(a); ctx.globalAlpha = .92; ctx.drawImage(sheet, fr.x, 0, fr.w, fr.h, -fr.ox * k, -fr.oy * ky, fr.w * k, fr.h * ky); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(70,150,180,.3)'; ctx.beginPath(); ctx.ellipse(0, -fr.oy * ky * .35, 7.5, fr.oy * ky * .38, 0, 0, 7); ctx.fill(); // the water over the body
+    ctx.restore(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = .5; for (let i = 0; i < 2; i++) { const g2 = (t * .35 + i * .5) % 1; ctx.globalAlpha = (1 - g2) * .55; ctx.beginPath(); ctx.ellipse(p.x, p.y - 9 + bob, 6.5 + g2 * 6, 13 + g2 * 3, 0, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1;
+    return;
+  }
+  const cut = fr.oy * .3; let dy = 6, vis = 1;
+  if (mode === 'dive') { vis = u < .15 ? 1 - u / .15 : u > .75 ? (u - .75) / .25 : 0; dy = 6 + (1 - vis) * cut * k; }
+  const tread = p.moving ? 0 : Math.sin(t * 2.2 + (p._seed || 0)) * .6;
+  if (vis > 0) { const c2 = cut * vis; ctx.drawImage(sheet, fr.x, 0, fr.w, c2, -fr.ox * k, -c2 * k + dy + tread, fr.w * k, c2 * k); }
+  // arms: a stroke as they swim, both up and flinging water in a splash
+  const sk = SKIN(p); ctx.strokeStyle = sk; ctx.lineCap = 'round'; ctx.lineWidth = 1.5;
+  if (p.moving && vis > .5) { const ph = t * 5.5; for (const s2 of [-1, 1]) { const a = Math.sin(ph + (s2 > 0 ? 0 : Math.PI)); if (a < 0) continue; ctx.beginPath(); ctx.moveTo(s2 * 3.6, 4 + tread); ctx.quadraticCurveTo(s2 * 6, -2 - a * 4, s2 * 3 + 2, 2 - a * 3); ctx.stroke(); } }
+  if (mode === 'splash') { const a = Math.sin(u * Math.PI); for (const s2 of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s2 * 3.6, 3); ctx.lineTo(s2 * (5 + a * 3), -4 - a * 4); ctx.stroke(); } }
+  ctx.restore();
+  // the water round them
+  const X = p.x + lx, Y = p.y + 6;
+  if (bath) { ctx.fillStyle = 'rgba(255,255,255,.88)'; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + Math.sin(time / 900 + i) * .2; ctx.beginPath(); ctx.arc(p.x + bx + Math.cos(a) * 7.5, p.y - 7 + Math.sin(a) * 2, 1.3 + (i % 3) * .4, 0, 7); ctx.fill(); } return; } // foam
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = .8; if (vis > .2) { ctx.beginPath(); ctx.ellipse(X, Y, 8 + Math.sin(time / 300) * 1.2, 2.4, 0, 0, 7); ctx.stroke(); }
+  if (lx) { const dd = p.face === 'right' ? -1 : 1; ctx.beginPath(); ctx.moveTo(X + dd * 8, Y); ctx.lineTo(X + dd * 16, Y - 1.5); ctx.moveTo(X + dd * 8, Y + .5); ctx.lineTo(X + dd * 15, Y + 2); ctx.stroke(); } // a wake behind
+  else if (p.moving) { const fx = p.face === 'left' ? 1 : p.face === 'right' ? -1 : 0, fy = p.face === 'up' ? 1 : p.face === 'down' ? -1 : 0; ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(X + fx * 6 - fy * 4, Y + fy * 2 + fx * 1.5); ctx.lineTo(X + fx * 15 - fy * 8, Y + fy * 6 + fx * 3); ctx.moveTo(X + fx * 6 + fy * 4, Y + fy * 2 - fx * 1.5); ctx.lineTo(X + fx * 15 + fy * 8, Y + fy * 6 - fx * 3); ctx.stroke(); }
+  if (mode === 'dive') { // gone under: a ring spreading, bubbles; then up, in a burst of spray
+    const g2 = Math.min(1, u * 1.6); ctx.strokeStyle = `rgba(255,255,255,${.8 * (1 - g2)})`; ctx.lineWidth = .9; ctx.beginPath(); ctx.ellipse(X, Y, 4 + g2 * 16, 1.4 + g2 * 4.5, 0, 0, 7); ctx.stroke();
+    if (u > .2 && u < .75) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 5; i++) { const q = (u * 4 + i * .23) % 1; ctx.beginPath(); ctx.arc(X + Math.sin(i * 2.4) * 4, Y - 1 + Math.cos(i * 1.7) * 1.5, .5 + q * .7, 0, 7); ctx.fill(); } }
+    if (u > .1 && u < .45 && depth > 1.5) { const w = (u - .1) / .35, a = Math.sin(w * Math.PI), yy = Y + 14 - w * 26; ctx.strokeStyle = `rgba(230,248,250,${.3 * a})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(X - 30, yy + 3); ctx.quadraticCurveTo(X, yy - 4, X + 30, yy + 3); ctx.stroke(); ctx.fillStyle = `rgba(255,255,255,${.85 * a})`; for (let i = -6; i <= 6; i++) { const xx = X + i * 4.6, y2 = yy + 3 - (1 - (i / 6) ** 2) * 7 + Math.sin(i * 2.1 + t * 9) * .8; ctx.beginPath(); ctx.arc(xx, y2, 1.1 + (i & 1) * .5, 0, 7); ctx.fill(); } } // the wave going over: a curling line of white
+    if (u > .75) spray(ctx, X, Y - 4, (u - .75) / .25, 12);
+  }
+  if (mode === 'splash') spray(ctx, X, Y - 6, u, 16);
+}
+function spray(ctx, x, y, u, n) { ctx.fillStyle = `rgba(240,252,255,${.9 * (1 - u)})`; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i / (n - 1) - .5) * 2.6, v = 10 + (i * 7 % 5) * 2.4, px = x + Math.cos(a) * v * u, py = y + Math.sin(a) * v * u + 22 * u * u; ctx.beginPath(); ctx.arc(px, py, .55 + (i % 3) * .25, 0, 7); ctx.fill(); } }
+export function feelGlisten(ctx, G, p, H, time) {
+  if (p._lastSwimT && time - p._lastSwimT < 700) p._outT = G.state?.time; // just walked out of the water
+  if (!p.wet || p._outT == null) return; const age = (G.state?.time ?? 0) - p._outT, k = 1 - age / 40; if (k <= 0) { p._outT = null; return; }
+  const sun = G.sun ? Math.max(.25, G.sun.a) : .35, t = time / 1000, seed = p._seed || 0;
+  for (let i = 0; i < 9; i++) { const tw = Math.sin(t * (2.3 + i * .37) + i * 1.9 + seed); if (tw < .55) continue; const a = (tw - .55) / .45 * k * sun, x = Math.sin(i * 2.7 + seed) * H * .13, y = -H * (.18 + ((i * .37) % 1) * .58);
+    ctx.fillStyle = `rgba(255,255,250,${a})`; ctx.fillRect(x - .8 * a, y - .12, 1.6 * a, .24); ctx.fillRect(x - .12, y - .8 * a, .24, 1.6 * a); }
+  if (age < 6) { ctx.fillStyle = `rgba(220,240,255,${.75 * (1 - age / 6)})`; for (let i = 0; i < 3; i++) { const q = (t * 1.3 + i * .37) % 1, x = (i - 1) * H * .11, y = -H * (i === 1 ? .7 : .45) + q * H * .4; ctx.fillRect(x - .25, y, .5, 1.2); } }
+}
+// head and shoulders at (x, y) (the shoulders' line), facing the way `h` (radians) points; o.wind 0..1 streams the hair back
+const bustFrames = new Map();
+export function drawBust(G, ctx, p, x, y, h, time, o = {}) {
+  const src = G.srcs?.get(p.src), look = p.def?.look || {};
+  const dx = Math.cos(h), dy = Math.sin(h), dir = Math.abs(dx) > .55 ? 'side' : dy > 0 ? 'front' : 'back', flip = dir === 'side' && dx < 0, t = time / 1000;
+  ctx.save(); ctx.translate(x, y);
+  if (!src?.ready) { if (src === undefined) G.loadSource?.(p.src); ctx.fillStyle = SKIN(p); ctx.beginPath(); ctx.arc(0, -7, 3, 0, 7); ctx.fill(); ctx.fillStyle = look.hair || '#6a4a30'; ctx.beginPath(); ctx.arc(0, -8.3, 3.1, Math.PI, 0); ctx.fill(); ctx.restore(); return; }
+  let F = bustFrames.get(src.data); if (!F) { F = {}; for (const f of src.data.meta.walk.frames) F[f.key] = f; bustFrames.set(src.data, F); }
+  const o2 = p.outfit && (p.def.wardrobe || []).find(w => w.id === p.outfit), col = outfitColours(look, o2?.layers || [], p.wet, p.keepHair), sheet = G.restyle.walkSheet(src.data, col);
+  const base = F['stand:front:0'], fr = F[`stand:${dir}:0`] || base, Hh = (p.sex === 'm' ? 40 : 37.5) * ({ petite: .93, slight: .96, tall: 1.02, broad: 1.01 }[look.build] || 1), k = Hh / base.oy, cut = fr.oy * .34;
+  if (flip) ctx.scale(-1, 1);
+  const w = o.wind || 0, len = { long: 9, medium: 5.5, short: 2 }[look.hairLength] ?? (p.sex === 'm' ? 1.5 : 5.5);
+  const hair = (front) => { if (w < .05 || len < 1) return; const hx = dir === 'side' ? -2.2 : 0, hy = -cut * k * .78, back = dir === 'side' ? [-1, 0] : dir === 'front' ? [0, -.25] : [0, .5];
+    ctx.strokeStyle = look.hair || '#6a4a30'; ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) { if ((i % 3 === 0) !== front) continue; const L = len * (.65 + (i % 4) * .14) * (.6 + w * .5), ph = t * (7 + i) + i, sx = hx + (i - 4) * .45, sy = hy + (i % 3) * 1.1;
+      ctx.globalAlpha = .78; ctx.lineWidth = .85 - (i % 3) * .15; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + back[0] * L * .5 + Math.sin(ph) * 1.2, sy + back[1] * L * .5 - 1 + Math.cos(ph) * .8, sx + back[0] * L + Math.sin(ph * 1.3) * 1.8, sy + back[1] * L + 1.5 + Math.sin(ph) * 1.4); ctx.stroke(); }
+    ctx.globalAlpha = 1; };
+  hair(false);
+  ctx.drawImage(sheet, fr.x, 0, fr.w, cut, -fr.ox * k, -cut * k, fr.w * k, cut * k);
+  hair(true);
+  if (o.wave) { ctx.strokeStyle = SKIN(p); ctx.lineWidth = 1.4; ctx.lineCap = 'round'; const a = Math.sin(t * 8) * .4; ctx.beginPath(); ctx.moveTo(2.5, -3); ctx.lineTo(4.5 + a * 2, -11); ctx.stroke(); } // an arm up: waving, or the wind through the fingers
+  ctx.restore();
+}
+// ==== /FEEL ====

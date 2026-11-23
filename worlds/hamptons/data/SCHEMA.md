@@ -1,0 +1,513 @@
+# Hamptons data: the shapes
+
+Everything about the Hamptons lives here as data. The engine reads these shapes and never
+needs Hamptons-specific code. Antibes and Odessa will use the same shapes.
+
+Source of truth for content: the Three Cities cast bible
+(https://claude.ai/artifact/L8iqd535vuiUFjTSJx1Wqt). The "Hidden truth (designer only)" tab is
+never shown, quoted or stated in the game. Clues may only *point* at it, and only when put together.
+
+Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6.5 = 6:30).
+
+## Files
+
+| File | What it holds |
+| --- | --- |
+| `world.js` | The manifest: title, fonts, palette, calendar, start, and imports of everything below |
+| `characters/<id>.js` | One file per **core** character (16 of them) |
+| `characters/index.js` | The list of core characters |
+| `background.js` | Background characters (families, older men, staff, townsfolk) using role templates |
+| `roles.js` | Role templates for background characters: a routine and a few shared lines |
+| `places.js` | Named places people go to, with spots (where to stand, sit, swim, dance) |
+| `map.js` | The outdoor East End: ground, buildings, props |
+| `drama.js` | The seasons' drama: the opening, set pieces, scenes between people, whispers, dress codes, ambitions, and templates for scenes that write themselves |
+| `ambient.js` | Life outdoors that isn't anyone: gulls, sails, surfers, kites, traffic lanes, gardens with butterflies, lawns with fireflies |
+| `homes.js` | Interiors: every enterable home and venue, with furniture and secret objects |
+| `lines.js` | Shared lines: reactions, inner-voice templates, gossip templates |
+| `events.js` | The weekly rhythm (which party is on which night) |
+| `relations.js` | Starting feelings between people (history, crushes, grudges; nothing locked in) |
+| `cozy.js` | Lived-in homes (what's left about on surfaces), slow evenings, cozy acts, kinder needs (COZY) |
+
+## A core character (`characters/<id>.js`)
+
+```js
+export default {
+  id: 'alix',                 // lowercase, unique
+  name: 'Alix Hart', short: 'Alix', age: 23,
+  core: true,
+  role: 'The golden girl',    // shown on the cast card
+  group: 'summer_set',        // 'four_girls' | 'summer_set' | 'bachelors' | 'guest' | 'ballet' | 'models'
+  color: '#d9b25a',           // name colour in dialogue
+  home: { scene: 'hart_house', bed: 'alix_bed' },   // scene id from homes.js, bed = furniture id
+  look: {
+    sex: 'f',                 // 'f' | 'm'
+    skin: '#f3d9c4', hair: '#e6c06f', hairStyle: 'long_waves', eyes: '#6a9ccf', brows: '#b8955a',
+    build: 'tall',            // 'tall' | 'petite' | 'athletic' | 'lean' | 'broad' | 'slight'
+    freckles: false, glow: true,   // glow: only Alix
+    marks: [],                // optional: 'tattoo_forearms', 'scar_hand', 'earring_silver', 'stubble'
+  },
+  hairStyles: ['long_waves', 'messy_bun', 'braid', 'slicked_wet'],  // what she can do at the vanity
+  makeup: { lips: 'nude', eyes: 'mascara', blush: true },          // her everyday face
+  wardrobe: [ /* outfits, see below; about 6, plus summer and winter versions */ ],
+  routine: { weekday: [[12, 'home', 'sleep'], ...], weekend: [...], fri: [...], sat: [...] },
+  traits: ['careless', 'warm', 'late', 'generous'],
+  likes: ['champagne', 'flowers', 'records'],        // gift ids they love (see Gifts)
+  voice: { /* lines, see below */ },
+}
+```
+
+### Hair styles (engine)
+Female: `long_waves`, `long_straight`, `blowout`, `low_bun`, `high_bun`, `messy_bun`, `ponytail`,
+`braid`, `bob`, `teased_waves` (1960s volume), `slicked_wet`, `pixie`.
+Male: `short_neat`, `short_messy`, `curls`, `slick_back`, `tousled`, `sun_streaked`, `silver_temples`, `cropped`.
+
+### Outfits
+
+```js
+{
+  id: 'dior_slip',
+  name: "her mother's vintage Dior slip",       // how the books would name it; read in sentences
+  desc: 'Bias-cut ivory silk, a hairline repair at the strap.',   // hover / closet line
+  for: ['night', 'day'],    // any of 'day' | 'night' | 'beach' | 'swim' | 'sport' | 'work' | 'sleep' | 'formal'
+  season: 'summer',         // 'summer' | 'winter' | 'all'  (spring/autumn use 'all' or 'summer')
+  layers: [
+    { k: 'dress', cut: 'slip', len: 'midi', c: '#efe3d2', sheen: 1 },
+    { k: 'shoes', type: 'sandals', c: '#b08a5e' },
+    { k: 'earrings', type: 'diamond' },
+  ],
+}
+```
+
+Every character needs at least: one `sleep`, one `swim`, two or three `day`, one or two `night`,
+one `winter` day look, one `winter` night look. Six to nine outfits in total.
+
+Layer kinds (`k`) and their options. Colours are hex. Unknown options are ignored, so be generous
+with detail in `name` and `desc`; the layers only need to read at sprite and portrait size.
+
+| k | type / cut | other options |
+| --- | --- | --- |
+| `top` | `tee`, `tank`, `shirt`, `blouse`, `sweater`, `turtleneck`, `leotard`, `bikini`, `polo`, `band_tee`, `camisole`, `crop` | `c`, `pat` (`breton`, `stripe`, `check`, `floral`, `flag`), `patC`, `sleeves` (`none`/`short`/`long`), `open` (shirt worn open), `oversized` |
+| `bottom` | `trousers`, `cigarette`, `jeans`, `shorts`, `cutoffs`, `skirt`, `bikini`, `swim_shorts`, `leggings`, `chinos` | `c`, `len` for skirts (`mini`/`knee`/`midi`/`long`), `pleats`, `pat`, `patC` |
+| `dress` | `cut`: `slip`, `shift`, `sundress`, `gown`, `wrap`, `kaftan`, `shirtdress`, `tutu` | `c`, `len` (`mini`/`knee`/`midi`/`long`), `sheen`, `pat`, `patC`, `sequins` |
+| `swimsuit` | one-piece | `c`, `pat`, `patC`, `racing` |
+| `outer` | `cardigan`, `coat`, `fur`, `trench`, `blazer`, `dinner_jacket`, `chef_jacket`, `hoodie`, `leather_jacket`, `sailing_jacket`, `wrap`, `robe`, `denim_jacket`, `suit_jacket` | `c`, `open`, `len` (`short`/`long`) |
+| `shoes` | `flats`, `heels`, `sandals`, `sneakers`, `loafers`, `boots`, `flipflops`, `barefoot`, `espadrilles`, `boat_shoes`, `pointe`, `riding_boots` | `c` |
+| `earrings` | `diamond`, `pearl`, `hoops`, `mismatched`, `gold`, `silver_stud` | `c` |
+| `neck` | `pearls`, `gold_chain`, `cross`, `sapphire`, `choker`, `chains`, `locket`, `tie`, `bow_tie`, `scarf` | `c` |
+| `head` | `headband`, `bow`, `scarf`, `beret`, `cap`, `sunhat`, `flower_crown`, `turban`, `sunglasses_up` | `c` |
+| `face` | `sunglasses`, `aviators`, `reading_glasses` | `c` |
+| `wrist` | `watch`, `bracelet`, `tennis_bracelet`, `cuffs`, `recovery_chip` | `c` |
+| `hand` | `bag`, `planner`, `notebook`, `camera`, `flask`, `cigarette_case`, `ballet_bag`, `towel`, `book` | `c` |
+
+### Makeup (vanity)
+`lips`: `bare`, `nude`, `pink_gloss`, `cherry`, `red`, `berry`. `eyes`: `bare`, `mascara`, `winged`,
+`smoky`, `heavy_lash`. `blush`: true/false. Men: `{ lips: 'bare', eyes: 'bare', blush: false }`.
+
+### Routines
+
+Each entry is `[hour, place, activity]`. The character goes to `place` at `hour` and stays until
+the next entry. Days fall back: a specific day (`mon`…`sun`) → `weekday`/`weekend` → `weekday`.
+Give each core character a few days of their own (most have three or four), so their week has a shape: a
+night in, a dinner out, church on Sunday, the theatre, the springs. Background people share their role's
+routine, but each day of their week is varied by the engine: their own pick of shop or lunch spot from
+`world.routineVariety` (different day to day), timings that drift, a night out instead of a night in now and then
+(`world.eveningOut: [[place, activity]]`), and, for staff, a day off of their own (`world.dayOff`). The map's
+Who's where reads the whole week back as "Mornings: … · Evenings: …" and the days that break the pattern.
+
+```js
+routine: {
+  weekday: [[0, 'home', 'sleep'], [12, 'home', 'dress'], [13, 'beach', 'lounge'], [19, 'dune_club_bar', 'drink'], [23, 'party', 'dance']],
+  weekend: [...],
+  fri: [...],
+}
+```
+
+Special places: `home` (their own room), `party` (tonight's party, from `events.js`), and
+`spare` (any spare bed nearby). Activities: `sleep`, `dress`, `work`, `swim`, `sit`, `lounge`,
+`dance`, `drink`, `eat`, `read`, `sketch`, `train`, `stroll`, `shop`, `write`, `paint`, `smoke`,
+`lifeguard`, `cook`, `shoot`, `sail`, `study`, `play`.
+The routine is what they do on their own. Plans and the player override it.
+
+### Place ids (from `places.js`)
+
+`beach`, `beach_swim`, `le_bleu`, `lifeguard_stand`, `dunes_hollow`, `sloane_spot`,
+`dune_club_lobby`, `dune_club_pool`, `dune_club_bar`, `ondine`, `dune_kitchen`, `suite_4b`,
+`dune_spa`, `jewellers`, `cafe_lila`, `bookshop`, `main_street`, `boutique`, `gallery`,
+`ice_cream`, `wharf`, `marina`, `dots_diner`, `saint`, `saint_booth`, `church`, `cinema`,
+`pharmacy`, `florist`, `law_office`, `barn_studio`, `village_theatre`, `atelier`,
+`model_studio`, `linden_club`, `linden_tennis`, `linden_croquet`, `polo_field`,
+`grand_dune_lawn`, `grand_dune_pool`, `grand_dune_hall`, `villa_sole_party`, `glass_house_pool`,
+`dunn_farm`, `farm_stand`, `motel`, `springs`, `hardware_store`, `seawatch`.
+
+### Home scene ids (from `homes.js`)
+
+`grand_dune` (main house), `gd_pool_house` (Harper), `gd_boathouse` (Theo), `hart_house` (Alix,
+Celeste), `ballet_cottage` (Isla, Tatiana), `model_house` (Coco, Saskia, Anton shoots),
+`calloway_cottage` (Remy), `glass_house` (Dev), `dev_cabana` (Max), `villa_sole` (Jules),
+`ashby_carriage` (Charlie), `luke_room` (Luke, above the bookshop), `halloway_house` (Grant, Lola),
+`dune_penthouse` (Noor), `seawatch` (Robert, Elise, Hunter), `dunn_farm` (the Dunns),
+`ashby_estate`, `arden_house`, `hart_estate` (Richard), `delphine_saltbox`, `moreau_rental`,
+`lin_rental`, `montauk_house` (Julian), `gabriel_flat`, `anton_barn`, `springs_house`, `motel`.
+
+Bed furniture ids are `<id>_bed` (for example `alix_bed`, `lola_bed`).
+
+### Voice
+
+Short, sharp, book-style. Lines are plain text; `{name}` is the person they're talking to (short
+name), `{outfit}` is what that person is wearing (its `name`), `{place}` is where they are.
+
+```js
+voice: {
+  greet: { warm: [...], cool: [...], first: [...] },   // first = never met / barely know
+  chat: [...],                    // small talk, 5–8 lines, in character, about their life here
+  flirt: { yes: [...], no: [...] },
+  kiss: [...],                    // what they say after a kiss
+  gossip: [...],                  // how they pass on a rumour; contains {rumour}
+  invite: { yes: [...], no: [...] },
+  outfit: { like: [...], dislike: [...] },   // reacting to {outfit}
+  gift: { love: [...], fine: [...] },
+  sloane: { guarded: [...], late: [...] },   // late = drunk, tired or sad, at night: they come close, then pull back
+  drunk: [...],                   // loose, funny or sad lines when drunk
+  hungover: [...],
+  inner: {                        // what THIS character thinks while you play them
+    wake: [...], dress: [...], party: [...],
+    about: { celeste: '...', theo: '...' },    // seeing someone across the room
+  },
+}
+```
+
+Rules for lines: never state what happened to Sloane. Late lines come close and pull back.
+No gossip column, no pets. Timeless: landlines, notes, Polaroids, records; no phones or screens.
+
+### Gifts (ids)
+`flowers`, `peonies`, `champagne`, `rose`, `ice_cream`, `records`, `book`, `perfume`,
+`cigarettes`, `pastry`, `coffee`, `jewellery`, `sketchbook`, `polaroid`.
+
+## A background character (`background.js`)
+
+```js
+{ id: 'bianca', name: 'Bianca Vanderhalte', short: 'Bianca', age: 27, role: 'socialite',
+  title: 'the perfect older sister', home: { scene: 'grand_dune', bed: 'bianca_bed' },
+  look: { sex: 'f', skin: '#f0d6c0', hair: '#c9a35e', hairStyle: 'blowout', eyes: '#5d8a6a', build: 'tall' },
+  style: 'old_money',        // picks a wardrobe kit from roles.js if `wardrobe` is absent
+  lines: ['Optional one or two lines of their own.'] }
+```
+
+Background characters use the shared role template for routine and chat, and can still be chatted
+to, flirted with, dated and invited.
+
+## How outfits are drawn
+
+The painted bodies are all long gowns and frock coats; the renderer reshapes them from the layers:
+
+| Layers | On screen |
+| --- | --- |
+| `dress` with `len` `mini`/`short`/`knee`/`midi` | the bodice as painted, an A-line skirt to that length, bare legs |
+| `dress` with `len: 'long'` (or none) | the gown as painted |
+| `top` + `bottom: skirt` | as a dress, at the skirt's `len` (default knee) |
+| `bottom: trousers/jeans/chinos/cigarette/leggings` | trouser legs in the bottom's colour; men's coats cut to a jacket |
+| `bottom: shorts/cutoffs` | shorts (frayed for cut-offs), bare legs |
+| `top: bikini` + `bottom: bikini` | a bikini; `swimsuit` is a one-piece; `bottom: swim_shorts` is trunks (with the `outer` or `top` over the chest, if any) |
+| `shoes` | `barefoot` draws none; `sandals`, `heels` and the rest draw small shoes in `c` |
+
+## World-level options (`world.js`)
+
+- `routineVariety: { placeId: [alternatives] }`: background characters who share a role kit swap
+  that place for one of these (chosen per person), and leave a little earlier or later, so a role
+  isn't a flock. Staff and `work` entries are never varied. `party` may vary too (Saint, Dot's).
+
+## Homes: spare beds
+
+Every home where someone lives has a spare: furniture with `spare: true` (a guest bed, a sofa that
+pulls out, a camp bed). An outbuilding or a single room may instead name its main house:
+`spareIn: 'grand_dune'`. Blackouts wake you in a friend's spare. `npm run check` warns when one is
+missing.
+
+## Homes: things you can do with objects
+
+Any furniture piece (or wall decor with a `name`) can carry `acts`, the things you can do with it
+besides look. Looking at it shows its `desc` and a button for each act; a piece that already has a use
+(a table to eat at, a chair) offers that use first, then its acts. Pieces without `acts` fall back to
+the defaults for their kind in `engine/render/furniture.js` (`ACTS`, `DECOR`).
+
+```js
+F('table', 11, 5, 1, 1, { round: true, things: ['backgammon'], name: 'A card table', desc: '...',
+  acts: [{ t: 'Finish the game', with: true, time: 30, mood: 6, f: 4,
+    say: ['You and {who} finish the abandoned game. {who} wins.'], alone: ['You play both sides. You lose.'] }] }),
+```
+
+An act: `t` (button), `say` (a line or several, `{name}` and `{who}` filled in), and any of `mood`,
+`energy`, `polish`, `hangover` (taken off), `drink` (strength), `time` (minutes), `wet`, `money`,
+`with: true` (needs someone in the room; `alone` lines otherwise; `f` is how much it brings you
+closer), `day: true` (daylight only; `night` lines otherwise), `once: true` (then the `after` lines),
+`fade: true` (time passes behind a fade).
+
+## Cooking (`recipes.js`) and the map (`where.js`)
+
+- `SHELVES`: the larder's shelves. `INGREDIENTS`: `{ n, g: shelf, s: shape, c: colour, f: inside colour, l: liquid, u: can't be cut, boiled: colour once boiled, pour: colour in a glass }`.
+  `MADE` are things made along the way, with `from: { knead|whisk|mix: [ingredients] }` (the rule with the most ingredients wins). Recipes may have `cu` (group in the menu), `desc`, `drink` (strength). `RECIPES`:
+  `{ id, n, food, need: [{ k, cut, cook, fill }], steps: [[text, [need indexes or { k, cut, cook, in } specs]]] }`.
+- `where.js`: `cats` (the map's tabs), `outdoor` (open-air places that get a pin), `of` (place id or building name: one or more
+  cats). Anything not listed is a home.
+- `lines.use` holds the words for the object menus. `lines.needs` holds the nudges as `[title, what might help]`.
+
+## Plans (`plans.js`)
+
+```js
+{ id: 'lunch', n: 'lunch at Ondine', place: 'ondine', act: 'eat', hours: [12.5, 13.5], mins: 90, price: 120, romantic: true,
+  season: ['summer'], drink: 14, friends: ['… {who} …'], date: ['… {who} …'] }
+```
+
+`place` is a place id, or `'visit'` (your place), `'theirs'` (theirs), or `'party'` (that night's party). Hours under 5
+mean after midnight. `lines.planTags`, `planBusy`, `planRumour`, `planAfter`, `planWaited` and `notes.inviteNote`
+carry the words.
+
+## Talking (`lines.js`, `relations.js`)
+
+- `relations.js` groups and pairs may carry a short public `tie` ("best friends since six", "the Summer Set",
+  "family"), shown beside the status when you talk. The `note` is for designers and never shown.
+- `lines.js`: `moods` (one per person per day: `{ line, k }`, k scales how much a chat warms them), `greetLove`,
+  `greetDear`, `greetCold`, `heard` (`warm`/`cool`, with `{rumour}`), `thanks` (`{gift}`), `life`,
+  `compliment` (`say`/`yes`/`no`), `gossipAbout` (`say`/`reply`/`defend`/`rumour`, with `{x}`), `romance`,
+  `quarrel`, `scandal`, `drinkBuy`, `drinkPrice`, `dance`, `follow`.
+- `topics`: two-sided exchanges, `{ when: [tags], lines: [[[0, 'first speaker'], [1, 'reply']], ...] }`, with
+  `{a}` and `{b}` for the names. The most specific matching topic wins. The tags are: season, `morning`,
+  `afternoon`, `evening`, `late`, `in`/`out`, `beach`, `home`, `bar`, `party`, `lovers`, `crush`, `rivals`,
+  `close`, `friends`, `strangers`, `drunk`, `hungover`, and the weather.
+- A character's `voice` may add `life`, `compliment.yes/no`, `love.yes/no`, `propose.yes/wait`,
+  `quarrel.argue/insult/forgive/maybe` and `drink`. Their own words always win over the shared lines.
+
+## Ambient life (`ambient.js`)
+
+All in tiles. `gulls: [{ area: [x, y, w, h], n }]` wheel overhead; `perched: [[x, y]]` stand on the sand and
+fly off when someone walks up; `sails: [{ y, x: [x0, x1], c, hull, speed, kind? }]` go back and forth along open
+water (keep them clear of docks and moorings; `kind: 'yacht'` is a motor yacht); `surf: { x: [x0, x1], n, seasons }`;
+`kites: [[x, y, colour, tail]]`; `traffic: [{ y, x: [x0, x1], dir, n, speed, bikes }]`, one lane per road row,
+never the row where cars are parked; `cars` (colours); `gardens` and `fireflies`: areas [x, y, w, h] (nothing
+flutters over a roof). `crowds` are passers-by drawn from the background cast's looks (not characters: no
+talking): `{ kind: 'towel', place }` lies on that place's free `lie` spots; `{ kind: 'swim', x: [x0, x1] }` keeps to
+the shallows; `{ kind: 'stroll', path: [[x, y], ...], wide }` walks back and forth, waiting for anyone in the way;
+`{ kind: 'stand', spots: [[x, y, face]] }`. Each has `n`, `dress` (an occasion), `hours` and `seasons`.
+
+## Beach camps (`beach.js`)
+
+The towels, umbrellas and loungers on Main Beach, as a list shared by `map.js` (to draw them) and
+`places.js` (so people lie on them).
+
+## Drama (`drama.js`)
+
+A year is 28 days (four seasons of 7; `day` 1..7 is Monday..Sunday); everything here repeats by season, for ever.
+
+- `opening`: `{ lines, byWho: { castId: [lines] }, note: { from, invite, text } }`, a new game's first scene.
+- `calendar`: set pieces `{ id, season, day, place, from, to, name, dress, invite: { from, hour, text }, arrive, beats: [{ at, kind: 'toast'|'line'|'fireworks', who, text, inner, rumour, ms }] }`. Each becomes that night's party; the host is brought to their own toast; a night that runs past midnight is still that night's.
+- `vignettes`: scenes between other people `{ id, who: [a, b], at: placeId | scene + tile, hours, days, season, fromDay, after, unless, sets, repeat, beats: [[speaker|'inner', line]], inner, rumour, rel }`. The two walk to the spot (in through the door, or from out of sight outdoors; outdoors only within 15 tiles of you). You've seen it (`saw_<id>`) if you were within 10 tiles at any beat; within 8 the camera leans in. `repeat: days` brings a scene back.
+- `whispers`: unsigned notes `{ season, day, hour, text, to, after, sets }`. They point; they never solve.
+- `dress`: `{ codes: { sceneId: want | { want, hours } }, lines: { yes, no, whiteYes, whiteNo, ... } }` (`want`: outfit `for` tags or `'white'`).
+- `aspirations`: `{ castId: { dream, why, done, steps: [{ text, hint, need }] } }`; needs: `flag`, `saw`, `event`, `money`, `visit` (scene id), `friend: [id, n]`, `romance: [id, n]`, `kissed`, `dating`, `act: [act, n]`.
+- `generated`: templates for scenes that write themselves from the relationships as they stand (`quarrel`, `flirt`, `tender`, `gossip`, `makeup`, each a list of beats with speakers `'a'`/`'b'`/`'inner'`; `rumours` and `inner` per kind; `{a} {b} {c} {place} {name} {season}`). Lines must work for anyone.
+
+<!-- ==== SKILLS ==== -->
+## Skills (`skills.js`) and hosting (`hosting.js`)
+
+- `skills.list`: `{ id, n, what, bands: [five words for 0-2, 3-4, 5-6, 7-8, 9-10] }`. `start: { castId: { skillId: level } }` (from the
+  bible), `roles: { role: { skillId: level } }`, `base` for everyone else. `signature: { n: 'The {short}', say }`; `up: { skillId: [lines when it rises] }`.
+  Ambition steps can need `skill: [id, level]` or `hosted: n` (parties given).
+- `hosting.kinds`: `{ id, n, desc, hours, mins, dress, where: 'in'|'garden'|'pool', seasons, holiday: season, music, food, seated, dance,
+  cake, phases: [[minutesAfterStart, 'arrive'|'mingle'|'dinner'|'lunch'|'dance'|'swim'|'cake']], guests: [min, max] }`.
+  `music` ([style, name], styles from sound.js), `danceable`, `food`, `catererPerGuest`, `catererQuality`, `drinks`
+  ([id, name, price, quality]), `decor` ([id, name, price]), `rsvp: { castId: { yes, no } }`, and `lines` (sent, reminder,
+  arrive, food, toast, cake, leave, verdict, gossip, thanks, rep).
+<!-- ==== /SKILLS ==== -->
+
+<!-- ==== PEOPLE ==== -->
+## Natures, needs and other people's lives
+
+- Every person has `personality`: behavioural traits (core cast five, from the bible; background two or three):
+  `snob, flirt, night_owl, early_riser, gossip, romantic, workaholic, homebody, party_animal, bookworm, sporty, foodie,
+  loner, social_butterfly, hothead, kind, jealous, vain, ambitious, outdoorsy, artistic, lazy, musical, devout`.
+  (`traits` stays the bible's own descriptive words.) They shift what people choose, who they warm to and what they say.
+- `roles.needs` (sim/needs.js): `eat: { placeId: { cost, k (how filling 0..1), tags: morning|cheap|late|smart|dinner|treat|shade|cool } }`,
+  `sea: [placeId]`, `pools: { placeId: [home scene ids] | 'club' }`, `social`, `shelter`, `beachy`, `cool` (place ids), `doze` (a place),
+  `pastimes: { trait: [[place|'home', act, 'day'|'morning'|'evening'|'late'|'any'|'sunday']] }`.
+- `relations.lives` (sim/lives.js): `noRomance` (ids), `kinTies` and `spokenTies` (pair `tie` words meaning family / a promise),
+  `spark` (percent of pairs with chemistry), `perWeek` (changes a week at most), `moveInAfter` (days). Groups with `kin: true` are family.
+- `lines.nature`: `names` (trait -> label), `mind` (the cast card: `food`, `food_home`, `energy_home`, `energy_nap`, `fresh`,
+  `fresh_bath`, `fresh_home`, `social`, `social_visit`, `social_phone`, `comfort`, `party`, `job`, `sick`, `weather`, `heat`, `asleep`,
+  `use_<act>`, `pastime`, `habit`; `{place}`, `{who}`, `{their}`), `say` (the same in their own voice), `chat` (by trait),
+  `rumours` (`friends`, `crush`, `dating`, `fallout`, `makeup`, `breakup`, `movein`; `{a}`, `{b}`, `{place}`), and `sense`, the table that
+  keeps lines sensible: `hours: [[regex, from, to]]`, `weather: [[regex, [weathers]]]`, `seasons: [[regex, [seasons]]]`,
+  `places: [{ re, scenes, places }]` (not said there), `askedBeen` (not asked of someone who was there today), `onlyAt` (only said there).
+<!-- ==== /PEOPLE ==== -->
+
+<!-- ==== WILD ==== -->
+## weather.js
+`days`: per season, `[kind of day, weight]`. `shapes`: what each kind of day does, as spells `{ k: rain|storm|fog|snow|heat|wind,
+from: [h0, h1], len: [hours], i: [intensity], n: [count], p: chance, at: 'dusk' }`. `words.fair`: the forecast for a fair day.
+
+## wildlife.js
+`scene`, `species: [{ kind, areas | shore | points | rocks | trees | paddock | crossing, n, herd, when, seasons, weather, ground }]`
+(see the comment at the top of the file). Kinds and how they behave and look live in `engine/render/wildlife.js` (`KIND`).
+<!-- ==== /WILD ==== -->
+
+<!-- ==== VENUES ==== -->
+## menus.js, shop.js `stores`, jobs.js, business.js (world.venues)
+Each file's header comment documents its fields. In short: `menus[placeId] = { kind, room | near, staff, roles, pass, host,
+best, seatAll, tier, menu: [{ s, drinks, items: [{ n, d, p, food, mood, plate | glass, drink }] }], words }`;
+`stores[id] = { place | scene, room, near, keeper, hello, alone, sections: [{ at, name, items: [{ n, d, p, k, stock, season,
+sex, icon, outfit | piece | read }] }] }`; `jobs[id] = { name, place, venue, boss | bossName, loop, days, hours, ranks, up,
+tips, uniform, carry, ambition, words }`; `business = { prices, hours, words, forSale: { id: { name, venue, price, upkeep,
+footfall, slots, roles, hours, seller, keep, lines: [[id, name, cost, price, appeal]] } } }`.
+<!-- ==== /VENUES ==== -->
+<!-- ==== COZY ==== -->
+## cozy.js (world.cozy): lived-in homes, slow evenings, kinder needs
+The header of `cozy.js` documents every field. In short:
+- `dress`: the engine leaves a few small things about in every home (not venues): throws over sofas, chaises and armchairs,
+  a book left face down, slippers by the bed, a tea tray, candles, a half-done jigsaw or an open book on the coffee table,
+  a cup of tea, a mug, garden flowers or novels on side tables and nightstands. Seeded by home and piece: the same every
+  time. Never undoes what a home sets by hand (a drinks `tray` on a coffee table may become something homelier). Switch it
+  off for a home with `dress.off: [homeId]` or `livedIn: false` on the home, or for one piece with `livedIn: false`.
+- The same small things can be placed by hand in any piece's `things`: `tea`, `teacup`, `mug`, `candles`, `books_stack`,
+  `open_book`, `jigsaw`, `cut_flowers`; and `throw` now works on armchairs, `book` (a colour) on sofas and beds,
+  `slippers` (a colour) on beds.
+- Candles in a home (`candles`, and candlesticks on mantels, consoles, tables) are lit from dusk till bedtime while anyone
+  who lives there is in and awake; "Light the candles" / "Blow out the candles" on the piece overrides that till the
+  small hours (lit) or the morning (out).
+- `acts`: curl up under a throw, the candles, the kettle (you keep a cup of tea in your hands a while), pour from the pot,
+  the jigsaw (with someone: closer), read on where someone left off. `comfort`: the first line each evening you settle by a
+  lamp, a fire, candles, or with tea; while you stay, Joy warms a little and you rest. `needs`, `needsEvery`: the kinder
+  words for a need running low, at most once every `needsEvery` minutes each.
+<!-- ==== /COZY ==== -->
+<!-- ==== TOWN ==== -->
+## town.js (world.town): the town's own stories, people who come to you, overheard talk, scenes at parties
+The header of `town.js` documents the line variables. In short:
+- `lives`: overrides for `relations.lives` (pace, `quarrel` chance, `quarrelEvery`, `feudCools` days) and `spokenFor`
+  (already married or promised in the story: never a new romance). `pace`: scenes a day and the gap, how long a story
+  waits, overheard gaps, drop-by and call spacing (days), who asks advice (`askF`), how soon advice plays out, party scenes.
+- `rumours`: what goes round for the new life events (`quarrel`, `reconcile`, `rejected`).
+- `stories.<id>`: `from` (life events), `hours`, beats may be `{ where: [placeIds], beats }`, `porch` (hours it may happen outside one of their homes, by its door),
+  `places` (place ids where it can happen, near you) or, for `solo` scenes, `spots` (place id → pose), `outdoorWeather`,
+  `beats` (templates; `{ if: trait, beats }` suits the first speaker's nature), `porchBeats`, `inner`. Outdoors, scenes are
+  only ever anchored to place ids and building doors: no map coordinates live here.
+- `rowStep`, `comfort`: stepping in on a row; sitting with someone alone.
+- `advice.<kind>`: `from`, `ask` (what's happened), `options` (`t` you say, `reply`, `odds` of `yes` else `no` — life
+  events — or `'love'`, `pass`, `cool`, `cools`, `snub`), `after[option][good|bad]` = `{ f, lines }` (what they say later
+  and how it leaves them toward you), `rumour[option]`.
+- `voices.<castId>`: `ask`, `thanks`, `blame`, `drop`, `call`, `cry` in each of the cast's own voice; `byTrait.<trait>`
+  for everyone else's nature; `plain` (also `tea`, `bye`, `noteMissed`, `phoneMissed`).
+- `door`, `phone`, `callNews.<event|party|hello>`: the knock, the telephone, what people ring about.
+- `overheard`: `places`, `news.<event>`, `rumour`, `aboutYou`, `tonight`, `lastNight`, `coming`, `hosted` (exchanges).
+- `party`: `nooks` (party place → where a confession happens), `clash`, `confess` (`open`, `step`, `yes`, `no`, `cut`),
+  `toast` (`raise`, `barb`, `step`, `saved`, ...). `memory`: lines for the new memory kinds.
+<!-- ==== /TOWN ==== -->
+<!-- ==== GLAM ==== -->
+## glam.js (world.glam): the dressing room, the vanity, the salon, dressing for the occasion
+The header of `glam.js` documents every field. In short: `palette` ([family, [[name, hex]]]), `prints` ([id, name]),
+`pieces` (per slot `[id, name, layer bits, sex?]`: dress, len, neckline, sleeves, top, bottom, swim, outer, shoes, earrings,
+neck, wrist, bag), `makeup` (named looks `{ id, n, d, mk }`) and `tune` (the vanity's chips), `salon` (`place`, `stylist`,
+`open`, `closed`, `prices`, `cuts: { castId: [{ id, n, src, length }] }`, `hairDos`, `colours: { f, m }`, `words`),
+`occasion` (`beachPlaces`, `words`), `studio` (the dressing room's words). The salon's building ('Mireille, Coiffure',
+on Front Street) is in `map.js` like every other; its interior is `homes-glam.js`.
+New layer options: `top`/`dress` take `neck` (`v`, `scoop`, `square`, `sweetheart`, `halter`, `bardot`, `straps`, `strapless`,
+`boat`, `crew`, `collar`, `turtle`) and `sleeves` (`none`, `puff`, `short`, `elbow`, `long`); tops `halter`, `bardot`; bottoms
+`wide`, `pleats`; prints (`pat`) `pinstripe`, `check`, `dots`, `floral` everywhere; `hand` `clutch`, `shoulder_bag`, `tote`,
+`basket`; `neck` `locket`, `pendant`, `diamonds`, `choker`; `earrings` `drops`. Makeup: `lips` adds `coral`, `rose`, `peach`;
+`lid` (`champagne`, `rose`, `bronze`), `skin` (`dewy`, `sunkissed`), `blush` (`false`, `soft`, `peach`, `rosy`), `gloss`.
+<!-- ==== /GLAM ==== -->
+<!-- ==== ROMANCE ==== -->
+## romance.js (world.romance): dates, flirting, notes and flowers, the slow arc, jealousy
+- `stages` (6 words, 0 empty) and `stageNext` (what comes next, on the card); `areWeAsk` (your question).
+- `plans`: extra plan kinds, the same shape as plans.js (added to world.plans at start).
+- `dates[planKindId]`: `how` `dining` | `stage` | `sail` | `drive`; `open` (and `rain`) lines with `{who}`, `{car}`; `beats`
+  (ids in `beats`); staging: `venue` (a venue id: two of its seats, `treat` a RegExp for what's put in front of you), `place`
+  (a place id: its first two spots drawn together; `pose`; `blanket` uses a blanket prop near it or draws one), `shore`
+  `{ place, i }` (the waterline above that place's i-th spot), `scene` + `seats: [spotId, dx]`, `spot` (a name in
+  `OUTDOOR_SPOTS`, the one table for raw outdoor tiles, empty now); `fallback` (for sail/drive without G.feel: `postcard`
+  'montauk' | 'sail', or any staging).
+- `beats[id]`: `text` (lines, `{who}`, `{they}` `{their}` `{them}` `{theirs}` `{They}`, verbs singular) and `choices`
+  `[{ t, s }]` (s: `deep` `funny` `bold` `sweet` `share`; `{love}` is what you love, from your own `likes`).
+- `styles[s]`: `likes` / `dislikes` (personality tags and traits). `flirts`: `{ id, t, s, emote, pair, move, land, miss }`.
+  `compliments` by tag (`any` otherwise). `verdicts` (`wonderful` `sweet` `flat` `awkward`: `t`, `lines`). `inner` lines.
+- `jealousy`: `acts` (words), `weight`, `rumour`, `madeScene`, `talk` options and `you` (your words for each).
+- `letters` `[{ k, t, text }]`; `remember[likeId]` `{ thing, item }`; `stepFlowers`; `memory` (merged into lines.memory:
+  `date`, `date_flat`, `are_we`, `mended`, `jealous`, `letter`).
+- `voices[characterId]`: `flirt.land/miss`, `date.deep/funny/bold/sweet/share/flat`, `areWe.yes/wait/no`, `goodnight`,
+  `after` (after the kiss), `jealous.pang/scene/mend/end` (`{w}` the other one), `notes`, `step` (the card with flowers),
+  `remember` (`{thing}`), `ambient`. Missing lines fall back to `natures[personalityTag]`, then `generic`.
+<!-- ==== /ROMANCE ==== -->
+<!-- ==== FEEL ==== -->
+## feel.js (world.feel): the sea, the sailboat, the convertible and its radio, hurricane week
+
+- `OUTDOOR_SPOTS` (named export): every outdoor coordinate FEEL uses, in tiles: `slip` (where the sailboat lies: a water tile
+  beside a dock), `race` `{ start: [[x, y], [x, y]], marks: [[x, y]...] }`. Everything else is found from the ground.
+- `swim`: `guards` (the lifeguards' place id), `swimPlace`, `beachPlaces` (who may go in on a hot day), `say` (wade, swim,
+  night, float, dive, splash, splashWho, out, pool), `guard` (storm, rough, far: what a lifeguard shouts), `noGuard`, `clothes`
+  (`ask` with `{outfit}`, `change`, `asIs`, `not`), `asIs`, `plunge` (`ask`, `yes`, `no`, `done`, `cheer`), `cold`,
+  `heat` `{ minHeat, hours, every, max }`.
+- `sail`: `boat` `{ name, what, place (the marina place id), slip, hull, deck, sail, trim }`, `windFrom` (degrees the wind
+  comes from: 0 east, 90 south, 180 west, 270 north), `windSwing`, `race` `{ name, course, laps, rivals, prize, colours:
+  [[hull, sail]], say }`, `say` (cast, castWith, irons, bump, anchor, swimOff, climb, sunset, sunsetAlone, home, dark, storm,
+  night, rough, winter, busy). `{who}` is the other person.
+- `drive`: `colours` (by person id), `palette`, `borrowed`, `speed` `{ road, town, gravel }` (world units a second), `edges`
+  `{ east|west|north|south: { name, far: 'montauk' } }`, `say` (start, startWith, park, rain, storm, offroad, loop `{road}`,
+  far `{mins}`), `montauk` `{ name, mins, caption, acts: [{ t, mins, price, food, mood, sunset, say, sayWith }] }`, `stations`
+  `[{ id, name, tag, style (softrock|girlgroup|tide|jazz|… any music style), night (style after dark), beds, color, dj }]`,
+  `weather` (`{forecast}`).
+- `hurricane`: `phases` `{ watch|warning|landfall|after: { title, toast, radio, say } }` (`{storm}` is its name), `shelter`
+  `{ beats: [{ k: flicker|gust|story|toast|cards, say }], acts: [{ t, mins, mood, f, sleep, say }], enter, outside, knock,
+  knockYes, knockNo, weak: [home scene ids nobody rides it out in] }`, `debris` `{ kinds, n }`, `treasures` `[{ id (float,
+  bottle, seaglass, compass, lantern, whelk, buoy, driftheart: how it's drawn), name, desc, kind, romantic }]`, `found`,
+  `morning`.
+- In weather.js, `hurricane`: `chance` (a year), `season`, `from`/`to` (the watch's day in that season), `firstYear`,
+  `phases` (spells, like `shapes`), the windows `shut`, `power` (`from: 'dusk'`), `shelter`, `boards` (`{ phase, from, until }`
+  hours, `until` the morning after), `after.days`, `names`, `words` (the forecast, `{name}`).
+<!-- ==== /FEEL ==== -->
+<!-- ==== LOOPS ==== -->
+## hobbies.js (world.hobbies): the garden, shells and sea glass, fishing, the recipe box, the Summer Fair
+The header of `hobbies.js` documents every field. In short:
+- `garden.seeds`: `{ id, n, word, pack, kind: flower|veg|herb, sow, grow, ripe (seasons), days (watered days to bloom or ripen),
+  price, shop, perennial, again, look: { t: cottage|tall|vine|bulb|shrub|leafy|root|squash|herb|berry|spike, c, leaf, ... },
+  cut: { n, d, gift, romantic } | pick: { k: ingredient, n } }`. Sold in `garden.shops` (store id → section name, added to
+  shop.js's stores at start, only in the seasons you can sow them). `garden.gardens`: `{ id, name, homes, style }`;
+  `garden.ground`: which ground each bed style may stand on.
+- `OUTDOOR_SPOTS` (exported, also `outdoorSpots`): the only outdoor positions LOOPS uses: garden beds as `[dx, dy, w, style]`
+  from the home's front door. A bed on the wrong ground (or taken) is moved to good ground by the same door; a home with
+  no entry finds its own. Shells (`shells.sand`, `shells.water`), fishing (`fishing.docks`, `fishing.water`) and the fair
+  (`festival.place`, `sand.place`, `race.place`: place ids) are found by ground type and place, never by position.
+- `shells.finds`, `fishing.fish`: what can be found or caught, when and where, how it looks and a few lines each.
+- `cooking`: `ingredients` and `recipes` merged into world.cooking (`taught: true` ones appear once given), `teach`
+  (`personId: { recipes, min, ask, yes, no, already }`), `basketNames`, `lines`.
+- `festival`: `season`, `day`, `from`, `to`, `place`, `stalls`, `pie`/`sand`/`race`/`prizes` (hour, judge, entrants), `ribbons`,
+  `lines` (the handbill, the diary, results, being remembered for winning, `off` when a storm puts it off a day).
+<!-- ==== /LOOPS ==== -->
+<!-- ==== MAP ==== -->
+## The map, drawn by hand (`map.js` + `map-decor.js`)
+
+On top of the ground ops above (`rect`, `ellipse`, `path`, `wavy`):
+- Ground ops `['curve', type, [[x, y]...], width, opts]` (a smooth lane, road, trail, stream, boardwalk; opts: `line:
+  'centre'|'double'`, `kerb` (default on for roads), `edges`, `walk: n` (a brick sidewalk n tiles each side), `amp` (edge
+  wobble), `rails` + `railC` (a bridge or boardwalk), `quay`, `grassEdge: false`, `vec: false`) and `['blob', type,
+  [[x, y]...], opts]` (a smooth closed shape: a cove, a pond, a lawn, the square). Hard grounds (roads, paths, gravel,
+  terraces, trails, cobbles, flagstones, steps, boardwalks, docks, bridges, streams, fords) keep exact curved edges; soft
+  ones (water, sand, grass, lawns, the forest) blend as before. Lay the land first, the made things over it: a plain tile
+  laid after a smooth shape hides it there (`late: true` puts something last, like a pool in its terrace).
+- New grounds: `forest` (moss, needles, ferns, mushrooms in autumn, bluebells in spring, shade under the canopy), `trail`,
+  `stream` (water you can't walk; cross it on a `bridge` or a `ford` of stepping stones), `reedbed` (water with reeds: a
+  boardwalk across), `cobble`, `flag` (flagstones), `steps`, `bridge`. `canopy: true` on the map: trees shade the ground.
+- `runs`: `{ kind: 'hedge'|'picket'|'stone'|'rail'|'rope', pts, gaps: [[x, y, r]], h, c, sharp, solid: false }`: a hedge or
+  fence along a curve (sharp: straight sides), solid where it stands, open at its gaps (garden gates, a path through).
+- Props: `wood_tree` (`kind`: beech, birch, tall_pine, old_oak, dogwood, spruce; `swing: 'seat'|'rope'`), `log`, `boulder`,
+  `stump`, `kiosk` (`kind`: fish, surf, bakery; serves through a hatch, no door), `lemonade`, `market_stall` (`goods`,
+  `goods2`, `label`), `crates`, `chalkboard` (`lines`), `telescope`, `barrel`, `guitar_case`, `bike_rack`, `picnic_table`,
+  `garden_gate`, `arbour`, `signpost` (`arms: [[text, ±1]]`). Any prop may carry `acts` (as furniture: "things you can do
+  with objects"); an act with `id: 'view:<viewpoint>'` opens that viewpoint.
+- Buildings: `roofType: 'front'` (the gable end to the lane), `wing: { side, w, storeys, back }` (a lower wing, set back),
+  `porch: 'stoop'`, `bays: [dx]`, `hangSign: { text, bg, c, dx }`; styles `shack`, `cape`.
+- `version` (bump it when the map is redrawn: old saves let go of their outdoor spots), `spots.spawn`, `spots.blackout`,
+  `spots.title` (a new game's fallback, where a blackout leaves you, the view behind the title).
+- `markets: [{ id, days, hours, props }]` (stalls out on their day), `viewpoints: [{ id, at, r, look, zoom, name, say,
+  golden, act, ms }]` (stand still there and the camera opens out), `mapStyle: { script, fontUrl, title, sub }` and
+  `illustrated: true` (the hand-drawn Map screen).
+- Crowds (`ambient.crowds`) also take `linger` (little groups chatting, `spots: [[x, y, face]]`), `sit` (café tables and
+  benches, spot ids or tiles), `busk` (a busker playing, `days`), `market` (only while that market is on), and any crowd may
+  have `days`. Traffic lanes may follow a road's curve: `{ path: [[x, y]...], n, bikes, speed }` (right-hand side).
+<!-- ==== /MAP ==== -->

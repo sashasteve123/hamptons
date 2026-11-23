@@ -1,0 +1,250 @@
+{
+ "_about": "Who each Hamptons character is painted from. Sources are painted people from the Moors game (the same author's), restyled: hair, skin and clothes are recoloured to the character; portraits get a Hamptons backdrop. Bake with: python3 tools/bake-people.py hamptons",
+ "core": {
+  "alix": "BelGold",
+  "isla": "Linnet",
+  "celeste": "WidowDown",
+  "coco": "PhoebeChestnut",
+  "lola": "LolaLinnet",
+  "harper": "EvieBlonde",
+  "tatiana": "Nora",
+  "remy": "Susannah",
+  "saskia": "Alice",
+  "theo": "Julian",
+  "jules": "Laurence",
+  "luke": "Hal",
+  "max": "Rook",
+  "charlie": "Edmund",
+  "dev": "Kit",
+  "grant": "Ambrose"
+ },
+ "pool": {
+  "f_young": [
+   "Evie",
+   "Phoebe",
+   "Nora",
+   "Alice",
+   "Imogen",
+   "Susannah",
+   "Linnet"
+  ],
+  "f_staff": [
+   "Ruth",
+   "Mercy",
+   "Hannah",
+   "Sarah"
+  ],
+  "f_older": [
+   "Gran",
+   "Widow"
+  ],
+  "m_young": [
+   "Freddie",
+   "Ned",
+   "Tom",
+   "Seth",
+   "Jem",
+   "Kit",
+   "Edmund",
+   "Hal",
+   "Julian"
+  ],
+  "m_older": [
+   "Gervase",
+   "Ambrose",
+   "Laurence",
+   "Gideon",
+   "Isaac",
+   "Enoch"
+  ]
+ },
+ "sources": {
+  "Bel": {
+   "sex": "f",
+   "hair": "long",
+   "hairMask": true
+  },
+  "Linnet": {
+   "sex": "f",
+   "hair": "long",
+   "hairMask": true
+  },
+  "Evie": {
+   "sex": "f",
+   "hair": "long"
+  },
+  "Phoebe": {
+   "sex": "f",
+   "hair": "long",
+   "hair_slack": 8
+  },
+  "Imogen": {
+   "sex": "f",
+   "hair": "up"
+  },
+  "Nora": {
+   "sex": "f",
+   "hair": "long",
+   "hairMask": true
+  },
+  "Alice": {
+   "sex": "f",
+   "hair": "up",
+   "keepHair": true,
+   "hairMask": true
+  },
+  "Widow": {
+   "sex": "f",
+   "hair": "up"
+  },
+  "Ruth": {
+   "sex": "f",
+   "hair": "cap"
+  },
+  "Gran": {
+   "sex": "f",
+   "hair": "up"
+  },
+  "Julian": {
+   "sex": "m",
+   "hair": "short",
+   "hairMask": true
+  },
+  "Laurence": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Hal": {
+   "sex": "m",
+   "hair": "short",
+   "hairMask": true
+  },
+  "Rook": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Edmund": {
+   "sex": "m",
+   "hair": "short",
+   "hairMask": true
+  },
+  "Kit": {
+   "sex": "m",
+   "hair": "short",
+   "hairMask": true
+  },
+  "Ambrose": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Freddie": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Ned": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Tom": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Seth": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Jem": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Gervase": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Gideon": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Isaac": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Enoch": {
+   "sex": "m",
+   "hair": "short"
+  },
+  "Susannah": {
+   "sex": "f",
+   "hair": "up",
+   "hair_slack": 8,
+   "hairMask": true
+  },
+  "Mercy": {
+   "sex": "f",
+   "hair": "cap"
+  },
+  "Hannah": {
+   "sex": "f",
+   "hair": "cap"
+  },
+  "Sarah": {
+   "sex": "f",
+   "hair": "cap"
+  },
+  "BelGold": {
+   "sex": "f",
+   "hair": "long",
+   "keepHair": true,
+   "note": "Bel's face with Linnet's hair in honey gold (tools/bake-hair-swap.py)"
+  },
+  "EvieBlonde": {
+   "sex": "f",
+   "hair": "long",
+   "note": "Evie's own hair, blonde (tools/bake-hair-swap.py)"
+  },
+  "PhoebeChestnut": {
+   "sex": "f",
+   "hair": "long",
+   "hair_slack": 8,
+   "note": "Phoebe's face, Evie's hair mirrored, sleek chestnut (tools/bake-hair-swap.py)"
+  },
+  "WidowDown": {
+   "sex": "f",
+   "hair": "up",
+   "note": "the Widow's face, Phoebe's curls down, dark brunette (tools/bake-hair-swap.py)"
+  }
+ },
+ "_glam": "GLAM: hairMask marks a painting whose hair has been found (tools/bake-hair-mask.py writes <name>-face-hairmask.png): the salon can dye it, and pin long hair up.",
+ "tones": {
+  "Alice": 40,
+  "Ambrose": 30,
+  "Bel": 170,
+  "Edmund": 90,
+  "Enoch": 170,
+  "Evie": 80,
+  "Freddie": 150,
+  "Gervase": 160,
+  "Gideon": 50,
+  "Gran": 220,
+  "Hal": 80,
+  "Hannah": 35,
+  "Imogen": 70,
+  "Isaac": 170,
+  "Jem": 170,
+  "Julian": 160,
+  "Kit": 25,
+  "Laurence": 30,
+  "Linnet": 20,
+  "Mercy": 130,
+  "Ned": 90,
+  "Nora": 120,
+  "Phoebe": 90,
+  "Ruth": 35,
+  "Sarah": 90,
+  "Seth": 220,
+  "Susannah": 90,
+  "Tom": 140,
+  "Widow": 20
+ },
+ "_tones": "How light each painting's hair is (0-255, read by eye from the face art): background people get a painting whose hair is near their own, so portraits match. Bel is not in the pool: it is Alix's face."
+}
