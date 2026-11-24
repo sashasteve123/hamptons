@@ -112,6 +112,7 @@ function dressSheet(painted, src, col) {
   const hairStamp = (k, cx, ny, sway, draw) => { let c = stamps.get(k); if (!c) { c = document.createElement('canvas'); c.width = 2 * HX; c.height = Math.round(44 * u); draw(c.getContext('2d')); stamps.set(k, c); }
     swayed(g, cx, ny, 25 * u, sway, () => g.drawImage(c, cx - HX, ny - HY)); };
   const inCell = (f, draw) => { g.save(); g.beginPath(); g.rect(f.x, 0, f.w, OH); g.clip(); draw(); g.restore(); };
+  let nyFront = null; // where the neck ends seen from the front (the back follows it)
   for (const f of frames) { if (f.base || f.alias) continue;
     const [kind, dir, st] = f.key.split(':'), sit = kind === 'sit', P0 = f.p, pcx = Math.round(P0.x + P0.ox), cx = Math.round(f.x + f.ox);
     // the neck: where cloth first appears under the chin, down the middle of the figure
@@ -121,6 +122,12 @@ function dressSheet(painted, src, col) {
     if (col.neckFix && dir !== 'back') { // GLAM: hair up (or cut short) shows the neck: where the painting widens below the chin is where the shoulders begin
       const run = y => { let n = 0; for (let x = pcx - 8; x <= pcx + 8; x++) if (L[y * W + x] === 1) n++; return n; }, w0 = run(Math.round(.14 * Hs));
       for (let y = Math.round(.145 * Hs); y < ny; y++) if (run(y) > w0 * 1.3 + 1) { ny = Math.max(Math.round(.158 * Hs), y + Math.round(.6 * u)); break; } }
+    // the neck below the chin is never longer than a neck: a painting whose collar is open (skin all the way down) or high
+    // (cloth only far below) would otherwise leave a long stalk of painted neck under the head. From behind, as from the front.
+    const runAt = y => { let x0 = -1; for (let dx = 0; dx < 4 * u && x0 < 0; dx++) { if (L[y * W + pcx + dx] === 1) x0 = pcx + dx; else if (L[y * W + pcx - dx] === 1) x0 = pcx - dx; } if (x0 < 0) return 0; let l = x0, r = x0; while (l > P0.x && L[y * W + l - 1] === 1) l--; while (r < P0.x + P0.w - 1 && L[y * W + r + 1] === 1) r++; return (r - l + 1) / 2; };
+    let chin = null; if (dir !== 'back') { let fw = 0; for (let y = Math.round(.06 * Hs); y < .2 * Hs; y++) { const w = runAt(y); if (y < .11 * Hs) fw = Math.max(fw, w); else if (chin == null && fw && w < fw * .72) chin = y; }
+      if (chin != null) ny = clamp(Math.min(ny, Math.round(chin + 5 * u)), Math.round(.158 * Hs), ny); if (dir === 'front') nyFront = ny; }
+    else if (nyFront != null) ny = Math.min(ny, nyFront + Math.round(.5 * u));
     // the hair's own colour, from the crown, so collars and cravats mislabelled as hair can be told apart
     let hr = 0, hg = 0, hb = 0, hn = 0, S = pic.data;
     for (let y = Math.round(.01 * Hs); y < .09 * Hs; y++) for (let x = P0.x; x < P0.x + P0.w; x++) { const i = y * W + x; if ((L[i] === 2 || L[i] === 5) && S[i * 4 + 3] > 200) { hr += S[i * 4]; hg += S[i * 4 + 1]; hb += S[i * 4 + 2]; hn++; } }
@@ -133,11 +140,12 @@ function dressSheet(painted, src, col) {
       for (let y = Math.round(.13 * Hs); y < ny; y++) { let x0 = -1; for (let dx = 0; dx < 4 * u && x0 < 0; dx++) { if (L[y * W + pcx + dx] === 1) x0 = pcx + dx; else if (L[y * W + pcx - dx] === 1) x0 = pcx - dx; }
         if (x0 < 0) continue; let l = x0, r = x0; while (l > P0.x && L[y * W + l - 1] === 1) l--; while (r < P0.x + P0.w - 1 && L[y * W + r + 1] === 1) r++;
         const hw = (r - l + 1) / 2; if (hw < mn) { mn = hw; mc = (l + r) / 2; } neck[y] = hw > mn + .6 * u ? [mc, mn + .3 * u] : [(l + r) / 2, hw]; } }
-    for (let y = Math.round(.14 * Hs); y < P0.h; y++) for (let x = P0.x; x < P0.x + P0.w; x++) {
-      const i = y * W + x, k = L[i];
-      if (k === 1 && y < ny && neck[y] && Math.abs(x - neck[y][0]) <= neck[y][1]) { if (y > fade0) d[i * 4 + 3] *= clamp((ny - y) / (ny - fade0 + 1), 0, 1); continue; } // chin and the neck itself
-      if ((k === 2 || k === 5) && y < hairTo && hairLike(i)) continue; // hair falling past the shoulders (or, worn up, only to the nape)
-      if (k === 5 && y < .155 * Hs && Math.abs(x - pcx) < 6 * u) continue; // the mouth
+    const y0 = Math.round(chin != null ? Math.min(.14 * Hs, chin - u) : .14 * Hs); // from just above the chin: collar tips beside the jaw go too (but never the face or hair)
+    for (let y = y0; y < P0.h; y++) for (let x = P0.x; x < P0.x + P0.w; x++) {
+      const i = y * W + x, k = L[i]; if (y < .14 * Hs && k !== 0 && k !== 3 && k !== 4) continue;
+      if (k === 1 && y < ny && neck[y] && Math.abs(x - neck[y][0]) <= neck[y][1]) { if (chin != null) { const f0 = Math.min(fade0, chin + .5 * u); if (y > f0) d[i * 4 + 3] *= clamp(1 - (y - f0) / (1.6 * u), 0, 1); } else if (y > fade0) d[i * 4 + 3] *= clamp((ny - y) / (ny - fade0 + 1), 0, 1); continue; } // just under the jaw the painting gives way to the drawn neck (a painted neck carries its collar's shading) // chin and the neck itself
+      if ((k === 2 || k === 5) && y < hairTo && hairLike(i) && !(chin != null && src.meta.hair !== 'long' && y > chin - .3 * u)) continue; // (short hair ends at the jaw: what is below it is collar) // hair falling past the shoulders (or, worn up, only to the nape)
+      if (k === 5 && y < (chin != null ? Math.min(chin, .155 * Hs) : .155 * Hs) && Math.abs(x - pcx) < 6 * u) continue; // the mouth (never below the chin: collar bits)
       d[i * 4 + 3] = 0;
     }
     const o = {}; inCell(f, () => {

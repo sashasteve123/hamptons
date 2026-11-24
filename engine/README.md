@@ -43,6 +43,9 @@ needs as data; nothing in here may name a Hamptons place or person.
   elbow bending forward, hips swaying over the standing leg; limbs shaded as cylinders lit from the upper left; shoes by
   kind; skirts, coat hems and wide trousers moved by the legs; long added hair sways (restyle.js `hairSway`) A bent limb is
   shaded thigh and shin apart (`round` with `via`), or the knee off the hip-to-ankle line leaves the leg one flat shade.
+- **The neck** (`restyle.js`): the chin is found where the face narrows; the neck ends at most 5u below it (the back follows
+  the front), the painting gives way to the drawn neck just under the jaw, and below the jaw nothing counts as short hair or
+  mouth (painted collars and cravats are often labelled as either).
 - **Who's who** (`game.js` `whoNames`, setting `names`): the cast and people you've met are named across most of a room
   (fainter further off), and everyone you know in a room is named for five seconds after you walk in; they keep their name
   while they talk, so you can tell who is speaking. Strangers are named only right by you. Arriving indoors, the banner
