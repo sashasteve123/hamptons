@@ -71,7 +71,9 @@ export default [
       F('bar_cart', 16, 2, 1, 1, { name: "Nick's bar cart", desc: 'Gin, a bucket of melted ice, two glasses. One has lipstick on it.',
         acts: [{ t: "Mix one of Nick's martinis", drink: 14, say: ['Gin, a rumour of vermouth, a twist. You use the clean glass and leave the one with lipstick where it lies.'] }] }),
       F('closet', 17, 2, 2, 1, { wood: 'walnut', clothes: ['#f6f2ea', '#1f2e52', '#c8a878', '#e8dcc8', '#1d1a1c'], name: "Nick's wardrobe", desc: 'Linen in every shade of sand, a dinner jacket for each night of the week, two morning suits from two weddings.' }),
-      F('rug', 12, 5, 4, 2, { pattern: 'zebra', c: '#f2ead8' }), F('clothes_pile', 14, 6, 1, 1, { n: 3 }), F('floor_lamp', 18, 3),
+      F('rug', 12, 5, 4, 2, { pattern: 'zebra', c: '#f2ead8' }), F('clothes_pile', 14, 6, 1, 1, { n: 3 }), F('floor_lamp', 12, 6), F('coat_stand', 18, 3, 1, 1, { coats: ['#7a2a2a', '#1f2e52', '#c8a060'], name: 'His silk robes', desc: 'Three dressing gowns on one stand: oxblood paisley, navy with his initials, and a gold one from a hotel in Capri he says he paid for.',
+        acts: [{ t: 'Try on the paisley one', polish: 2, mood: 3, say: ['Heavy silk, cold for a moment and then warm. You feel instantly like a man who owns a speedboat and has never once been on time.'] }] }),
+      F('trophy_shelf', 14, 7, 1, 1, { name: 'Sailing cups', desc: 'Block Island Race, the Around Long Island, a Bermuda Race he finished hungover and third. One is full of matchbooks.' }),
       ...fireside(16, 18, 5, { c: '#6a3a2a', cushion: '#c8a060' }),
       F('side_table', 17, 5, 1, 1, { things: ['photo', 'photo'], name: 'Two silver frames', desc: 'Both wives, both lying face down. "Lovely women," he says. "Lovely lawyers, too."',
         acts: [{ t: 'Stand one of them up', say: ['A dark-haired woman on a boat off Capri, laughing at whoever held the camera. You lay her gently back down.'] }] }),
@@ -92,6 +94,7 @@ export default [
       // the bathroom
       F('tub', 28, 2, 2, 1, { towel: '#e4ecf6', name: 'The bath', desc: 'Deep and white, the enamel scrubbed to bone. A silver dish of bath salts that only Eleanor is to use.' }), F('basin', 31, 2, 1, 1, { things: ['perfume'] }), F('towel', 32, 2, 1, 1, { c: '#e4ecf6' }),
       F('rug', 29, 4, 3, 1, { c: '#e4ecf6', c2: '#c8d4e4' }), F('plant', 28, 5, 1, 1, { kind: 'fern' }),
+      F('toilet', 32, 5, 1, 1),
       F('shelves', 32, 4, 1, 1, { goods: 'linens', wood: 'white', name: 'The linen shelf', desc: 'Sheets ironed and folded in exact thirds, tied by the dozen with ribbon, lavender bags between them.' }), F('side_table', 32, 6, 1, 1, { things: ['perfume', 'flowers'] }),
       F('towel', 28, 7, 1, 1, { c: '#c8d4e4' }), F('plant', 32, 7, 1, 1, { kind: 'orchid' }),
       // the landing: a red runner, a sitting corner, the family on the walls
@@ -116,6 +119,7 @@ export default [
       F('plant', 1, 19, 1, 1, { kind: 'fern' }), F('sculpture', 11, 19, 1, 1, { kind: 'bronze' }), F('plant', 12, 19, 1, 1, { kind: 'palm' }), F('chandelier', 6, 18),
       // the front hall: a round table under the chandelier, the cups of three generations
       F('telephone', 14, 14, 1, 1), F('plant', 18, 14, 1, 1, { kind: 'palm' }),
+      F('staircase', 15, 14, 2, 2, { dir: 'up', c: '#6a3428', runner: '#8a2a2a', name: 'The stairs', desc: 'Mahogany, a red runner held by brass rods, and an Ashby on every turn of the wall, all the way up to the landing.' }),
       F('rug', 15, 15, 3, 3, { round: true, c: '#c8b090', c2: '#7a5a4a' }), F('table', 16, 16, 1, 1, { round: true, wood: 'mahogany', things: ['flowers'] }),
       F('armchair', 18, 15, 1, 1, { c: '#8a2a2a', cushion: '#d8b04a', facing: 'left' }),
       F('trophy_shelf', 14, 17, 1, 1, { name: 'The Ashby trophies', desc: "Three generations of Yale crew, the cups polished by someone else. Charlie's are at the end, the smallest.",
@@ -243,6 +247,7 @@ export default [
       // the front hall
       F('console', 14, 14, 2, 1, { c: '#f6f2ea', flowers: 'peonies', things: ['invitations'], name: 'The hall table', desc: 'Invitations stacked three deep, all accepted, all in Diana\'s hand.',
         acts: [{ t: 'Go through the invitations', say: ['"Mrs Diana Arden and Mr B. Kowalski accept with pleasure." On every card his name is written a little smaller than hers.'] }] }), F('plant', 18, 14, 1, 1, { kind: 'palm' }),
+      F('staircase', 16, 14, 2, 2, { dir: 'up', c: '#f2ece0', runner: '#3a5aa8', name: 'The stairs', desc: 'White-painted treads, a blue runner, a mahogany rail polished every Friday. Diana comes down them at eight exactly, dressed, whatever has happened.' }),
       F('rug', 15, 15, 3, 3, { round: true, c: '#f2ead8', c2: '#d8b04a' }), F('table', 16, 16, 1, 1, { round: true, c: '#f6f2ea', things: ['flowers'] }),
       F('armchair', 18, 15, 1, 1, { c: '#3a5aa8', cushion: '#f6f2ea', facing: 'left' }), F('bench', 14, 18, 1, 1), F('coat_stand', 18, 18, 1, 1, { coats: ['#f6f2ea', '#1d1a1c', '#d8b04a'] }),
       F('plant', 14, 19, 1, 1, { kind: 'orchid' }), F('sculpture', 18, 19, 1, 1, { kind: 'abstract', c: '#d8b04a', name: 'A gold sculpture', desc: 'His contribution to the hall: gold, heavy, of no particular shape. Diana has placed an orchid in front of it.',
@@ -312,7 +317,7 @@ export default [
         acts: [{ t: 'Lift the lid', say: ['The ribbon says Reserve Champion, Bridgehampton. Someone has written on the back, in a father\'s hand, "Robbed."'] }] }),
       // the bathroom
       F('tub', 19, 2, 2, 1, { towel: '#3e4a3e', name: 'The bath', desc: 'A man\'s bath: carbolic soap, a sponge from Key West, a ring of salt on the enamel from a day on the water.' }), F('basin', 22, 2, 1, 1, { things: ['glass'], name: 'The basin', desc: 'A badger brush, a straight razor, a bottle of bay rum with a sailing ship on the label.' }), F('towel', 23, 2, 1, 1, { c: '#3e4a3e' }), F('plant', 24, 2, 1, 1, { kind: 'fern' }),
-      F('rug', 20, 4, 3, 1, { c: '#e8e2d4', c2: '#3e4a3e' }), F('shelves', 24, 5, 1, 1, { goods: 'linens', wood: 'white' }), F('plant', 19, 6, 1, 1, { kind: 'fern' }), F('towel', 24, 7, 1, 1, { c: '#e8e2d4' }),
+      F('rug', 20, 4, 3, 1, { c: '#e8e2d4', c2: '#3e4a3e' }), F('toilet', 23, 7, 1, 1), F('shelves', 24, 5, 1, 1, { goods: 'linens', wood: 'white' }), F('plant', 19, 6, 1, 1, { kind: 'fern' }), F('towel', 24, 7, 1, 1, { c: '#e8e2d4' }),
       // the landing: boats, all the way along
       F('rug', 2, 11, 22, 1, { pattern: 'persian', c: '#c8a878', c2: '#2a4a7a' }),
       F('plant', 1, 10, 1, 1, { kind: 'fiddle' }), F('console', 2, 10, 2, 1, { wood: 'walnut', flowers: 'hydrangea' }),
@@ -335,7 +340,8 @@ export default [
       F('console', 13, 14, 1, 1, { wood: 'walnut', flowers: 'hydrangea' }),
       F('telephone', 16, 14, 1, 1, { name: 'The hall telephone', desc: 'Black, heavy, a pad beside it with one number written on it, the last digit scratched out so many times the paper has gone through.',
         acts: [{ t: 'Look at the number', say: ['A number on the same road, six digits of it. You put the pad back square to the telephone, the way it was.'] }] }),
-      F('rug', 14, 15, 2, 4, { c: '#e8e2d4', c2: '#2a4a7a' }),
+      F('staircase', 14, 14, 2, 2, { dir: 'up', c: '#7a5a3a', runner: '#2a4a7a', name: 'The stairs', desc: 'Oak, a navy runner worn pale in the middle, and a brass rod loose on the ninth step that he has meant to fix since she left.' }),
+      F('rug', 14, 16, 2, 3, { c: '#e8e2d4', c2: '#2a4a7a' }),
       F('trophy_shelf', 13, 17, 1, 1, { name: 'Sailing cups', desc: 'Block Island, Newport, the Fastnet once. His name, his father\'s, then no more names.',
         acts: [{ t: 'Read the engraving', say: ['R. Hart. R. Hart. R. Hart Sr. R. Hart. And at the end a new plate, polished, engraved with nothing at all.'] }] }),
       F('bench', 16, 18, 1, 1), F('coat_stand', 13, 18, 1, 1, { coats: ['#f2c040', '#1f2e52', '#c8a878'], name: 'Coats by the door', desc: "A yellow oilskin, a navy blazer, and on the top hook a woman's straw hat nobody has moved in years." }), F('plant', 13, 19, 1, 1, { kind: 'fern' }), F('plant', 16, 19, 1, 1, { kind: 'palm' }), F('chandelier', 14, 18),
@@ -693,13 +699,16 @@ export default [
       F('dining_table', 23, 11, 5, 2, { wood: 'pine', flowers: 'hydrangea', chair: '#a87a5a', seat: '#c85a4a', name: 'The kitchen table', desc: 'Unpaid bills, the best tomatoes on the East End, a poetry book face down.',
         acts: [{ t: 'Go through the bills', say: ['Electric, seed, feed, the bank. The bank\'s is on top, opened, and someone has written a shopping list on the back: eggs, stamps, string, courage.'] }] }),
       F('pendant', 24, 13), F('pendant', 26, 13),
+      // the leak in the kitchen ceiling
+      F('flower_buckets', 28, 12, 1, 1, { kinds: ['hydrangea'], name: 'Buckets under the leak', desc: 'Two galvanised pails under the brown stain on the kitchen ceiling, where it drips when it rains and sometimes when it does not. Ellen has put hydrangeas in them: if they have to sit in the middle of the kitchen, it may as well look nice.',
+        acts: [{ t: 'Look up at the stain', say: ['A brown ring on the plaster the shape of Long Island, a new ring every storm. Walt says he will fix the roof after the harvest. He has said it for four harvests.'] }] }),
       F('armchair', 29, 11, 1, 1, { c: '#c85a4a', cushion: '#e8d8a0', facing: 'left', name: 'The kitchen rocker', desc: 'Ellen shells peas in it. Walt reads in it. Ada sleeps in it.',
         acts: [{ t: 'Shell a bowl of peas', time: 20, mood: 4, energy: 2, say: ['A bowl in your lap, the radio low, the pods popping open one by one. The most peaceful twenty minutes you have had all summer.'] }] }),
       F('boxes', 32, 11, 2, 1, { name: 'Crates of tomatoes', desc: 'For the farm stand in the morning. The split ones are for supper.',
         acts: [{ t: 'Eat a split one', energy: 5, mood: 3, say: ['Still warm from the field, salt from the shaker on the sill. The best thing you will eat all week, and it is the one they could not sell.'] }] }),
       F('flower_buckets', 29, 13, 2, 1, { kinds: ['peonies', 'hydrangea', 'roses'], name: 'Buckets for the farm stand', desc: 'Peonies and hydrangeas cut at dawn, a dollar a stem, honour box.',
         acts: [{ t: 'Buy a stem, a dollar', money: -1, mood: 3, polish: 2, say: ['You fold a dollar into the honour tin and take a peony. The tin says THANK YOU in Ada\'s capitals, and underneath, smaller: IT IS A DOLLAR.'] }] }),
-      F('coat_stand', 32, 13, 1, 1, { coats: ['#7a8a6a', '#f2c040', '#4a3a6a'], name: 'Coats by the door', desc: "Barn coats, a yellow slicker, Ada's good wool for church." }), F('boxes', 33, 13, 1, 1, { name: 'A crate of boots', desc: 'Six pairs of boots, all muddy, one pair small and pink.' }),
+      F('coat_stand', 32, 13, 1, 1, { coats: ['#7a8a6a', '#f2c040', '#4a3a6a'], name: 'Coats by the door', desc: "Barn coats, a yellow slicker, Ada's good wool for church, and underneath, the mud boots in a row on yesterday's Star, caked to the ankle with the potato field." }), F('boxes', 33, 13, 1, 1, { name: 'A crate of boots', desc: 'Six pairs of boots, all muddy, one pair small and pink.' }),
       F('plant', 21, 13, 1, 1, { kind: 'fern' }), F('bench', 21, 12, 1, 1, { wood: 'pine' }),
     ],
     decor: [
@@ -736,6 +745,8 @@ export default [
       F('side_table', 7, 2, 1, 1, { c: '#2a2628', things: ['glass', 'photo'] }), F('closet', 9, 2, 2, 1, { wood: 'black', clothes: ['#1d1a1c', '#f6f2ea', '#5a3a3a', '#c8b898', '#1f2e52'] }),
       F('rug', 1, 5, 5, 2, { pattern: 'zebra', c: '#f2ead8' }), footBench(2, 5, { c: '#7a2a2a' }),
       F('armchair', 10, 4, 1, 1, { c: '#7a2a2a', cushion: '#c8a060', facing: 'left' }), F('side_table', 9, 4, 1, 1, { things: ['glass', 'cigarettes'] }),
+      F('garment_bag', 10, 3, 1, 1, { name: 'A tuxedo, on its hanger', desc: 'Hung on the wardrobe door in its dry-cleaner\'s plastic, every February, in case. Midnight blue, peak lapels, the studio tailor\'s label. The tag from the cleaner says it has been cleaned eleven times and worn twice.',
+        acts: [{ t: 'Lift the plastic', say: ['Midnight blue, a white silk scarf folded in the breast pocket, and an invitation in the inside pocket from a February a long time ago. He was a presenter that year. Not a nominee. A presenter.'] }] }),
       F('chaise', 7, 5, 2, 1, { c: '#7a2a2a', name: 'A velvet chaise', desc: 'Oxblood, from a set. He learns lines on it, or used to. Now he lies on it and remembers them.' }),
       F('clothes_pile', 5, 4, 1, 1, { n: 3, clothes: ['#1d1a1c', '#f6f2ea'], name: 'Last night', desc: 'A tuxedo shirt, a velvet jacket, one patent shoe. Last night, or last week.' }), F('floor_lamp', 5, 6),
       F('sculpture', 8, 6, 1, 1, { kind: 'bronze', c: '#d8b04a', name: 'The award', desc: 'A gilt statuette from a festival in Europe, the year everyone said next year would be his. It props open the bathroom door.',
@@ -788,6 +799,7 @@ export default [
       Art(7, 2, { style: 'portrait', hair: '#3a2a20', dress: '#1d1a1c', name: 'A studio portrait', desc: 'Twenty-two, black tie, the famous half-smile, hung where he can see it from the bed.' }), Art(22, 2, { style: 'poster', bg: '#2a4a7a' }),
       Art(5, 9, { style: 'poster', bg: '#1d1a1c', name: 'His first lead', desc: 'His name above the title, in letters taller than his co-star. That only happened once.' }),
       Art(7, 9, { style: 'poster', bg: '#7a2a2a', name: 'A thriller', desc: 'His name below the title now, and a little smaller, and he is holding a gun he looks embarrassed by.' }),
+      Wd('shelf', 11, 9, { w: 2, things: ['wine', 'champagne', 'wine', 'wine', 'champagne'], name: 'The empties', desc: 'Bottles lined up along a shelf like trophies, each with a date on the label in his hand: a premiere, a birthday, a night nobody else remembers. The oldest is from a year he was famous.' }),
       Art(16, 9, { style: 'poster', bg: '#2a4a7a', name: 'A war film', desc: 'Nobody saw it. He is very brave in it. He will tell you the whole plot if you let him, and you should.' }),
       Wd('shelf', 20, 9, { things: ['glass', 'glass', 'flowers'] }),
     ],
@@ -990,7 +1002,7 @@ export default [
       F('rug', 9, 5, 2, 1, { c: '#c8b898', c2: '#8a7a5a' }),
       // the bathroom
       F('basin', 15, 2, 1, 1, { things: ['glass'], name: 'The basin', desc: 'Four toothbrushes in a mug that says WORLD\'S BEST UNCLE. Nobody will say whose it is.' }),
-      F('tub', 16, 2, 2, 1, { taps: 'chrome', name: 'The tub', desc: 'Four men, one tub. The hot water lasts eleven minutes and Kai is always up first.' }), F('towel', 17, 4, 1, 1, { c: '#2a7a8a' }), F('shelves', 15, 5, 1, 1, { goods: 'linens' }),
+      F('toilet', 17, 6, 1, 1), F('tub', 16, 2, 2, 1, { taps: 'chrome', name: 'The tub', desc: 'Four men, one tub. The hot water lasts eleven minutes and Kai is always up first.' }), F('towel', 17, 4, 1, 1, { c: '#2a7a8a' }), F('shelves', 15, 5, 1, 1, { goods: 'linens' }),
       // the living room and the kitchenette
       F('floor_lamp', 1, 9), F('radio', 3, 9, 1, 1, { name: 'The radio', desc: 'The surf report at five, the ball game at seven, nobody touches the dial between.',
         acts: [{ t: 'Wait for the surf report', mood: 3, say: ['Two to three feet, offshore wind, clean at dawn. Somewhere behind you a surfer sighs like a man in love.'] }] }), F('plant', 4, 9, 1, 1, { kind: 'palm', pot: '#e8a040' }),

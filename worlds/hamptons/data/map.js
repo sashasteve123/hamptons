@@ -274,7 +274,7 @@ const buildings = [
   B('springs_trailer', 'A trailer in the Springs', 'motel', 132, 20, 8, 3, { wall: '#e8e2d0', trim: '#8a9a7a', roof: '#c8c0b0', doors: [{ dx: 4 }] }),
   B('motel', 'The Sea Breeze Motor Inn', 'motel', 157, 7, 12, 5, { neonText: 'VACANCY', doors: [{ dx: 4 }] }),
   // ---- Linden Hill, the Ashby estate, the farm ----
-  B('linden_club', 'The Linden Hill Club', 'shingle_grand', 2, 58, 19, 8, { dormers: 4, chimneys: 2, gables: [[8, 4]], flags: true, doors: [{ dx: 9, double: true }] }),
+  B('linden_club', 'The Linden Hill Club', 'shingle_grand', 2, 58, 19, 8, { dormers: 4, chimneys: 2, gables: [[8, 4]], flags: true, doors: [{ dx: 9, double: true }, { dx: 15, at: 'B', double: true, glass: true, label: 'The terrace door' }] }),
   B('ashby_estate', 'The Ashby estate', 'brick', 25, 58, 15, 8, { ivy: true, doors: [{ dx: 7, double: true }] }),
   B('ashby_carriage', 'The Ashby carriage house', 'shingle', 40, 64, 7, 5, { storeys: 1, porch: false, wideDoor: false, roofType: 'front', doors: [{ dx: 3 }] }),
   B('dunn_farm', 'The Dunn farm', 'farmhouse', 70, 40, 11, 7, { doors: [{ dx: 5 }] }),
