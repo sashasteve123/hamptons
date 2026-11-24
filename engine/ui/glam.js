@@ -109,8 +109,9 @@ export function makeGlam(G) {
       const entry = G.srcs.get(p.src); if (!entry?.ready) { G.loadSource(p.src); setTimeout(redraw, 300); return; }
       sheet = G.restyle.walkSheet(entry.data, outfitColours(p.def.look, o.layers || [], p.wet, p.keepHair)); frames = entry.data.meta.walk.frames;
       const c = caption?.(o); what.innerHTML = c || ''; }, 40); };
+    const entryGN = fr => fr.filter(x => x.gait != null && x.dir === 'front').length || 8;
     const loop = now => { if (!stage.isConnected) { if (now - t0 > 1500) return; requestAnimationFrame(loop); return; } t0 = now;
-      if (sheet && frames) { const k = Math.floor(now / 110) % 8, f = (walkOn && frames.find(x => x.key === `gait:${dir}:${k}`)) || frames.find(x => x.key === `stand:${dir}:0`) || frames[0];
+      if (sheet && frames) { const GN = entryGN(frames), k = Math.floor(now / (880 / GN)) % GN, f = (walkOn && frames.find(x => x.key === `gait:${dir}:${k}`)) || frames.find(x => x.key === `stand:${dir}:0`) || frames[0];
         const g = fc.getContext('2d'), base0 = frames.find(x => x.key === 'stand:front:0'), s = (fc.height - 30) / base0.oy;
         g.clearRect(0, 0, fc.width, fc.height); g.fillStyle = 'rgba(110,60,60,.16)'; g.beginPath(); g.ellipse(fc.width / 2, fc.height - 18, 34, 9, 0, 0, 7); g.fill();
         g.imageSmoothingQuality = 'high'; g.save(); g.translate(fc.width / 2, fc.height - 18); if (dir === 'side') g.scale(-1, 1); g.drawImage(sheet, f.x, 0, f.w, f.h, -f.ox * s, -f.oy * s, f.w * s, f.h * s); g.restore(); }

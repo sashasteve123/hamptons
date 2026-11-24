@@ -6,7 +6,7 @@ const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m
 await p.goto('http://127.0.0.1:8765/dist/hamptons/#debug'); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(2500);
 for (const id of ids) await p.evaluate(id => __game.loadSource(__game.people[id].src), id);
 await p.waitForTimeout(3500);
-const url = await p.evaluate(ids => { const G = __game, S = 3, CW = 34, CH = 54, faces = ['down', 'right', 'up'], steps = [0, .5, 1, 1.5, 2, 2.5, 3, 3.5];
+const url = await p.evaluate(ids => { const G = __game, S = 4, CW = 34, CH = 54, faces = ['down', 'right', 'up'], steps = [0, .5, 1, 1.5, 2, 2.5, 3, 3.5];
   const c = document.createElement('canvas'); c.width = CW * S * steps.length; c.height = CH * S * faces.length * ids.length; const g = c.getContext('2d'); g.fillStyle = '#b8d8a0'; g.fillRect(0, 0, c.width, c.height);
   ids.forEach((id, ii) => faces.forEach((f, fi) => steps.forEach((st, si) => { const q = G.people[id], save = { x: q.x, y: q.y, face: q.face, moving: q.moving, pose: q.pose, step: q.step, pair: q.pair, emote: q.emote, goal: q.goal };
     Object.assign(q, { x: CW / 2, y: CH - 4, face: f, moving: true, pose: 'stand', step: st, pair: null, emote: null, goal: null });

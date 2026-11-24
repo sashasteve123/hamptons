@@ -32,6 +32,16 @@ needs as data; nothing in here may name a Hamptons place or person.
   wardrobe, falling back sensibly (no beach outfit: swimwear, then day clothes).
 - `makeDrawer` draws restyled sprites: stand/walk, sit, lie (face up, along the towel), sleep (head on
   the pillow), swim (head and shoulders, ripples), dance.
+- **The sheet** (`restyle.js` `dressSheet`, baked once per person and outfit, cached): every cell is the painted head over
+  a body drawn by `dress.js` `drawBody`. Cells: each painted frame (`stand:*`, `stand+eve:*`, `sit:back:0`; a back step and
+  the painted front/side sit share another cell, `f.alias`), the walk `gait:<dir>:<k>` (12 per direction, the body rising
+  and falling, the head with it), `seat:<dir>` (on a chair, legs and all, hands in the lap), `hold:<dir>` and
+  `seathold:<dir>` (one hand up: a glass, a cup, a book, flowers, the phone). `f.hand` is where the drawn hand is, and
+  `inHand` puts what they hold there. Cells are 12px taller than the painting (the foot stepping toward you lands lower).
+- **Bodies** (`drawBody`): proportions by sex (`BODY` in dress.js, refined by `look.build`), a little 3D rig projected
+  front, side or back: two-bone legs (heel strike, toe-off, the knee coming through), arms swinging against them with the
+  elbow bending forward, hips swaying over the standing leg; limbs shaded as cylinders lit from the upper left; shoes by
+  kind; skirts, coat hems and wide trousers moved by the legs; long added hair sways (restyle.js `hairSway`).
 
 ## Social
 

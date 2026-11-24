@@ -4,7 +4,7 @@
 // shine and shadow survive; skin is gently shifted; eyes and lips stay as painted.
 import { hexToRgb, clamp } from '../core/util.js';
 import { backdrop, glowHalo, sparkle, finish } from './portrait.js';
-import { outfitSpec, drawBody, drawBust, drawEarrings } from './dress.js';
+import { outfitSpec, drawBody, drawBust, drawEarrings, gaitBob } from './dress.js';
 
 const SKIN = 1, HAIR = 2, GA = 3, GB = 4, KEEP = 5;
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + src)); i.src = src; });
@@ -71,7 +71,7 @@ export function makeRestyle(base, meta) {
     g.putImageData(out, 0, 0);
     return c;
   }
-  const key = (name, kind, col) => name + kind + col.skin + col.hair + col.a + col.b + (col.lips || '') + (col.bare ? 'bare' : '') + (col.spec ? JSON.stringify(col.spec) + (col.hairLength || '') + (col.hairFull ? 'F' : '') + (col.glow ? 'g' : '') : '') + (col.hairDo || '') + (col.dyed ? 'd' : '') + (col.neckFix ? 'n' : '') + (kind === 'f' && col.makeup ? JSON.stringify(col.makeup) : '');
+  const key = (name, kind, col) => name + kind + col.skin + col.hair + col.a + col.b + (col.lips || '') + (col.bare ? 'bare' : '') + (col.spec ? JSON.stringify(col.spec) + (col.build || '') + (col.hairLength || '') + (col.hairFull ? 'F' : '') + (col.glow ? 'g' : '') : '') + (col.hairDo || '') + (col.dyed ? 'd' : '') + (col.neckFix ? 'n' : '') + (kind === 'f' && col.makeup ? JSON.stringify(col.makeup) : '');
   function walkSheet(src, col) { const k = key(src.name, 'w', col); let c = cache.get(k); if (!c) { c = paint(src.walk, col); if (col.spec) c = dressSheet(c, src, col); cache.set(k, c); if (cache.size > 120) cache.delete(cache.keys().next().value); } return c; }
   function faceCanvas(src, col) {
     if (src.meta.bakedHair && !col.dyed) col = { ...col, keepHair: true };   // the bake already chose this hair's colour (unless it has been dyed since: GLAM)
@@ -86,67 +86,101 @@ export function makeRestyle(base, meta) {
 function dressSheet(painted, src, col) {
   const pic = src.walk, W = painted.width, L = pic.lab, frames = src.meta.walk.frames, sex = src.meta.sex;
   const Hs = frames.find(f => f.key === 'stand:front:0').oy, u = Hs / 100;
-  // the walk in motion: eight poses round a stride for each way of facing, in cells to the right of the painted frames
-  // (the same painted head, a body drawn at each point of the stride, the whole figure bobbing as it goes)
-  const GN = 8, GW = 72, gaitBase = W; if (!src.meta.walk._gait) { src.meta.walk._gait = 1; ['front', 'side', 'back'].forEach((dir, di) => { const b = frames.find(f => f.key === `stand:${dir}:0`); if (!b) return;
-    for (let k = 0; k < GN; k++) frames.push({ key: `gait:${dir}:${k}`, dir, gait: k, base: b.key, w: GW, h: b.h, ox: GW / 2, oy: b.oy, x: gaitBase + (di * GN + k) * GW }); }); }
-  const OW = gaitBase + 3 * GN * GW;
-  const out = document.createElement('canvas'); out.width = OW; out.height = painted.height; const og = out.getContext('2d');
-  const layer = document.createElement('canvas'); layer.width = OW; layer.height = painted.height; const g = layer.getContext('2d');
+  // The sheet is all cells, each the painted head (and long painted hair) over a body drawn fresh, wide enough for that body:
+  // every painted frame gets one (standing, a step, evening, seated: f.p remembers where it was in the painting), and then the
+  // walk (GN poses round a stride for each way of facing, the figure rising and falling as it goes), seated on a chair (seat:*,
+  // legs and all) and a hand up holding something, standing (hold:*) or seated (seathold:*), each with the head of the standing
+  // frame that faces that way. Cells are PAD taller than the painting: from the front, the foot stepping toward you lands lower.
+  if (!src.meta.walk._gait) { let x = 0; const add = o => { frames.push({ ...o, x }); x += o.w; };
+    // (a step seen from behind is never shown, nor the painted sitting front and side: they share the cell of the standing one)
+    const alias = f => { const [kind, dir, st] = f.key.split(':'); return kind === 'sit' && dir !== 'back' ? 'seat:' + dir : dir === 'back' && +st ? `${kind}:back:0` : null; };
+    for (const f of frames.slice()) { const [kind, dir] = f.key.split(':'), w = kind === 'sit' ? (dir === 'side' ? 104 : 72) : dir === 'side' ? 80 : 72;
+      f.p = { x: f.x, w: f.w, h: f.h, ox: f.ox, oy: f.oy }; if (alias(f)) { f.alias = alias(f); continue; } Object.assign(f, { x, w, h: f.h + PAD, ox: kind === 'sit' && dir === 'side' ? 36 : w / 2 }); x += w; }
+    for (const dir of ['front', 'side', 'back']) { const b = frames.find(f => f.key === `stand:${dir}:0`); if (!b) continue; const w = dir === 'side' ? 88 : 72, h = b.h;
+      for (let k = 0; k < GN; k++) add({ key: `gait:${dir}:${k}`, dir, gait: k, base: b.key, w, h, ox: w / 2, oy: b.oy });
+      const cut = Math.round(b.oy * .56), sw = dir === 'side' ? 104 : 72, sox = dir === 'side' ? 36 : 36, soy = cut + Math.round(b.oy * .3);
+      add({ key: `seat:${dir}`, dir, seat: true, base: b.key, w: sw, h, ox: sox, oy: soy, cut });
+      if (dir !== 'back') { add({ key: `hold:${dir}`, dir, hold: true, base: b.key, w: dir === 'side' ? 76 : 72, h, ox: dir === 'side' ? 32 : 36, oy: b.oy }); add({ key: `seathold:${dir}`, dir, seat: true, hold: true, base: b.key, w: sw, h, ox: sox, oy: soy, cut }); } }
+    for (const f of frames) if (f.alias) { const t = frames.find(x => x.key === f.alias); if (t) Object.assign(f, { x: t.x, w: t.w, h: t.h, ox: t.ox, oy: t.oy, cut: t.cut, seat: t.seat }); }
+    src.meta.walk._gait = GN; src.meta.walk._w = x; }
+  const OW = src.meta.walk._w, OH = painted.height + PAD, skin = col.skin || '#e8c4a8';
+  const out = document.createElement('canvas'); out.width = OW; out.height = OH; const og = out.getContext('2d');
+  const layer = document.createElement('canvas'); layer.width = OW; layer.height = OH; const g = layer.getContext('2d');
   const pg = painted.getContext('2d'), im = pg.getImageData(0, 0, W, painted.height), d = im.data;
-  for (const f of frames) { if (f.gait != null) continue;
-    const [kind, dir, st] = f.key.split(':'), sit = kind === 'sit', cx = Math.round(f.x + f.ox);
+  // long hair is the same shape in every cell that faces one way: painted once, then stamped (leaning with the stride)
+  const stamps = new Map(), HX = Math.round(16 * u), HY = Math.round(14 * u);
+  const hairStamp = (k, cx, ny, sway, draw) => { let c = stamps.get(k); if (!c) { c = document.createElement('canvas'); c.width = 2 * HX; c.height = Math.round(44 * u); draw(c.getContext('2d')); stamps.set(k, c); }
+    swayed(g, cx, ny, 25 * u, sway, () => g.drawImage(c, cx - HX, ny - HY)); };
+  const inCell = (f, draw) => { g.save(); g.beginPath(); g.rect(f.x, 0, f.w, OH); g.clip(); draw(); g.restore(); };
+  for (const f of frames) { if (f.base || f.alias) continue;
+    const [kind, dir, st] = f.key.split(':'), sit = kind === 'sit', P0 = f.p, pcx = Math.round(P0.x + P0.ox), cx = Math.round(f.x + f.ox);
     // the neck: where cloth first appears under the chin, down the middle of the figure
     let ny = Math.round(.2 * Hs);
-    if (dir !== 'back') for (let y = Math.round(.13 * Hs); y < .26 * Hs; y++) { let n = 0; for (let x = cx - 2; x <= cx + 2; x++) { const k = L[y * W + x]; if (k === 3 || k === 4) n++; } if (n >= 3) { ny = y; break; } }
+    if (dir !== 'back') for (let y = Math.round(.13 * Hs); y < .26 * Hs; y++) { let n = 0; for (let x = pcx - 2; x <= pcx + 2; x++) { const k = L[y * W + x]; if (k === 3 || k === 4) n++; } if (n >= 3) { ny = y; break; } }
     ny = clamp(ny, Math.round(.17 * Hs), Math.round(.215 * Hs));
     if (col.neckFix && dir !== 'back') { // GLAM: hair up (or cut short) shows the neck: where the painting widens below the chin is where the shoulders begin
-      const run = y => { let n = 0; for (let x = cx - 8; x <= cx + 8; x++) if (L[y * W + x] === 1) n++; return n; }, w0 = run(Math.round(.14 * Hs));
+      const run = y => { let n = 0; for (let x = pcx - 8; x <= pcx + 8; x++) if (L[y * W + x] === 1) n++; return n; }, w0 = run(Math.round(.14 * Hs));
       for (let y = Math.round(.145 * Hs); y < ny; y++) if (run(y) > w0 * 1.3 + 1) { ny = Math.max(Math.round(.158 * Hs), y + Math.round(.6 * u)); break; } }
     // the hair's own colour, from the crown, so collars and cravats mislabelled as hair can be told apart
     let hr = 0, hg = 0, hb = 0, hn = 0, S = pic.data;
-    for (let y = Math.round(.01 * Hs); y < .09 * Hs; y++) for (let x = f.x; x < f.x + f.w; x++) { const i = y * W + x; if ((L[i] === 2 || L[i] === 5) && S[i * 4 + 3] > 200) { hr += S[i * 4]; hg += S[i * 4 + 1]; hb += S[i * 4 + 2]; hn++; } }
+    for (let y = Math.round(.01 * Hs); y < .09 * Hs; y++) for (let x = P0.x; x < P0.x + P0.w; x++) { const i = y * W + x; if ((L[i] === 2 || L[i] === 5) && S[i * 4 + 3] > 200) { hr += S[i * 4]; hg += S[i * 4 + 1]; hb += S[i * 4 + 2]; hn++; } }
     const hairLike = i => hn && Math.abs(S[i * 4] - hr / hn) + Math.abs(S[i * 4 + 1] - hg / hn) + Math.abs(S[i * 4 + 2] - hb / hn) < 110;
-    // keep the face and the hair; collars, cravats, ruffs and everything below the neck go
-    for (let y = Math.round(.14 * Hs); y < f.h; y++) for (let x = f.x; x < f.x + f.w; x++) {
+    // keep the face and the hair; collars, cravats, ruffs and everything below the neck go (short hair stops at the nape)
+    const hairTo = col.hairDo ? ny - .6 * u : src.meta.hair === 'long' ? .72 * Hs : ny + (src.meta.hair === 'up' ? 1.5 : -.5) * u;
+    // the painted neck: traced down from the jaw, never wider than at its narrowest (the painting's own neckline goes), and
+    // fading into the drawn neck below the chin
+    const neck = [], fade0 = col.neckFix ? Math.min(.172 * Hs, ny - .4 * u) : .172 * Hs; { let mn = 1e9, mc = pcx;
+      for (let y = Math.round(.13 * Hs); y < ny; y++) { let x0 = -1; for (let dx = 0; dx < 4 * u && x0 < 0; dx++) { if (L[y * W + pcx + dx] === 1) x0 = pcx + dx; else if (L[y * W + pcx - dx] === 1) x0 = pcx - dx; }
+        if (x0 < 0) continue; let l = x0, r = x0; while (l > P0.x && L[y * W + l - 1] === 1) l--; while (r < P0.x + P0.w - 1 && L[y * W + r + 1] === 1) r++;
+        const hw = (r - l + 1) / 2; if (hw < mn) { mn = hw; mc = (l + r) / 2; } neck[y] = hw > mn + .6 * u ? [mc, mn + .3 * u] : [(l + r) / 2, hw]; } }
+    for (let y = Math.round(.14 * Hs); y < P0.h; y++) for (let x = P0.x; x < P0.x + P0.w; x++) {
       const i = y * W + x, k = L[i];
-      if (k === 1 && (y < (col.neckFix ? Math.min(.172 * Hs, ny - .4 * u) : .172 * Hs) || (y < ny && Math.abs(x - cx) < 2.2 * u))) continue; // chin and the neck itself
-      if ((k === 2 || k === 5) && y < (col.hairDo ? ny - .6 * u : .72 * Hs) && hairLike(i)) continue; // hair falling past the shoulders (or, worn up, only to the nape)
-      if (k === 5 && y < .155 * Hs) continue;                            // the mouth
+      if (k === 1 && y < ny && neck[y] && Math.abs(x - neck[y][0]) <= neck[y][1]) { if (y > fade0) d[i * 4 + 3] *= clamp((ny - y) / (ny - fade0 + 1), 0, 1); continue; } // chin and the neck itself
+      if ((k === 2 || k === 5) && y < hairTo && hairLike(i)) continue; // hair falling past the shoulders (or, worn up, only to the nape)
+      if (k === 5 && y < .155 * Hs && Math.abs(x - pcx) < 6 * u) continue; // the mouth
       d[i * 4 + 3] = 0;
     }
-    if (col.hairLength === 'long') longHairBack(g, cx, ny, u, dir, col, sex);
-    if (col.hairDo) hairDoSprite(g, cx, ny, u, dir, col, false);
-    drawBody(g, col.spec, { cx, ny, feet: f.oy, u, dir, step: +st || 0, sit, sex }, col.skin || '#e8c4a8');
-    f._ny = ny;
+    const o = {}; inCell(f, () => {
+      if (col.hairLength === 'long') hairStamp('b' + dir, cx, ny, 0, q => longHairBack(q, HX, HY, u, dir, col, sex));
+      if (col.hairDo) hairDoSprite(g, cx, ny, u, dir, col, false);
+      drawBody(g, col.spec, { cx, ny, feet: f.oy, u, dir, step: +st || 0, sit, sex, build: col.build, out: o }, skin); });
+    f._ny = ny; f.hand = o.hands[1] || null;
   }
-  // the gait cells: hair behind, the body at that point of the stride (lowest where the legs are widest), the head on top
-  const bob = k => Math.round(Math.abs(Math.sin(k / GN * Math.PI * 2)) * .8 * u);
-  for (const f of frames) { if (f.gait == null) continue; const b = frames.find(x => x.key === f.base); if (!b || b._ny == null) continue;
-    const cx = Math.round(f.x + f.ox), ny = b._ny + bob(f.gait); f._ny = ny;
-    if (col.hairLength === 'long') longHairBack(g, cx, ny, u, f.dir, col, sex);
-    if (col.hairDo) hairDoSprite(g, cx, ny, u, f.dir, col, false);
-    drawBody(g, col.spec, { cx, ny, feet: f.oy, u, dir: f.dir, step: 0, phase: f.gait / GN * Math.PI * 2, sit: false, sex }, col.skin || '#e8c4a8'); }
+  // the drawn cells: hair behind, the body at that point of the stride (or seated, or holding), the head on top
+  for (const f of frames) { if (!f.base) continue; const b = frames.find(x => x.key === f.base); if (!b || b._ny == null) continue;
+    const cx = Math.round(f.x + f.ox), ph = f.gait != null ? f.gait / GN * Math.PI * 2 : null, bob = ph != null ? Math.round(gaitBob(ph, sex) * u) : 0, ny = b._ny + bob; f._ny = ny; f._bob = bob; f._ph = ph;
+    const o = {}; inCell(f, () => {
+      if (col.hairLength === 'long') hairStamp('b' + f.dir, cx, ny, hairSway(ph, f.dir, u), q => longHairBack(q, HX, HY, u, f.dir, col, sex));
+      if (col.hairDo) hairDoSprite(g, cx, ny, u, f.dir, col, false);
+      drawBody(g, col.spec, { cx, ny, feet: f.oy, floor: f.oy, u, dir: f.dir, step: 0, phase: ph, bob, seat: !!f.seat, hold: !!f.hold, sex, build: col.build, out: o }, skin); });
+    f.hand = o.hold || o.hands[1] || null; }
   pg.putImageData(im, 0, 0);
-  og.filter = 'blur(0.45px)'; og.drawImage(layer, 0, 0); og.filter = 'none';
-  og.drawImage(painted, 0, 0);
-  for (const f of frames) { if (f.gait == null) continue; const b = frames.find(x => x.key === f.base); if (!b) continue; const dx = Math.round(f.x + f.ox - (b.x + b.ox)); og.drawImage(painted, b.x, 0, b.w, b.h, b.x + dx, bob(f.gait), b.w, b.h); }
-  if (col.hairLength === 'long') { g.clearRect(0, 0, OW, layer.height); for (const f of frames) if (f._ny != null) longHairFront(g, Math.round(f.x + f.ox), f._ny, u, f.dir || f.key.split(':')[1], col); og.filter = 'blur(0.35px)'; og.drawImage(layer, 0, 0); og.filter = 'none'; }
-  if (col.hairDo) { g.clearRect(0, 0, OW, layer.height); for (const f of frames) if (f._ny != null && !f.key.startsWith('sit')) hairDoSprite(g, Math.round(f.x + f.ox), f._ny, u, f.dir || f.key.split(':')[1], col, true, f.gait != null ? bob(f.gait) : 0); og.filter = 'blur(0.3px)'; og.drawImage(layer, 0, 0); og.filter = 'none'; }
+  soft(og, layer);
+  for (const f of frames) { if (f.alias) continue; const b = f.base ? frames.find(x => x.key === f.base) : f, q = b?.p; if (!q) continue; // the painted head, into its cell
+    og.save(); og.beginPath(); og.rect(f.x, 0, f.w, OH); og.clip(); og.drawImage(painted, q.x, 0, q.w, q.h, Math.round(f.x + f.ox - q.ox), f._bob || 0, q.w, q.h); og.restore(); }
+  if (col.hairLength === 'long') { g.clearRect(0, 0, OW, OH); for (const f of frames) if (f._ny != null && !f.alias) { const dir = f.dir || f.key.split(':')[1]; hairStamp('f' + dir, Math.round(f.x + f.ox), f._ny, hairSway(f._ph, f.dir, u), q => longHairFront(q, HX, HY, u, dir, col)); } soft(og, layer); }
+  if (col.hairDo) { g.clearRect(0, 0, OW, OH); for (const f of frames) if (f._ny != null && !f.alias && !f.key.startsWith('sit')) hairDoSprite(g, Math.round(f.x + f.ox), f._ny, u, f.dir || f.key.split(':')[1], col, true, f._bob || 0, hairSway(f._ph, f.dir, u)); soft(og, layer); }
   return out;
 }
+const GN = 12, PAD = 12;
+// lay the drawn layer down under the painted heads (a blur filter here, once, cost more than drawing all the bodies)
+function soft(og, layer) { og.drawImage(layer, 0, 0); }
+// long hair swings a little with the walk: side to side behind the hips (seen from the front or behind), back and forth in profile
+const hairSway = (ph, dir, u) => ph == null ? 0 : dir === 'side' ? (-.5 + .45 * Math.sin(2 * ph - .6)) * u : 1.1 * u * Math.sin(ph - .1 * Math.PI - 1.1);
+// lean a shape hung from (x, y0) so its lower end moves by `dx` over `len`
+function swayed(g, x, y0, len, dx, draw) { if (!dx) return draw(); g.save(); g.translate(x, y0); g.transform(1, 0, dx / len, 1, 0, 0); g.translate(-x, -y0); draw(); g.restore(); }
 // GLAM: hair worn up, at walking size. 'up' a chignon at the nape, 'bun' a knot on the crown, 'ponytail' a tail from the
 // back of the head, 'braid' a plait over the shoulder (down the back from behind). Behind the head (front: false) or over
 // it (front: true); in profile the back of the head is to the left.
-function hairDoSprite(g, cx, ny, u, dir, col, front, dy = 0) {
+function hairDoSprite(g, cx, ny, u, dir, col, front, dy = 0, sway = 0) {
   const k = col.hairDo, c = col.hair || '#8a6a4a', side = dir === 'side', back = dir === 'back', top = 1.4 * u + dy;
   const blob = (x, y, rx, ry) => hairPaint(g, () => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); }, c, x - rx, x + rx, y - ry, y + ry);
   if (k === 'bun') { if (front === (back || side)) blob(side ? cx - 2 * u : cx, side ? top + 1.2 * u : back ? top + 1.4 * u : top + .3 * u, 2.2 * u, 2 * u); return; }
   if (!front) return;
   if (k === 'up') { if (back) blob(cx, ny - 3.4 * u, 2.5 * u, 1.9 * u); else if (side) blob(cx - 3.5 * u, ny - 3.8 * u, 1.9 * u, 2.1 * u); return; }
-  if (k === 'ponytail') { if (dir === 'front') return; const x0 = side ? cx - 3.4 * u : cx, y0 = side ? 6.5 * u + dy : 7 * u + dy, x1 = side ? cx - 4.6 * u : cx + .3 * u, y1 = ny + (side ? 4.5 : 6) * u;
+  if (k === 'ponytail') { if (dir === 'front') return; return swayed(g, cx, 7 * u + dy, ny + 6 * u - 7 * u - dy, sway * .8, () => { const x0 = side ? cx - 3.4 * u : cx, y0 = side ? 6.5 * u + dy : 7 * u + dy, x1 = side ? cx - 4.6 * u : cx + .3 * u, y1 = ny + (side ? 4.5 : 6) * u;
     hairPaint(g, () => { g.beginPath(); g.moveTo(x0 - .9 * u, y0); g.quadraticCurveTo(x0 - 1.8 * u, (y0 + y1) / 2, x1 - .3 * u, y1); g.quadraticCurveTo(x1 + .3 * u, y1 + .8 * u, x1 + .5 * u, y1 - .2 * u); g.quadraticCurveTo(x0 + 1.6 * u, (y0 + y1) / 2, x0 + .9 * u, y0); g.closePath(); }, c, x0 - 2 * u, x0 + 2 * u, y0, y1);
-    blob(x0, y0, 1.1 * u, .8 * u); return; }
+    blob(x0, y0, 1.1 * u, .8 * u); }); }
   if (k === 'braid') { const x0 = side ? cx - 3.2 * u : back ? cx : cx + 3.4 * u, y0 = ny - 4 * u, x1 = side ? cx - 3.6 * u : back ? cx : cx + 4.2 * u, y1 = ny + (side ? 10 : 11) * u, n = 7;
     for (let i = 0; i < n; i++) { const t = i / (n - 1), x = x0 + (x1 - x0) * t + (i % 2 ? .5 : -.5) * u, y = y0 + (y1 - y0) * t, r = (1.25 - t * .45) * u; hairPaint(g, () => { g.beginPath(); g.ellipse(x, y, r, r * 1.25, (i % 2 ? .5 : -.5), 0, 7); }, c, x - r, x + r, y - r, y + r); }
     g.fillStyle = shadeHex(c, .6); g.beginPath(); g.arc(x1, y1 + 1 * u, .45 * u, 0, 7); g.fill(); }
@@ -164,23 +198,23 @@ function hairPaint(g, path, c, x0, x1, y0, y1) {
     g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + wv, y0 + (y1 - y0) * .33, x - wv, y0 + (y1 - y0) * .66, x + wv * .5, y1); g.stroke(); }
   g.restore();
 }
-function longHairBack(g, cx, ny, u, dir, col, front) {
+function longHairBack(g, cx, ny, u, dir, col, front, sway = 0) {
   const c = col.hair || '#e6c06f', side = dir === 'side', w = (side ? 4 : 5.6) * u, top = ny - (front ? 5 : 9) * u, bot = ny + (dir === 'back' ? 25 : 21) * u, o = side ? -2.4 * u : 0;
   // fuller below the shoulders, softly waved at the edges, ending in a rounded point
   const p = () => { g.beginPath(); g.moveTo(cx - w * .7 + o, top);
     g.bezierCurveTo(cx - w * 1.15 + o, ny + 2 * u, cx - w * 1.3 + o, ny + 10 * u, cx - w * 1.05 + o, bot - 7 * u);
     g.quadraticCurveTo(cx - w * .9 + o, bot - 2 * u, cx - w * .45 + o, bot - .5 * u); g.quadraticCurveTo(cx + o, bot + 1.4 * u, cx + w * .45 + o, bot - .5 * u);
     g.quadraticCurveTo(cx + w * .9 + o, bot - 2 * u, cx + w * 1.05 + o, bot - 7 * u); g.bezierCurveTo(cx + w * 1.3 + o, ny + 10 * u, cx + w * 1.15 + o, ny + 2 * u, cx + w * .7 + o, top); g.closePath(); };
-  hairPaint(g, p, c, cx - w * 1.3 + o, cx + w * 1.3 + o, top, bot);
+  swayed(g, cx, ny, bot - ny, sway, () => hairPaint(g, p, c, cx - w * 1.3 + o, cx + w * 1.3 + o, top, bot));
 }
-function longHairFront(g, cx, ny, u, dir, col) {
-  if (dir === 'back') { longHairBack(g, cx, ny, u, dir, col, true); return; }
+function longHairFront(g, cx, ny, u, dir, col, sway = 0) {
+  if (dir === 'back') { longHairBack(g, cx, ny, u, dir, col, true, sway); return; }
   const c = col.hair || '#e6c06f';
   for (const s of dir === 'side' ? [-1] : [-1, 1]) { // a lock over each shoulder, a soft S that thins to the ends
     const x0 = cx + s * 4.2 * u + (dir === 'side' ? 1.5 * u : 0), y0 = ny - 6 * u, y1 = ny + 16 * u;
     const p = () => { g.beginPath(); g.moveTo(x0 - s * 1.4 * u, y0); g.bezierCurveTo(x0 + s * 1.4 * u, ny + 1 * u, x0, ny + 9 * u, x0 + s * 1.4 * u, y1);
       g.bezierCurveTo(x0 + s * 3.4 * u, ny + 10 * u, x0 + s * 3.6 * u, ny + 2 * u, x0 + s * 1.8 * u, y0); g.closePath(); };
-    hairPaint(g, p, c, x0 - 2 * u, x0 + 3.5 * u, y0, y1);
+    swayed(g, x0, ny, y1 - ny, sway * .7, () => hairPaint(g, p, c, x0 - 2 * u, x0 + 3.5 * u, y0, y1));
   }
 }
 
@@ -434,7 +468,7 @@ export function outfitColours(look, layers = [], wet, keepHair) {
   const hair = keepHair ? null : wet ? shadeHex(look.hair, .72) : look.hair;
   const hd = gl.hairDo && !wet ? gl.hairDo : null, up = hd && hd !== 'long' && hd !== 'down';
   return { skin: look.skin, hair: hair || look.hair, keepHair, a: a || '#f2ece2', b: b || a || '#f2ece2', spec: outfitSpec(layers), hairLength: up ? null : hd === 'long' ? 'long' : look.hairLength, hairFull: up ? false : look.hairFull, glow: look.glow,
-    hairDo: up ? hd : null, dyed, lips: gl.lips || undefined, neckFix: !!(up || gl.shortened) };
+    hairDo: up ? hd : null, dyed, lips: gl.lips || undefined, neckFix: !!(up || gl.shortened), build: look.build };
 }
 
 function shadeHex(h, f) { const [r, g, b] = hexToRgb(h); return '#' + [r, g, b].map(v => Math.round(v * f).toString(16).padStart(2, '0')).join(''); }

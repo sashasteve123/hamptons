@@ -222,7 +222,8 @@ export function makeDrawer(G) {
     const dir = p.face === 'up' ? 'back' : p.face === 'down' ? 'front' : 'side', flip = p.face === 'left';
     const stepI = p.moving ? [0, 1, 0, -1][Math.floor(p.step) % 4] : 0;
     let f = F[`${pre}:${dir}:${stepI}`] || F[`stand:${dir}:${stepI}`] || F['stand:front:0'];
-    if (p.moving) { const gk = F[`gait:${dir}:${Math.floor(((p.step % 4) + 4) % 4 / 4 * 8) % 8}`]; if (gk && sheet.width >= gk.x + gk.w) f = gk; } // the smooth walk: eight poses round a stride
+    const GN = src.data.meta.walk._gait || 8; let walking = false;
+    if (p.moving) { const gk = F[`gait:${dir}:${Math.floor(((p.step % 4) + 4) % 4 / 4 * GN) % GN}`]; if (gk && sheet.width >= gk.x + gk.w) { f = gk; walking = true; } } // the smooth walk: poses round a stride (they rise and fall on their own)
     const base = F['stand:front:0'], H = (p.sex === 'm' ? 40 : 37.5) * ({ petite: .93, slight: .96, tall: 1.02, broad: 1.01 }[p.def.look?.build] || 1), k = H / base.oy;
     const pose = p.pose;
     ctx.save();
@@ -237,6 +238,9 @@ export function makeDrawer(G) {
       if (G.sun && G.sun.a > .2 && !p.wet) { const ey = -fr.oy * ky * .905; ctx.fillStyle = 'rgba(20,16,20,.88)'; ctx.beginPath(); ctx.ellipse(-1.15, ey, 1.05, .62, 0, 0, 7); ctx.ellipse(1.15, ey, 1.05, .62, 0, 0, 7); ctx.fill(); ctx.fillRect(-.3, ey - .2, .6, .35); } // sunglasses for sunbathing
       ctx.restore(); return; }
     const t = time / 1000, seed = p._seed ??= (strHash(p.id || 'x') % 997) / 997 * 6.283, act = p.playing ? ({ book: 'read', sketch: 'sketch', drink: 'drink', flowers: 'flowers', dish: 'dish', gift: 'gift', bags: 'shop', tea: 'tea' })[p.held?.k] : p.goal?.act, idle = !p.moving && (!pose || pose === 'stand');
+    // something in the hand: a pose with that hand up (a glass, a cup, a book, flowers, the phone), standing or seated
+    const pr0 = p.pair && p.pair.until > time ? p.pair : null, holding = !p.moving && dir !== 'back' && (pose === 'stand' || !pose || pose === 'sit') && (HOLD.has(pr0?.kind === 'toast' ? 'toast' : act) || onPhone(p, act, t, seed));
+    if (holding && pose !== 'sit') { const hf = F[`hold:${dir}`]; if (hf && sheet.width >= hf.x + hf.w) f = hf; }
     let rot = 0, bob = 0;
     if (pose === 'dance') { const beat = t * 2 * Math.PI * 2 + seed; bob = -Math.abs(Math.sin(beat / 2)) * 2.2; rot = Math.sin(beat / 4) * .07; f = F[`${pre}:${['front', 'side', 'front', 'side'][Math.floor(time / 600 + p.x) % 4]}:${[0, 1, 0, -1][Math.floor(time / 160) % 4]}`] || f; }
     else if (pose === 'use' && act === 'barre') bob = -Math.abs(Math.sin(t * 1.1 + seed)) * 1.6; // pliés at the barre
@@ -251,7 +255,7 @@ export function makeDrawer(G) {
     if (pr) { const q = pr.with, d = Math.sign(q.x - p.x) || 1, k = { hug: 4.2, kiss: 5, dance: 3.2, toast: 1.6, slap: pr.lead ? 2.4 : -1.2 }[pr.kind] || 0, ph = Math.min(1, (time - pr.from) / 500);
       px = d * k * ph; rot += d * ({ hug: .05, kiss: .085, dance: .03 + Math.sin(t * 1.4 + seed) * .04, toast: .02, slap: pr.lead ? .06 : -.12 * Math.max(0, 1 - (time - pr.from) / 900) }[pr.kind] || 0) * ph;
       if (pr.kind === 'dance') bob -= Math.abs(Math.sin(t * 1.3 + seed)) * .5; }
-    else if (p.moving && pose !== 'swim') bob -= Math.abs(Math.sin((p.step || 0) * Math.PI)) * .7; // a light step
+    else if (p.moving && pose !== 'swim' && !walking) bob -= Math.abs(Math.sin((p.step || 0) * Math.PI)) * .7; // a light step
     const bath = pose === 'swim' && act === 'bath' && !p.moving, bx = bath ? p.goal.ox || 0 : lx, byy = bath ? -13 : 0; // in the tub: just behind the tile in front of it
     ctx.translate(p.x + px + bx, p.y + bob + byy); if (rot) ctx.rotate(rot);
     if (flip) ctx.scale(-1, 1);
@@ -262,12 +266,17 @@ export function makeDrawer(G) {
       const cut = f.oy * .56; ctx.drawImage(sheet, f.x, 0, f.w, cut, -f.ox * k, -f.oy * k - 3, f.w * k, cut * k); doing(ctx, p, act, H + 3, dir, t, seed, -3, G); ctx.restore(); return; }
     if (pose === 'sit') { // seated: the body from the hips up, lowered onto the seat; legs bent in front (seen from behind, hidden by the body and the table)
       const fs = F[`${pre}:${dir}:0`] || F[`stand:${dir}:0`] || f, cut = fs.oy * .56, seat = H * .3, drop = fs.oy * k - cut * k - seat;
+      const sc = (holding && F[`seathold:${dir}`]) || F[`seat:${dir}`];
+      if (sc && sheet.width >= sc.x + sc.w) { // drawn seated, legs and all, the hands in the lap (or one up, holding something)
+        ctx.drawImage(sheet, sc.x, 0, sc.w, sc.h, -sc.ox * k, -sc.oy * k, sc.w * k, sc.h * k);
+        if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, drop, handAt(sc, k), !!sc.hold);
+        ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - 7 + drop, time); return; }
       if (dir !== 'back') sitLegs(ctx, dir, H, seat, outfitSpec(o?.layers || []), p.def.look?.skin || '#e8c4a8');
       ctx.drawImage(sheet, fs.x, 0, fs.w, cut, -fs.ox * k, -seat - cut * k, fs.w * k, cut * k);
       if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, drop);
       ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - 7 + drop, time); return; }
     ctx.drawImage(sheet, f.x, 0, f.w, f.h, -f.ox * k, -f.oy * k + sy, f.w * k, f.h * k);
-    if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, sy);
+    if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, sy, pose === 'dance' ? null : handAt(f, k, sy), !!f.hold);
     doing(ctx, p, act, H, dir, t, seed, sy, G);
     feelGlisten(ctx, G, p, H, time); // FEEL: just out of the sea: skin glistening, drips
     ctx.restore();
@@ -278,30 +287,34 @@ export function makeDrawer(G) {
 
 // What's in their hands: a glass when they're drinking, a book or a sketchbook, a cigarette (smoke curling),
 // shopping bags, and now and then a phone (lit up at night). Drawn in the figure's own frame (feet at 0,0).
-function inHand(g, act, p, H, dir, t, seed, sy) {
-  const side = dir === 'side', hx = side ? 2.4 : 5.2; let hy = -H * .43 + sy;
-  if (act === 'toast') { act = 'drink'; hy = -H * .62 + sy; } // glasses raised
+// hand: where the drawn hand is in this frame (world units, from the feet), if the sheet knows; held: that hand is up, holding.
+const HOLD = new Set(['drink', 'toast', 'tea', 'flowers', 'read', 'study', 'write', 'sketch', 'smoke', 'gift', 'dish']);
+const onPhone = (p, act, t, seed) => !p.moving && (seed % 1) > .82 && (!act || ['sit', 'lounge', 'stroll', 'stand'].includes(act)) && Math.sin(t * .12 + seed * 7) > .2;
+const handAt = (f, k, sy = 0) => f?.hand ? [(f.hand[0] - f.x - f.ox) * k, (f.hand[1] - f.oy) * k + sy] : null;
+function inHand(g, act, p, H, dir, t, seed, sy, hand, held) {
+  const side = dir === 'side', hx = hand ? hand[0] : side ? 2.4 : 5.2; let hy = hand ? hand[1] : -H * .43 + sy;
+  if (act === 'toast') { act = 'drink'; if (!held) hy = -H * .62 + sy; } // glasses raised
   if (act === 'drink' || act === 'dance' && (seed % 1) > .45) { // a coupe, a flute or a tumbler, catching the light
-    const kind = Math.floor(seed * 3) % 3, x = hx + .3, y = hy - .6 - Math.max(0, Math.sin(t * .7 + seed)) * (act === 'drink' ? 4 : 1);
+    const kind = Math.floor(seed * 3) % 3, x = hand ? hx : hx + .3, y = (hand ? hy - 1.1 : hy - .6) - Math.max(0, Math.sin(t * .7 + seed)) * (act === 'drink' ? (hand ? .6 : 4) : 1);
     g.fillStyle = 'rgba(235,245,250,.85)'; g.fillRect(x - .18, y, .36, 2.6);
     if (kind === 0) { g.beginPath(); g.moveTo(x - 1, y - 3.2); g.lineTo(x + 1, y - 3.2); g.lineTo(x + .45, y); g.lineTo(x - .45, y); g.closePath(); g.fill(); g.fillStyle = '#f2d88a'; g.fillRect(x - .7, y - 2.6, 1.4, 2.2); }
     else if (kind === 1) { g.beginPath(); g.moveTo(x - 1.6, y - 1.6); g.quadraticCurveTo(x, y + .4, x + 1.6, y - 1.6); g.fill(); g.fillStyle = '#e87a8a'; g.beginPath(); g.moveTo(x - 1.3, y - 1.5); g.quadraticCurveTo(x, y, x + 1.3, y - 1.5); g.fill(); }
     else { g.fillRect(x - 1.1, y - 2.6, 2.2, 2.8); g.fillStyle = '#c8843a'; g.fillRect(x - .9, y - 1.4, 1.8, 1.5); }
     g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x - .9, y - 3, .3, 1.4); return; }
-  if (act === 'smoke') { const x = hx, y = hy - 1; g.fillStyle = '#f4f0e6'; g.fillRect(x - .2, y - 1.8, .4, 1.8); g.fillStyle = '#ff7a3a'; g.fillRect(x - .25, y - 2.1, .5, .4);
+  if (act === 'smoke') { const x = hx, y = held ? hy - .3 : hy - 1; g.fillStyle = '#f4f0e6'; g.fillRect(x - .2, y - 1.8, .4, 1.8); g.fillStyle = '#ff7a3a'; g.fillRect(x - .25, y - 2.1, .5, .4);
     g.strokeStyle = 'rgba(230,230,235,.35)'; g.lineWidth = .5; for (let i = 0; i < 3; i++) { const ph = (t * .35 + i / 3) % 1; g.globalAlpha = 1 - ph; g.beginPath(); g.moveTo(x, y - 2.2 - ph * 10); g.quadraticCurveTo(x + Math.sin(t + i * 2) * 2, y - 4 - ph * 10, x + Math.sin(t * 1.3 + i) * 1.5, y - 6 - ph * 12); g.stroke(); } g.globalAlpha = 1; return; }
-  if (['read', 'study', 'write', 'sketch'].includes(act)) { const x = side ? 3 : 0, y = -H * .5 + sy; g.fillStyle = act === 'sketch' ? '#f4f0e6' : ['#7a2a2a', '#2f4a6a', '#3a5a3a'][Math.floor(seed) % 3]; g.fillRect(x - 2.2, y - 1.6, 4.4, 3.2); g.fillStyle = '#fbf8f0'; g.fillRect(x - 1.9, y - 1.3, 3.8, 2.6); g.fillStyle = 'rgba(60,40,40,.4)'; g.fillRect(x - .1, y - 1.3, .2, 2.6); return; }
+  if (['read', 'study', 'write', 'sketch'].includes(act)) { const x = held ? hx - (side ? 0 : 1.2) : side ? 3 : 0, y = held ? hy - .3 : -H * .5 + sy; g.fillStyle = act === 'sketch' ? '#f4f0e6' : ['#7a2a2a', '#2f4a6a', '#3a5a3a'][Math.floor(seed) % 3]; g.fillRect(x - 2.2, y - 1.6, 4.4, 3.2); g.fillStyle = '#fbf8f0'; g.fillRect(x - 1.9, y - 1.3, 3.8, 2.6); g.fillStyle = 'rgba(60,40,40,.4)'; g.fillRect(x - .1, y - 1.3, .2, 2.6); return; }
   if (act === 'flowers') { const x = hx - .4, y = hy - 1.4 + sy * 0; g.fillStyle = '#4a7a3a'; g.fillRect(x - .25, y, .5, 4.2); g.fillStyle = '#f4ece0'; g.beginPath(); g.moveTo(x - 2, y - .2); g.lineTo(x + 2, y - .2); g.lineTo(x + .5, y + 2.4); g.lineTo(x - .5, y + 2.4); g.closePath(); g.fill();
     for (const [dx, dy, c] of [[-1.2, -1, '#e8a0b0'], [1.1, -1.2, '#f4f0e6'], [0, -2, '#d84a6a'], [-.3, -.6, '#f2d0a0'], [1.4, -.2, '#e8a0b0']]) { g.fillStyle = c; g.beginPath(); g.arc(x + dx, y + dy, .95, 0, 7); g.fill(); } return; }
-  if (act === 'tea') { const x = side ? 2.6 : 3.8, y = hy - .9 - Math.max(0, Math.sin(t * .6 + seed)) * 2.5; g.fillStyle = '#f4efe6'; g.beginPath(); g.ellipse(x, y + 1.7, 2, .55, 0, 0, 7); g.fill(); /* the saucer */
+  if (act === 'tea') { const x = held ? hx : side ? 2.6 : 3.8, y = hy - .9 - Math.max(0, Math.sin(t * .6 + seed)) * (held ? .5 : 2.5); g.fillStyle = '#f4efe6'; g.beginPath(); g.ellipse(x, y + 1.7, 2, .55, 0, 0, 7); g.fill(); /* the saucer */
     g.fillStyle = '#fbf8f2'; g.beginPath(); g.moveTo(x - 1.2, y - .2); g.lineTo(x + 1.2, y - .2); g.lineTo(x + .9, y + 1.5); g.lineTo(x - .9, y + 1.5); g.closePath(); g.fill(); g.fillStyle = '#b8743a'; g.fillRect(x - 1.05, y - .25, 2.1, .4);
     g.strokeStyle = '#e8e0d4'; g.lineWidth = .3; g.beginPath(); g.arc(x + 1.35, y + .55, .5, -1.2, 1.2); g.stroke();
     g.strokeStyle = 'rgba(245,245,250,.45)'; g.lineWidth = .35; for (let i = 0; i < 2; i++) { const ph = (t * .45 + i / 2) % 1; g.globalAlpha = .8 * (1 - ph); g.beginPath(); g.moveTo(x - .4 + i * .8, y - .6 - ph * 4); g.quadraticCurveTo(x + Math.sin(t * 1.6 + i) * .9, y - 1.6 - ph * 5, x - .2 + i * .6, y - 2.6 - ph * 6); g.stroke(); } g.globalAlpha = 1; return; }
-  if (act === 'dish') { const x = side ? 2.6 : 3.6, y = hy - .8; g.fillStyle = 'rgba(40,30,30,.18)'; g.beginPath(); g.ellipse(x, y + .6, 3, .9, 0, 0, 7); g.fill(); g.fillStyle = '#f7f4ee'; g.beginPath(); g.ellipse(x, y, 3, 1, 0, 0, 7); g.fill(); g.strokeStyle = '#3e5a8e'; g.lineWidth = .25; g.stroke(); g.fillStyle = '#d8945a'; g.beginPath(); g.ellipse(x - .3, y - .4, 1.6, .8, 0, 0, 7); g.fill(); g.fillStyle = '#5aa04a'; g.fillRect(x + .5, y - .9, .7, .5); return; }
+  if (act === 'dish') { const x = held ? hx : side ? 2.6 : 3.6, y = hy - .8; g.fillStyle = 'rgba(40,30,30,.18)'; g.beginPath(); g.ellipse(x, y + .6, 3, .9, 0, 0, 7); g.fill(); g.fillStyle = '#f7f4ee'; g.beginPath(); g.ellipse(x, y, 3, 1, 0, 0, 7); g.fill(); g.strokeStyle = '#3e5a8e'; g.lineWidth = .25; g.stroke(); g.fillStyle = '#d8945a'; g.beginPath(); g.ellipse(x - .3, y - .4, 1.6, .8, 0, 0, 7); g.fill(); g.fillStyle = '#5aa04a'; g.fillRect(x + .5, y - .9, .7, .5); return; }
   if (act === 'gift') { const x = hx + .2, y = hy - .6; g.fillStyle = '#f2ece2'; g.fillRect(x - 1.6, y - 1.8, 3.2, 3); g.fillStyle = '#c8303a'; g.fillRect(x - .25, y - 1.8, .5, 3); g.fillRect(x - 1.6, y - .5, 3.2, .45); g.beginPath(); g.ellipse(x - .6, y - 2.1, .7, .4, -.4, 0, 7); g.ellipse(x + .6, y - 2.1, .7, .4, .4, 0, 7); g.fill(); return; }
-  if (act === 'shop') { const x = hx + .5, y = -H * .3 + sy; g.fillStyle = ['#f4e8d8', '#1d1a1c', '#e8a0b0'][Math.floor(seed) % 3]; g.fillRect(x - 1.6, y, 3.2, 3.6); g.strokeStyle = '#8a7a6a'; g.lineWidth = .3; g.beginPath(); g.arc(x, y, 1, Math.PI, 0); g.stroke(); return; }
-  if (!p.moving && (seed % 1) > .82 && (!act || ['sit', 'lounge', 'stroll', 'stand'].includes(act)) && Math.sin(t * .12 + seed * 7) > .2) { // on the phone, now and then
-    const x = side ? 2.6 : 3.4, y = -H * .74 + sy; g.fillStyle = '#1d1a1c'; g.fillRect(x - .7, y - 1.2, 1.4, 2.4); g.fillStyle = G_phoneGlow; g.fillRect(x - .5, y - 1, 1, 2); }
+  if (act === 'shop') { const x = hx + .5, y = hand ? hy + .3 : -H * .3 + sy; g.fillStyle = ['#f4e8d8', '#1d1a1c', '#e8a0b0'][Math.floor(seed) % 3]; g.fillRect(x - 1.6, y, 3.2, 3.6); g.strokeStyle = '#8a7a6a'; g.lineWidth = .3; g.beginPath(); g.arc(x, y, 1, Math.PI, 0); g.stroke(); return; }
+  if (onPhone(p, act, t, seed)) { // on the phone, now and then (looking at it, in the raised hand)
+    const x = held ? hx : side ? 2.6 : 3.4, y = held ? hy - .6 : -H * .74 + sy; g.fillStyle = '#1d1a1c'; g.fillRect(x - .7, y - 1.2, 1.4, 2.4); g.fillStyle = G_phoneGlow; g.fillRect(x - .5, y - 1, 1, 2); }
 }
 const G_phoneGlow = 'rgba(190,220,255,.85)';
 

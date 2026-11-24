@@ -77,7 +77,10 @@ Only **faces and hair** come from the painted Moors sprites (baked by `tools/bak
 plus per-pixel label masks: skin, hair, garment, keep). **Bodies and clothes are generated**
 (`engine/render/dress.js`) from each outfit's `layers`: tops and necklines, sleeves, skirts at their
 hem, trousers, shorts, swimwear, coats, shoes, jewellery, for walking sprites (`drawBody`) and portraits
-(`drawBust`). `engine/render/restyle.js` recolours the painted head, clears everything below the neck,
+(`drawBust`). Walking figures are a small rig (proportions by sex in `BODY`, about 7.5 heads; legs, arms, hips and hems
+move with the stride), baked into the sheet's cells: 12 walk poses per direction, seated, and holding something (see
+engine/README.md, "The sheet"). `node tools/tests/walk.mjs <tag> alix,grant` makes a contact sheet of the walk.
+`engine/render/restyle.js` recolours the painted head, clears everything below the neck,
 draws the generated body under it, and gives portraits a gentle beauty pass (cheeks, catchlights, gloss).
 If an outfit looks wrong, check its `layers` first.
 
