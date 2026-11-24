@@ -381,13 +381,16 @@ export async function startGame(world, mount) {
   function arrived() {
     const me = G.me(), sc = scenes[me.scene]; entered = performance.now(); me.path = null; tapTarget = null; (state.visited ||= {})[me.scene] = 1; setTimeout(() => drama.dressCode(), 1800);
     for (const p of Object.values(people)) if (p !== me) life.decide(p);
-    if (!sc.outdoor) ui.banner(sc.name, sc.roomOf(tileOf(me.x), tileOf(me.y - 4))?.name !== sc.name ? sc.roomOf(tileOf(me.x), tileOf(me.y - 4))?.name : '');
+    if (!sc.outdoor) { const rn = sc.roomOf(tileOf(me.x), tileOf(me.y - 4))?.name, who = whoIsHere(me); ui.banner(sc.name, [rn !== sc.name ? rn : '', who].filter(Boolean).join(' · ')); }
     // the inner voice notices who is here and what they're wearing
     setTimeout(() => noticeSomeone(), 900);
     const party = G.places[life.partyPlace()], ps = party?.spots?.[0], near = party && party.scene === me.scene && (!sc.outdoor || (Array.isArray(ps) && Math.hypot(ps[0] - me.x / TS, ps[1] - me.y / TS) < 14));
     if (near && (clock.hour() >= 20 || clock.hour() < 3) && G.peopleHere().length > 3) setTimeout(() => ui.inner(pick(world.lines.enterParty)), 2600);
     save();
   }
+  // the arrival banner's second line: the cast and people you've met who are here (awake), nearest first
+  function whoIsHere(me) { const L = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep' && (p.def.core || social.rel(me.id, p.id).met)).sort((a, b) => dist(a.x, a.y, me.x, me.y) - dist(b.x, b.y, me.x, me.y)).map(p => p.short);
+    if (!L.length) return ''; const n = L.length > 4 ? [...L.slice(0, 3), 'others'] : L; return (n.length === 1 ? n[0] + ' is' : n.slice(0, -1).join(', ') + ' and ' + n.at(-1) + ' are') + ' here'; }
   function noticeSomeone() {
     const me = G.me(); if ((state.lastNotice || -999) > state.time - 45 || ui.blocking()) return;
     const here = G.peopleHere().filter(p => p !== me && p.core && !p.moving && dist(p.x, p.y, me.x, me.y) < 260); if (!here.length) return;
@@ -731,15 +734,21 @@ export async function startGame(world, mount) {
       ctx.fillStyle = '#e8c26a'; ctx.beginPath(); ctx.moveTo(p.x, y + ry - 1.4); ctx.lineTo(p.x + 1.4, y + ry); ctx.lineTo(p.x, y + ry + 1.4); ctx.lineTo(p.x - 1.4, y + ry); ctx.closePath(); ctx.fill(); }
     else { ctx.strokeStyle = 'rgba(60,40,44,.28)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(p.x, y, rx * .9, ry * .9, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(251,245,236,.7)'; ctx.lineWidth = .5; ctx.stroke(); }
     ctx.restore(); }
+  // walking into a place, or into another room of it, everyone you know there is named for a few seconds (who's in?);
+  // after that the cast and people you've met stay named across most of a room, fainter further off, and strangers only close by
+  let whoRoom = null, whoAt = 0;
   function whoNames(ctx, sc) { const s = state.settings, mode = s.names || 'near', me = G.me(); if (mode === 'off' || !me || ui.blocking()) return;
+    const room = sc.outdoor ? null : sc.roomOf?.(tileOf(me.x), tileOf(me.y - 4)), now = performance.now(), rk = me.scene + '/' + (room?.name || '');
+    if (rk !== whoRoom) { whoRoom = rk; whoAt = now; } const fresh = Math.max(entered, whoAt) > now - 5000;
+    const inRoom = p => !room || sc.roomOf?.(tileOf(p.x), tileOf(p.y - 4)) === room;
     const shown = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep').map(p => ({ p, d: dist(p.x, p.y, me.x, me.y), met: social.rel(me.id, p.id).met || social.rel(p.id, me.id).met }))
-      .filter(o => o.p.def.core || o.met ? (mode === 'always' || o.d < 90) : o.d < (mode === 'always' ? 90 : 40) || target === o.p) // strangers only when you're right by them
-      .sort((a, b) => (b.p.def.core ? 1 : 0) - (a.p.def.core ? 1 : 0) || a.d - b.d).slice(0, mode === 'always' ? 12 : 5);
+      .filter(o => o.p.def.core || o.met ? (mode === 'always' || (fresh && inRoom(o.p)) || o.d < 200) : o.d < (mode === 'always' ? 90 : 40) || target === o.p) // strangers only when you're right by them
+      .sort((a, b) => (b.p.def.core ? 1 : 0) - (a.p.def.core ? 1 : 0) || a.d - b.d).slice(0, mode === 'always' || fresh ? 12 : 7);
     const taken = []; // labels already placed this frame: a label that would overlap one steps up above it
     for (const { p, d, met } of shown) {
       const core = !!p.def.core, name = core || met ? p.short : (world.roleNames?.[p.def.role] || 'someone');
-      if (bubble.some(b => b.p === p)) continue; // speaking: the bubble is enough
-      const a = mode === 'near' ? Math.min(1, (90 - d) / 30, core || met ? 1 : (44 - d) / 10 + (target === p ? 1 : 0)) : .9; let y = p.y - (p.pose === 'sit' ? 38 : p.pose === 'lie' ? 16 : 45);
+      if (!core && !met && bubble.some(b => b.p === p)) continue; // a stranger speaking: the bubble is enough (someone you know keeps their name, so you can tell who is talking)
+      const a = mode === 'near' ? (core || met ? (fresh ? 1 : clamp(1 - (d - 110) / 160, .55, 1)) : Math.min(1, (90 - d) / 30, (44 - d) / 10 + (target === p ? 1 : 0))) : .9; let y = p.y - (p.pose === 'sit' ? 38 : p.pose === 'lie' ? 16 : 45);
       ctx.save(); ctx.globalAlpha = a; ctx.font = `${core ? '600 ' : met ? '' : 'italic '}4.6px ${core ? world.fonts.display : world.fonts.body}`; const w = ctx.measureText(name).width + (core ? 8 : 5.5);
       for (let k = 0; k < 6; k++) { const hit = taken.find(r => Math.abs(r.x - p.x) < (r.w + w) / 2 + 1 && Math.abs(r.y - y) < 7.6); if (!hit) break; y = hit.y - 7.8; } taken.push({ x: p.x, y, w });
       ctx.fillStyle = core ? 'rgba(40,28,32,.78)' : 'rgba(251,245,236,.82)'; ctx.beginPath(); ctx.roundRect(p.x - w / 2, y - 5, w, 6.8, 3.4); ctx.fill();

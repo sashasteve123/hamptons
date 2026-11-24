@@ -41,7 +41,12 @@ needs as data; nothing in here may name a Hamptons place or person.
 - **Bodies** (`drawBody`): proportions by sex (`BODY` in dress.js, refined by `look.build`), a little 3D rig projected
   front, side or back: two-bone legs (heel strike, toe-off, the knee coming through), arms swinging against them with the
   elbow bending forward, hips swaying over the standing leg; limbs shaded as cylinders lit from the upper left; shoes by
-  kind; skirts, coat hems and wide trousers moved by the legs; long added hair sways (restyle.js `hairSway`).
+  kind; skirts, coat hems and wide trousers moved by the legs; long added hair sways (restyle.js `hairSway`) A bent limb is
+  shaded thigh and shin apart (`round` with `via`), or the knee off the hip-to-ankle line leaves the leg one flat shade.
+- **Who's who** (`game.js` `whoNames`, setting `names`): the cast and people you've met are named across most of a room
+  (fainter further off), and everyone you know in a room is named for five seconds after you walk in; they keep their name
+  while they talk, so you can tell who is speaking. Strangers are named only right by you. Arriving indoors, the banner
+  says who is here (`whoIsHere`).
 
 ## Social
 

@@ -245,7 +245,7 @@ export function makeUI(G, root) {
   ui.inner = text => { if (!text) return; text = String(text); if (innerQ.some(q => q.text === text) || (innerOn && inner.textContent === text)) return;
     innerQ.push({ text, at: performance.now() }); if (innerQ.length > 5) innerQ.shift(); innerNext(); };
   ui.innerBusy = () => innerOn || innerQ.length > 0;
-  let bannerT; ui.banner = (t, s) => { banner.innerHTML = `${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}`; banner.classList.remove('off'); clearTimeout(bannerT); bannerT = setTimeout(() => banner.classList.add('off'), 2600); };
+  let bannerT; ui.banner = (t, s) => { banner.innerHTML = `${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}`; banner.classList.remove('off'); clearTimeout(bannerT); bannerT = setTimeout(() => banner.classList.add('off'), s ? 3800 : 2600); };
   // notices: one at a time, each shown briefly; a few wait their turn, and anything that never got its turn (or a note not
   // yet read) waits in the little chip under the buttons ("3 new"), which opens the list
   const log = [], tq = []; let tOn = null;
