@@ -120,7 +120,7 @@ export function makeSocial(G) {
     const pl = activePlan(npc, me); if (pl) items.unshift({ t: `Our ${G.label(pl.what)}`, f: () => doPlan(npc, pl) });
     const tj = G.romance?.talkItem?.(npc); if (tj) items.unshift(tj); // ROMANCE: the talk that mends it or ends it
     if (G.bag().length) items.push({ t: 'Give a gift…', f: () => G.ui.giftTo(npc) });
-    const v = G.venueHere?.(); if (v && (v.offers || []).length && adult(npc) && adult(me)) items.push({ t: 'Buy them a drink', f: () => doBuyDrink(npc) });
+    const v = G.venueHere?.(); if (v && (v.offers || []).length && adult(npc) && adult(me)) items.push({ t: `Buy them a drink · ${G.price(L.drinkPrice || 24)}`, f: () => doBuyDrink(npc) }); // EASE: the price on the choice
     if (G.danceHere?.() && adult(npc)) items.push({ t: 'Ask them to dance', f: () => doDance(npc) });
     items.push({ t: 'Make a plan…', f: () => G.ui.planWith(npc) });
     items.push(npc.follow === me.id ? { t: 'Part ways for now', f: () => doPart(npc) } : { t: 'Come along with me', f: () => doFollow(npc) });
@@ -352,13 +352,13 @@ export function makeSocial(G) {
     // ROMANCE: a date is a little staged scene; a dinner is the restaurant's own table and bill (so no plan price)
     if (date && G.romance?.takes?.(pl) && G.romance.dining(pl)) { pl.happened = 1; pl.done = 1; if (G.romance.date(npc, pl, {})) return; }
     // who pays: whoever asked usually does; you can always offer, split it, or (if they're fond of you and can) be treated
-    if (price && !pl.payer) { const theyAsked = pl.by === npc.id, can = n => state.cheats.money || (me.money || 0) >= n, half = Math.ceil(price / 2), R = rel(npc.id, me.id), opts = [];
+    if (price && !pl.payer) { const theyAsked = pl.by === npc.id || (pl.treat === npc.id && (npc.money || 0) >= price), can /* EASE: an invitation they sent you is their treat */ = n => state.cheats.money || (me.money || 0) >= n, half = Math.ceil(price / 2), R = rel(npc.id, me.id), opts = [];
       const go = who => n => () => { if (n && !can(n)) { G.toast('Not enough money', `You'd need ${G.price(n)}.`); return; } pl.payer = who; doPlan(npc, pl); };
       if (theyAsked) opts.push({ t: `${npc.short} pays: it was their invitation`, f: go('them')(0) });
       opts.push({ t: `I'll pay · ${G.price(price)}`, f: go('me')(price) }, { t: `Split it · ${G.price(half)} each`, f: go('split')(half) });
       if (!theyAsked && (npc.money || 0) >= price && (R.f >= 30 || R.r >= 30)) opts.push({ t: `Let ${npc.short} treat you`, f: go('them')(0) });
       opts.push({ t: 'Not now', f: () => {} });
-      G.ui.choose(G.label(pl.what), theyAsked ? `${npc.short} asked you. The bill will be about ${G.price(price)}.` : `The bill will be about ${G.price(price)}.`, opts); return; }
+      G.ui.choose(G.label(pl.what), theyAsked ? `${npc.short}: ${fill(pick(L.ease?.treat || ['"My invitation, my treat."']), vars)} The bill will be about ${G.price(price)}.` : `The bill will be about ${G.price(price)}.`, opts); return; } // EASE: their line says they will pay
     pl.happened = 1; pl.done = 1;
     const pay = () => { if (!price || state.cheats.money && pl.payer !== 'them') return; const half = Math.ceil(price / 2);
       if (pl.payer === 'me') { me.money -= price; bump(npc.id, me.id, pl.by === npc.id ? 4 : 2, 0); G.memory?.note(npc.id, 'gift'); }
@@ -379,7 +379,7 @@ export function makeSocial(G) {
       if (pl.done) continue;
       const mine = pl.by === me.id || pl.with === me.id, other = G.people[pl.by === me.id ? pl.with : pl.by], dest = G.planDest?.(pl), here = dest && G.here() === dest.scene;
       // an hour before: a reminder
-      if (mine && pl.comes !== false && !pl.reminded && now >= pl.at - 60 && now < pl.at - 5) { pl.reminded = 1; G.toast(`In an hour: ${G.label(pl.what)}`, `With ${other?.short || ''}${dest?.place ? ', ' + dest.place.name : ''}. It's in your diary.`); }
+      if (mine && pl.comes !== false && !pl.reminded && now >= pl.at - 60 && now < pl.at - 5) { pl.reminded = 1; if (!here) G.toast(`In an hour: ${G.label(pl.what)}`, `With ${other?.short || ''}${dest?.place ? ', ' + dest.place.name : ''}. It's in your diary.`, { key: 'plan' + pl.id, stale: () => pl.done || pl.happened || (!!dest?.scene && G.here() === dest.scene) }); } // EASE: never a reminder for a plan you're already at
       // their car comes for you (a note promised it): a quarter of an hour before, if you aren't there already
       if (mine && pl.ride && !pl.rode && pl.comes !== false && dest?.scene && !here && other && now >= pl.at - 15 && now < pl.at + 30 && !G.ui?.blocking?.() && (!G.calm || G.calm.ok('call'))) { pl.rode = 1;
         G.ui.choose(`${other.short}'s car`, fill(pick(world.lines.carCame || ['A car at the door, the engine running. The driver holds it open: {place}.']), { who: other.short, place: dest.place?.name || G.scene(dest.scene)?.name || '' }),
@@ -387,7 +387,7 @@ export function makeSocial(G) {
       // you're there and so are they (told as soon as you arrive), or they never came
       const there = here && other && other.scene === G.here();
       if (here && !pl.hereAt) pl.hereAt = now; else if (!here) delete pl.hereAt; // told a few minutes after you arrive, not under the arrival card
-      if (mine && !pl.told && here && now >= pl.hereAt + 3 && (there ? now >= pl.at - 30 : now >= pl.at + 20)) { pl.told = 1; G.toast(there ? fill(pick(world.lines.planArrive), { who: other.short }) : fill(pick(world.lines.planNoShow), { who: other?.short || '' }), there ? `Look for the ♥ over ${other.short}'s name, then talk to ${other.def.look?.sex === 'f' ? 'her' : other.def.look?.sex === 'm' ? 'him' : other.short}.` : '');
+      if (mine && !pl.told && here && now >= pl.hereAt + 3 && (there ? now >= pl.at - 30 : now >= pl.at + 20)) { pl.told = 1; G.toast(there ? fill(pick(world.lines.planArrive), { who: other.short }) : fill(pick(world.lines.planNoShow), { who: other?.short || '' }), there ? `Look for the ♥ over ${other.short}'s name, then talk to ${other.def.look?.sex === 'f' ? 'her' : other.def.look?.sex === 'm' ? 'him' : other.short}.` : '', { pri: 2, key: 'plan' + pl.id }); // EASE: this matters more than the taxi
         if (!there && pl.by === me.id) bump(pl.with, me.id, -6); }
       if (now > pl.until) { pl.done = 1;
         // they waited and you never came: a note, and they mind

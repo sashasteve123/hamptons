@@ -6,6 +6,7 @@ Serve the repo root first (`python3 -m http.server 8765` from the repo root, or 
 
 - `regress.sh`: the main suite (tour, cook, dtest, journey, opts, pay, fps, retina).
 - `inv`, `dragtest`, `panels`, `stuck`, `home`, `smoke3`: the bag, drag-to-look, panels and keys, unsticking, going home, new systems.
+- `ease`: the Now card, who's this (hover and a long press), money sense, notices by priority, the map's one-tap sheet and usual places, the route on the ground; desktop and phone (`node tools/tests/ease.mjs [port] [outDir]`).
 - `walk`, `figures`, `sit`, `faces`: contact sheets of people: the walk cycle, any outfit walking, standing, holding or seated, seated figures, portraits.
 - `prof`, `levels`, `gov`, `walkfps`, `pathcmp`: performance tools (profiles, quality levels, the governor, frame pacing while walking, A* check).
 

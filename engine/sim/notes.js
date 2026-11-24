@@ -72,7 +72,7 @@ export function makeNotes(G) {
     if (k === 'invite') { const res = extra.res; reply = res.text; mood = res.ok ? 'warm' : 'cool'; }
     const delay = k === 'find' ? 6 + Math.random() * 10 : replyDelay(npc);
     if (reply) later(delay, m.id, { from: npc.id, kind: 'note', text: sign(npc, reply), mood });
-    G.toast('Note sent', pick(L.carried || ['A waiter takes it, folded twice.']));
+    G.toast('Note sent', pick(L.carried || ['A waiter takes it, folded twice.']), { pri: 0 }); // EASE: routine
   }
 
   // ---- notes and calls that come to you ----
@@ -117,10 +117,10 @@ export function makeNotes(G) {
     const text = fill(pick(L.inviteNote || ['{what}, {when}{where}? Say yes.']), { what: k.n.charAt(0).toUpperCase() + k.n.slice(1), when: G.when(at), where: where ? ` at ${where}` : '' });
     return { text, place, at, what: k.id, act: k.act, state: 'open', tag: G.planTag?.(who, m, k) };
   }
-  function answer(note, yes) {
+  function answer(note, yes, opts = {}) { // EASE: opts.payer 'them' when you said yes on the understanding they pay
     const inv = note.invite, who = G.people[note.from], m = me(); if (!inv || inv.state !== 'open') return;
     inv.state = yes ? 'yes' : 'no';
-    if (yes) { state.plans.push({ id: (state.plans.at(-1)?.id || 0) + 1, with: who.id, by: m.id, what: inv.what, place: inv.place, act: inv.act, at: inv.at, until: inv.at + 180, comes: true, tag: inv.tag, ride: inv.ride || undefined }); S().bump(who.id, m.id, 3); G.toast('In your diary', `${G.places[inv.place]?.name}, ${G.when(inv.at)}, with ${who.short}`); }
+    if (yes) { state.plans.push({ id: (state.plans.at(-1)?.id || 0) + 1, with: who.id, by: m.id, what: inv.what, place: inv.place, act: inv.act, at: inv.at, until: inv.at + 180, comes: true, tag: inv.tag, ride: inv.ride || undefined, treat: who.id, payer: opts.payer || undefined }); /* EASE: they asked you, so they mean to pay */ S().bump(who.id, m.id, 3); G.toast('In your diary', `${G.places[inv.place]?.name}, ${G.when(inv.at)}, with ${who.short}`); }
     else { S().bump(who.id, m.id, -1); G.toast('Declined', 'A polite note goes back.'); }
   }
 

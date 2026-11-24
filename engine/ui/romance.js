@@ -144,10 +144,13 @@ export function makeRomanceUI(G, ui, root) {
     const part = h => (h >= 20.5 || h < 4 ? 'late' : h >= 17.5 ? 'evenings' : h >= 12 ? 'afternoons' : 'mornings'), hrs = k => [...new Set(k.hours.map(h => part(h % 24)))].join(' or ');
     for (const k of kinds) { const b = el('button', 'rm-card'); b.type = 'button'; b.appendChild(pic(MOTIF[k.id] || 'sea')); b.insertAdjacentHTML('beforeend', `<b>${esc(cap(k.n))}</b><small>${esc(hrs(k))}${k.price ? ` · ${esc(G.price(k.price))}` : ''}</small>`);
       b.addEventListener('click', () => { grid.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); times(k); }); grid.appendChild(b); }
+    const mark = (k, n0) => setTimeout(() => { const pl = G.state.plans.at(-1); if (G.state.plans.length > n0 && pl?.with === npc.id) pl.treat = npc.id; }); // EASE: they agreed to treat you
     if (!kinds.length) grid.innerHTML = '<p class="rm-next">Nothing to ask them to just now.</p>';
-    function times(k) { const ts = G.planTimes?.(k) || []; const t = tag(k);
+    function times(k, ok) { const ts = G.planTimes?.(k) || []; const t = tag(k);
+      const short = !ok && G.ease?.shortOf?.(k); if (short) { when.innerHTML = `<h3>${esc(cap(k.n))}</h3><p class="rm-next">${esc(short)}</p><div class="chips"><button class="chip" type="button" data-ok="any">Ask anyway</button><button class="chip" type="button" data-ok="treat">Ask if ${esc(npc.short)} would treat you</button></div>`; when.querySelectorAll('[data-ok]').forEach(c => c.addEventListener('click', () => times(k, c.dataset.ok))); return; } // EASE: a gentle word first
       when.innerHTML = `<h3>${esc(cap(k.n))}${t ? `<span class="rm-tag">${esc(t.toLowerCase())}</span>` : ''}: when?</h3><div class="chips">${ts.map((w, i) => `<button class="chip" type="button" data-i="${i}">${esc(w.label)}</button>`).join('') || '<span class="rm-next">Not in the next few days.</span>'}</div>`;
       when.querySelectorAll('[data-i]').forEach(c => c.addEventListener('click', () => { const w = ts[+c.dataset.i], place = G.planPlace(k, m);
+        if (ok === 'treat') mark(k, G.state.plans.length);
         if (note) { ui.close(); G.notes.write(npc, 'invite', { res: G.social.propose(npc, k.id, place, w.at, k.act, { quiet: true }) }); }
         else { ui.close(); G.social.propose(npc, k.id, place, w.at, k.act); } }));
       when.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }

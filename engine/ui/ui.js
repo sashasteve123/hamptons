@@ -51,6 +51,7 @@ export const CSS = `
 .toast::before{content:'';position:absolute;left:12px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px rgba(201,160,90,.18)}
 .toast b{font:600 15px var(--f-display);display:block;margin-bottom:1px}
 .toast.out{animation:tout .5s ease forwards}
+.toast.hi::before{background:var(--rose);box-shadow:0 0 0 3px rgba(196,110,128,.18)}.toast.lo{padding:6px 14px 6px 24px;font-size:14.5px;box-shadow:var(--soft);opacity:.96}.toast.lo b{font-size:13.5px}.toast.lo::before{top:12px;opacity:.6} /* EASE: important and routine notices */
 .newchip{pointer-events:auto;align-self:flex-end;font:600 12.5px var(--f-display);letter-spacing:.02em;color:var(--ink);background:rgba(252,246,236,.92);border:1px solid rgba(228,209,178,.95);border-radius:999px;padding:3px 11px 3px 9px;box-shadow:var(--soft);cursor:pointer;display:flex;align-items:center;gap:6px;animation:tin .6s ease}
 .newchip::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 3px rgba(196,110,128,.16)}
 .newchip:hover,.newchip:focus-visible{border-color:var(--gold);outline:none}
@@ -251,17 +252,33 @@ export function makeUI(G, root) {
   const log = [], tq = []; let tOn = null;
   const chip = el('button', 'newchip', ''); chip.type = 'button'; chip.dataset.a = 'notices'; chip.hidden = true; toasts.appendChild(chip);
   let tWait = false;
+  // ==== EASE ==== notices that don't pile up: each has a priority (o.pri: 2 about people and plans, 1 the default, 0 routine,
+  // e.g. "12 minutes by taxi"), a key (o.key: a newer one with the same key replaces the one still waiting: two arrival
+  // cards become one) and may go stale (o.stale(): a reminder for a plan you're already at is dropped when its turn comes).
+  // Important ones go first and cut a routine one short; routine ones are brief, and wait in the chip if anything else is
+  // waiting. The same notice twice is shown once and counted ("×2" in Lately). Everything stays in Lately.
+  let tShown = 0;
+  const cut = () => { if (!tOn || tOn._cut) return; tOn._cut = 1; clearTimeout(tOn._t); const d = tOn; d._t = setTimeout(() => { d.classList.add('out'); d._t = setTimeout(() => { d.remove(); if (tOn === d) tOn = null; ui.badge(); setTimeout(toastNext, 200); }, 420); }, Math.max(0, 900 - (performance.now() - tShown))); };
   function toastNext() { if (tOn || tWait || !tq.length) return; if (G.momentView?.() && !tq[0].now) { tWait = true; setTimeout(() => { tWait = false; toastNext(); }, 600); return; } // not over a moment (the camera leaning in)
-    const n = tq.shift(); n.seen = true;
-    const d = el('div', 'toast', `<b>${esc(n.t)}</b>${n.s ? esc(n.s) : ''}`); toasts.appendChild(d); tOn = d;
-    const ms = Math.min(5000, 2400 + (n.t.length + n.s.length) * 28) * (tq.length ? .7 : 1);
+    let n = tq.shift(); while (n && n.stale?.()) { n.dropped = true; n.seen = true; n = tq.shift(); } if (!n) { ui.badge(); return; } // gone stale while it waited: in Lately, never shown
+    if (n.pri === 0 && tq.length) { setTimeout(toastNext, 0); ui.badge(); return; } // routine, and something else is waiting: the chip has it
+    n.seen = true;
+    const d = el('div', 'toast' + (n.pri >= 2 ? ' hi' : n.pri === 0 ? ' lo' : ''), `<b>${esc(n.t)}</b>${n.s ? esc(n.s) : ''}`); d._n = n; toasts.appendChild(d); tOn = d; tShown = performance.now();
+    const ms = Math.min(5000, 2400 + (n.t.length + n.s.length) * 28) * (tq.length ? .7 : 1) * (n.pri === 0 ? .6 : 1);
     d._t = setTimeout(() => { d.classList.add('out'); d._t = setTimeout(() => { d.remove(); if (tOn === d) tOn = null; ui.badge(); setTimeout(toastNext, 260); }, 480); }, ms); }
-  ui.toast = (t, s, o = {}) => { if (!t && !s) return; const n = { t: String(t || ''), s: s ? String(s) : '', at: G.clock?.time ?? 0, ms: performance.now(), seen: false, open: o.open };
+  ui.toast = (t, s, o = {}) => { if (!t && !s) return; const n = { t: String(t || ''), s: s ? String(s) : '', at: G.clock?.time ?? 0, ms: performance.now(), seen: false, open: o.open, pri: o.pri ?? 1, key: o.key, stale: o.stale };
     const last = log[0]; if (last && last.t === n.t && last.s === n.s && n.ms - last.ms < 2000) return; // the same thing twice at once
+    const twin = log.slice(0, 6).find(x => x.t === n.t && x.s === n.s && !x.note && n.at - x.at < 15); // the same thing again: counted, not repeated
+    if (twin && (tq.includes(twin) || tOn?._n === twin || n.ms - twin.ms < 20000)) { twin.times = (twin.times || 1) + 1; twin.at = n.at; twin.ms = n.ms; log.splice(log.indexOf(twin), 1); log.unshift(twin); ui.badge(); return; }
     log.unshift(n); if (log.length > 40) log.length = 40;
     if (o.now) { n.now = true; tq.length = 0; if (tOn) { clearTimeout(tOn._t); tOn.remove(); tOn = null; } } // a countdown: this one, now
-    tq.push(n); while (tq.length > 3) tq.shift(); // too many at once: the oldest waiting goes to the chip, unseen
+    if (n.key) for (let i = tq.length - 1; i >= 0; i--) if (tq[i].key === n.key) { tq[i].seen = true; tq[i].merged = true; tq.splice(i, 1); } // the newer one says it
+    if (n.key && tOn?._n?.key === n.key) cut();
+    let at = tq.length; while (at > 0 && tq[at - 1].pri < n.pri) at--; tq.splice(at, 0, n); // important first, in order of arrival within a priority
+    while (tq.length > 3) { let lo = 0; for (let i = 1; i < tq.length; i++) if (tq[i].pri < tq[lo].pri) lo = i; tq.splice(lo, 1); } // too many: the least important (oldest of them) goes to the chip, unseen
+    if (tOn && n.pri > (tOn._n?.pri ?? 1) && (n.pri >= 2 || tOn._n?.pri === 0)) cut(); // something that matters more cuts a routine one short
     toastNext(); ui.badge(); };
+  // ==== /EASE ====
   ui.notices = () => log;
   ui.fade = (mid, after, ms = 700) => { fadeEl.classList.add('on'); setTimeout(() => { try { mid && mid(); } finally { setTimeout(() => { fadeEl.classList.remove('on'); after && setTimeout(after, 500); }, 250); } }, ms); };
   ui.tip = (x, y, title, text) => { if (!title) { tip.classList.add('off'); return; } tip.innerHTML = `<b>${esc(title)}</b>${text ? esc(text) : ''}`; tip.style.left = Math.min(x + 16, innerWidth - 300) + 'px'; tip.style.top = (y + 16) + 'px'; tip.classList.remove('off'); };
@@ -338,16 +355,20 @@ export function makeUI(G, root) {
     const tabs = div('chips maptabs'); tabs.innerHTML = [['all', 'All'], ...cats].map(([k, l]) => `<button class="chip${k === mapCat ? ' on' : ''}" data-cat="${k}" type="button">${esc(l)}</button>`).join('');
     tabs.querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => { mapCat = b.dataset.cat; openMap(); }));
     body.appendChild(mapSwitch('places')); body.appendChild(tabs); body.appendChild(wrap);
-    for (const pl of places) { if (!inCat(pl)) continue; const b = el('button', 'pin' + (here[pl.name] ? ' busy' : '') + (mapCat !== 'all' || pl.label ? ' named' : '') + (pl.label ? ' home' : ''), `<span>${esc(pl.label || pl.name)}</span>`); b.type = 'button'; b.title = pl.label ? `${pl.label} · ${pl.name}` : pl.name; b.style.left = (pl.x / W * 100) + '%'; b.style.top = (pl.y / H * 100) + '%'; b.addEventListener('click', () => whereTo(pl)); wrap.appendChild(b); }
+    for (const pl of places) { if (!inCat(pl)) continue; const b = el('button', 'pin' + (here[pl.name] ? ' busy' : '') + (mapCat !== 'all' || pl.label ? ' named' : '') + (pl.label ? ' home' : ''), `<span>${esc(pl.label || pl.name)}</span>`); b.type = 'button'; b.title = pl.label ? `${pl.label} · ${pl.name}` : pl.name; b.style.left = (pl.x / W * 100) + '%'; b.style.top = (pl.y / H * 100) + '%'; b.addEventListener('click', () => whereTo(pl, wrap)); pl._pin = b; wrap.appendChild(b); }
     // everyone you've met, as a coloured dot where they are now
     for (const p of Object.values(G.people)) { if (p === me || !p.scene || !(G.social.rel(me.id, p.id).met || G.social.rel(p.id, me.id).met)) continue; const pos = G.outdoorPos(p); if (!pos) continue;
       const d = el('span', 'dot-p'); d.title = `${p.name} · ${G.whereIs(p)}`; d.style.left = (pos[0] / W * 100) + '%'; d.style.top = (pos[1] / H * 100) + '%'; d.style.background = p.def.color || '#9a8a7a'; wrap.appendChild(d); }
     const pos = G.outdoorPos(me); if (pos) { const y = el('div', 'you', '<span>You</span>'); y.style.left = (pos[0] / W * 100) + '%'; y.style.top = (pos[1] / H * 100) + '%'; wrap.appendChild(y); }
     // Where to? by kind of place
     const list = div('maplist'), groups = mapCat === 'all' ? cats : cats.filter(([k]) => k === mapCat);
+    const row = pl => { const b = el('button', 'row', `<span class="pl"><b>${esc(pl.label || pl.name)}</b>${pl.label ? `<small>${esc(pl.name)}${pl.sub ? ' · ' + esc(pl.sub) : ''}</small>` : ''}</span>${here[pl.name] ? `<small>${esc(here[pl.name].slice(0, 3).join(', '))}${here[pl.name].length > 3 ? '…' : ''}</small>` : ''}`); b.type = 'button'; b.addEventListener('click', () => whereTo(pl, wrap)); return b; };
+    // EASE: the places you go most, first (counted when you stay a while, G.ease.usual)
+    const U = mapCat === 'all' && G.ease ? G.ease.usual(places) : [];
+    if (U.length) { const sec = div('area usual', '<h4>Your usual places</h4><div class="rows"></div>'); for (const { pl, home } of U) { const b = row(pl); if (home) b.querySelector('b').textContent = 'Home'; sec.querySelector('.rows').appendChild(b); } list.appendChild(sec); }
     for (const [k, l] of groups) { const ps = places.filter(pl => G.placeCats(pl).includes(k)).sort((a, b) => (a.label || a.name).localeCompare(b.label || b.name)); if (!ps.length) continue;
       const sec = div('area', `<h4>${esc(l)}</h4>`);
-      for (const pl of ps) { const b = el('button', 'row', `<span class="pl"><b>${esc(pl.label || pl.name)}</b>${pl.label ? `<small>${esc(pl.name)}${pl.sub ? ' · ' + esc(pl.sub) : ''}</small>` : ''}</span>${here[pl.name] ? `<small>${esc(here[pl.name].slice(0, 3).join(', '))}${here[pl.name].length > 3 ? '…' : ''}</small>` : ''}`); b.type = 'button'; b.addEventListener('click', () => whereTo(pl)); sec.appendChild(b); }
+      for (const pl of ps) sec.appendChild(row(pl));
       list.appendChild(sec); }
     body.appendChild(list);
     panel('Where to?', 'Choose a kind of place, or tap a pin. The dots are people you know.', body, true);
@@ -384,11 +405,17 @@ export function makeUI(G, root) {
   }
   function findThem(p) {
     const wk = G.weekOf(p), now = G.whereIs(p), usual = wk.usual.map(([w, x]) => `${w.toLowerCase()} ${x}`).join(', ') + (wk.odd.length ? `. ${wk.odd.map(([d, w]) => `${d}: ${w.join(', ')}`).join('. ')}` : ''), home = G.household(p.def.home?.scene), others = home ? home.main.filter(q => q !== p).map(q => q.short) : [];
-    box({ who: p.name, color: p.def.color || 'var(--ink)', text: `Now: ${now}. Usually ${usual}.${home ? others.length ? ` Lives with ${others.length > 3 ? others.slice(0, 3).join(', ') + ' and others' : others.length > 1 ? others.slice(0, -1).join(', ') + ' & ' + others[others.length - 1] : others[0]}.` : ' Lives alone.' : ''}`,
+    const text = `Now: ${now}. Usually ${usual}.${home ? others.length ? ` Lives with ${others.length > 3 ? others.slice(0, 3).join(', ') + ' and others' : others.length > 1 ? others.slice(0, -1).join(', ') + ' & ' + others[others.length - 1] : others[0]}.` : ' Lives alone.' : ''}`;
+    if (ui.goSheet && G.ease) { const pl = G.ease.placeOf(p); // EASE: the sheet under the map: who they are, and one clear Go
+      if (p.scene === G.here()) return ui.goSheet(pl || {}, [{ k: 'talk', t: `Walk over to ${p.short}`, sub: 'here, now', keep: 1, f: () => G.ease.tapOn(p) }], { title: p.name, text, only: true });
+      return ui.goSheet(pl || {}, [], { title: p.name, text, only: !pl }); }
+    box({ who: p.name, color: p.def.color || 'var(--ink)', text,
       choices: [...(p.scene ? [{ t: `Go to ${p.short}`, f: () => { ui.close(); if (p.scene === G.world.map.id) G.travelTo({ name: p.short, x: p.x / 16, y: p.y / 16 + .6, tile: [Math.floor(p.x / 16), Math.floor(p.y / 16) + 1] }); else G.goTo(p.scene); } }] : []), { t: 'Back to the map', f: () => { ui.close(); openWho(); } }] });
   }
-  function whereTo(pl) { // how to get there: on foot, your own wheels, or a taxi
+  function whereTo(pl, wrap) { // how to get there: on foot, your own wheels, or a taxi
+    if (wrap) { wrap.querySelectorAll('.pin.on').forEach(x => x.classList.remove('on')); pl._pin?.classList.add('on'); G.ease?.routeOnMap?.(wrap, pl); wrap.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); } // EASE: the pin you chose, and a dotted line to it
     if (G.cheatTrip?.(pl)) return; // CHEATS: instant travel
+    if (ui.goSheet) return ui.goSheet(pl, [], { back: openMap }); // EASE: a sheet under the map with one clear Go (the box below is the fallback)
     const trips = G.tripsTo(pl);
     box({ who: pl.label || pl.name, color: 'var(--gold)', text: [pl.label ? pl.name + (pl.sub ? ` (${pl.sub})` : '') : '', G.placeCats(pl).map(k => (G.world.where.cats.find(c => c[0] === k) || [])[1]).filter(Boolean).join(' · ')].filter(Boolean).join('. ') || 'How would you like to go?',
       choices: [...trips.flatMap(t => t.mode === 'walk' ? [{ t: `Walk there and watch · about ${t.mins} min`, f: () => G.journeyTo(pl, 'walk') }, { t: `Walk there, skip ahead · arrive in ${t.mins} min`, f: () => { ui.close(); G.travelTo(pl, false, t); } }]
@@ -439,13 +466,13 @@ export function makeUI(G, root) {
       const row = (e, d) => `<div class="row"><span><b>${esc(e.t)}</b><br><small>${esc(e.s)}</small></span><span style="display:flex;gap:8px;align-items:center"><small>${esc(hh(e.h))}</small>${d === today && e.dest?.scene ? `<button class="btn" data-go="${esc(e.dest.scene)}|${esc(e.dest.place?.id || '')}" type="button">Go</button>` : ''}</span></div>`;
       const waiting = N.visible().filter(n => n.invite?.state === 'open');
       let html = `<p style="margin:0 0 10px"><button class="btn primary" data-make type="button">Make a plan…</button></p>`;
-      if (waiting.length) html += `<h3>Invitations waiting</h3><div class="list">${waiting.map((n, k) => `<div class="row"><span><b>${esc(G.people[n.from]?.short || '')}</b><br><small>${esc(n.invite.text || '')}</small></span><span style="display:flex;gap:6px"><button class="btn primary" data-yes="${k}" type="button">Accept</button><button class="btn" data-no="${k}" type="button">Decline</button></span></div>`).join('')}</div>`;
+      if (waiting.length) html += `<h3>Invitations waiting</h3><div class="list">${waiting.map((n, k) => `<div class="row"><span><b>${esc(G.people[n.from]?.short || '')}</b><br><small>${esc(n.invite.text || '')}${G.planKind?.(n.invite.what)?.price ? ` · ${esc(G.price(G.planKind(n.invite.what).price))}, ${esc(G.people[n.from]?.short || 'their')}'s treat` : ''}</small></span><span style="display:flex;gap:6px"><button class="btn primary" data-yes="${k}" type="button">Accept</button><button class="btn" data-no="${k}" type="button">Decline</button></span></div>`).join('')}</div>`;
       if (G.forecast) html += `<h3>The weather</h3><p class="sub" style="margin:0 0 6px">${esc(G.forecast())}</p><p class="sub" style="margin:0 0 10px"><small>Tomorrow: ${esc(G.forecast(today + 1))}</small></p>`; // WILD: the forecast
       const T = entriesFor(today); html += `<h3>Today, by the hour</h3>${T.length ? `<div class="list">${T.map(e => row(e, today)).join('')}</div>` : '<p class="sub">Nothing yet. A quiet day, or make one.</p>'}`;
       html += '<h3>The week ahead</h3>'; for (let d = today + 1; d <= today + 6; d++) { const L = entriesFor(d); html += `<div class="wk"><b>${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][(d % 7 + 7) % 7]}</b>${L.length ? L.map(e => `<div><small>${esc(hh(e.h))}</small> ${esc(e.t)}${e.s ? ` <small>· ${esc(e.s)}</small>` : ''}</div>`).join('') : '<div><small>A quiet day.</small></div>'}</div>`; }
       pane.innerHTML = html; G.hooks?.emit('diary', pane); // HOOKS: your parties and Host a party… (SKILLS), shifts (VENUES), the fair (LOOPS)
       pane.querySelector('[data-make]').addEventListener('click', () => { closeLayer(); ui.makePlan(); });
-      pane.querySelectorAll('[data-yes]').forEach(b => b.addEventListener('click', () => { G.notes.answer(waiting[+b.dataset.yes], true); openNotes('plans'); }));
+      pane.querySelectorAll('[data-yes]').forEach(b => b.addEventListener('click', () => { if (G.ease) return G.ease.acceptInvite(waiting[+b.dataset.yes], () => openNotes('plans')); G.notes.answer(waiting[+b.dataset.yes], true); openNotes('plans'); })); // EASE: a gentle word first if it costs more than you have
       pane.querySelectorAll('[data-no]').forEach(b => b.addEventListener('click', () => { G.notes.answer(waiting[+b.dataset.no], false); openNotes('plans'); }));
       pane.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { const [sc, pl] = b.dataset.go.split('|'); closeLayer(); G.goTo(sc, pl); }));
       panel('Journal', 'Your diary: your plans, the parties, and the week ahead.', body, true);
@@ -455,7 +482,8 @@ export function makeUI(G, root) {
     n.read = true; ui.badge(); const p = G.people[n.from] || ANON, body = div('notes'), inv = n.invite;
     body.innerHTML = `<div class="card ${n.mood || ''}"><div class="from">${n.kind === 'invite' ? 'An invitation' : n.phone ? 'A telephone message' : 'A note'} · ${esc(ago(n.at))}</div><p>${esc(n.text).replace(/\n/g, '<br>')}</p></div><div class="acts"></div>`;
     const acts = body.querySelector('.acts'), btn = (t, f, primary) => { const b = el('button', 'btn' + (primary ? ' primary' : ''), esc(t)); b.type = 'button'; b.addEventListener('click', f); acts.appendChild(b); };
-    if (inv?.state === 'open') { btn('I\'ll be there', () => { G.notes.answer(n, true); openNotes(); }, true); btn('Not this time', () => { G.notes.answer(n, false); openNotes(); }); }
+    if (inv?.state === 'open') { btn('I\'ll be there', () => { if (G.ease) return G.ease.acceptInvite(n, () => openNotes()); G.notes.answer(n, true); openNotes(); }, true); // EASE: can you afford it?
+      btn('Not this time', () => { G.notes.answer(n, false); openNotes(); }); { const k = G.planKind?.(inv.what); if (k?.price && !p.anon) acts.appendChild(el('span', 'sub', `About ${esc(G.price(k.price))}. ${esc(p.short)} asked you, and means to pay.`)); } }
     else if (inv) acts.appendChild(el('span', 'sub', inv.state === 'yes' ? 'You said yes. It\'s in your diary.' : 'You declined.'));
     if (!p.anon) { btn('Write back', () => openContact(p)); if (G.notes.canCall()) btn(`Call ${p.short}`, () => { closeLayer(); G.notes.call(p); }); }
     btn('All notes', () => openNotes());
@@ -475,7 +503,7 @@ export function makeUI(G, root) {
     panel(`To ${p.short}`, 'What will you say?', body);
   }
   // a note arrives: a small toast and the badge; a telephone rings if you're at home
-  ui.noteArrived = n => { const p = G.people[n.from]; G.sound?.ui('note'); ui.toast(!p ? (n.kind === 'invite' ? 'An invitation' : 'A note, unsigned') : n.kind === 'invite' ? `An invitation from ${p.short}` : `A note from ${p.short}`, 'In your journal (N).'); if (log[0]) log[0].note = n; ui.badge(); };
+  ui.noteArrived = n => { const p = G.people[n.from]; G.sound?.ui('note'); ui.toast(!p ? (n.kind === 'invite' ? 'An invitation' : 'A note, unsigned') : n.kind === 'invite' ? `An invitation from ${p.short}` : `A note from ${p.short}`, 'In your journal (N).', { pri: 2 }); if (log[0]) log[0].note = n; ui.badge(); };
   // the camera leaning in: black bars top and bottom
   ui.letterbox = on => { let L = $('.letterbox'); if (!L) { L = document.createElement('div'); L.className = 'letterbox'; L.innerHTML = '<i></i><i></i>'; root.prepend(L); } /* under the HUD and every panel */ L.classList.toggle('on', !!on); };
   // the chip: notices you never saw, and notes not yet read
@@ -487,7 +515,7 @@ export function makeUI(G, root) {
     let html = '';
     if (unread.length) html += `<h3>Waiting for you</h3>${unread.map((n, k) => { const p = G.people[n.from] || ANON; return `<button class="row" type="button" data-n="${k}"><span><b>${esc(n.kind === 'invite' ? 'An invitation' : n.phone ? 'A telephone message' : 'A note')} · ${esc(p.short)}</b><br><small>${esc(n.text.split('\n')[0].slice(0, 80))}</small></span><small>${esc(ago(n.at))}</small></button>`; }).join('')}`;
     const L = log.filter(x => !x.note);
-    html += `<h3>Notices</h3>${L.length ? L.slice(0, 24).map(x => `<div class="it${x.seen ? '' : ' new'}"><span><b>${esc(x.t)}</b>${x.s ? `<i>${esc(x.s)}</i>` : ''}</span><small>${esc(ago(x.at))}</small></div>`).join('') : '<p class="sub">Nothing lately. A quiet day.</p>'}`;
+    html += `<h3>Notices</h3>${L.length ? L.map(x => `<div class="it${x.seen ? '' : ' new'}"><span><b>${esc(x.t)}</b>${x.times > 1 ? ` <small>×${x.times}</small>` : ''}${x.s ? `<i>${esc(x.s)}</i>` : ''}</span><small>${esc(ago(x.at))}</small></div>`).join('') : '<p class="sub">Nothing lately. A quiet day.</p>'}`;
     html += `<p style="margin:14px 0 0"><button class="btn" type="button" data-j>The journal</button></p>`;
     body.innerHTML = html; for (const x of log) x.seen = true;
     body.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => openNote(unread[+b.dataset.n])));
@@ -497,7 +525,7 @@ export function makeUI(G, root) {
   ui.ring = (who, kind, text, invite) => {
     G.sound?.ui('ring');
     ui.choose('The telephone rings', `It's ${who.short}.`, [
-      { t: 'Pick up', f: () => { if (invite) { const note = G.notes.deliver(G.me().id, { from: who.id, kind: 'invite', text: `${text}\n— ${who.short}`, invite, phone: true, mood: kind }); note.read = true; ui.converse(who, 'smile', [text], [{ t: 'I\'ll be there', f: () => { G.notes.answer(note, true); ui.close(); } }, { t: 'Not this time', f: () => { G.notes.answer(note, false); ui.close(); } }]); }
+      { t: 'Pick up', f: () => { if (invite) { const note = G.notes.deliver(G.me().id, { from: who.id, kind: 'invite', text: `${text}\n— ${who.short}`, invite, phone: true, mood: kind }); note.read = true; ui.converse(who, 'smile', [text], [{ t: 'I\'ll be there', f: () => { ui.close(); if (G.ease) G.ease.acceptInvite(note); else G.notes.answer(note, true); } }, { t: 'Not this time', f: () => { G.notes.answer(note, false); ui.close(); } }]); }
         else { G.state.callWith = who.id; ui.converse(who, kind === 'cold' ? 'neutral' : 'smile', [text], G.social.menu(who)); } } },
       { t: 'Let it ring', f: () => G.notes.deliver(G.me().id, { from: who.id, kind: invite ? 'invite' : 'note', phone: true, text: `${who.short} telephoned. "${text}"`, invite, mood: kind }) },
     ]);
@@ -505,7 +533,7 @@ export function makeUI(G, root) {
 
   function openMenu() {
     const body = div('list');
-    const items = [...(G.build && G.atHome() ? [['Redecorate', () => { ui.close(); G.build.open(); }]] : []), ...(G.hostMenuItem?.() || []), ['I\'m stuck', () => { ui.close(); G.unstick(); }], ['Saves', () => G.saves?.open()], ['Full screen', () => { ui.close(); ui.fullscreen(); }], ['Settings', openSettings], ['Cheats', openCheats], ['Debug', () => G.debug?.open()], ['How to play', openHelp], ['Save now', () => { G.saveNow(); ui.toast('Saved', ''); ui.close(); }], ['Start a new game', () => { ui.close(); ui.choose('Start again?', 'Back to a Friday afternoon in early summer. This replaces your saved game.', [{ t: 'Start again', f: () => G.newGame() }, { t: 'Keep playing', f: () => {} }]); }]];
+    const items = [...(G.build && G.atHome() ? [['Redecorate', () => { ui.close(); G.build.open(); }]] : []), ...(G.hostMenuItem?.() || []), ['I\'m stuck', () => { ui.close(); G.unstick(); }], ['Saves', () => G.saves?.open()], ['Full screen', () => { ui.close(); ui.fullscreen(); }], ['Settings', openSettings], ['Cheats', openCheats], ['Debug', () => G.debug?.open()], ['How to play', openHelp], ['Save now', () => { G.saveNow(); ui.toast('Saved', '', { pri: 0 }); ui.close(); }], ['Start a new game', () => { ui.close(); ui.choose('Start again?', 'Back to a Friday afternoon in early summer. This replaces your saved game.', [{ t: 'Start again', f: () => G.newGame() }, { t: 'Keep playing', f: () => {} }]); }]];
     for (const [t, f] of items) { const b = el('button', 'row', `<b>${t}</b><span>›</span>`); b.type = 'button'; b.addEventListener('click', f); body.appendChild(b); }
     panel('Menu', '', body);
   }
@@ -538,10 +566,10 @@ export function makeUI(G, root) {
   function openCheats(tab) { G.cheats?.open(tab); } // CHEATS: the panel lives in engine/ui/cheats.js
   function openHelp() {
     const body = div(''); body.innerHTML = `<p><span class="kbd">←↑↓→</span> or <span class="kbd">WASD</span> walk, <span class="kbd">Shift</span> run. Or tap where you want to go.</p>
-      <p><span class="kbd">E</span> or <span class="kbd">Space</span> talk or use what's in front of you. Tap a person or a thing to walk over and use it.</p>
+      <p><span class="kbd">E</span> or <span class="kbd">Space</span> talk or use what's in front of you. Tap a person or a thing to walk over and use it. Rest the mouse on someone, or hold a finger on them, to see who they are.</p>
       <p><span class="kbd">M</span> map · <span class="kbd">K</span> people (or <span class="kbd">C</span>) · <span class="kbd">I</span> things: your bag and pastimes (or <span class="kbd">O</span>) · <span class="kbd">N</span> journal: notes, diary, skills · <span class="kbd">T</span> let time pass · <span class="kbd">H</span> go home · <span class="kbd">P</span> pause · <span class="kbd">F</span> full screen · <span class="kbd">U</span> unstuck · drag to look around (<span class="kbd">R</span> back to you) · <span class="kbd">?</span> help · <span class="kbd">Esc</span> back · <span class="kbd">\`</span> cheats · <span class="kbd">Shift</span>+<span class="kbd">\`</span> debug</p>
       <p>Every home is open. Try someone's closet, sit at their vanity, put on a record, lie on the bed. Things in a room sometimes catch the light: look closer. Nothing is written down for you; you remember, the way a reader does.</p>
-      <p>Four places hold everything: <b>People</b> (everyone you know, the web between them, and Play as… to step into someone else's life), <b>Things</b> (your bag and your pastimes), the <b>Journal</b> (notes, your diary, your ambition and skills) and the <b>Map</b>. News you missed waits in the little chip under the buttons.</p>
+      <p>Four places hold everything: <b>People</b> (everyone you know, the web between them, and Play as… to step into someone else's life), <b>Things</b> (your bag and your pastimes), the <b>Journal</b> (notes, your diary, your ambition and skills) and the <b>Map</b>. News you missed waits in the little chip under the buttons. The small <b>Now</b> card under your needs says what's worth doing next, with a Go.</p>
       <p>People keep their own days. Notes and invitations find you wherever you are; to telephone someone, find a telephone indoors. Plans go in your diary. Drink and the night gets looser; the morning after, it's quieter.</p>`;
     panel('How to play', '', body);
   }
@@ -554,10 +582,11 @@ export function makeUI(G, root) {
   const capi = t => t.charAt(0).toUpperCase() + t.slice(1);
   ui.planWith = (npc, opts = {}) => planWhat(npc, opts.byNote); // in person, or by note
   ui.makePlan = () => planWhat(null, true);                       // from the diary: you choose who, and a note goes
+  let planTreat = false; // EASE: you asked them to treat you
   function planWhat(npc, byNote) {
-    const me = G.me(), kinds = G.planKinds();
+    const me = G.me(), kinds = G.planKinds(); planTreat = false;
     box({ who: 'Make a plan', color: 'var(--gold)', text: npc ? `What would you like to do with ${npc.short}?` : 'What would you like to arrange?',
-      choices: [...kinds.map(k => ({ t: capi(k.n) + (k.price ? ` · ${G.price(k.price)}` : ''), f: () => npc ? planWhen(npc, k, byNote) : planWho(k) })), { t: 'Never mind', f: () => npc && !byNote ? G.social.talk(npc) : ui.close() }] });
+      choices: [...kinds.map(k => ({ t: capi(k.n) + (k.price ? ` · ${G.price(k.price)}` : ''), f: () => { const go = treat => { planTreat = treat; return npc ? planWhen(npc, k, byNote) : planWho(k); }; return G.ease ? G.ease.afford(k, npc, go, () => planWhat(npc, byNote)) : go(false); } })), /* EASE: a gentle word if you can't afford it */ { t: 'Never mind', f: () => npc && !byNote ? G.social.talk(npc) : ui.close() }] });
   }
   function planWho(kind) {
     const me = G.me(), R = p => G.social.rel(p.id, me.id);
@@ -567,7 +596,7 @@ export function makeUI(G, root) {
   function planWhen(npc, kind, byNote) {
     const me = G.me(), tag = G.planTag(npc, me, kind), tags = G.world.lines.planTags || {};
     box({ who: 'Make a plan', color: 'var(--gold)', text: `${capi(kind.n)} with ${npc.short}${tags[tag] ? ` (${tags[tag].toLowerCase()})` : ''}. When?`,
-      choices: [...G.planTimes(kind).map(w => ({ t: w.label, f: () => { const place = G.planPlace(kind, me);
+      choices: [...G.planTimes(kind).map(w => ({ t: w.label, f: () => { const place = G.planPlace(kind, me), n0 = G.state.plans.length; if (planTreat) setTimeout(() => { const pl = G.state.plans.at(-1); if (G.state.plans.length > n0 && pl?.with === npc.id) pl.treat = npc.id; }); // EASE: the plan remembers they're paying
         if (byNote) { ui.close(); G.notes.write(npc, 'invite', { res: G.social.propose(npc, kind.id, place, w.at, kind.act, { quiet: true }) }); }
         else G.social.propose(npc, kind.id, place, w.at, kind.act); } })), { t: 'Back', f: () => byNote && !G.peopleHere().includes(npc) ? planWho(kind) : planWhat(npc, byNote) }] });
   }
@@ -590,6 +619,7 @@ export function makeUI(G, root) {
     layer.appendChild(d); d.querySelector('[data-s]').focus(); d.querySelector('[data-s]').addEventListener('click', () => { closeLayer(); root.classList.remove('prestart'); onStart(false); }); d.querySelector('[data-n]')?.addEventListener('click', () => { closeLayer(); onStart(true); });
   };
   ui.openCast = openCast; ui.openPeople = openPeople; ui.openThings = openThings; ui.openJournal = openNotes; ui.openNotices = openNotices; ui.openMap = openMap; ui.openDiary = () => openNotes('plans'); ui.openNotes = openNotes; ui.openCheats = openCheats; ui.openHelp = openHelp;
+  ui.openNote = openNote; // EASE: the Now card's Answer
   ui.openContact = openContact; // RELATIONS: the note-writing card, from the People panel
   ui.panel = (title, sub, body, wide) => panel(title, sub, body, wide); // ==== SHARED: panels for other UI files ====
   return ui;

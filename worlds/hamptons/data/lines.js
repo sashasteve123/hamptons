@@ -171,6 +171,19 @@ export default {
     date: ['"Walk me back?"', '"Ask me again. Soon."', '"I didn\'t want that to end."'],
   },
   planWaited: ['I waited for you at {place} for an hour. Is everything all right?', 'I sat at {place} until they started stacking chairs. I hope it was something good.', 'You never came to {place}. I\'m only a little hurt. Only a little.'],
+  // ==== EASE ==== the Now card and money sense (engine/ui/ease.js)
+  ease: {
+    treat: ['"My invitation, my treat."', '"Put that away. I asked you."', '"Don\'t even look at it. This one is mine."'], // their line when a plan they asked you to comes due
+    treatBill: ['"Put your bag away, {name}. I asked you, remember?"', '"Don\'t you dare. My invitation."', '"This one is mine. You can get the next."'], // when the bill comes and they asked you
+    short: ['{what} is about {price}, and you have {have}.', '{what} will come to about {price}. You have {have}.'],
+    invited: ['{What} will be about {price}, and you have {have}. {who} asked you, and means to pay.'],
+    since: { breakfast: 'You haven\'t eaten since breakfast', lunch: 'You haven\'t eaten since lunch', 'this afternoon': 'Nothing since this afternoon', dinner: 'Nothing since dinner', yesterday: 'You haven\'t eaten since yesterday', days: 'You haven\'t eaten in days' },
+    hungry: 'You\'re hungry', eatHome: 'The kitchen, or cook something',
+    late: 'It\'s late', tired: 'You\'re worn out', bed: 'Bed is {mins} minutes away', bedHere: 'Your bed is close by',
+    fresh: 'A bath would be lovely', freshHome: 'A bath, a shower, or the sea', home: 'Home is {mins} min away',
+    eatAt: ['dots_diner', 'cafe_lila', 'pharmacy', 'ice_cream', 'linden_club', 'le_bleu', 'ondine'], // where the Now card sends you when you're hungry: the nearest one open
+  },
+  // ==== /EASE ====
   bgGreet: ['Hi, {name}.', 'Oh, hello.', 'Lovely day for it.', 'Evening, {name}.'],
   bgChat: ['Busy summer.', 'Have you been to Le Bleu yet this week?', 'They say the roads might open in the fall. They say that every fall.', 'Everyone\'s talking about Saturday.', 'Sometimes it feels like the whole world is just this beach.'],
   sloaneAmbient: ['Five summers and nobody says her name above a whisper.', 'The portrait in the great hall watches everyone come in.', 'The sea is very loud tonight.'],

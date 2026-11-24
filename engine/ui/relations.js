@@ -403,11 +403,12 @@ export function makeRelations(G, ui, root) {
     return (MEM[m.k] || 'Something passed between you{at}.').replace('{vs}', o ? ` against ${o.short}` : '').replace('{o}', o ? o.short : 'someone').replace('{place}', place || 'your party').replace('{at}', place && m.k !== 'came' ? ` at ${place}` : ''); }
   function goToThem(p) {
     const me = G.me(); if (!p.scene) return ui.toast(`${p.short} is on the way somewhere`, 'Look again in a few minutes.');
-    if (p.scene === me.scene) { ui.close(); ui.toast(`${p.short} is right here`, whereNow(p)); G.emote?.(p, 'note', 1800); return; }
+    if (p.scene === me.scene) { ui.close(); if (G.ease?.tapOn(p)) return; ui.toast(`${p.short} is right here`, whereNow(p)); G.emote?.(p, 'note', 1800); return; } // EASE: walk over to them
     let pl = null; const sc = G.scene(p.scene);
     if (sc?.outdoor) pl = { name: p.short, x: p.x / 16, y: p.y / 16 + .6, tile: [Math.floor(p.x / 16), Math.floor(p.y / 16) + 1] };
     else { const d = G.outdoor.doors.find(d => d.to === p.scene) || G.outdoor.doors.find(d => G.scene(d.to)?.home?.links && Object.values(G.scene(d.to).home.links).some(l => l.to === p.scene)); if (d) pl = { name: whereNow(p), x: d.x, y: d.y, door: [d.x, d.y] }; }
     if (!pl) { ui.close(); return G.goTo(p.scene); }
+    if (ui.goSheet) return ui.goSheet(pl, [], { title: `To ${p.short}`, text: `${p.short} is ${sc?.outdoor ? 'at' : 'in'} ${whereNow(p)}.${sc?.outdoor ? ' People move; they may have wandered by the time you arrive.' : ''}`, back: () => open(tab, p.id) }); // EASE: one clear Go, the page left open
     const trips = G.tripsTo(pl);
     ui.choose(`To ${p.short}`, `${p.short} is ${sc?.outdoor ? 'at' : 'in'} ${whereNow(p)}. ${sc?.outdoor ? 'People move; they may have wandered by the time you arrive.' : ''}`.trim(), [
       ...trips.flatMap(t => t.mode === 'walk' ? [{ t: `Walk there and watch · about ${t.mins} min`, f: () => G.journeyTo(pl, 'walk') }, { t: `Walk, skip ahead · arrive in ${t.mins} min`, f: () => G.travelTo(pl, false, t) }]
