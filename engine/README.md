@@ -685,7 +685,7 @@ Everyone in the cast has a life before the summer, and tells it to you a chapter
 ## A calm screen, and four places (`sim/calm.js` as `G.calm`, `ui/ui.js`)
 
 - **Notices** (`ui.toast(title, text, { now })`): one at a time, each shown briefly (longer for more words, quicker while others
-  wait); at most three wait their turn, and the oldest of a burst goes straight to the **chip** under the buttons ("3 new"),
+  wait); at most three wait their turn, and the least important of a burst (the oldest of those) goes straight to the **chip** under the buttons ("3 new"),
   which also counts notes not yet read. The chip opens **Lately**: notes waiting to be read, then the last forty notices with
   when. `{ now: true }` replaces whatever is showing (a race countdown). Notices are kept in memory only, never saved, and
   nothing secret is ever a notice (secrets open a look, never a toast).
@@ -725,11 +725,11 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `act` | claim | `G.act` (E), before the thing in front of you | FEEL 20 (car, boat, sea, storm), SKILLS 10 (your party's menu, a dance) |
 | `use` | claim `(o)` | `use(o)` in game.js | VENUES (tables, seats, rails, shelves) |
 | `hint` | filter `(text, { key, orig })` | `ui.hint` | LOOPS 30 and VENUES 20 (a thing's own word), SKILLS 10 (Your party…, Dance), FEEL −10 (last: the car or the boat) |
-| `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, FEEL, LOOPS, LORE |
+| `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, FEEL, LOOPS, LORE, EASE (when you last ate, your usual places) |
 | `draw` | filter `(list, sc, state, time)` | `view.items` at the start of `view.draw` | FEEL 10 (boats, cars, people aboard), VENUES (plates, glasses, trays) |
-| `overlay` | emit `(ctx, time, sc)` | `view.overlay` | SKILLS 10 (string lights), the game (names, door pills, bubbles, the marker), build mode, CHEATS (secrets' glow), FEEL, debug −10 |
+| `overlay` | emit `(ctx, time, sc)` | `view.overlay` | SKILLS 10 (string lights), EASE 5 (your route, dotted), the game (names, door pills, bubbles, the marker), build mode, CHEATS (secrets' glow), FEEL, debug −10 |
 | `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (where the car was left), CHEATS 10 (instant travel) |
-| `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (Drive there yourself) |
+| `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (Drive there yourself): both add their way to `ui.goSheet` |
 | `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), SKILLS 10 (your guests) / build mode's seats |
 | `talk` | claim `(npc, phone)` | `G.social.talk` | TOWN (news or a question first) |
 | `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), LOOPS 10 (ask for a recipe, the fair), SKILLS (charm) |
@@ -747,3 +747,47 @@ Still wrapped (a function of another module replaced, on purpose): the cheats' `
 `G.work.tick` (rules that veto inside other modules' own APIs), and `sim/map.js` riding on `G.build.camera` (it runs every
 frame, paused or not, which no hook does).
 <!-- ==== /TIDY ==== -->
+<!-- ==== EASE ==== -->
+## Getting about with ease: Now, who's this, money sense, notices, one Go (`ui/ease.js` as `G.ease`; words `world.lines.ease`)
+
+- **Now** (the card under the needs): what's worth doing right now for whoever you play, three lines at most, most useful
+  first (`G.ease.lines()` scores them): your plan happening now or within the hour and a half ("Grant is here ♥ · Talk" once
+  you're both there, "You're here · Grant isn't yet"), an invitation waiting (Answer opens the note), an urgent need ("You
+  haven't eaten since lunch": the nearest place open from `lines.ease.eatAt`, or "right here"; "It's late · Bed is 6 minutes
+  away": Home), tonight's party from five (Go), someone you like in the room (Say hello) or where they are (Go), a plan later
+  today, a milder need. One tap goes: `G.goTo` / `G.travelTo` (so GLAM's "Change first?" and the journey stay), or, for someone
+  in the room, the same walk-over-and-talk a tap on them gives (`G.ease.tapOn`, through `G.input`). It is drawn only when
+  something changes (each line keeps its element: no flicker; new ones fade in), rechecked every second, hidden at once
+  during a conversation, a panel, a scene (`drama.live()`), a moment, build mode, driving or sailing. Folds to "Now · 3" (the
+  header; `settings.nowFold`). When you last ate is noticed from food going up (`state.ease.ate`).
+- **Who's this**: rest the mouse on someone (a third of a second), or hold a finger on them (half a second), for a small
+  card over their head: their name (what they do if you haven't met), where you stand in words (`G.relations.standing`, the
+  People panel's words, never numbers), a public tie, what they're doing now (`G.wants.wants`), and your plan together. Only
+  what you could know: no secrets, no designer's notes. A tap still walks over and talks; the tap that ends a long press is
+  let go (a `pointercancel` is sent so the input forgets it), and a long press never brings up the browser's menu.
+- **Money sense**: prices on what costs money (plans, a drink for someone, the date cards, taxis, the diary's invitations).
+  A plan you can't afford asks first (`G.ease.afford`: ask anyway, ask if they'd treat you, something else; the date picker
+  says it inline, `shortOf`); an invitation you can't afford likewise (`G.ease.acceptInvite`: yes, their treat; yes, I'll
+  manage; not this time). Whoever invites you means to pay: an accepted invitation's plan has `treat: <their id>` (and
+  `payer: 'them'` if you said so), so "Our …" offers "{who} pays" first in their own words (`lines.ease.treat`), and at a
+  restaurant the bill's **Who pays** starts on them with their line (`G.ease.hostOf`, `lines.ease.treatBill`), if they can
+  afford it. Real money stays real; the cheats still override.
+- **Notices that don't pile up** (`ui.toast(t, s, { pri, key, stale })`): `pri` 2 matters (people, plans, notes arrived),
+  1 the default, 0 routine ("12 minutes by taxi", "Saved", "Note sent", "Stopped"). The queue is ordered by priority; a more
+  important one cuts a routine one short; a routine one waiting behind anything goes straight to the chip, and is shown
+  briefly otherwise. A `key` merges (a newer card with the same key replaces the one still waiting: one arrival card;
+  "Grant is here" replaces the hour's reminder), `stale()` drops one whose moment has passed when its turn comes (a reminder
+  for a plan you're already at, which is also never sent if you're there). The same notice again is counted ("×2" in
+  Lately) instead of shown twice. Lately keeps all forty.
+- **One Go** (`ui.goSheet(pl, extras, { title, text, only, back })`): the Map's places and pins, "Your usual places", Who's
+  where and a person's page in People all open the same sheet at the foot of the panel (the map stays open, the pin lights
+  up and a dotted line runs to it): one clear **Go** (the way you chose last time, unless that's a long walk; else walking
+  when it's short, your own wheels, a taxi you can afford) and the other ways beside it, each one tap. FEEL's "Drive there
+  yourself" and the cheats' "Be there now" join as extras. With no panel open it is the quiet box.
+- **Your route on the ground**: while you walk somewhere (a tap, a journey, to your table) a soft dotted line runs along
+  `me.path` to a little ring where you'll stop: drawn from the path you already have (no searching per frame), clear of
+  your feet, gently moving the way you go.
+- **Your usual places**: somewhere you stay a little while (twelve seconds) counts as a visit (`state.ease.usual`, keyed by a place's
+  id or its door, forty kept); the four you go to most (twice or more) top the Map's list, your own house as "Home".
+- Play-test: `node tools/tests/ease.mjs [port] [outDir]` (desktop 1280x800 and a phone 390x844).
+<!-- ==== /EASE ==== -->

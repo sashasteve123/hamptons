@@ -556,6 +556,7 @@ export function makeFeel(G, D) {
     if (pickDrive) { const P = pickDrive; pickDrive = null; ui.close(); if (CAR) cruiseTo(pl); else G.feel.drive({ with: P.with, to: pl }); return true; }
     const m = me(); if (!myCar(m) || !canDrive(true) || G.journey?.()) return false; const trips = G.tripsTo(pl), c = myCar(m), far = m.scene !== out().id || dist(m.x, m.y, c.x, c.y) > 3 * TS;
     const fol = G.peopleHere().filter(p => p.follow === m.id); const d = Math.round(4 + dist(c.x / TS, c.y / TS, pl.x, pl.y) / 7);
+    if (ui.goSheet) { ui.goSheet(pl, [{ k: 'drive', t: 'Drive there yourself', sub: `the top down · about ${d} min${far ? ' (from the car)' : ''}`, c: `Drive yourself, the top down · ${d} min`, mins: d, f: () => G.feel.drive({ with: fol, to: pl }) }], { back: () => ui.openMap() }); return true; } // EASE: one sheet, the map left open
     ui.choose(pl.label || pl.name, 'How would you like to go?', [{ t: `Drive there yourself, the top down · about ${d} min${far ? ' (from where the car is)' : ''}`, f: () => G.feel.drive({ with: fol, to: pl }) },
       ...trips.flatMap(t => t.mode === 'walk' ? [{ t: `Walk there and watch · about ${t.mins} min`, f: () => G.journeyTo(pl, 'walk') }, { t: `Walk there, skip ahead · arrive in ${t.mins} min`, f: () => G.travelTo(pl, false, t) }] : [{ t: `${t.label}, skip ahead · arrive in ${t.mins} min${t.fare ? ` · ${G.price(t.fare)}` : ''}`, f: () => G.travelTo(pl, false, t) }]),
       { t: 'Back to the map', f: () => ui.openMap() }]); return true; }

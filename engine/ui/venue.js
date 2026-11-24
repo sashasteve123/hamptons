@@ -27,6 +27,7 @@ export const VCSS = `
   -webkit-mask:radial-gradient(circle 5px at 50% 100%,transparent 98%,#000) 0 0/14px 100% repeat-x}
 .vn-bill h2{font:600 20px var(--f-display);text-align:center;margin:0}.vn-bill .orn{margin:0 0 12px}
 .vn-bill .ln{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.vn-bill .ln span:first-child{flex:1}.vn-bill .ln.sub{opacity:.7;font-style:italic;font-size:15px}.vn-bill .ln.tot{font:600 18px var(--f-display);border-top:1px dashed rgba(59,42,46,.4);margin-top:8px;padding-top:8px}
+.vn-bill .vn-say{margin:8px 0 0;font:italic 15px/1.35 var(--f-body);opacity:.85}.vn-bill .vn-say b{font:600 12px var(--f-display);font-style:normal;letter-spacing:.04em;margin-right:4px} /* EASE: the host's word */
 .vn-bill h5{font:600 11px var(--f-display);text-transform:uppercase;letter-spacing:.16em;margin:14px 0 6px;opacity:.7}
 .vn-chips{display:flex;flex-wrap:wrap;gap:6px}.vn-chips button{font:600 13px var(--f-display);border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;cursor:pointer;color:var(--ink)}.vn-chips button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .vn-store .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.vn-store .keeper{display:flex;gap:10px;align-items:center;font:italic 17px var(--f-body);color:var(--ink2);margin:-4px 0 12px}.vn-store .keeper canvas{width:42px;height:42px;border-radius:50%;border:1px solid var(--gold);object-fit:cover}
@@ -151,11 +152,13 @@ export function makeVenueUI(G, uiRoot) {
   // ---- the bill ----
   function bill(d, lines, party, onPay) { const tier = d.tier || 2, sub = lines.reduce((a, l) => a + l.p, 0); let tip = tier >= 3 ? 20 : tier === 2 ? 15 : 15, who = 'me';
     const card = el('div', 'vn-card vn-bill t' + tier), rich = party.filter(x => (x.money || 0) > sub * 3 && G.social.rel(x.id, me().id).f >= 15);
+    // EASE: whoever invited you (a note, a love note, their plan) offers to pay: 'Who pays' starts on them, and they say so
+    let hostLine = ''; const host = G.ease?.hostOf?.(party, sub * 1.25); if (host) { who = 'them'; const i = rich.indexOf(host); if (i >= 0) rich.splice(i, 1); rich.unshift(host); hostLine = G.ease.treatLine(host); }
     const draw = () => { const t = Math.round(sub * tip / 100), mine = who === 'split' ? Math.round((sub + t) / (party.length + 1)) : who === 'me' ? sub + t : 0;
       card.innerHTML = `<h2>${esc(G.business?.nameOf?.(d.id) || d.name)}</h2><div class="orn">${esc(clock.weekdayName())} · ${esc(clock.clockStr())}</div>${lines.map(l => `<div class="ln"><span>${esc(l.n)}${l.who ? ` <small style="opacity:.6">· ${esc(l.who)}</small>` : ''}</span><span>${l.p ? G.price(l.p) : '—'}</span></div>`).join('')}
         <div class="ln sub"><span>Gratuity, ${tip}%</span><span>${G.price(t)}</span></div><div class="ln tot"><span>Total</span><span>${G.price(sub + t)}</span></div>
         <h5>A tip</h5><div class="vn-chips" data-g="tip">${[0, 15, 20, 25].map(v => `<button type="button" data-v="${v}" class="${v === tip ? 'on' : ''}">${v ? v + '%' : 'None'}</button>`).join('')}</div>
-        ${party.length ? `<h5>Who pays</h5><div class="vn-chips" data-g="who"><button type="button" data-v="me" class="${who === 'me' ? 'on' : ''}">My treat</button><button type="button" data-v="split" class="${who === 'split' ? 'on' : ''}">Split it</button>${rich.length ? `<button type="button" data-v="them" class="${who === 'them' ? 'on' : ''}">Let ${esc(rich[0].short)} get it</button>` : ''}</div>` : ''}
+        ${party.length ? `<h5>Who pays</h5><div class="vn-chips" data-g="who"><button type="button" data-v="me" class="${who === 'me' ? 'on' : ''}">My treat</button><button type="button" data-v="split" class="${who === 'split' ? 'on' : ''}">Split it</button>${rich.length ? `<button type="button" data-v="them" class="${who === 'them' ? 'on' : ''}">${host === rich[0] ? `${esc(rich[0].short)}'s treat` : `Let ${esc(rich[0].short)} get it`}</button>` : ''}</div>${hostLine && who === 'them' ? `<p class="vn-say"><b>${esc(host.short)}</b> ${esc(hostLine)}</p>` : ''}` : ''}
         <div class="vn-foot"><div class="row2"><span class="tot">You pay ${G.price(mine)}</span><button class="btn primary" type="button" data-first data-pay>Pay</button></div></div>`;
       card.querySelectorAll('[data-g="tip"] [data-v]').forEach(b => b.addEventListener('click', () => { tip = +b.dataset.v; draw(); }));
       card.querySelectorAll('[data-g="who"] [data-v]').forEach(b => b.addEventListener('click', () => { who = b.dataset.v; draw(); }));

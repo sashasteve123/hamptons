@@ -386,7 +386,7 @@ export function makeCheats(G, ui) {
   // ================= the rules at work: hooks (G.on), and three wrapped functions (rumour, memory, work.tick) =================
   // instant travel: every trip arrives at once (the map offers it first)
   G.on('beforeTravel', t => { if (t.kind === 'travel' && C().travel) { t.instant = true; t.trip = undefined; } }, { priority: 10, name: 'cheats:travel' });
-  G.on('trip', pl => { if (!C().travel) return false; ui.choose(pl.label || pl.name, 'Instant travel is on: no time passes, no fare.', [{ t: 'Be there now', f: () => G.travelTo(pl, true) }, { t: 'Walk there and watch', f: () => G.journeyTo(pl, 'walk') }, { t: 'Back to the map', f: () => ui.openMap?.() }]); return true; }, { priority: 10, name: 'cheats:travel' });
+  G.on('trip', pl => { if (!C().travel) return false; if (ui.goSheet) { ui.goSheet(pl, [{ k: 'now', t: 'Be there now', sub: 'instant travel is on', c: 'Be there now · instant travel', primary: true, f: () => G.travelTo(pl, true) }], { back: () => ui.openMap?.() }); return true; } /* EASE: the same sheet */ ui.choose(pl.label || pl.name, 'Instant travel is on: no time passes, no fare.', [{ t: 'Be there now', f: () => G.travelTo(pl, true) }, { t: 'Walk there and watch', f: () => G.journeyTo(pl, 'walk') }, { t: 'Back to the map', f: () => ui.openMap?.() }]); return true; }, { priority: 10, name: 'cheats:travel' });
   // walk through walls: game.js blocked() asks G.noclip
   Object.defineProperty(G, 'noclip', { get: () => !!G.state.cheats?.walls, configurable: true });
   // no consequences: no rumours about you, no memories of you

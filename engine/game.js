@@ -39,6 +39,7 @@ import { makeMapLife } from './sim/map.js'; import { makeMapArt } from './ui/map
 import { makeCalm } from './sim/calm.js'; // CALM
 import { makeLore } from './sim/lore.js'; // LORE
 import { makeHooks } from './core/hooks.js'; // HOOKS
+import { makeEase } from './ui/ease.js'; // EASE
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -283,7 +284,7 @@ export async function startGame(world, mount) {
     const out = [], seen = new Set();
     for (const o of G.outdoor.objects) if (o.kind === 'building' && o.b.name && !seen.has(o.b.name)) { seen.add(o.b.name); const d = (o.b.doors || [{ dx: Math.floor(o.b.w / 2) }])[0]; const hh = G.household(d.to || o.b.home), isHome = G.isHouse(o.b); // a venue keeps its name; a house is known by who lives there
       out.push({ name: o.b.name, label: isHome ? hh?.title : null, sub: isHome ? hh?.sub : null, x: o.b.x + d.dx + .5, y: o.b.y + o.b.d, door: [o.b.x + d.dx, o.b.y + o.b.d] }); }
-    for (const id of world.where?.outdoor || []) { const pl = G.places[id]; if (pl?.scene === world.map.id) { const s = pl.spots[0]; out.push({ id, name: pl.name, x: s[0] + .5, y: s[1] + 1, tile: [s[0], s[1]] }); } }
+    for (const id of world.where?.outdoor || []) { const pl = G.places[id]; if (pl?.scene === world.map.id) { const s = pl.spots.find(s => Array.isArray(s)); if (!s) continue; /* EASE: a named spot first (Le Bleu's beds) put the pin nowhere */ out.push({ id, name: pl.name, x: s[0] + .5, y: s[1] + 1, tile: [s[0], s[1]] }); } }
     return out;
   };
   G.outdoorPos = p => { if (!p.scene) return null; if (p.scene === world.map.id) return [p.x / TS, p.y / TS]; const L = Object.values(scenes[p.scene]?.home?.links || {}).map(l => l.to), d = G.outdoor.doors.find(d => d.to === p.scene) || G.outdoor.doors.find(d => L.includes(d.to)); return d ? [d.x + .5, d.y] : null; }; /* upstairs: out by the floor below's front door */
@@ -308,7 +309,7 @@ export async function startGame(world, mount) {
   G.journeyTo = (pl, mode = 'walk') => { hooks.passage('beforeTravel', { kind: 'journey', pl, mode }, t => journey0(t.pl, t.mode)); };
   const journey0 = (pl, mode = 'walk') => { const me = G.me(); if (!me) return; ui.close(); me.sitting = false; me.pose = 'stand';
     const dest = pl.door ? G.outdoor.doors.find(d => d.x === pl.door[0] && d.y === pl.door[1])?.to : null;
-    journey = { pl, dest, mode, start: clock.time, stuck: 0 }; ui.toast(`On foot to ${pl.label || pl.name}`, 'Press a key or tap to stop.'); };
+    journey = { pl, dest, mode, start: clock.time, stuck: 0 }; ui.toast(`On foot to ${pl.label || pl.name}`, 'Press a key or tap to stop.', { key: 'arrive' }); }; // EASE: one arrival card (key): "You're at …" replaces it
   G.journey = () => journey;
   function exitEdge(from) { // the first door on the way out to the open air (through other floors if need be)
     const seen = new Set([from]), q = [[from, null]];
@@ -317,14 +318,14 @@ export async function startGame(world, mount) {
   function journeyStep() { const me = G.me(); if (!journey || !me || ui.blocking() || me.path?.length) return;
     const { pl, dest } = journey, sc = scenes[me.scene], tx = tileOf(me.x), ty = tileOf(me.y - 4);
     if (dest && me.scene === dest || (!dest && me.scene === world.map.id && pl.tile && Math.hypot(tx - pl.tile[0], ty - pl.tile[1] - 1) <= 1.5)) { // there
-      const mins = Math.round(clock.time - journey.start); journey = null; ui.toast(`You're at ${pl.label || pl.name}`, mins > 1 ? `${mins} minutes on foot` : ''); return; }
+      const mins = Math.round(clock.time - journey.start); journey = null; ui.toast(`You're at ${pl.label || pl.name}`, mins > 1 ? `${mins} minutes on foot` : '', { pri: 0, key: 'arrive' }); return; }
     let to = null; if (!sc.outdoor) { const e = exitEdge(me.scene); if (e && e.tile[0] === tx && e.tile[1] === ty) { if (performance.now() - entered > 700) { entered = performance.now() + 1e6; ui.fade(() => enterVia(e), null, 300); } return; } if (e) to = e.tile; } /* standing on the way out already: go through */ else to = pl.door ? pl.door : pl.tile ? [pl.tile[0], pl.tile[1] + 1] : [Math.round(pl.x), Math.round(pl.y) + 1];
     if (!to) { journey = null; return; }
     const path = findPath(sc, tx, ty, to[0], to[1], { toSolid: !!(sc.outdoor && pl.door) });
     if (sc.outdoor && pl.door && path?.length === 1 && tx === pl.door[0] && ty === pl.door[1]) { const e = G.edges[me.scene].find(x => x.tile[0] === tx && x.tile[1] === ty); if (e && performance.now() - entered > 700) { entered = performance.now() + 1e6; ui.fade(() => enterVia(e), null, 300); } return; }
     if (!path || path.length < 1) { if (++journey.stuck > 3) { journey = null; ui.toast('Can\'t find the way', 'Try the map again, or skip ahead.'); } return; }
     me.path = path.slice(1); if (sc.outdoor && pl.door) tapTarget = null; journey.stuck = 0; }
-  input.on('move', () => { if (journey) { journey = null; ui.toast('Stopped', ''); } });
+  input.on('move', () => { if (journey) { journey = null; ui.toast('Stopped', '', { pri: 0, key: 'arrive' }); } });
   input.on('tap', () => { if (journey) journey = null; });
   // ==== /JOURNEY ====
   // H: home. Walk there and watch, or skip ahead and arrive
@@ -338,7 +339,7 @@ export async function startGame(world, mount) {
     if (trip?.fare) { if (!state.cheats.money && me.money < trip.fare) return ui.toast('Not enough for a taxi', `It's about ${G.price(trip.fare)}.`); if (!state.cheats.money) me.money -= trip.fare; }
     if (trip?.mode === 'walk') { bump0(me, 'energy', -Math.min(10, mins / 6)); }
     ui.fade(() => { state.time += mins; if (pl.door) { const d = G.outdoor.doors.find(d => d.x === pl.door[0] && d.y === pl.door[1]); if (d) { enterVia(G.edges[world.map.id].find(e => e.tile[0] === d.x && e.tile[1] === d.y)); return; } }
-      place(me, world.map.id, pl.tile ? pl.tile[0] : pl.x, pl.tile ? pl.tile[1] + 1 : pl.y + 1); arrived(); }, () => { if (mins) ui.toast(`${mins} minutes ${trip?.mode === 'walk' ? 'on foot' : trip?.mode === 'taxi' ? 'by taxi' : 'by ' + G.ride(me)}`, pl.name); });
+      place(me, world.map.id, pl.tile ? pl.tile[0] : pl.x, pl.tile ? pl.tile[1] + 1 : pl.y + 1); arrived(); }, () => { if (mins) ui.toast(`${mins} minutes ${trip?.mode === 'walk' ? 'on foot' : trip?.mode === 'taxi' ? 'by taxi' : 'by ' + G.ride(me)}`, pl.name, { pri: 0, key: 'arrive' }); }); // EASE: routine, and one arrival card
   };
 
   // ---- plans: what you can do with someone (world.plans), and when ----
@@ -1005,6 +1006,11 @@ export async function startGame(world, mount) {
   if (world.map.illustrated) G.mapCanvas = makeMapArt(G);
   // ==== /MAP ====
   G.lore = makeLore(G); // LORE: their stories as you grow closer, what they think of each other, their own memories (sim/lore.js; data world.lore)
+
+  // ==== EASE ==== getting about with less friction (ui/ease.js as G.ease): the Now card, who someone is (hover or hold),
+  // money sense (who pays), one sheet for every "go there" (ui.goSheet), the route dotted on the ground, your usual places
+  G.input = input; G.ease = makeEase(G, ui, uiRoot); ui.goSheet = G.ease.goSheet;
+  // ==== /EASE ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);
