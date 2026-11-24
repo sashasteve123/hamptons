@@ -46,6 +46,7 @@ export default {
     { id: 'regatta', season: 'summer', day: 3, place: 'marina', from: 16, to: 24, name: 'The Sag Harbor regatta, and the party on the docks', dress: null,
       invite: { from: 'theo', hour: 9, text: "Regatta tomorrow. I'm crewing my grandmother's boat, which means if we lose it's my fault, which it will be.\nCome and watch from the dock. There's a party after. There's always a party after.\n— Theo" },
       arrive: ["Bunting on every mast, a brass band on the harbour wall, and a hundred people pretending to understand sailing.", "The marina smells of tar, salt and champagne. Somebody's tender is ferrying ice."],
+      lateAt: 20, arriveLate: ["The race is long over. Lanterns on every mast, the band down to a trumpet and a drum, and the party on the docks just getting loud.", "Night on the marina: rigging ticking against the masts, champagne in paper cups, and everyone still arguing about the second leg."],
       beats: [
         { at: 17.5, kind: 'line', who: 'theo', text: "Second! Second is basically first, if you squint at it.", inner: "The Vanderhalte boat comes in second. Margaret applauds the winner with two fingers, which is one more than usual." },
         { at: 20.5, kind: 'toast', who: 'celeste', text: "To the boats, and to the boys who sail them, and to the girls who make them come home.", inner: "Lanterns on every mast. The water is the colour of the inside of a shell.", rumour: "Celeste made a toast at the regatta and looked at Theo the whole time" },

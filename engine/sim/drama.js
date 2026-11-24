@@ -70,8 +70,8 @@ export function makeDrama(G) {
       const late = h < 6, dd = late ? (d === 1 ? 7 : d - 1) : d, hh = late ? h + 24 : h; // a party that runs past midnight is still that night's
       if (dd !== e.day || hh < (e.from || 19) || hh > (e.to || 27)) continue;
       const here = G.here() === placeScene(e.place); if (!here || (shelter() && outdoorPlace(e.place))) continue; // sheltering: the night waits
-      if (!state.flags['event_' + e.id]) { state.flags['event_' + e.id] = 1; if (e.invite?.from) G.memory?.note(e.invite.from, 'came', { place: e.name }); if (e.arrive) setTimeout(() => G.ui.inner(fill(pick([].concat(e.arrive)), { name: m.short })), 1600); }
-      for (const [i, b] of (e.beats || []).entries()) { const bk = key + ':' + i; if (S().beats[bk] || hh < b.at) continue; S().beats[bk] = 1; beat(e, b); break; }
+      if (!state.flags['event_' + e.id]) { state.flags['event_' + e.id] = 1; if (e.invite?.from) G.memory?.note(e.invite.from, 'came', { place: e.name }); const ar = hh >= (e.lateAt || 99) && e.arriveLate ? e.arriveLate : e.arrive; if (ar) setTimeout(() => G.ui.inner(fill(pick([].concat(ar)), { name: m.short })), 1600); } // arriveLate: the same night, after dark
+      for (const [i, b] of (e.beats || []).entries()) { const bk = key + ':' + i; if (S().beats[bk] || hh < b.at) continue; S().beats[bk] = 1; if (hh > b.at + 1.5) continue; beat(e, b); break; } // a beat long past (you came late) isn't played now
     }
   }
   function beat(e, b) {

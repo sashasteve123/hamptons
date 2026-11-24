@@ -166,7 +166,8 @@ hydrant. `tools/preview/outdoor.js` takes `&grid=1` to number the tiles when pla
 
 What pulls you through a season: an **opening** (a short letterboxed scene for a new game and a note for tonight);
 a **calendar** of set pieces (each becomes that night's party, with an invitation the morning before, a dress code,
-and beats during it: a toast, a line, the fireworks); **vignettes**, scenes between other people that you stumble on
+and beats during it: a toast, a line, the fireworks; a beat over an hour and a half gone when you arrive is skipped, and
+`arriveLate` with `lateAt` gives a set piece that starts in daylight its after-dark arrival lines); **vignettes**, scenes between other people that you stumble on
 (the two of them are brought to the place just out of sight, face each other and talk in bubbles while the camera
 leans in; afterwards the gossip spreads, feelings change, flags are set that unlock later scenes); **whispers**,
 unsigned notes on their days (the Sloane thread: they point, they never solve); **dress codes** (what you're

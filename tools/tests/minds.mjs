@@ -27,7 +27,7 @@ await ev(() => { const G = __game; G.setSeason('summer'); G.jumpTo(15); G.switch
 // ---- 2. Grant's note, accepted; the car at a quarter to eight ----
 const got = await ev(() => { const G = __game, gr = G.people.grant; for (let i = 0; i < 60; i++) { const n = G.romance.loveNote(gr); if (n?.invite && n.invite.what === 'dinner') return n; } return null; });
 await ev(n => { const G = __game; G.notes.deliver(G.me().id, { from: 'grant', kind: 'invite', mood: 'love', text: n.text + '\n— G.H.', invite: n.invite }); }, got);
-await ev(() => __game.ui.openDiary()); await wait(600); await p.click('[data-yes]'); await wait(500); await ev(() => __game.ui.close?.());
+await ev(() => __game.ui.openDiary()); await wait(600); await p.click('[data-yes]'); await wait(600); for (const x of await p.$$('.dlg .choices button')) if (/treat/.test(await x.textContent())) { await x.click(); break; } await wait(500); // EASE: she can't afford Ondine: Grant's treat await ev(() => __game.ui.close?.());
 await ev(() => { const G = __game; G.calm.reset(); G.jumpTo(19.75); }); await wait(2500);
 await clickText(/Get in/); await wait(800); await clickText(/as I am/i);
 for (let i = 0; i < 30; i++) { await wait(1000); if (await ev(() => __game.here() === 'dune_club')) break; }
