@@ -299,7 +299,7 @@ export const PROPS = {
   towel: { draw: drawTowel, foot: null, flat: true, seat: 'lie', box: () => [18, 34] },
   sandcastle: { draw: drawSandcastle, foot: null, box: () => [16, 16] },
   lamp: { draw: drawLamp, foot: [1, 1], light: { y: -34, r: 46, c: [255, 210, 140] }, box: () => [12, 44] },
-  bench: { draw: drawBench, foot: [2, 1], seat: 'sit', box: () => [26, 20] },
+  bench: { draw: drawBench, foot: [2, 1], seat: 'sit', seatH: 7, box: () => [26, 20] },
   birdbath: { draw: drawBirdbath, foot: [1, 1], box: () => [16, 14] },
   fountain: { draw: drawFountain, foot: [2, 1], box: () => [36, 24] },
   flag: { draw: drawFlag, foot: null, box: () => [24, 52] },
@@ -320,7 +320,7 @@ export const PROPS = {
   croquet: { draw: drawCroquet, foot: null, flat: true, box: () => [10, 6] },
   net: { draw: drawNet, foot: null, anchor: 'left', box: o => [(o.w || 4) * 16 + 4, 12] },
   planter: { draw: drawPlanter, foot: [1, 1], box: () => [18, 16] },
-  cafe_table: { draw: drawChairs, foot: [1, 1], seat: 'sit', box: () => [24, 18] },
+  cafe_table: { draw: drawChairs, foot: [1, 1], seat: 'sit', seatH: 6, chair: [-.5, 'right'], box: () => [24, 18] },
   rock: { draw: drawRock, foot: [1, 1], box: () => [18, 12] },
   lilies: { draw: drawLilies, foot: null, flat: true, water: true, box: () => [28, 16] },
 };

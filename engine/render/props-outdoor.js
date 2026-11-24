@@ -285,14 +285,14 @@ function kiosk(g, o, se) { const W = (o.w || 3) * 16, k = o.kind || 'fish', snow
 // ==== /MAP ====
 
 export const OUTDOOR_PROPS = {
-  haybale: { draw: haybale, foot: [1, 1], seat: 'sit', box: o => [28 * (o.scale || 1), 22 * (o.scale || 1)] }, // MAP
+  haybale: { draw: haybale, foot: [1, 1], seat: 'sit', seatH: 8, box: o => [28 * (o.scale || 1), 22 * (o.scale || 1)] }, // MAP
   stile: { draw: stile, foot: null, box: () => [20, 22] }, // MAP
   kiosk: { draw: kiosk, foot: o => [o.w || 3, 1], deep: 2, box: o => [(o.w || 3) * 16 + 34, 60] }, // MAP
   // ==== MAP ====
   wood_tree: { draw: woodTree, foot: [1, 1], tall: true, share: o => o.swing || o.name ? null : `${o.kind}|${Math.round((o.scale || 1) * 10)}|${(o.seed || 3) % 5}`, box: o => { const s = o.scale || 1, k = o.kind; return k === 'tall_pine' ? [76 * s, 120 * s] : k === 'old_oak' ? [124 * s, 112 * s] : k === 'spruce' ? [44 * s, 80 * s] : k === 'birch' ? [56 * s, 86 * s] : [92 * s, 96 * s]; } },
-  log: { draw: fallenLog, foot: o => [Math.round(o.len || 3), 1], seat: 'sit', box: o => [(o.len || 2.6) * 16 + 12, 22] },
+  log: { draw: fallenLog, foot: o => [Math.round(o.len || 3), 1], seat: 'sit', seatH: 5, box: o => [(o.len || 2.6) * 16 + 12, 22] },
   boulder: { draw: boulder, foot: [1, 1], box: o => [26 * (o.scale || 1), 18 * (o.scale || 1)] },
-  stump: { draw: stump, foot: [1, 1], seat: 'sit', box: () => [16, 14] },
+  stump: { draw: stump, foot: [1, 1], seat: 'sit', seatH: 5, box: () => [16, 14] },
   lemonade: { draw: lemonade, foot: [2, 1], box: () => [44, 40] },
   market_stall: { draw: marketStall, foot: o => [o.w || 3, 1], box: o => [(o.w || 3) * 16 + 10, 46] },
   crates: { draw: crates, foot: null, box: () => [20, 18] },
@@ -301,15 +301,15 @@ export const OUTDOOR_PROPS = {
   barrel: { draw: barrel, foot: [1, 1], box: () => [14, 20] },
   guitar_case: { draw: guitarCase, foot: null, flat: true, box: () => [24, 8] },
   bike_rack: { draw: bikeRack, foot: null, box: o => [(o.n || 3) * 10 + 14, 20] },
-  picnic_table: { draw: picnicTable, foot: [2, 1], seat: 'sit', box: () => [32, 22] },
+  picnic_table: { draw: picnicTable, foot: [2, 1], seat: 'sit', seatH: 7, box: () => [32, 22] },
   garden_gate: { draw: gardenGate, foot: null, anchor: 'left', box: o => [(o.w || 1) * 16 + 6, 20] },
   arbour: { draw: arbour, foot: null, anchor: 'left', box: o => [(o.w || 2) * 16 + 6, 46] },
   signpost: { draw: signpost, foot: null, box: o => [64, 38] },
   // ==== /MAP ====
   beach_bar: { draw: beachBar, foot: [4, 1], light: { y: -40, r: 70, c: [255, 210, 150] }, box: () => [80, 74] },
-  beach_chair: { draw: beachChair, foot: null, seat: 'sit', box: () => [16, 20] },
+  beach_chair: { draw: beachChair, foot: null, seat: 'sit', seatH: 4, box: () => [16, 20] },
   cooler: { draw: cooler, foot: null, box: () => [14, 14] },
-  blanket: { draw: blanket, foot: null, flat: true, seat: 'sit', box: () => [32, 26] },
+  blanket: { draw: blanket, foot: null, flat: true, seat: 'sit', seatH: 0, box: () => [32, 26] },
   bonfire: { draw: bonfire, foot: [1, 1], light: { y: -6, r: 90, c: [255, 150, 70], kind: 'fire' }, box: () => [44, 20] },
   volley_net: { draw: volleyNet, foot: null, anchor: 'left', box: o => [(o.w || 5) * 16 + 16, 34] },
   surf_rack: { draw: surfRack, foot: [2, 1], box: () => [32, 36] },
@@ -319,7 +319,7 @@ export const OUTDOOR_PROPS = {
   gazebo: { draw: gazebo, foot: [4, 2], box: () => [64, 76] },
   statue: { draw: statue, foot: [1, 1], box: () => [20, 42] },
   urn: { draw: urn, foot: [1, 1], box: () => [26, 32] },
-  garden_set: { draw: gardenSet, foot: [2, 1], seat: 'sit', box: () => [52, 52] },
+  garden_set: { draw: gardenSet, foot: [2, 1], seat: 'sit', seatH: 8, box: () => [52, 52] },
   pool_float: { draw: poolFloat, foot: null, flat: true, water: true, box: () => [22, 20] },
   tennis_court: { draw: tennisCourt, foot: o => [o.w, o.d], flat: true, anchor: 'bottom', box: o => [o.w * 16 + 16, o.d * 16 + 8] },
   lantern: { draw: lantern, foot: null, light: { y: -24, r: 34, c: [255, 214, 150] }, box: () => [10, 32] },

@@ -91,9 +91,9 @@ export function routineNow(p, clock) {
   return { place: cur[1], act: cur[2] || 'sit' };
 }
 
-// per-frame budgets (a "frame" here is any 8 ms window): how many new paths and new sprite sheets may be made
+// per-frame budgets (a "frame" here is any 8 ms window): how many new paths may be searched (new sprite sheets: restyle.js pump)
 const budget = (n) => { let t = 0, k = 0; return () => { const now = performance.now(); if (now - t > 8) { t = now; k = 0; } return k++ < n; }; };
-const pathBudget = budget(4), sheetBudget = budget(2);
+const pathBudget = budget(4);
 export function makeLife(G) {
   const { world, clock } = G, places = Object.fromEntries(world.places.map(p => [p.id, p])), occupied = {};
   const homeScene = p => p.def.home?.scene, bedId = p => p.def.home?.bed;
@@ -213,8 +213,11 @@ export function makeDrawer(G) {
     const o = currentOutfit(p), src = G.srcs.get(p.src), ready = src && src.ready;
     if (!ready) { if (src === undefined) G.loadSource(p.src); drawVector(ctx, { look: p.def.look, layers: o?.layers || [], hairStyle: p.def.look?.hairStyle, makeup: p.makeup, wet: p.wet }, p.x, p.y, p.face, p.step, p.moving, p.pose === 'sleep' ? 'lie' : p.pose, { time }); return; }
     const col = outfitColours(p.def.look, o?.layers || [], p.wet, p.keepHair);
-    if (!G.restyle.has(src.data, col) && !sheetBudget()) return; /* a new outfit's sheet: a couple a frame, so arriving somewhere busy never stalls */
-    const sheet = G.restyle.walkSheet(src.data, col), F = frames(src.data);
+    // SMOOTH: a new outfit's sheet is baked a few cells a frame (restyle.js pump), the nearest first; on the first frame somewhere
+    // new (behind the fade) everyone in view is baked at once. Until it's ready they aren't drawn; the walk follows the standing.
+    const me = G.me(), sdir = p.face === 'up' ? 'back' : p.face === 'down' ? 'front' : 'side';
+    const sheet = G.restyle.sheet(src.data, col, { pri: me ? Math.hypot(p.x - me.x, p.y - me.y) : 0, dir: p.moving ? sdir : null, now: G._bakeNow || !G._inFrame }), F = frames(src.data);
+    if (!sheet) return;
     const night = o && ((o.for || []).includes('night') || (o.for || []).includes('formal')) && o.layers.some(l => l.k === 'dress');
     const pre = night && F['stand+eve:front:0'] ? 'stand+eve' : 'stand';
     let lx = 0; // swimming lengths: up and down the pool, turning at each end
@@ -223,7 +226,7 @@ export function makeDrawer(G) {
     const stepI = p.moving ? [0, 1, 0, -1][Math.floor(p.step) % 4] : 0;
     let f = F[`${pre}:${dir}:${stepI}`] || F[`stand:${dir}:${stepI}`] || F['stand:front:0'];
     const GN = src.data.meta.walk._gait || 8; let walking = false;
-    if (p.moving) { const gk = F[`gait:${dir}:${Math.floor(((p.step % 4) + 4) % 4 / 4 * GN) % GN}`]; if (gk && sheet.width >= gk.x + gk.w) { f = gk; walking = true; } } // the smooth walk: poses round a stride (they rise and fall on their own)
+    if (p.moving) { const gk = F[`gait:${dir}:${Math.floor(((p.step % 4) + 4) % 4 / 4 * GN) % GN}`]; if (gk && sheet.width >= gk.x + gk.w && (!sheet._gait || sheet._gait[dir])) { f = gk; walking = true; } } // the smooth walk: poses round a stride (they rise and fall on their own)
     const base = F['stand:front:0'], H = (p.sex === 'm' ? 40 : 37.5) * ({ petite: .93, slight: .96, tall: 1.02, broad: 1.01 }[p.def.look?.build] || 1), k = H / base.oy;
     const pose = p.pose;
     ctx.save();
@@ -257,20 +260,25 @@ export function makeDrawer(G) {
       if (pr.kind === 'dance') bob -= Math.abs(Math.sin(t * 1.3 + seed)) * .5; }
     else if (p.moving && pose !== 'swim' && !walking) bob -= Math.abs(Math.sin((p.step || 0) * Math.PI)) * .7; // a light step
     const bath = pose === 'swim' && act === 'bath' && !p.moving, bx = bath ? p.goal.ox || 0 : lx, byy = bath ? -13 : 0; // in the tub: just behind the tile in front of it
-    ctx.translate(p.x + px + bx, p.y + bob + byy); if (rot) ctx.rotate(rot);
+    // SEATED: the seat cell (legs and all) and how much lower than standing its head is; facing you from a chair, sofa or bench
+    // behind the spot (the spot is in front of it), the hips go back onto its seat
+    const fit = pose === 'sit' && !perched ? seatFit(G, p, H) : null;
+    const seatC = fit ? (fit.ground && F[`ground:${dir}`]) || (holding && F[`seathold:${dir}`]) || F[`seat:${dir}`] : null, seatOk = seatC && sheet.width >= seatC.x + seatC.w, seatDrop = seatOk ? H - seatC.oy * k : 0;
+    const sdy = seatOk ? fit.dy : 0;
+    ctx.translate(p.x + px + bx, p.y + bob + byy + sdy); if (rot) ctx.rotate(rot);
     if (flip) ctx.scale(-1, 1);
     if (pose === 'swim') return feelSwim(ctx, G, p, { F, sheet, f, k, H, time, lx, bath, bx }); // FEEL: wading, swimming, floating, diving, splashing (and the tub, and lengths)
-    if (p.def.look?.glow) { const G2 = ctx.createRadialGradient(0, -H * .55, 2, 0, -H * .55, H * .8); G2.addColorStop(0, 'rgba(255,240,200,.32)'); G2.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = G2; ctx.fillRect(-H, -H * 1.4, H * 2, H * 1.6); }
+    if (p.def.look?.glow) { const gy = -H * .55 + seatDrop, G2 = ctx.createRadialGradient(0, gy, 2, 0, gy, H * .8); G2.addColorStop(0, 'rgba(255,240,200,.32)'); G2.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = G2; ctx.fillRect(-H, gy - H * .85, H * 2, H * 1.6); }
     const sy = pose === 'sit' ? 2 : 0;
     if (perched) { // the back and shoulders above the seat, the rest hidden by it
       const cut = f.oy * .56; ctx.drawImage(sheet, f.x, 0, f.w, cut, -f.ox * k, -f.oy * k - 3, f.w * k, cut * k); doing(ctx, p, act, H + 3, dir, t, seed, -3, G); ctx.restore(); return; }
     if (pose === 'sit') { // seated: the body from the hips up, lowered onto the seat; legs bent in front (seen from behind, hidden by the body and the table)
       const fs = F[`${pre}:${dir}:0`] || F[`stand:${dir}:0`] || f, cut = fs.oy * .56, seat = H * .3, drop = fs.oy * k - cut * k - seat;
-      const sc = (holding && F[`seathold:${dir}`]) || F[`seat:${dir}`];
-      if (sc && sheet.width >= sc.x + sc.w) { // drawn seated, legs and all, the hands in the lap (or one up, holding something)
+      const sc = seatC;
+      if (seatOk) { // drawn seated, legs and all, the hands in the lap (or one up, holding something)
         ctx.drawImage(sheet, sc.x, 0, sc.w, sc.h, -sc.ox * k, -sc.oy * k, sc.w * k, sc.h * k);
-        if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, drop, handAt(sc, k), !!sc.hold);
-        ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - 7 + drop, time); return; }
+        if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, seatDrop, handAt(sc, k), !!sc.hold);
+        ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y + sdy - H - 7 + seatDrop, time); return; }
       if (dir !== 'back') sitLegs(ctx, dir, H, seat, outfitSpec(o?.layers || []), p.def.look?.skin || '#e8c4a8');
       ctx.drawImage(sheet, fs.x, 0, fs.w, cut, -fs.ox * k, -seat - cut * k, fs.w * k, cut * k);
       if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, drop);
@@ -285,6 +293,24 @@ export function makeDrawer(G) {
   };
 }
 
+// SEATED: a seat's spot is the tile in front of it (scene.js addFurniture), so someone facing you from a chair, a sofa,
+// an armchair, a bench or a stool is drawn that much further back, with the hips on its seat and the feet before it.
+// (Remembered per place; a dining table's own chairs stand in its spot already.)
+// Outdoors a seat can be low (a stump, a beach chair, the café's little chairs: its `seatH`, in world units) and the figure
+// sinks a little onto it; or the ground itself (a blanket: seatH 0), sat on with the legs out in front (the ground:* cells).
+const SEAT_BACK = 7;
+function seatFit(G, p, H) {
+  const tx = Math.floor(p.x / TS), ty = Math.floor((p.y - 4) / TS), key = p.scene + '|' + tx + '|' + ty + '|' + p.face; if (p._seatAt === key) return p._seatFit;
+  const sc = G.scene?.(p.scene); let fit = { dy: 0, ground: false };
+  if (sc) for (const o of sc.objects) {
+    if (o.kind === 'furniture') { const f = o.f; if (!f || o.use !== 'sit' || (f.facing && f.facing !== 'down') || p.face !== 'down') continue;
+      if (tx >= f.x && tx < f.x + (f.w || 1) && ty === f.y + (f.d || 1)) { fit = { dy: -SEAT_BACK, ground: false }; break; } }
+    else if (o.kind === 'prop' && o.seatH != null && Math.abs(o.x - p.x) < (o.p?.w || 1.2) * TS && Math.abs(o.y - p.y) < TS) {
+      fit = o.seatH < 2.5 ? { dy: 0, ground: true } : { dy: clamp(H * .265 - o.seatH, 0, 4), ground: false }; break; } }
+  if (sc?.outdoor && !fit.dy && !fit.ground && !sc.objects.some(o => (o.kind === 'prop' || o.kind === 'furniture') && o.seatH == null && (o.p?.seat || o.use === 'sit') && Math.abs(o.x - p.x) < 2 * TS && Math.abs(o.y - p.y) < TS))
+    fit = { dy: 0, ground: true }; // outdoors with nothing to sit on: on the sand, the grass, the steps, not on a chair that isn't there
+  p._seatAt = key; p._seatFit = fit; return fit;
+}
 // What's in their hands: a glass when they're drinking, a book or a sketchbook, a cigarette (smoke curling),
 // shopping bags, and now and then a phone (lit up at night). Drawn in the figure's own frame (feet at 0,0).
 // hand: where the drawn hand is in this frame (world units, from the feet), if the sheet knows; held: that hand is up, holding.
@@ -451,7 +477,7 @@ export function drawBust(G, ctx, p, x, y, h, time, o = {}) {
   ctx.save(); ctx.translate(x, y);
   if (!src?.ready) { if (src === undefined) G.loadSource?.(p.src); ctx.fillStyle = SKIN(p); ctx.beginPath(); ctx.arc(0, -7, 3, 0, 7); ctx.fill(); ctx.fillStyle = look.hair || '#6a4a30'; ctx.beginPath(); ctx.arc(0, -8.3, 3.1, Math.PI, 0); ctx.fill(); ctx.restore(); return; }
   let F = bustFrames.get(src.data); if (!F) { F = {}; for (const f of src.data.meta.walk.frames) F[f.key] = f; bustFrames.set(src.data, F); }
-  const o2 = p.outfit && (p.def.wardrobe || []).find(w => w.id === p.outfit), col = outfitColours(look, o2?.layers || [], p.wet, p.keepHair), sheet = G.restyle.walkSheet(src.data, col);
+  const o2 = p.outfit && (p.def.wardrobe || []).find(w => w.id === p.outfit), col = outfitColours(look, o2?.layers || [], p.wet, p.keepHair), sheet = G.restyle.sheet(src.data, col, { now: true }); // SMOOTH: the standing cells are enough here
   const base = F['stand:front:0'], fr = F[`stand:${dir}:0`] || base, Hh = (p.sex === 'm' ? 40 : 37.5) * ({ petite: .93, slight: .96, tall: 1.02, broad: 1.01 }[look.build] || 1), k = Hh / base.oy, cut = fr.oy * .34;
   if (flip) ctx.scale(-1, 1);
   const w = o.wind || 0, len = { long: 9, medium: 5.5, short: 2 }[look.hairLength] ?? (p.sex === 'm' ? 1.5 : 5.5);

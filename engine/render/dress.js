@@ -211,8 +211,18 @@ export function drawBody(g, spec, geo, skin) {
     const lift = gait ? Math.max(0, gY - ah - fp.a[1]) : 0;
     return { i, s, t, H3, K3, A3, p: fp.p, lift, swing: fp.swing || 0, vel: gait ? (t < .6 ? -.5 : 1.6 * Math.sin(Math.PI * (t - .6) / .4)) : 0 };
   });
-  // seated: thighs along the seat, shins down to the floor (front on: the thighs come toward you, short; the feet stay under the knees)
-  if (seated) for (const l of legs) { const s = l.s, hy = hipJY + 3 * u;
+  // seated: the floor (geo.floor) is the floor under the hips, which rest on the seat; the thighs lie along it, level, out
+  // toward the knees (front on they come toward you: short, the knees nearest), the shins drop to the floor under the knees
+  // (front on the feet are in front of the hips, so lower in the picture). A painted seated frame (geo.sit) keeps its old pose.
+  const kneeH = 26 * u, thighZ = Lt * .96; // the knee's height over the floor; how far forward of the hip it is
+  if (seated && geo.ground) for (const l of legs) { const s = l.s, hy = hipJY + 3 * u; // on the ground (a blanket, the sand): the legs out in front, the knees a little up
+    if (side) { l.H3 = [s * 1.2 * u, hy, -1 * u]; l.K3 = [s * 1.2 * u, floor - 8 * u, Lt * .95 + (s > 0 ? 0 : .8 * u)]; const a = planted(Lt * .95 + Ls * .9 + (s > 0 ? 0 : 1.4 * u), p0 - .5).a; l.A3 = [s * 1.2 * u, a[1], a[0]]; }
+    else { const zk = 8 * u / D, kx = s * (m ? 4.4 : 3.6) * u, ax = s * (m ? 5 : 4.2) * u, fz = zk + 6.5 * u / D; l.H3 = [hipLat(s) * .95, hy, 0]; l.K3 = [kx, floor - 6 * u, zk]; const a = planted(0, p0 - .5).a; l.A3 = [ax, a[1], fz]; } }
+  else if (seated && geo.seat) for (const l of legs) { const s = l.s, hy = hipJY + 3 * u;
+    if (side) { l.H3 = [s * 1.2 * u, hy, -1 * u]; l.K3 = [s * 1.2 * u, Math.min(floor - kneeH, hy + 1.2 * u), thighZ + (s > 0 ? 0 : .8 * u)]; const a = planted(l.K3[2] + .8 * u + zOff - fl * .3, p0).a; l.A3 = [s * 1.2 * u, a[1], a[0]]; }
+    else { // (the lap drawn a little deeper than the camera would see it, 13u, so it reads as a lap and the knees as nearest)
+      const zk = 13 * u / D, kx = s * (m ? 3.7 : 2.3) * u, ax = s * (m ? 3.9 : 2.1) * u, fz = zk + .9 * u; l.H3 = [hipLat(s) * .92, hy, 0]; l.K3 = [kx, floor - 24 * u, zk]; const a = planted(0, p0).a; l.A3 = [ax, a[1], fz]; } }
+  else if (seated) for (const l of legs) { const s = l.s, hy = hipJY + 3 * u;
     if (side) { l.H3 = [s * 1.2 * u, hy, -1 * u]; l.K3 = [s * 1.2 * u, floor - 28 * u, 21 * u + (s > 0 ? 0 : .8 * u)]; const a = planted(l.K3[2] + 1.6 * u + zOff - fl * .3 + 1 * u, p0).a; l.A3 = [s * 1.2 * u, a[1], a[0]]; }
     else { const kx = s * (m ? 3.9 : 2.1) * u, ax = s * (m ? 4.1 : 1.8) * u; l.H3 = [hipLat(s), hy, 0]; l.K3 = [kx, floor - 29.5 * u, 0]; const a = planted(0, p0).a; l.A3 = [ax, a[1], 0]; } }
   const proj = l => ({ H: P(...l.H3), K: P(...l.K3), A: P(...l.A3) });
@@ -246,7 +256,7 @@ export function drawBody(g, spec, geo, skin) {
         if (!back) { g.fillStyle = rgb(tr.c, lum(tr.c) < .25 ? 1.6 : 1.12, .45 * a); g.beginPath(); g.ellipse(l.K[0] - .3 * u, l.K[1] - .9 * u, kw * .6, .8 * u, 0, 0, 7); g.fill(); } }
       else { g.fillStyle = `rgba(120,60,50,${.1 * a})`; g.beginPath(); g.ellipse(l.K[0], y0 + .5 * u, kw * .85, 1.1 * u, 0, 0, 7); g.fill(); } }
     if (seated && !side) { // seated, from the front: the thighs come toward us (their tops in the light), the shins drop into the shade under the knees
-      g.save(); path(); g.clip(); const SG = g.createLinearGradient(0, l.K[1], 0, l.A[1]); SG.addColorStop(0, 'rgba(50,25,35,.12)'); SG.addColorStop(.22, 'rgba(50,25,35,.3)'); SG.addColorStop(1, 'rgba(50,25,35,.14)'); g.fillStyle = SG; g.fillRect(l.K[0] - 6 * u, l.K[1], 12 * u, l.A[1] - l.K[1]);
+      g.save(); path(); g.clip(); const SG = g.createLinearGradient(0, l.K[1], 0, l.A[1]); SG.addColorStop(0, 'rgba(74,34,32,.28)'); SG.addColorStop(.25, 'rgba(74,34,32,.34)'); SG.addColorStop(1, 'rgba(74,34,32,.15)'); g.fillStyle = SG; g.fillRect(l.K[0] - 6 * u, l.K[1], 12 * u, l.A[1] - l.K[1]);
       const TG = g.createLinearGradient(0, l.H[1], 0, l.K[1]); TG.addColorStop(0, 'rgba(255,248,240,0)'); TG.addColorStop(.6, 'rgba(255,248,240,.2)'); TG.addColorStop(1, 'rgba(255,248,240,.28)'); g.fillStyle = TG; g.fillRect(l.K[0] - 7 * u, l.H[1], 14 * u, l.K[1] - l.H[1]); g.restore();
       const kc = g.createRadialGradient(l.K[0] - .4 * u, l.K[1] - .5 * u, .2 * u, l.K[0], l.K[1], B.knee * u * 1.5); kc.addColorStop(0, 'rgba(255,250,240,.32)'); kc.addColorStop(1, 'rgba(255,250,240,0)'); g.fillStyle = kc; g.beginPath(); g.arc(l.K[0], l.K[1], B.knee * u * 1.5, 0, 7); g.fill();
       g.strokeStyle = tr ? rgb(tr.c, lum(tr.c) < .25 ? 1.8 : .6, .5) : 'rgba(110,60,50,.25)'; g.lineWidth = .35 * u; g.beginPath(); g.moveTo(l.K[0] - B.knee * u * (tr ? 1.3 : .95), l.K[1] + .9 * u); g.quadraticCurveTo(l.K[0], l.K[1] + 2 * u, l.K[0] + B.knee * u * (tr ? 1.3 : .95), l.K[1] + .9 * u); g.stroke(); }

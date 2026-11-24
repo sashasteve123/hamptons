@@ -182,7 +182,7 @@ export async function startGame(world, mount) {
   G.give = n => { G.me().money += n; };
   G.setDrunk = n => { const me = G.me(); me.drunk = n; me.peak = Math.max(me.peak, n); };
   // when time jumps, everyone is already wherever the hours took them (nobody is still in a taxi)
-  const settle = () => { for (const p of Object.values(people)) { if (p.playing) continue; life.decide(p, true); const g = p.goal; if (!g) continue; p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; } };
+  const settle = () => { G._bakeNext = true; /* SMOOTH: hours went by (behind a fade): everyone in view dressed afresh is drawn at once next frame */ for (const p of Object.values(people)) { if (p.playing) continue; life.decide(p, true); const g = p.goal; if (!g) continue; p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; } };
   G.skip = m => { state.time += m; settle(); };
   G.jumpTo = h => { const t = clock.at(clock.day(), h % 24) + (h >= 24 ? 1440 : 0); state.time = t > state.time ? t : t + 1440; settle(); };
   G.setSeason = se => { state.seasonOverride = se || null; for (const sc of Object.values(scenes)) sc.chunks.clear(); };
@@ -379,7 +379,7 @@ export async function startGame(world, mount) {
     return [ax, ay]; }
   function enterVia(edge) { const me = G.me(), [x, y] = arrival(edge); place(me, edge.to, x, y, scenes[edge.to].outdoor ? 'down' : 'up'); arrived(); }
   function arrived() {
-    const me = G.me(), sc = scenes[me.scene]; entered = performance.now(); me.path = null; tapTarget = null; (state.visited ||= {})[me.scene] = 1; setTimeout(() => drama.dressCode(), 1800);
+    const me = G.me(), sc = scenes[me.scene]; entered = performance.now(); me.path = null; tapTarget = null; G._bakeNext = true; /* SMOOTH: arriving (behind the fade), everyone in view is drawn at once next frame */ (state.visited ||= {})[me.scene] = 1; setTimeout(() => drama.dressCode(), 1800);
     for (const p of Object.values(people)) if (p !== me) life.decide(p);
     if (!sc.outdoor) { const rn = sc.roomOf(tileOf(me.x), tileOf(me.y - 4))?.name, who = whoIsHere(me); ui.banner(sc.name, [rn !== sc.name ? rn : '', who].filter(Boolean).join(' · ')); }
     // the inner voice notices who is here and what they're wearing
@@ -813,12 +813,16 @@ export async function startGame(world, mount) {
       const here = G.peopleHere(), crowd = extras.here(sc, dt, clock, state.weather === 'storm' ? 'rain' : state.weather, here); // WILD: a storm empties the beach like rain
       if (sc.outdoor) footprints(sc, here.concat(crowd)); G._crowdCount = crowd.length;
       const list = [...here, ...crowd].map(p => ({ z: p.y + (p.pose === 'lie' || p.pose === 'sleep' ? 6 : 0), drawPerson: (ctx, time) => { whoRing(ctx, p, time); drawFigure(ctx, p, time); }, x: p.x, y: p.y }));
+      G._bakeNow = frame.sc !== me.scene || G._bakeNext; G._bakeNext = false; frame.sc = me.scene; G._inFrame = true; // SMOOTH: the first frame somewhere new (behind the fade) bakes every sheet in view at once
       const mo = build.camera() || G.momentView(); // a moment: the camera leans in on it (or build mode frames the room)
       if (me.moving || mo) { look.x *= .88; look.y *= .88; } // the camera drifts back to you once you set off
       view.draw(sc, mo ? { x: mo.x, y: mo.y + 18 } : (look.x || look.y) ? { x: me.x + look.x, y: me.y + look.y } : me, list, { zoom: mo ? mo.zoom : undefined, quality: state.settings.quality || 'auto', zoomOut: build.active() || !state.settings.roomFocus, /* the other rooms stay lit unless you ask (Settings, Rooms) */ userZoom: state.settings.zoom || 1, player: { x: me.x, y: me.y }, prints: G.prints[sc.id], fireworks: G.fx.fireworks > performance.now(), season: clock.season(), darkness: clock.darkness(), grade: clock.grade(), hour: clock.hour(), weather: sc.inside ? 'clear' : state.weather, drunk: me.drunk, hangover: me.hangover, day: clock.day(), bloom: state.settings.bloom, golden: clock.golden() }, t);
+      G._inFrame = false; G.restyle.pump?.(view.quality.ema > 20 ? 1 : 3); // SMOOTH: the rest of the sheets, a few cells a frame (restyle.js; fewer while frames run long); a figure drawn outside the frame is baked at once
       if ((frame.hud = (frame.hud || 0) + dt) > .25) { frame.hud = 0; ui.hud(); }
+      if (G._bakeNow) frame.snd = 1; // SMOOTH: somewhere new, the sound is asked for this frame (and made below, behind the fade)
       if ((frame.snd = (frame.snd || 0) + dt) > .25) { frame.snd = 0; const tx = tileOf(me.x), ty = tileOf(me.y - 4), dw = sc.outdoor && sc.distWater ? sc.distWater[ty * sc.w + tx] ?? 99 : 99; // what you'd hear here, now
         sound.update(hooks.filter('sound', { sceneId: me.scene, outdoor: !!sc.outdoor, place: G.placeName(), tile: [tx, ty], hour: clock.hour(), darkness: clock.darkness(), season: clock.season(), weekday: clock.weekday(), weather: state.weather, nearWater: clamp(1 - dw / 10, 0, 1), party: G.partyPlace?.(), home: G.atHome(), crowd: here.length, paused: !!G.paused, panel: ui.blocking(), fireworks: G.fx.fireworks > performance.now(), money: state.cheats.money ? null : me.money, who: me.id })); } // HOOKS: SKILLS (your party's music), FEEL (the car radio, the gale)
+      if (G._bakeNow) sound.prepare?.(300); // SMOOTH: the new place's sounds made now, not in idle moments over the next seconds
     } catch (e) { console.error(e); }
     requestAnimationFrame(frame);
   }

@@ -9,6 +9,8 @@ import { GROUND, CH } from './ground.js';
 import { groundChunk, objectSprite, warmChunks } from '../world/scene.js';
 import { makeAmbient } from './ambient.js';
 import { WX } from './weather.js';
+import { makeBlit, makeGroundLayer } from './blit.js';
+let LID = 0; // SMOOTH: a number for each scene the ground layer has drawn (a rebuilt scene is a new one)
 
 const CALM = { kind: 'clear', intensity: 0, rain: 0, wind: .2, wet: 0, snow: 0, snowing: 0, fog: 0, cloud: 0, heat: 0, frost: 0, washed: 0, storm: 0, front: 1 };
 
@@ -19,18 +21,24 @@ export function makeView(canvas, world) {
   const view = { VW: 400, VH: 225, cam: { x: 0, y: 0 }, canvas, ctx };
   const bloomC = document.createElement('canvas'), bg = bloomC.getContext('2d');
   const ambient = makeAmbient(world); // gulls, sails, surfers, kites, traffic, butterflies, fireflies
+  const blit = view.blit = makeBlit(), groundLayer = makeGroundLayer(); // SMOOTH: still pictures scaled to the screen once, then copied pixel for pixel (render/blit.js)
   // ---- smoothness: a governor watches how long frames really take. When they run slow it trims the costliest
   // passes first (the frame laid over itself, the heat shimmer), then refreshes the bloom less often, then draws at a
   // slightly lower resolution; when there's room again it climbs back (more cautiously each time it has to retreat).
   // Settings → Screen: Auto (this), Best looking (always level 0), Smoothest (always level 3).
   const Q = view.quality = { level: 0, ema: 16.7, at: 0, back: 10000, mode: 'auto', up: false, n: 0 }, SCALE = [1, 1, .84, .7];
   let css = [1200, 675];
-  const setLevel = (lv, now) => { lv = clamp(lv, 0, 3); if (lv === Q.level) return; const res = SCALE[lv] !== SCALE[Q.level]; Q.up = lv < Q.level; Q.level = lv; Q.at = now; Q.ema = 17.5; if (res) view.resize(css[0], css[1]); };
+  const setLevel = (lv, now) => { lv = clamp(lv, 0, 3); if (lv === Q.level) return; const res = SCALE[lv] !== SCALE[Q.level]; Q.up = lv < Q.level; Q.level = lv; Q.at = now; Q.ema = 17.5; if (res) view.resize(css[0], css[1]); glass(lv); };
+  // SMOOTH: the frosted glass of the HUD blurs the moving world under it again every frame: nothing on a graphics card, but
+  // without one it cost more than drawing the world. From level 1 it is plain glass (86-93% opaque: it hardly shows).
+  const glass = lv => { if (typeof document === 'undefined') return; document.documentElement.dataset.q = lv; if (!document.getElementById('q-glass')) { const s = document.createElement('style'); s.id = 'q-glass';
+    s.textContent = 'html[data-q]:not([data-q="0"]) .ui *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'; document.head.append(s); } };
+  glass(0);
   view.govern = (ms, now, mode = 'auto') => {
     if (mode !== Q.mode) { Q.mode = mode; setLevel(mode === 'smooth' ? 3 : 0, now); }
     if (mode !== 'auto' || !(ms > 0) || ms > 250) return; /* a hidden tab or a hitch while loading is not the steady pace */
     Q.ema += (ms - Q.ema) * .04; const since = now - Q.at;
-    if (Q.ema > 24 && Q.level < 3 && since > 2000) { if (Q.up && since < 9000) Q.back = Math.min(120000, Q.back * 2); setLevel(Q.level + 1, now); }
+    if (Q.ema > 24 && Q.level < 3 && since > (Q.ema > 34 ? 1000 : 2000)) { /* (far over: sooner) */ if (Q.up && since < 9000) Q.back = Math.min(120000, Q.back * 2); setLevel(Q.level + 1, now); }
     else if (Q.ema < 17.8 && Q.level > 0 && since > Q.back) setLevel(Q.level - 1, now); };
   view.resize = (cssW, cssH) => { css = [cssW, cssH];
     // keep the world readable: about 225 world units tall, wider or narrower with the screen
@@ -74,13 +82,28 @@ export function makeView(canvas, world) {
     view.cam.x = cx; view.cam.y = cy;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = sc.inside ? '#241c22' : '#1c2a30'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(RR * Z, 0, 0, RR * Z, -cx * RR * Z, -cy * RR * Z); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = ['high', 'medium', 'low', 'low'][Q.level];
+    // SMOOTH: canvas pixels per world unit, and where the camera is in them (whole pixels: the camera is snapped); the world
+    // transform and the plain one, for pictures copied pixel for pixel (blit)
+    const kk = RR * Z, camX = Math.round(cx * kk), camY = Math.round(cy * kk), WT = () => ctx.setTransform(RR * Z, 0, 0, RR * Z, -cx * RR * Z, -cy * RR * Z), IT = () => ctx.setTransform(1, 0, 0, 1, 0, 0);
+    blit.frame(kk, ctx.imageSmoothingQuality, !globalThis.__noBlit, Q.ema > 20 ? .4 : 1);
     // 1. ground chunks
     const c0 = Math.max(0, Math.floor(cx / (CH * TS))), c1 = Math.floor((cx + VW) / (CH * TS)), r0 = Math.max(0, Math.floor(cy / (CH * TS))), r1 = Math.floor((cy + VH) / (CH * TS));
-    for (let j = r0; j <= r1; j++) for (let i = c0; i <= c1; i++) { if (i * CH >= sc.w || j * CH >= sc.h) continue; const ch = groundChunk(sc, i, j, P, se); ctx.drawImage(ch, i * CH * TS, j * CH * TS, ch.width / R, ch.height / R); }
+    const vis = []; for (let j = r0; j <= r1; j++) for (let i = c0; i <= c1; i++) { if (i * CH >= sc.w || j * CH >= sc.h) continue; vis.push([groundChunk(sc, i, j, P, se), i * CH * TS, j * CH * TS]); }
+    // SMOOTH: the ground as one screen-sized layer (render/blit.js makeGroundLayer): sliding with the camera, only the strip
+    // that comes into view drawn from the chunks; the chunks themselves only while the zoom is moving
+    // (indoors the furniture's contact shadows lie in it too: they don't move unless the furniture does)
+    let fsig = 0; if (sc.inside) for (const o of sc.objects) if (o.kind === 'furniture' && !o.hidden && !o.flat && !o.overhead) fsig += o.x * 7 + o.y * 13 + (o.f.w || 1) + (o.f.d || 1) * 3;
+    const gl = blit.stable() && groundLayer.draw(canvas.width, canvas.height, camX, camY, `${sc._lid ??= ++LID}|${se}|${kk}|${ctx.imageSmoothingQuality}|${fsig}`, (g, x, y, w, h) => {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = sc.inside ? '#241c22' : '#1c2a30'; g.fillRect(x, y, w, h);
+      g.setTransform(kk, 0, 0, kk, -camX, -camY); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = ctx.imageSmoothingQuality;
+      const X0 = (x + camX) / kk, Y0 = (y + camY) / kk, X1 = (x + w + camX) / kk, Y1 = (y + h + camY) / kk, S = CH * TS;
+      for (let j = Math.max(0, Math.floor(Y0 / S)); j * S < Y1 && j * CH < sc.h; j++) for (let i = Math.max(0, Math.floor(X0 / S)); i * S < X1 && i * CH < sc.w; i++) { const ch = groundChunk(sc, i, j, P, se); g.drawImage(ch, i * S, j * S, ch.width / R, ch.height / R); }
+      if (sc.inside) for (const o of sc.objects) if (!o.hidden && o.x - 4 < X1 && o.x + (o.f?.w || 1) * TS + 4 > X0 && o.y - (o.f?.d || 1) * TS < Y1 && o.y + 6 > Y0) contactShadow(g, o); });
+    if (gl) { IT(); ctx.drawImage(gl, 0, 0); WT(); } else for (const [ch, X, Y] of vis) ctx.drawImage(ch, X, Y, ch.width / R, ch.height / R);
     if (state.player) { /* the ring just off screen, nearest first, painted ahead a few ms a frame: walking on never stalls on fresh ground */
       const ring = [], fx = (cx + VW / 2) / (CH * TS), fy = (cy + VH / 2) / (CH * TS);
       for (let j = r0 - 1; j <= r1 + 1; j++) for (let i = c0 - 1; i <= c1 + 1; i++) if (i >= 0 && j >= 0 && i * CH < sc.w && j * CH < sc.h && (i < c0 || i > c1 || j < r0 || j > r1)) ring.push([i, j, Math.hypot(i + .5 - fx, j + .5 - fy)]);
-      ring.sort((a, b) => a[2] - b[2]); warmChunks(sc, ring, P, se, performance.now() + (Q.level >= 2 ? 2 : 3.5)); }
+      ring.sort((a, b) => a[2] - b[2]); const moved = view._wc !== camX + ',' + camY; view._wc = camX + ',' + camY; /* SMOOTH: more while the camera moves, less while frames run long */ warmChunks(sc, ring, P, se, performance.now() + (moved ? (Q.level >= 2 ? 2 : 3.5) : 1.2) * (Q.ema > 20 ? .6 : 1)); }
     // 2. water in motion
     if (sc.outdoor) water(ctx, sc, cx, cy, VW, VH, time, se, wx);
     const amb = ambient ? ambient.frame(sc, state, time, people, cx, cy, VW, VH) : null;
@@ -96,19 +119,24 @@ export function makeView(canvas, world) {
     if (amb) list.push(...amb.items);
     list.sort((a, b) => a.z - b.z);
     // contact shadows: every standing piece of furniture sits on the floor in a soft pool of shade
-    if (sc.inside) { ctx.save(); for (const o of list) { if (o.kind !== 'furniture' || o.flat || o.overhead) continue; const f = o.f, w = (f.w || 1) * TS, d = (f.d || 1) * TS, x = o.x, y = o.y;
-      const G = ctx.createLinearGradient(0, y - d, 0, y + 5); G.addColorStop(0, 'rgba(50,30,30,0)'); G.addColorStop(.75, 'rgba(50,30,30,.16)'); G.addColorStop(1, 'rgba(50,30,30,0)');
-      ctx.fillStyle = G; ctx.beginPath(); ctx.roundRect(x - 2, y - d * .6, w + 4, d * .6 + 5, 4); ctx.fill(); } ctx.restore(); }
+    if (sc.inside && !gl) { ctx.save(); for (const o of list) contactShadow(ctx, o); ctx.restore(); } // (already in the ground layer when there is one)
     for (const o of list) {
       if (o.drawPerson) { o.drawPerson(ctx, time); continue; }
       const sp = objectSprite(o, se), sw = sc.outdoor && o.kind === 'prop' ? SWAY[o.t] : 0;
+      { const m = sw ? 30 : 1; if (o.x + sp.ox + sp.w < cx - m || o.x + sp.ox > cx + VW + m || o.y + sp.oy + sp.h < cy - 1 || o.y + sp.oy > cy + VH + 1) continue; } // SMOOTH: painted ahead, but not drawn while it's off the screen
       if (sw) { // the breeze: tall things lean and come back, each in its own time, more when it blows
         const k = (Math.sin(time / 1000 * sw[1] + o.x * .031 + o.y * .017) * .7 + Math.sin(time / 1000 * sw[1] * 2.3 + o.x * .07) * .3) * sw[0] * (1 + wx.wind * wx.wind * 3.4) + (o.t === 'flag' || o.t === 'umbrella' ? Math.sin(time / 1000 * 17 + o.x) * .012 * wx.wind * wx.wind * (o.t === 'flag' ? 2.4 : 1) : 0) + wx.wind * wx.wind * .06 * (o.t === 'tree' ? .25 : 1);
-        ctx.save(); ctx.translate(o.x, o.y); ctx.transform(1, 0, k, 1, 0, 0); ctx.drawImage(sp.c, sp.ox, sp.oy, sp.w, sp.h); ctx.restore(); }
+        const pc = blit.get(sp.c, Math.round(sp.w * kk), Math.round(sp.h * kk)); /* SMOOTH: the screen-sized copy, only leaned (nearly 1:1: plain smoothing loses nothing) */
+        if (pc) { ctx.save(); ctx.setTransform(1, 0, k, 1, o.x * kk - camX, o.y * kk - camY); ctx.imageSmoothingQuality = 'low'; ctx.drawImage(pc, sp.ox * kk, sp.oy * kk); ctx.restore(); }
+        else { ctx.save(); ctx.translate(o.x, o.y); ctx.transform(1, 0, k, 1, 0, 0); ctx.drawImage(sp.c, sp.ox, sp.oy, sp.w, sp.h); ctx.restore(); } }
       else { const P = state.player, behind = P && !o.flat && o.z > P.y + 2 && (o.kind === 'building' || o.t === 'tree' || sp.h > 78) && P.y - 22 > o.y + sp.oy + 6 && P.x > o.x + sp.ox + 4 && P.x < o.x + sp.ox + sp.w - 4 && P.y - 14 > o.y + sp.oy && P.y - 14 < o.y + sp.oy + sp.h - 4 && (o.kind === 'building' || o.t === 'tree' || o.kind === 'furniture' || o.kind === 'prop');
-        o._fa = (o._fa ?? 1) + ((behind ? .38 : 1) - (o._fa ?? 1)) * .18; if (o._fa < .99) ctx.globalAlpha = o._fa; ctx.drawImage(sp.c, o.x + sp.ox, o.y + sp.oy, sp.w, sp.h); ctx.globalAlpha = 1; }
+        o._fa = (o._fa ?? 1) + ((behind ? .38 : 1) - (o._fa ?? 1)) * .18; if (o._fa < .99) ctx.globalAlpha = o._fa;
+        const pc = blit.get(sp.c, Math.round(sp.w * kk), Math.round(sp.h * kk)); /* SMOOTH: the screen-sized copy, pixel for pixel */
+        if (pc) { IT(); ctx.drawImage(pc, Math.round((o.x + sp.ox) * kk) - camX, Math.round((o.y + sp.oy) * kk) - camY); WT(); } else ctx.drawImage(sp.c, o.x + sp.ox, o.y + sp.oy, sp.w, sp.h); ctx.globalAlpha = 1; }
       if (o.secret && !o.found) glint(ctx, o, time);
     }
+    if (amb?.shade?.length) { const blob = (g, [x, y, r, c0, c1]) => { const G = g.createRadialGradient(x, y, r * .2, x, y, r); G.addColorStop(0, c0); G.addColorStop(1, c1); g.fillStyle = G; g.fillRect(x - r, y - r, r * 2, r * 2); };
+      if (amb.shade.length < 3) for (const b of amb.shade) blob(ctx, b); else softLayer(ctx, 8, 'source-over', g => { for (const b of amb.shade) blob(g, b); }); } // SMOOTH: cloud shadows, several at once laid on small
     if (amb) amb.over(ctx);
     if (sc.outdoor) fogBanks(ctx, sc, cx, cy, VW, VH, time, wx);
     // 4. light
@@ -132,6 +160,11 @@ export function makeView(canvas, world) {
   };
   return view;
 }
+
+// a standing piece of furniture sits on the floor in a soft pool of shade
+function contactShadow(g, o) { if (o.kind !== 'furniture' || o.flat || o.overhead) return; const f = o.f, w = (f.w || 1) * TS, d = (f.d || 1) * TS, x = o.x, y = o.y;
+  const G = g.createLinearGradient(0, y - d, 0, y + 5); G.addColorStop(0, 'rgba(50,30,30,0)'); G.addColorStop(.75, 'rgba(50,30,30,.16)'); G.addColorStop(1, 'rgba(50,30,30,0)');
+  g.fillStyle = G; g.beginPath(); g.roundRect(x - 2, y - d * .6, w + 4, d * .6 + 5, 4); g.fill(); }
 
 // ---- water: foam rolling onto the sand, sparkles on deep water ----
 function water(ctx, sc, cx, cy, VW, VH, time, se, wx) {
@@ -170,7 +203,7 @@ function flame(ctx, x, y, t, seed) { const k = Math.sin(t * 7.3 + seed) * .5 + M
   ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(255,196,96,.85)'; ctx.beginPath(); ctx.moveTo(x + lean, y - h); ctx.quadraticCurveTo(x + .62, y - .3, x, y + .35); ctx.quadraticCurveTo(x - .62, y - .3, x + lean, y - h); ctx.fill();
   ctx.fillStyle = 'rgba(255,248,224,.95)'; ctx.beginPath(); ctx.ellipse(x + lean * .3, y - .2, .22, .45, 0, 0, 7); ctx.fill(); ctx.restore(); }
 let _mask = null;
-function view_mask(c) { if (!_mask) _mask = document.createElement('canvas'); const w = Math.ceil(c.width / 2), h = Math.ceil(c.height / 2); if (_mask.width !== w || _mask.height !== h) { _mask.width = w; _mask.height = h; } return _mask; } /* half resolution: it's all soft gradients */
+function view_mask(c) { if (!_mask) _mask = document.createElement('canvas'); const w = Math.ceil(c.width / 4), h = Math.ceil(c.height / 4); if (_mask.width !== w || _mask.height !== h) { _mask.width = w; _mask.height = h; } return _mask; } /* a quarter of the resolution: it's all soft gradients (SMOOTH) */
 function light(ctx, sc, state, time, cx, cy, VW, VH, wx) {
   const d = state.darkness, night = Math.min(1, d / .55), t = time / 1000, inside = !!sc.inside;
   ctx.save();
@@ -184,13 +217,13 @@ function light(ctx, sc, state, time, cx, cy, VW, VH, wx) {
     if (wx.snow > .2 && night < .5) { ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = `rgba(200,212,236,${(.09 * wx.snow * (1 - night)).toFixed(3)})`; ctx.fillRect(cx, cy, VW, VH); } }
   // rooms at night: the dark gathers in the corners and the lamps cut warm pools out of it
   if (inside && night > .05) {
-    const k = view_mask(ctx.canvas), mg = k.getContext('2d'); { const m = ctx.getTransform(); mg.setTransform(m.a / 2, m.b / 2, m.c / 2, m.d / 2, m.e / 2, m.f / 2); } mg.globalCompositeOperation = 'copy';
+    const k = view_mask(ctx.canvas), mg = k.getContext('2d'); { const m = ctx.getTransform(); mg.setTransform(m.a / 4, m.b / 4, m.c / 4, m.d / 4, m.e / 4, m.f / 4); } mg.globalCompositeOperation = 'copy';
     mg.fillStyle = `rgba(32,17,22,${.56 * night})`; /* rooms stay light at night: the lamps warm them rather than cut them out of the dark (a warm umber dark, not a cold one) */ mg.fillRect(cx, cy, VW, VH); mg.globalCompositeOperation = 'destination-out';
     for (const L of sc.lights) { if (L.kind === 'window' || L.off || (L.seasons && !L.seasons.includes(state.season))) continue; const r = L.r * (L.kind === 'fire' ? 1.9 : L.kind === 'candle' ? 1.7 : 1.85); /* lamps throw wide warm pools: the room reads lamplit, and nobody near one is lost in the dark */
       if (L.x < cx - r || L.x > cx + VW + r || L.y < cy - r || L.y > cy + VH + r) continue;
       const fl = L.kind === 'fire' || L.kind === 'candle' ? .94 + Math.sin(t * 8 + L.x) * .06 : 1, G = mg.createRadialGradient(L.x, L.y + 10, 2, L.x, L.y + 10, r * fl);
       G.addColorStop(0, 'rgba(0,0,0,.95)'); G.addColorStop(.45, 'rgba(0,0,0,.6)'); G.addColorStop(1, 'rgba(0,0,0,0)'); mg.fillStyle = G; mg.fillRect(L.x - r, L.y + 10 - r, r * 2, r * 2); }
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(k, 0, 0, k.width * 2, k.height * 2); ctx.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(k, 0, 0, k.width * 4, k.height * 4); ctx.restore();
     ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,168,90,${.48 * night})`; ctx.fillRect(cx, cy, VW, VH); // amber: lamplight in every corner
   }
   // daylight through the windows: slanting beams with dust in them
@@ -199,17 +232,18 @@ function light(ctx, sc, state, time, cx, cy, VW, VH, wx) {
       ctx.fillStyle = `rgba(255,250,232,${.6 * day})`; for (let i = 0; i < 3; i++) { const p = (t / 5 + i * .33) % 1; ctx.fillRect(w.X + 2 + hash(i, w.X | 0) * w.W + p * 8, w.Y + w.H + 8 + p * 50, .7, .7); } } }
   // lamps, candles, fires, lit windows at night, neon
   ctx.globalCompositeOperation = 'lighter';
+  const glows = []; // SMOOTH: the soft glows are gathered, and when there are several they are added up small and laid on in one pass
   for (const L of sc.lights) {
     if (L.kind === 'window') { if (inside && night > .2) { /* a window at night is dark blue glass */ } continue; }
     if (L.off || (L.seasons && !L.seasons.includes(state.season))) continue;
     const x = L.x, y = L.y; if (x < cx - L.r || x > cx + VW + L.r || y < cy - L.r || y > cy + VH + L.r) continue;
     const fl = L.kind === 'fire' ? .84 + Math.sin(t * 9 + x) * .08 + Math.sin(t * 23 + y) * .05 : L.kind === 'candle' ? .9 + Math.sin(t * 7 + x) * .05 + Math.sin(t * 17) * .03 : 1;
     const base = (L.kind === 'fire' ? .3 : L.kind === 'candle' ? .18 : inside ? .1 + night * .06 : .34) * (L.always ? .6 + night * .6 : inside ? .3 + night * .45 : night * 1.1); // indoors the lamps warm, they don't bleach
-    glow(ctx, x, y, L.r * (.96 + (fl - .9) * .5) * (inside ? 1 + night * .14 : 1.35), L.c.join(','), base * fl);
+    glows.push(g => glow(g, x, y, L.r * (.96 + (fl - .9) * .5) * (inside ? 1 + night * .14 : 1.35), L.c.join(','), base * fl));
     if (L.flames) for (const [fx, fy] of L.flames) flame(ctx, fx, fy, t, fx); // candles someone lit: the little flames themselves
     if (!inside && L.kind === 'lamp' && night > .1) { // a pool of light on the ground beneath a street lamp
-      ctx.save(); ctx.translate(x, y + 34); ctx.scale(1, .42); glow(ctx, 0, 0, 46, L.c.join(','), .3 * night); ctx.restore(); } /* lamplit: a warm pool to walk into */
-    if (L.kind === 'fire' || L.kind === 'candle') glow(ctx, x, y, L.r * .25, '255,238,200', base * fl);
+      glows.push(g => { g.save(); g.translate(x, y + 34); g.scale(1, .42); glow(g, 0, 0, 46, L.c.join(','), .3 * night); g.restore(); }); } /* lamplit: a warm pool to walk into */
+    if (L.kind === 'fire' || L.kind === 'candle') glows.push(g => glow(g, x, y, L.r * .25, '255,238,200', base * fl));
   }
   // buildings at night: lit windows, a warm spill on the ground; neon signs always buzz after dusk
   if (!inside && night > .08) for (const o of sc.objects) {
@@ -218,24 +252,39 @@ function light(ctx, sc, state, time, cx, cy, VW, VH, wx) {
       const lit = gw.k === 'neon' || gw.k === 'lamp' || gw.k === 'stained' || hash(i, o.x | 0, state.day || 0) > .32;
       if (!lit) return; const c = gw.k === 'neon' ? hexRgb(gw.c) : gw.k === 'stained' ? '200,120,255' : '255,206,128', fl = gw.k === 'neon' ? .9 + Math.sin(t * 13 + i) * .05 : 1;
       ctx.fillStyle = `rgba(${c},${(gw.k === 'neon' ? .5 : .55) * night * fl})`; ctx.fillRect(X, Y, gw.w, gw.h);
-      glow(ctx, X + gw.w / 2, Y + gw.h / 2, Math.max(gw.w, gw.h) * (gw.k === 'neon' ? 2.2 : 1.6), c, .2 * night * fl);
-      if (gw.k === 'win' && Y > o.y - 30) glow(ctx, X + gw.w / 2, o.y + 6, 14, c, .08 * night); });
+      glows.push(g => glow(g, X + gw.w / 2, Y + gw.h / 2, Math.max(gw.w, gw.h) * (gw.k === 'neon' ? 2.2 : 1.6), c, .2 * night * fl));
+      if (gw.k === 'win' && Y > o.y - 30) glows.push(g => glow(g, X + gw.w / 2, o.y + 6, 14, c, .08 * night)); });
   }
+  if (glows.length > 3) softLayer(ctx, 3, 'lighter', g => { g.globalCompositeOperation = 'lighter'; for (const f of glows) f(g); }); else for (const f of glows) f(ctx);
   ctx.restore();
 }
+// SMOOTH: soft things (cloud shadows, lamp glows) drawn into a picture a fraction of the screen's size (1/div), then laid on
+// the frame in one pass with `op`: a big soft gradient costs the same small as large, and several cost one pass, not several
+let _soft = null;
+function softLayer(ctx, div, op, draw) { const W = ctx.canvas.width, H = ctx.canvas.height, w = Math.ceil(W / div), h = Math.ceil(H / div);
+  const c = _soft || (_soft = document.createElement('canvas')); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d'), m = ctx.getTransform(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, w, h); g.setTransform(m.a / div, m.b / div, m.c / div, m.d / div, m.e / div, m.f / div); draw(g);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = op; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(c, 0, 0, w * div, h * div); ctx.restore(); }
 const hexRgb = h => { const n = parseInt((h || '#ff5fa0').slice(1), 16); return `${n >> 16 & 255},${n >> 8 & 255},${n & 255}`; };
 
+let _hazeC = null;
 function haze(ctx, canvas, bloomC, bg, state, sc, Q, where) {
   const W = canvas.width, H = canvas.height, night = Math.min(1, state.darkness / .55);
   // bloom: a blurred copy of the brightest of the frame, laid back over it (it's soft enough to refresh every other frame)
   const fresh = bloomC._where !== where || bloomC._w !== W || Q.n % (Q.level ? 4 : 2) === 0; bloomC._where = where; bloomC._w = W;
   if (fresh) { bg.globalCompositeOperation = 'copy'; bg.filter = `blur(2px) brightness(${(1.05 - night * .42).toFixed(3)}) contrast(${(1 + night * 1.1).toFixed(3)}) saturate(${(1.3 + night * .3).toFixed(3)}) sepia(${(.1 + night * .2 + (state.golden || 0) * .1).toFixed(3)})`; /* the glow itself honeyed: free, it's the same pass */ bg.drawImage(canvas, 0, 0, bloomC.width, bloomC.height); bg.filter = 'none'; }
-  ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = sc.inside ? .03 + night * .03 : .05 + night * .16; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; /* it's already a blur: plain smoothing looks the same, at a fraction of the cost */ ctx.drawImage(bloomC, 0, 0, W, H); ctx.restore();
+  // SMOOTH: the bloom, the warm haze at the top of the frame and the low sun are all light laid over the frame ('screen',
+  // which composes: screen(screen(d, a), b) = screen(d, screen(a, b))), and all soft: so they are composed small, in a
+  // sixth-size picture, and laid over the frame in one pass instead of three to six full-screen ones
+  const w = bloomC.width, h = bloomC.height, hc = _hazeC || (_hazeC = document.createElement('canvas')); if (hc.width !== w || hc.height !== h) { hc.width = w; hc.height = h; }
+  const hg = hc.getContext('2d'); hg.globalCompositeOperation = 'source-over'; hg.globalAlpha = 1; hg.fillStyle = '#000'; hg.fillRect(0, 0, w, h);
+  hg.globalAlpha = sc.inside ? .03 + night * .03 : .05 + night * .16; hg.drawImage(bloomC, 0, 0); hg.globalAlpha = 1; hg.globalCompositeOperation = 'screen'; // the bloom at its strength (screen at alpha a = screen by a times the bloom)
   // a warm haze, strongest at the top of the frame (the sun is always somewhere behind the haze)
-  if (!sc.inside) { const G = ctx.createLinearGradient(0, 0, 0, H); const hz = night > .5 ? '72,70,146' : '255,234,208'; G.addColorStop(0, `rgba(${hz},${.07 - night * .03})`); G.addColorStop(.5, `rgba(${hz},${.03 - night * .02})`); G.addColorStop(1, `rgba(${hz},0)`); ctx.fillStyle = G; ctx.fillRect(0, 0, W, H);
+  if (!sc.inside) { const G = hg.createLinearGradient(0, 0, 0, h); const hz = night > .5 ? '72,70,146' : '255,234,208'; G.addColorStop(0, `rgba(${hz},${.07 - night * .03})`); G.addColorStop(.5, `rgba(${hz},${.03 - night * .02})`); G.addColorStop(1, `rgba(${hz},0)`); hg.fillStyle = G; hg.fillRect(0, 0, w, h);
     const gold = (state.golden || 0) * (1 - night); if (gold > .02) { // the low sun from the west: a warm wash on that side, long soft shafts across the frame
-      ctx.save(); ctx.globalCompositeOperation = 'screen'; const S = ctx.createLinearGradient(0, 0, W * .8, H * .6); S.addColorStop(0, `rgba(255,186,110,${.3 * gold})`); S.addColorStop(.55, `rgba(255,170,100,${.06 * gold})`); S.addColorStop(1, 'rgba(255,170,100,0)'); ctx.fillStyle = S; ctx.fillRect(0, 0, W, H);
-      ctx.globalAlpha = .07 * gold; ctx.fillStyle = '#ffd8a0'; for (let i = 0; i < 4; i++) { const x0 = W * (-.1 + i * .22); ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + W * .09, 0); ctx.lineTo(x0 + W * .55, H); ctx.lineTo(x0 + W * .4, H); ctx.closePath(); ctx.fill(); } ctx.restore(); } }
+      const S = hg.createLinearGradient(0, 0, w * .8, h * .6); S.addColorStop(0, `rgba(255,186,110,${.3 * gold})`); S.addColorStop(.55, `rgba(255,170,100,${.06 * gold})`); S.addColorStop(1, 'rgba(255,170,100,0)'); hg.fillStyle = S; hg.fillRect(0, 0, w, h);
+      hg.globalAlpha = .07 * gold; hg.fillStyle = '#ffd8a0'; for (let i = 0; i < 4; i++) { const x0 = w * (-.1 + i * .22); hg.beginPath(); hg.moveTo(x0, 0); hg.lineTo(x0 + w * .09, 0); hg.lineTo(x0 + w * .55, h); hg.lineTo(x0 + w * .4, h); hg.closePath(); hg.fill(); } hg.globalAlpha = 1; } }
+  ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; /* it's all soft: plain smoothing looks the same, at a fraction of the cost */ ctx.drawImage(hc, 0, 0, W, H); ctx.restore();
   // depth: the frame laid over itself, so shadows deepen and colours stand up (by day, mostly); then a touch of warmth
   if (!Q.level) { ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = sc.inside ? .14 : .22 - night * .1; ctx.drawImage(canvas, 0, 0); ctx.restore(); }
   ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = sc.inside ? 'rgba(255,198,150,.2)' : 'rgba(255,190,146,.13)'; ctx.fillRect(0, 0, W, H);
@@ -351,10 +400,12 @@ function shimmer(ctx, canvas, sc, cy, Z, time, heat) {
   if (heat < .05) return; const hot = sc._hot || (sc._hot = sc.ground.map(row => row.filter(g => g === 'road' || g === 'sand' || g === 'dune').length / row.length));
   const H = canvas.height, W = canvas.width, k = RR * Z, t = time / 1000, band = 4; let any = false;
   for (let y = 0; y < H; y += 40) if ((hot[Math.floor((cy + y / k) / TS)] || 0) > .5) { any = true; break; } if (!any) return;
-  if (!_tmp) _tmp = document.createElement('canvas'); if (_tmp.width !== W || _tmp.height !== H) { _tmp.width = W; _tmp.height = H; } const tg = _tmp.getContext('2d'); tg.drawImage(canvas, 0, 0);
+  const bands = []; for (let y = 0; y < H; y += band) { const wy = cy + y / k; if ((hot[Math.floor(wy / TS)] || 0) < .5) continue; const off = Math.sin(t * 5.2 + wy * 1.3) * Math.sin(t * 1.7 + wy * .21) * 1.6 * heat * RR / 3;
+    if (Math.abs(off) > .15) bands.push([y, off]); }
+  if (!bands.length) return; const y0 = bands[0][0], y1 = Math.min(H, bands[bands.length - 1][0] + band); // SMOOTH: only the rows that waver are copied
+  if (!_tmp) _tmp = document.createElement('canvas'); if (_tmp.width !== W || _tmp.height !== H) { _tmp.width = W; _tmp.height = H; } const tg = _tmp.getContext('2d'); tg.globalCompositeOperation = 'copy'; tg.drawImage(canvas, 0, y0, W, y1 - y0, 0, y0, W, y1 - y0);
   ctx.save(); ctx.imageSmoothingQuality = 'low';
-  for (let y = 0; y < H; y += band) { const wy = cy + y / k; if ((hot[Math.floor(wy / TS)] || 0) < .5) continue; const off = Math.sin(t * 5.2 + wy * 1.3) * Math.sin(t * 1.7 + wy * .21) * 1.6 * heat * RR / 3;
-    if (Math.abs(off) > .15) ctx.drawImage(_tmp, 0, y, W, band, off, y, W, band); }
+  for (const [y, off] of bands) ctx.drawImage(_tmp, 0, y, W, band, off, y, W, band);
   ctx.restore();
 }
 

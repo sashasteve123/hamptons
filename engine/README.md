@@ -35,9 +35,24 @@ needs as data; nothing in here may name a Hamptons place or person.
 - **The sheet** (`restyle.js` `dressSheet`, baked once per person and outfit, cached): every cell is the painted head over
   a body drawn by `dress.js` `drawBody`. Cells: each painted frame (`stand:*`, `stand+eve:*`, `sit:back:0`; a back step and
   the painted front/side sit share another cell, `f.alias`), the walk `gait:<dir>:<k>` (12 per direction, the body rising
-  and falling, the head with it), `seat:<dir>` (on a chair, legs and all, hands in the lap), `hold:<dir>` and
-  `seathold:<dir>` (one hand up: a glass, a cup, a book, flowers, the phone). `f.hand` is where the drawn hand is, and
-  `inHand` puts what they hold there. Cells are 12px taller than the painting (the foot stepping toward you lands lower).
+  and falling, the head with it), `seat:<dir>` (on a chair, legs and all, hands in the lap), `ground:<dir>` (on the ground:
+  a blanket, the sand), `hold:<dir>` and `seathold:<dir>` (one hand up: a glass, a cup, a book, flowers, the phone). `f.hand`
+  is where the drawn hand is, and `inHand` puts what they hold there. Cells are 12px taller than the painting (the foot
+  stepping toward you lands lower). **Baked a cell at a time** (`bakeSteps`, a generator): first every cell but the walk,
+  then the sheet can be drawn (`restyle.sheet(src, col, { pri, dir, now })` returns what is ready, or null), then the walk one
+  way of facing at a time, the way they are walking first (`sheet._gait[dir]`; until then the painted steps). `pump(ms)` does
+  a few ms of it each frame, nearest people first; the first frame somewhere new (or after hours go by: `G._bakeNext`, set by
+  `arrived()` and `settle()`), which is behind the fade, bakes everyone in view at once (`now`), and a figure drawn outside
+  the frame loop (tools, tests) is baked at once too. `walkSheet` still bakes a whole sheet at once. The cache keeps the 120
+  last drawn. Each cell is drawn in a cell-sized canvas and laid into the sheet (body, painted head, hair in front).
+- **Seated** (`seat:*`, `ground:*`): the cell's anchor is the floor under the hips, at .74 of the standing height (.52 on
+  the ground), so a seated head is lower than a standing one. On a chair the thighs lie level along the seat to the knees
+  (in profile an L; from the front they come toward you, drawn a little deeper than the camera would see them so the lap and
+  the knees read, the shins in the lap's shade, the feet in front, lower in the picture); on the ground the legs go out in
+  front, knees a little up. `people.js` `seatFit`: a seat's spot is the tile in front of it, so someone facing you from a
+  chair, sofa, armchair, bench or stool behind the spot is drawn 7 back, hips on its seat; outdoors a low seat (a prop's
+  `seatH`: café chairs, stumps, logs, beach chairs) lowers them onto it, a blanket (`seatH: 0`) or nothing at all to sit on
+  means the ground. The café table's spot is on its chair, facing the table (prop `chair`), never in the table.
 - **Bodies** (`drawBody`): proportions by sex (`BODY` in dress.js, refined by `look.build`), a little 3D rig projected
   front, side or back: two-bone legs (heel strike, toe-off, the knee coming through), arms swinging against them with the
   elbow bending forward, hips swaying over the standing leg; limbs shaded as cylinders lit from the upper left; shoes by
@@ -401,14 +416,35 @@ the old Cast panel, and C and your own portrait in the HUD open it).
 
 - **Quality governor** (`view.quality`, `view.govern`): an average of real frame intervals; above ~24 ms it steps down a
   level, and when there's room it steps back up (waiting longer each time it had to retreat). Level 0 is everything; 1
-  drops the frame-over-itself overlay and heat shimmer and refreshes the bloom every 4th frame; 2 draws at 0.84 of the
-  resolution; 3 at 0.7. Settings → Screen → Graphics: Auto / Best looking / Smoothest (`settings.quality`). Any new
-  full-screen pass should be folded into an existing fill, or kept off at level ≥ 2.
-- Upscaling a blurred layer (bloom, night mask, fog) uses `imageSmoothingQuality = 'low'`: identical look, half the
-  cost. The night mask is half resolution. The camera is snapped to whole device pixels.
-- **Ground** is pre-painted a few ms a frame in the ring just off screen (`warmChunks`, `paintChunkSteps` is the
-  resumable painter); the chunk cache is least-recently-seen, so what's on screen is never thrown away.
-- **People**: at most 4 new A* searches and 2 new sprite sheets per ~frame (the rest wait a frame). A* uses typed
+  drops the frame-over-itself overlay and heat shimmer, refreshes the bloom every 4th frame, and turns the HUD's frosted
+  glass plain (`html[data-q]`: the pills are 86-93% opaque, so it hardly shows, but blurring the moving world under them
+  every frame cost a software compositor more than drawing the world); 2 draws at 0.84 of the resolution; 3 at 0.7. Far
+  over budget (~34 ms) it steps down after 1 s instead of 2. Settings → Screen → Graphics: Auto / Best looking / Smoothest
+  (`settings.quality`). Any new full-screen pass should be folded into an existing fill, or kept off at level ≥ 2.
+- **Measure CPU, not only intervals.** In headless Chromium the canvas is rasterised in software on the main thread: what
+  costs is pixels touched (a full-screen blend pass is 1-5 ms, a full screen of sprites resampled at the best quality
+  ~10 ms), not draw calls. The machine is often shared, so compare runs by the main thread's CPU per frame (trace `tdur`).
+- **Still pictures are copied, not resampled** (`render/blit.js`): object sprites (props, buildings, furniture) are scaled
+  to the screen's pixels once, at the frame's smoothing quality, in strips (~0.5 Mpx a frame, less while frames run long),
+  then copied pixel for pixel (a lean in the breeze: the copy, sheared); only while the zoom holds still, least recently
+  seen let go past 24 Mpx; objects wholly off screen aren't drawn at all. The **ground** is one screen-sized layer
+  (`makeGroundLayer`): holding still a single copy; moving, what stays on screen slides over and only the strip that came
+  into view is drawn from the chunks. Indoors the furniture's contact shadows lie in that layer too (redrawn when furniture
+  moves: the key includes their positions).
+- **Soft things are composed small** (`softLayer`): the bloom, the warm haze at the top of the frame and the low sun are all
+  `screen`, which composes, so they are built in a sixth-size picture and laid over the frame once (was 3-6 full-screen
+  passes); lamp, candle, fire and window glows (more than 3) are added up at a third of the size and laid on once
+  (`lighter`); cloud shadows (3 or more) at an eighth (they come as blobs, `ambient.frame().shade`). The night mask is a
+  quarter of the resolution. Heat shimmer copies only the rows that waver. Upscaling these uses `imageSmoothingQuality =
+  'low'`: identical look, half the cost. The camera is snapped to whole device pixels.
+- **Ground** is pre-painted in the ring just off screen (`warmChunks`, `paintChunkSteps` is the resumable painter, in small
+  steps, each rasterised in its own step), ~3.5 ms a frame while the camera moves, ~1 ms while it holds still, less while
+  frames run long; the chunk cache is least-recently-seen, so what's on screen is never thrown away.
+- **Arriving** (a door, a journey, a skip of hours): it happens behind the fade, so the first frame there does the work at
+  once: the ground in view, every sheet in view (above), and the place's sounds (`sound.prepare(300)`; idle synthesis
+  keeps to the idle time there is). What is left (the walk cells, people off screen, the ring of ground) goes a few ms a
+  frame after.
+- **People**: at most 4 new A* searches per ~frame (the rest wait a frame); new sprite sheets as above. A* uses typed
   arrays and a per-scene map of connected areas, so an unreachable target is answered at once instead of searching
   40,000 tiles. Goals between two tiles (x.5) are walked to by the tile their centre falls in.
 <!-- ==== /SMOOTH ==== -->

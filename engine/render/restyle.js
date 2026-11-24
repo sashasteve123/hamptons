@@ -72,18 +72,43 @@ export function makeRestyle(base, meta) {
     return c;
   }
   const key = (name, kind, col) => name + kind + col.skin + col.hair + col.a + col.b + (col.lips || '') + (col.bare ? 'bare' : '') + (col.spec ? JSON.stringify(col.spec) + (col.build || '') + (col.hairLength || '') + (col.hairFull ? 'F' : '') + (col.glow ? 'g' : '') : '') + (col.hairDo || '') + (col.dyed ? 'd' : '') + (col.neckFix ? 'n' : '') + (kind === 'f' && col.makeup ? JSON.stringify(col.makeup) : '');
-  function walkSheet(src, col) { const k = key(src.name, 'w', col); let c = cache.get(k); if (!c) { c = paint(src.walk, col); if (col.spec) c = dressSheet(c, src, col); cache.set(k, c); if (cache.size > 120) cache.delete(cache.keys().next().value); } return c; }
+  // SMOOTH: a sheet is baked a cell at a time (bakeSteps), so it can be spread over frames: first the cells for standing,
+  // sitting and holding (then the sheet can be drawn), then the walk, one way of facing at a time, the way they're walking first.
+  // walkSheet(src, col) bakes all of it at once; sheet(src, col, opt) returns what is ready (or null) and lets pump() do the rest.
+  const keep = (k, c) => { cache.set(k, c); while (cache.size > 120) { const k0 = cache.keys().next().value; cache.delete(k0); jobs.delete(k0); } };
+  const touch = (k, c) => { cache.delete(k); cache.set(k, c); return c; }; // least recently drawn goes first
+  const jobs = new Map(); let frameNo = 0;
+  const job = (src, col, k) => { let j = jobs.get(k); if (!j) { j = { k, pri: Infinity, seen: -1, want: null, out: null }; j.it = bakeSteps(src, col, j, c => keep(k, c), paint); jobs.set(k, j); } return j; };
+  const step = j => { const r = j.it.next(); if (r.done) { jobs.delete(j.k); if (r.value && !cache.has(j.k)) keep(j.k, r.value); } return r.done; };
+  function walkSheet(src, col) { const k = key(src.name, 'w', col); let c = cache.get(k); if (c && !c._job) return touch(k, c); const j = job(src, col, k); while (!step(j)); return cache.get(k); }
+  function sheet(src, col, opt = {}) { const k = key(src.name, 'w', col), c = cache.get(k);
+    if (c && !c._job) return touch(k, c);
+    const j = job(src, col, k); if (j.seen !== frameNo) { j.seen = frameNo; j.pri = Infinity; } j.pri = Math.min(j.pri, opt.pri ?? 1e6); if (opt.dir && c) j.want = opt.dir;
+    if (opt.now) { while (!j.out && !step(j)); if (opt.dir) { j.want = opt.dir; while (j.out?._job && !j.out._gait[opt.dir] && !step(j)); } } // the first frame somewhere new: everyone in view is drawn at once
+    return cache.get(k) || null; }
+  // a few ms a frame: the sheets still to bake, the nearest first (base cells before anyone's walk), the walk being walked first
+  function pump(ms) { frameNo++; const end = performance.now() + ms;
+    while (jobs.size && performance.now() < end) { let best = null, bs = Infinity; for (const j of jobs.values()) { const s = (j.out ? (j.want && !j.out._gait[j.want] ? 1e5 : 1e7) : 0) + Math.min(j.pri, 1e5 - 1); if (s < bs) { bs = s; best = j; } }
+      if (!best) break; step(best); } }
   function faceCanvas(src, col) {
     if (src.meta.bakedHair && !col.dyed) col = { ...col, keepHair: true };   // the bake already chose this hair's colour (unless it has been dyed since: GLAM)
     if ((col.dyed || col.hairDo) && !src.meta.bakedHair && src.face.hairLab) { src = { ...src, face: src.face.hairLab }; if (!col.dyed) col = { ...col, keepHair: true }; } // GLAM: a painting whose hair was found (tools/bake-hair-mask.py): dyed, or pinned up
     const k = key(src.name, 'f', col); let c = cache.get(k); if (!c) { c = paint(src.face, col); if (col.spec) c = dressPortrait(c, src, col); cache.set(k, c); if (cache.size > 120) cache.delete(cache.keys().next().value); } return c; }
-  const has = (src, col) => cache.has(key(src.name, 'w', col));
-  return { load, walkSheet, faceCanvas, sources, has, meta };
+  const has = (src, col) => { const c = cache.get(key(src.name, 'w', col)); return !!c && !c._job; };
+  return { load, walkSheet, sheet, pump, pending: () => jobs.size, faceCanvas, sources, has, meta };
 }
 
+// SMOOTH: the bake as steps. The painting is recoloured, then the cells are drawn one at a time (each yields): first all but
+// the walk, and the sheet is handed over (onBase) to be drawn while the walk is done, one way of facing at a time, the one
+// job.want asks for first (whichever way they are walking). out._gait says which ways are done; out._job is there until all are.
+function* bakeSteps(src, col, job, onBase, paint) {
+  let c = paint(src.walk, col); yield;
+  if (!col.spec) { job.out = c; c._gait = { front: true, side: true, back: true }; onBase(c); return c; }
+  return yield* dressSheet(c, src, col, job, onBase);
+}
 // Pick the colours a restyled figure wears for an outfit: the main garment and a second one.
 // Every frame keeps its painted head and hair; the body and clothes are generated (dress.js).
-function dressSheet(painted, src, col) {
+function* dressSheet(painted, src, col, job, onBase) {
   const pic = src.walk, W = painted.width, L = pic.lab, frames = src.meta.walk.frames, sex = src.meta.sex;
   const Hs = frames.find(f => f.key === 'stand:front:0').oy, u = Hs / 100;
   // The sheet is all cells, each the painted head (and long painted hair) over a body drawn fresh, wide enough for that body:
@@ -98,20 +123,28 @@ function dressSheet(painted, src, col) {
       f.p = { x: f.x, w: f.w, h: f.h, ox: f.ox, oy: f.oy }; if (alias(f)) { f.alias = alias(f); continue; } Object.assign(f, { x, w, h: f.h + PAD, ox: kind === 'sit' && dir === 'side' ? 36 : w / 2 }); x += w; }
     for (const dir of ['front', 'side', 'back']) { const b = frames.find(f => f.key === `stand:${dir}:0`); if (!b) continue; const w = dir === 'side' ? 88 : 72, h = b.h;
       for (let k = 0; k < GN; k++) add({ key: `gait:${dir}:${k}`, dir, gait: k, base: b.key, w, h, ox: w / 2, oy: b.oy });
-      const cut = Math.round(b.oy * .56), sw = dir === 'side' ? 104 : 72, sox = dir === 'side' ? 36 : 36, soy = cut + Math.round(b.oy * .3);
-      add({ key: `seat:${dir}`, dir, seat: true, base: b.key, w: sw, h, ox: sox, oy: soy, cut });
+      const cut = Math.round(b.oy * .56), sw = dir === 'side' ? 104 : 72, sox = dir === 'side' ? 36 : 36, soy = Math.round(b.oy * .74); // the floor under the hips: seated, the head is lower than standing (dress.js drawBody, seat)
+      add({ key: `seat:${dir}`, dir, seat: true, base: b.key, w: sw, h, ox: sox, oy: soy, cut }); add({ key: `ground:${dir}`, dir, seat: true, ground: true, base: b.key, w: sw, h, ox: sox, oy: Math.round(b.oy * .52), cut }); // on a chair; on the ground (a blanket)
       if (dir !== 'back') { add({ key: `hold:${dir}`, dir, hold: true, base: b.key, w: dir === 'side' ? 76 : 72, h, ox: dir === 'side' ? 32 : 36, oy: b.oy }); add({ key: `seathold:${dir}`, dir, seat: true, hold: true, base: b.key, w: sw, h, ox: sox, oy: soy, cut }); } }
     for (const f of frames) if (f.alias) { const t = frames.find(x => x.key === f.alias); if (t) Object.assign(f, { x: t.x, w: t.w, h: t.h, ox: t.ox, oy: t.oy, cut: t.cut, seat: t.seat }); }
     src.meta.walk._gait = GN; src.meta.walk._w = x; }
   const OW = src.meta.walk._w, OH = painted.height + PAD, skin = col.skin || '#e8c4a8';
   const out = document.createElement('canvas'); out.width = OW; out.height = OH; const og = out.getContext('2d');
-  const layer = document.createElement('canvas'); layer.width = OW; layer.height = OH; const g = layer.getContext('2d');
+  // SMOOTH: each cell is drawn in a cell-sized canvas (in the sheet's coordinates), then laid into the sheet: body, painted
+  // head, hair in front, in that order, so a cell is finished in one step and the work can be spread over frames
+  const cc = document.createElement('canvas'); cc.width = Math.max(...frames.map(f => f.alias ? 0 : f.w)); cc.height = OH; const g = cc.getContext('2d');
   const pg = painted.getContext('2d'), im = pg.getImageData(0, 0, W, painted.height), d = im.data;
   // long hair is the same shape in every cell that faces one way: painted once, then stamped (leaning with the stride)
   const stamps = new Map(), HX = Math.round(16 * u), HY = Math.round(14 * u);
   const hairStamp = (k, cx, ny, sway, draw) => { let c = stamps.get(k); if (!c) { c = document.createElement('canvas'); c.width = 2 * HX; c.height = Math.round(44 * u); draw(c.getContext('2d')); stamps.set(k, c); }
     swayed(g, cx, ny, 25 * u, sway, () => g.drawImage(c, cx - HX, ny - HY)); };
-  const inCell = (f, draw) => { g.save(); g.beginPath(); g.rect(f.x, 0, f.w, OH); g.clip(); draw(); g.restore(); };
+  const lay = f => og.drawImage(cc, 0, 0, f.w, OH, f.x, 0, f.w, OH), fresh = f => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cc.width, OH); g.setTransform(1, 0, 0, 1, -f.x, 0); };
+  const NY = new Map(); // this bake's neck line, bob and stride phase per cell (the frames themselves are shared by every outfit)
+  const cell = (f, q, body) => { const { ny, bob, ph } = NY.get(f), dir = f.dir || f.key.split(':')[1], cx = Math.round(f.x + f.ox);
+    fresh(f); body(); lay(f); // hair behind and the body
+    og.save(); og.beginPath(); og.rect(f.x, 0, f.w, OH); og.clip(); og.drawImage(painted, q.x, 0, q.w, q.h, Math.round(f.x + f.ox - q.ox), bob, q.w, q.h); og.restore(); // the painted head
+    if (col.hairLength === 'long') { fresh(f); hairStamp('f' + dir, cx, ny, hairSway(ph, f.dir, u), q2 => longHairFront(q2, HX, HY, u, dir, col)); lay(f); }
+    if (col.hairDo && !f.key.startsWith('sit')) { fresh(f); hairDoSprite(g, cx, ny, u, dir, col, true, bob, hairSway(ph, f.dir, u)); lay(f); } };
   let nyFront = null; // where the neck ends seen from the front (the back follows it)
   for (const f of frames) { if (f.base || f.alias) continue;
     const [kind, dir, st] = f.key.split(':'), sit = kind === 'sit', P0 = f.p, pcx = Math.round(P0.x + P0.ox), cx = Math.round(f.x + f.ox);
@@ -148,31 +181,31 @@ function dressSheet(painted, src, col) {
       if (k === 5 && y < (chin != null ? Math.min(chin, .155 * Hs) : .155 * Hs) && Math.abs(x - pcx) < 6 * u) continue; // the mouth (never below the chin: collar bits)
       d[i * 4 + 3] = 0;
     }
-    const o = {}; inCell(f, () => {
+    pg.putImageData(im, 0, 0, P0.x, 0, P0.w, P0.h); // this frame's painting, cleared below the neck
+    NY.set(f, { ny, bob: 0, ph: null }); f._ny = ny;
+    const o = {}; cell(f, P0, () => {
       if (col.hairLength === 'long') hairStamp('b' + dir, cx, ny, 0, q => longHairBack(q, HX, HY, u, dir, col, sex));
       if (col.hairDo) hairDoSprite(g, cx, ny, u, dir, col, false);
       drawBody(g, col.spec, { cx, ny, feet: f.oy, u, dir, step: +st || 0, sit, sex, build: col.build, out: o }, skin); });
-    f._ny = ny; f.hand = o.hands[1] || null;
+    f.hand = o.hands[1] || null; yield;
   }
   // the drawn cells: hair behind, the body at that point of the stride (or seated, or holding), the head on top
-  for (const f of frames) { if (!f.base) continue; const b = frames.find(x => x.key === f.base); if (!b || b._ny == null) continue;
-    const cx = Math.round(f.x + f.ox), ph = f.gait != null ? f.gait / GN * Math.PI * 2 : null, bob = ph != null ? Math.round(gaitBob(ph, sex) * u) : 0, ny = b._ny + bob; f._ny = ny; f._bob = bob; f._ph = ph;
-    const o = {}; inCell(f, () => {
+  const drawn = f => { const b = frames.find(x => x.key === f.base), B = b && NY.get(b); if (!B) return;
+    const cx = Math.round(f.x + f.ox), ph = f.gait != null ? f.gait / GN * Math.PI * 2 : null, bob = ph != null ? Math.round(gaitBob(ph, sex) * u) : 0, ny = B.ny + bob; NY.set(f, { ny, bob, ph }); f._ny = ny; f._bob = bob; f._ph = ph;
+    const o = {}; cell(f, b.p, () => {
       if (col.hairLength === 'long') hairStamp('b' + f.dir, cx, ny, hairSway(ph, f.dir, u), q => longHairBack(q, HX, HY, u, f.dir, col, sex));
       if (col.hairDo) hairDoSprite(g, cx, ny, u, f.dir, col, false);
-      drawBody(g, col.spec, { cx, ny, feet: f.oy, floor: f.oy, u, dir: f.dir, step: 0, phase: ph, bob, seat: !!f.seat, hold: !!f.hold, sex, build: col.build, out: o }, skin); });
-    f.hand = o.hold || o.hands[1] || null; }
-  pg.putImageData(im, 0, 0);
-  soft(og, layer);
-  for (const f of frames) { if (f.alias) continue; const b = f.base ? frames.find(x => x.key === f.base) : f, q = b?.p; if (!q) continue; // the painted head, into its cell
-    og.save(); og.beginPath(); og.rect(f.x, 0, f.w, OH); og.clip(); og.drawImage(painted, q.x, 0, q.w, q.h, Math.round(f.x + f.ox - q.ox), f._bob || 0, q.w, q.h); og.restore(); }
-  if (col.hairLength === 'long') { g.clearRect(0, 0, OW, OH); for (const f of frames) if (f._ny != null && !f.alias) { const dir = f.dir || f.key.split(':')[1]; hairStamp('f' + dir, Math.round(f.x + f.ox), f._ny, hairSway(f._ph, f.dir, u), q => longHairFront(q, HX, HY, u, dir, col)); } soft(og, layer); }
-  if (col.hairDo) { g.clearRect(0, 0, OW, OH); for (const f of frames) if (f._ny != null && !f.alias && !f.key.startsWith('sit')) hairDoSprite(g, Math.round(f.x + f.ox), f._ny, u, f.dir || f.key.split(':')[1], col, true, f._bob || 0, hairSway(f._ph, f.dir, u)); soft(og, layer); }
-  return out;
+      drawBody(g, col.spec, { cx, ny, feet: f.oy, floor: f.oy, u, dir: f.dir, step: 0, phase: ph, bob, seat: !!f.seat, ground: !!f.ground, hold: !!f.hold, sex, build: col.build, out: o }, skin); });
+    f.hand = o.hold || o.hands[1] || null; };
+  for (const f of frames) if (f.base && f.gait == null) { drawn(f); yield; } // seated and holding
+  out._gait = {}; out._job = job; job.out = out; onBase(out); // it can be drawn now; the walk follows
+  const left = ['front', 'side', 'back'].filter(dir => frames.some(f => f.gait != null && f.dir === dir));
+  while (left.length) { const dir = left.includes(job.want) ? job.want : left[0]; left.splice(left.indexOf(dir), 1);
+    for (const f of frames) if (f.gait != null && f.dir === dir) { drawn(f); yield; }
+    out._gait[dir] = true; }
+  delete out._job; return out;
 }
 const GN = 12, PAD = 12;
-// lay the drawn layer down under the painted heads (a blur filter here, once, cost more than drawing all the bodies)
-function soft(og, layer) { og.drawImage(layer, 0, 0); }
 // long hair swings a little with the walk: side to side behind the hips (seen from the front or behind), back and forth in profile
 const hairSway = (ph, dir, u) => ph == null ? 0 : dir === 'side' ? (-.5 + .45 * Math.sin(2 * ph - .6)) * u : 1.1 * u * Math.sin(ph - .1 * Math.PI - 1.1);
 // lean a shape hung from (x, y0) so its lower end moves by `dx` over `len`

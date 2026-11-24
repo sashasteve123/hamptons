@@ -71,13 +71,13 @@ export function makeAmbient(world) { _world = world;
       const dt = clamp((time - (last || time)) / 1000, 0, .1); last = time;
       const t = time / 1000, night = clamp(st.darkness / .55, 0, 1), day = 1 - night, se = st.season, wet = ['rain', 'snow', 'storm'].includes(st.weather), wx = st.wx || WX.now, gale = wx.wind > .7;
       const summer = se === 'summer' || se === 'spring', inView = (x, y, m = 80) => x > cx - m && x < cx + VW + m && y > cy - m && y < cy + VH + m * 1.5;
-      const under = [], items = [], over = [], glow = [];
+      const under = [], items = [], over = [], glow = [], shade = [];
       // ---- cloud shadows: big soft patches drifting over everything on a fair day ----
       if (day > .3 && ['clear', 'heat', 'wind'].includes(st.weather)) { const W = sc.w * T, H = sc.h * T, cs = 1 + wx.wind * 2.5; // they race over on a windy day
         for (let k = 0; k < 9; k++) { const span = W + 900, x = ((hash(k, 1, 91) * span + t * (9 + hash(k, 2, 91) * 5) * cs) % span) - 450, y = hash(k, 3, 91) * H, r = 130 + hash(k, 4, 91) * 160;
           if (x + r * 1.6 < cx || x - r * 1.6 > cx + VW || y + r < cy || y - r > cy + VH) continue;
-          over.push(g => { for (let j = 0; j < 4; j++) { const ox = (hash(k, 10 + j, 91) - .5) * r * 1.3, oy = (hash(k, 20 + j, 91) - .5) * r * .5, rr = r * (.55 + hash(k, 30 + j, 91) * .4);
-            const G = g.createRadialGradient(x + ox, y + oy, rr * .2, x + ox, y + oy, rr); G.addColorStop(0, `rgba(40,48,80,${.075 * day})`); G.addColorStop(1, 'rgba(40,48,80,0)'); g.fillStyle = G; g.fillRect(x + ox - rr, y + oy - rr, rr * 2, rr * 2); } }); } }
+          for (let j = 0; j < 4; j++) { const ox = (hash(k, 10 + j, 91) - .5) * r * 1.3, oy = (hash(k, 20 + j, 91) - .5) * r * .5, rr = r * (.55 + hash(k, 30 + j, 91) * .4); // SMOOTH: as blobs, for the view to lay down (small, when there are several)
+            if (x + ox + rr > cx && x + ox - rr < cx + VW && y + oy + rr > cy && y + oy - rr < cy + VH) shade.push([x + ox, y + oy, rr, `rgba(40,48,80,${.075 * day})`, 'rgba(40,48,80,0)']); } } }
       // ---- dappled sun in the shade of the trees: flecks of light that move as the leaves do ----
       if (day > .5 && se !== 'winter' && ['clear', 'heat', 'wind'].includes(st.weather)) { const trees = sc._trees || (sc._trees = sc.objects.filter(o => o.t === 'tree'));
         for (const o of trees) { if (!inView(o.x, o.y, 40)) continue; const s = o.p?.scale || 1, rx = 34 * s, ry = 12 * s, ox = o.x + rx * .3, oy = o.y + 1;
@@ -178,7 +178,7 @@ export function makeAmbient(world) { _world = world;
       if (wild) { const threats = people.map(p => ({ x: p.x, y: p.y })); if (st.player) threats.push({ x: st.player.x, y: st.player.y, me: true }); for (const C of cars) if (C.v > 6 || !C.bike) threats.push({ x: C.x, y: (C.lane.y + 1) * T - 3, car: true, dir: C.lane.dir });
         for (const C of pcars) if (C.v > 6 && C.x != null) threats.push({ x: C.x, y: C.y, car: true, dir: Math.cos(C.h) >= 0 ? 1 : -1 }); // MAP
         wild.frame(sc, st, time, threats, cx, cy, VW, VH, { under, items, over, glow }); }
-      return { under: g => under.forEach(f => f(g)), items, over: g => over.forEach(f => f(g)), glow: g => glow.forEach(f => f(g)) };
+      return { under: g => under.forEach(f => f(g)), items, shade, over: g => over.forEach(f => f(g)), glow: g => glow.forEach(f => f(g)) };
     },
   };
 }

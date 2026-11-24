@@ -246,6 +246,10 @@ function wallShade(sc) {
 // Paint one chunk (CH x CH tiles) of a scene's ground into a canvas.
 export const CH = 16;
 export function paintChunk(sc, cx, cy, P, se) { const it = paintChunkSteps(sc, cx, cy, P, se); let r; while (!(r = it.next()).done); return r.value; }
+// SMOOTH: a canvas's drawing is only rasterised when it is next used; this has it done now, inside the step that drew it
+// (or a chunk painted ahead would cost its strokes all at once on the frame it scrolls into view)
+let _flush = null;
+const rasterNow = c => { if (typeof document === 'undefined') return; const f = _flush || (_flush = document.createElement('canvas')); f.getContext('2d').drawImage(c, 0, 0, 1, 1); f.width = 1; };
 // the same painting in small steps (a few rows at a time), so the ground just off screen can be painted ahead,
 // a slice per frame, instead of all at once the moment it scrolls into view
 export function* paintChunkSteps(sc, cx, cy, P, se) {
@@ -259,7 +263,7 @@ export function* paintChunkSteps(sc, cx, cy, P, se) {
     let p = pixel(sc, t, wx, wy, P, se); if (ao && GROUND[t]?.floor) p = mulRgb(p, ao(wx, wy)); if (hs && !GROUND[t]?.water) p = mulRgb(p, hs(wx, wy)); if (cs && !GROUND[t]?.water) p = cs(p, wx, wy, t);
     const o = (py * bw + px) * 4;
     d[o] = clamp(p[0], 0, 255); d[o + 1] = clamp(p[1], 0, 255); d[o + 2] = clamp(p[2], 0, 255); d[o + 3] = 255;
-    if (px === bw - 1 && (py & 7) === 7) yield;
+    if (px === bw - 1 && (py & 3) === 3) yield; // (SMOOTH: small steps, so the painting ahead keeps to its few ms a frame)
   }
   bg.putImageData(img, 0, 0); yield;
   // 2. upscale smoothly: soft, brushed ground rather than hard pixels
@@ -268,7 +272,7 @@ export function* paintChunkSteps(sc, cx, cy, P, se) {
   g.drawImage(base, M * K, M * K, wU * K, hU * K, 0, 0, wU * R, hU * R);
   // 3. crisp painterly details on top
   g.scale(R, R); g.translate(-x0, -y0); yield;
-  for (let y = 0; y < hU; y += TS) { decorate(g, sc, x0, y0 + y, wU, Math.min(TS, hU - y), se, P); if ((y / TS & 3) === 3) yield; } /* tile row by tile row: the same strokes in the same order */
+  for (let y = 0; y < hU; y += TS) { decorate(g, sc, x0, y0 + y, wU, Math.min(TS, hU - y), se, P); rasterNow(c); yield; } /* tile row by tile row: the same strokes in the same order */
   if (sc.vec) { vecDetails(g, sc, x0, y0, wU, hU, se, P); yield; } // MAP: kerbs, lines, planks, stones and banks along the curves
   (sc.decals || []).forEach(dc => { if (dc.x + dc.w >= x0 && dc.x <= x0 + wU && dc.y + dc.h >= y0 && dc.y <= y0 + hU) dc.draw(g, se); });
   return c;
