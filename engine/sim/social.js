@@ -380,8 +380,14 @@ export function makeSocial(G) {
       const mine = pl.by === me.id || pl.with === me.id, other = G.people[pl.by === me.id ? pl.with : pl.by], dest = G.planDest?.(pl), here = dest && G.here() === dest.scene;
       // an hour before: a reminder
       if (mine && pl.comes !== false && !pl.reminded && now >= pl.at - 60 && now < pl.at - 5) { pl.reminded = 1; G.toast(`In an hour: ${G.label(pl.what)}`, `With ${other?.short || ''}${dest?.place ? ', ' + dest.place.name : ''}. It's in your diary.`); }
-      // you're there and so are they (or they aren't)
-      if (mine && !pl.told && here && now >= pl.at + 20) { pl.told = 1; const there = other && other.scene === G.here(); G.toast(there ? fill(pick(world.lines.planArrive), { who: other.short }) : fill(pick(world.lines.planNoShow), { who: other?.short || '' }), there ? 'Talk to them to begin.' : '');
+      // their car comes for you (a note promised it): a quarter of an hour before, if you aren't there already
+      if (mine && pl.ride && !pl.rode && pl.comes !== false && dest?.scene && !here && other && now >= pl.at - 15 && now < pl.at + 30 && !G.ui?.blocking?.() && (!G.calm || G.calm.ok('call'))) { pl.rode = 1;
+        G.ui.choose(`${other.short}'s car`, fill(pick(world.lines.carCame || ['A car at the door, the engine running. The driver holds it open: {place}.']), { who: other.short, place: dest.place?.name || G.scene(dest.scene)?.name || '' }),
+          [{ t: 'Get in', f: () => G.goTo(dest.scene, dest.place?.id, { mode: 'taxi', label: 'The car', mins: 12, fare: 0 }) }, { t: 'Not yet', f: () => {} }]); }
+      // you're there and so are they (told as soon as you arrive), or they never came
+      const there = here && other && other.scene === G.here();
+      if (here && !pl.hereAt) pl.hereAt = now; else if (!here) delete pl.hereAt; // told a few minutes after you arrive, not under the arrival card
+      if (mine && !pl.told && here && now >= pl.hereAt + 3 && (there ? now >= pl.at - 30 : now >= pl.at + 20)) { pl.told = 1; G.toast(there ? fill(pick(world.lines.planArrive), { who: other.short }) : fill(pick(world.lines.planNoShow), { who: other?.short || '' }), there ? `Look for the ♥ over ${other.short}'s name, then talk to ${other.def.look?.sex === 'f' ? 'her' : other.def.look?.sex === 'm' ? 'him' : other.short}.` : '');
         if (!there && pl.by === me.id) bump(pl.with, me.id, -6); }
       if (now > pl.until) { pl.done = 1;
         // they waited and you never came: a note, and they mind

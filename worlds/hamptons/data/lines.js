@@ -34,6 +34,7 @@ export default {
   invite: { what: { lunch: 'lunch', swim: 'a swim', drinks: 'drinks', party: 'the party', diner: 'a night at Dot\'s', walk: 'a walk on the beach', dinner: 'dinner', shopping: 'shopping', ice_cream: 'ice cream on the wharf', sail: 'a sail' } },
   planArrive: ['{who} is here, as promised.', '{who} arrives, late, as if late were a dress.', '{who} came.'],
   planNoShow: ['{who} didn\'t come.', 'You wait. {who} never shows.', 'No {who}. There is a story there, and you are not in it.'],
+  carCame: ['A black car at the door, the engine running. The driver holds it open. "{place}. {who} is waiting."', 'The car is outside, exactly on time. The driver opens the door: "{place}. {who} is expecting you."'],
   // ---- talking (engine/sim/social.js): the shape of a conversation, in the East End's voice ----
   moods: [ // everyone has one for the day; k is how much a chat warms them
     { id: 'bright', k: 1.3, line: 'In a lovely mood today, for reasons they will not share.' },

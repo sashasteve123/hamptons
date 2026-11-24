@@ -50,6 +50,21 @@ export function makeRomance(G) {
     const o = f ? { they: 'she', their: 'her', them: 'her', theirs: 'hers' } : m ? { they: 'he', their: 'his', them: 'him', theirs: 'his' } : { they: n, their: n + '\'s', them: n, theirs: n + '\'s' };
     return { ...o, They: cap(o.they), Their: cap(o.their) }; };
   const signed = (p, t) => (/—\s*\S+\s*$/.test(t) ? t : `${t}\n— ${p.short}`);
+  // a love note. One that asks you somewhere is a real invitation, so the date it names happens: { t, plan, at, day?, ride? }
+  // (plan: a world.plans id; at: the hour; day: 0 today, 1 tomorrow, or a weekday like 'thu'; ride: their car comes for you;
+  // {place} in the text is where). It goes in the diary on Accept, and if the plan can't happen now, a plain note goes instead.
+  function loveNote(p) {
+    let v = dig(D.voices?.[p.id], 'notes'); if (v == null) for (const t of p.def.personality || []) { v = dig(D.natures?.[t], 'notes'); if (v != null) break; }
+    const all = [].concat(v ?? dig(D.generic, 'notes') ?? []).filter(Boolean), m = me(), vars = { name: m?.short || '', me: p.short };
+    const asks = n => { if (typeof n === 'string') return null; const k = (G.planKinds?.() || []).find(x => x.id === n.plan); if (!k || k.place === 'party') return null;
+      const d0 = clock.dayIndex(), DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']; let d = d0 + (typeof n.day === 'number' ? n.day : 0);
+      if (typeof n.day === 'string') { const w = DAYS.indexOf(n.day); d = d0 + ((w - d0 % 7) + 7) % 7; }
+      let at = d * 1440 + Math.round(n.at * 60); if (at < clock.time + 90) { if (typeof n.day === 'string') at += 7 * 1440; else if (!n.day) at += 1440; else return null; }
+      const place = k.place === 'theirs' ? `visit:${p.id}` : k.place, where = k.place === 'theirs' ? 'my place' : G.places[place]?.name || ''; if (k.place !== 'theirs' && !G.places[place]) return null;
+      const text = fill(n.t, { ...vars, place: where }); return { text, invite: { text: `${cap(k.n)}, ${G.when(at)}${where && !k.n.includes(where) ? ` at ${where}` : ''}${n.ride ? '. The car will come for you' : ''}`, place, at, what: k.id, act: k.act, state: 'open', ride: !!n.ride, tag: G.planTag?.(p, m, k) } }; };
+    const tries = all.slice().sort(() => Math.random() - .5);
+    for (const n of tries) { if (typeof n === 'string') return { text: fill(n, vars) }; const a = asks(n); if (a) return a; }
+    return null; }
 
   // ---- where you are with someone: the arc ----
   const together = (R, M) => !!(R.dating || R.lovers || R.engaged || M.dating || M.lovers || M.engaged);
@@ -382,7 +397,7 @@ export function makeRomance(G) {
     const home = G.atHome(m);
     // a note under the door (you find it at home)
     if (home && chance(.25)) { const p = pick(fans.filter(f => t - (s0.t['n:' + f.id] || -1e9) > 1440 * 2.5)); if (p && t - (s0.t.note || -1e9) > 1440 && (!G.calm || G.calm.ok('note'))) { // CALM: not over anything else s0.t.note = s0.t.gift = s0.t['n:' + p.id] = t;
-      G.notes?.deliver(m.id, { from: p.id, kind: 'note', mood: 'love', text: signed(p, V(p, 'notes')) }); setTimeout(() => G.inner(pick(D.inner?.noteDoor || ['A note under the door.'])), 1200); return; } }
+      const n = loveNote(p); if (!n) return; G.notes?.deliver(m.id, { from: p.id, kind: n.invite ? 'invite' : 'note', mood: 'love', text: signed(p, n.text), invite: n.invite }); setTimeout(() => G.inner(pick(D.inner?.noteDoor || ['A note under the door.'])), 1200); return; } }
     // flowers left on the step (early, while you're out or asleep), for someone you've been out with
     const door = homeDoor(m); if (door && h < 11 && chance(.15)) { const p = pick(fans.filter(f => (stage(f, m) >= 2 || rel(f.id, m.id).r >= 55) && t - (s0.t['s:' + f.id] || -1e9) > 1440 * 6));
       if (p && t - (s0.t.step || -1e9) > 1440 * 3 && !s0.step.some(x => x.to === m.id)) { s0.t.step = s0.t.gift = s0.t['s:' + p.id] = t; const card = V(p, 'step'), it = { ...pick(D.stepFlowers || [{ flowers: true }]), name: `Flowers from ${p.short}`, desc: card, kind: 'gift', romantic: true };
@@ -443,5 +458,5 @@ export function makeRomance(G) {
     for (const k in s0.t) if (/^(f|a|n|s):/.test(k) || k.includes(':')) { const v = s0.t[k]; if (Array.isArray(v) ? !v.length || mins() - v[v.length - 1] > 1440 : mins() - v > 1440 * 8) delete s0.t[k]; }
     const sk = Object.keys(s0.said); if (sk.length > 60) sk.slice(0, sk.length - 60).forEach(k => { delete s0.said[k]; delete s0.gave[k]; }); s0.out = s0.out.slice(-20); }
 
-  return { stage, stageWord, standing, receptive, pref, flirtMenu, flirt, date, takes, dining, live: () => L, areWe, kiss, kissed, ended, seen, sulk, greet, talkItem, letter, sendGift, tick, V, stages: () => D.stages || [], data: D };
+  return { loveNote, stage, stageWord, standing, receptive, pref, flirtMenu, flirt, date, takes, dining, live: () => L, areWe, kiss, kissed, ended, seen, sulk, greet, talkItem, letter, sendGift, tick, V, stages: () => D.stages || [], data: D };
 }

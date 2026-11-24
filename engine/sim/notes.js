@@ -120,7 +120,7 @@ export function makeNotes(G) {
   function answer(note, yes) {
     const inv = note.invite, who = G.people[note.from], m = me(); if (!inv || inv.state !== 'open') return;
     inv.state = yes ? 'yes' : 'no';
-    if (yes) { state.plans.push({ id: (state.plans.at(-1)?.id || 0) + 1, with: who.id, by: m.id, what: inv.what, place: inv.place, act: inv.act, at: inv.at, until: inv.at + 180, comes: true, tag: inv.tag }); S().bump(who.id, m.id, 3); G.toast('In your diary', `${G.places[inv.place]?.name}, ${G.when(inv.at)}, with ${who.short}`); }
+    if (yes) { state.plans.push({ id: (state.plans.at(-1)?.id || 0) + 1, with: who.id, by: m.id, what: inv.what, place: inv.place, act: inv.act, at: inv.at, until: inv.at + 180, comes: true, tag: inv.tag, ride: inv.ride || undefined }); S().bump(who.id, m.id, 3); G.toast('In your diary', `${G.places[inv.place]?.name}, ${G.when(inv.at)}, with ${who.short}`); }
     else { S().bump(who.id, m.id, -1); G.toast('Declined', 'A polite note goes back.'); }
   }
 

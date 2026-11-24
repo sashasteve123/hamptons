@@ -287,12 +287,12 @@ export async function startGame(world, mount) {
   };
   G.outdoorPos = p => { if (!p.scene) return null; if (p.scene === world.map.id) return [p.x / TS, p.y / TS]; const L = Object.values(scenes[p.scene]?.home?.links || {}).map(l => l.to), d = G.outdoor.doors.find(d => d.to === p.scene) || G.outdoor.doors.find(d => L.includes(d.to)); return d ? [d.x + .5, d.y] : null; }; /* upstairs: out by the floor below's front door */
   G.goQuietly = (...a) => { G._glamGo = 1; try { return G.goTo(...a); } finally { G._glamGo = 0; } }; // cheats and debug: no "change first?"
-  G.goTo = (sceneId, placeId) => { // to a place or into a house, by the quickest door
+  G.goTo = (sceneId, placeId, trip) => { // to a place or into a house, by the quickest door (trip: a given way there, e.g. someone's car)
     const pl = G.places[placeId];
-    if (sceneId === world.map.id && pl) { const s0 = pl.spots.find(s => Array.isArray(s)) || [pl.spots[0]]; return G.travelTo({ name: pl.name, x: s0[0] + .5, y: s0[1], tile: [s0[0], s0[1]] }); }
+    if (sceneId === world.map.id && pl) { const s0 = pl.spots.find(s => Array.isArray(s)) || [pl.spots[0]]; return G.travelTo({ name: pl.name, x: s0[0] + .5, y: s0[1], tile: [s0[0], s0[1]] }, false, trip); }
     if (G.here() === sceneId) return;
     const d = G.outdoor.doors.find(d => d.to === sceneId) || G.outdoor.doors.find(d => scenes[d.to]?.home?.links && Object.values(scenes[d.to].home.links).some(l => l.to === sceneId));
-    if (d) G.travelTo({ name: d.name || scenes[sceneId]?.name, x: d.x, y: d.y, door: [d.x, d.y] });
+    if (d) G.travelTo({ name: d.name || scenes[sceneId]?.name, x: d.x, y: d.y, door: [d.x, d.y] }, false, trip);
   };
   // what kinds of place it is (Beach & sea, Food & drink…), from world.where
   G.placeCats = pl => [].concat(world.where?.of?.[pl.id] || world.where?.of?.[pl.name] || world.where?.home || []);
@@ -741,14 +741,14 @@ export async function startGame(world, mount) {
     const room = sc.outdoor ? null : sc.roomOf?.(tileOf(me.x), tileOf(me.y - 4)), now = performance.now(), rk = me.scene + '/' + (room?.name || '');
     if (rk !== whoRoom) { whoRoom = rk; whoAt = now; } const fresh = Math.max(entered, whoAt) > now - 5000;
     const inRoom = p => !room || sc.roomOf?.(tileOf(p.x), tileOf(p.y - 4)) === room;
-    const shown = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep').map(p => ({ p, d: dist(p.x, p.y, me.x, me.y), met: social.rel(me.id, p.id).met || social.rel(p.id, me.id).met }))
-      .filter(o => o.p.def.core || o.met ? (mode === 'always' || (fresh && inRoom(o.p)) || o.d < 200) : o.d < (mode === 'always' ? 90 : 40) || target === o.p) // strangers only when you're right by them
-      .sort((a, b) => (b.p.def.core ? 1 : 0) - (a.p.def.core ? 1 : 0) || a.d - b.d).slice(0, mode === 'always' || fresh ? 12 : 7);
+    const shown = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep').map(p => ({ p, d: dist(p.x, p.y, me.x, me.y), met: social.rel(me.id, p.id).met || social.rel(p.id, me.id).met, date: !!social.activePlan(p, me) }))
+      .filter(o => o.date || (o.p.def.core || o.met ? (mode === 'always' || (fresh && inRoom(o.p)) || o.d < 200) : o.d < (mode === 'always' ? 90 : 40) || target === o.p)) // strangers only when you're right by them; whoever you're meeting, always
+      .sort((a, b) => (b.date ? 1 : 0) - (a.date ? 1 : 0) || (b.p.def.core ? 1 : 0) - (a.p.def.core ? 1 : 0) || a.d - b.d).slice(0, mode === 'always' || fresh ? 12 : 7);
     const taken = []; // labels already placed this frame: a label that would overlap one steps up above it
-    for (const { p, d, met } of shown) {
-      const core = !!p.def.core, name = core || met ? p.short : (world.roleNames?.[p.def.role] || 'someone');
+    for (const { p, d, met, date } of shown) {
+      const core = !!p.def.core, name = (date ? '♥ ' : '') + (core || met ? p.short : (world.roleNames?.[p.def.role] || 'someone'));
       if (!core && !met && bubble.some(b => b.p === p)) continue; // a stranger speaking: the bubble is enough (someone you know keeps their name, so you can tell who is talking)
-      const a = mode === 'near' ? (core || met ? (fresh ? 1 : clamp(1 - (d - 110) / 160, .55, 1)) : Math.min(1, (90 - d) / 30, (44 - d) / 10 + (target === p ? 1 : 0))) : .9; let y = p.y - (p.pose === 'sit' ? 38 : p.pose === 'lie' ? 16 : 45);
+      const a = date ? 1 : mode === 'near' ? (core || met ? (fresh ? 1 : clamp(1 - (d - 110) / 160, .55, 1)) : Math.min(1, (90 - d) / 30, (44 - d) / 10 + (target === p ? 1 : 0))) : .9; let y = p.y - (p.pose === 'sit' ? 38 : p.pose === 'lie' ? 16 : 45);
       ctx.save(); ctx.globalAlpha = a; ctx.font = `${core ? '600 ' : met ? '' : 'italic '}4.6px ${core ? world.fonts.display : world.fonts.body}`; const w = ctx.measureText(name).width + (core ? 8 : 5.5);
       for (let k = 0; k < 6; k++) { const hit = taken.find(r => Math.abs(r.x - p.x) < (r.w + w) / 2 + 1 && Math.abs(r.y - y) < 7.6); if (!hit) break; y = hit.y - 7.8; } taken.push({ x: p.x, y, w });
       ctx.fillStyle = core ? 'rgba(40,28,32,.78)' : 'rgba(251,245,236,.82)'; ctx.beginPath(); ctx.roundRect(p.x - w / 2, y - 5, w, 6.8, 3.4); ctx.fill();

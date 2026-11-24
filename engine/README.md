@@ -552,6 +552,11 @@ It always stops at a kiss, then fades to black. Nobody proposes and nobody marri
 - Everything in `state.romance` is created lazily and pruned (arcs 120, said 60, timers, the post 20; sulks fade).
 <!-- ==== /ROMANCE ==== -->
 <!-- ==== FEEL ==== -->
+- **Notes that ask you somewhere are real** (`loveNote`): a `notes` entry can be `{ t, plan, at, day?, ride? }` (a
+  `world.plans` id, the hour, 0/1 or a weekday, their car comes). It arrives as an invitation; Accept puts it in the diary,
+  the person goes there, a quarter of an hour before the car offers a ride (`social.tickPlans`, `world.lines.carCame`), and
+  in the place whoever you are meeting is always named, with a heart (`whoNames`).
+
 ## Being there: the sea, a sailboat, a convertible, hurricane week (`sim/feel.js` as `G.feel`, `ui/feel.js`, `render/vehicles.js`; data `world.feel`, `world.weather.hurricane`)
 
 Everything is read off the ground, so a redrawn map keeps working; the only outdoor coordinates are `OUTDOOR_SPOTS` in data/feel.js.
