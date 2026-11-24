@@ -85,13 +85,13 @@ export function addProp(sc, p) {
   if (foot && !p.walk) block(sc, p.x, p.y + (def.segment ? 0 : foot[1] - 1), foot[0], def.segment ? foot[1] : 1);
   if (def.deep && !p.walk) block(sc, Math.floor(p.x), Math.floor(p.y) - def.deep + 1, foot ? foot[0] : 1, def.deep); // MAP: a kiosk is deeper than one row
   const ox = seg ? -8 : -bw / 2, oy = -bh + 6;
-  const obj = { kind: 'prop', t: p.t, p, x: ax, y: ay, z: def.flat ? ay - 1000 : ay, flat: !!def.flat, name: p.name, desc: p.desc,
+  const obj = { kind: 'prop', t: p.t, p, x: ax, y: ay, z: def.flat ? ay - 1000 : ay, flat: !!def.flat, name: p.name, desc: p.desc, seatH: p.seatH ?? def.seatH, // SEATED: how high its seat is (people.js seatFit)
     paint(se) { return sprite(bw, bh + 8, g => { g.translate(-ox, -oy); def.draw(g, p, se); }, ox, oy); } };
   const key = def.share?.(p); if (key) { obj.paint = se => { const k = key + '|' + se; let sp = SHARED.get(k); if (!sp) { sp = sprite(bw, bh + 8, g => { g.translate(-ox, -oy); def.draw(g, p, se); }, ox, oy); SHARED.set(k, sp); } return sp; }; } // MAP: the woods' trees share a few paintings
   if (p.acts) obj.f = { id: p.id || `${p.t}@${p.x},${p.y}`, acts: p.acts, x: p.x, y: p.y, w: foot ? foot[0] : 1, d: 1 }; // MAP: things outdoors you can do something with (data/SCHEMA.md "acts")
   sc.objects.push(obj);
   if (def.light) sc.lights.push({ x: ax, y: ay + def.light.y, r: def.light.r, c: def.light.c, kind: def.light.kind || 'lamp', night: true });
-  if (def.seat || p.seat) sc.spots[p.id || `${p.t}@${p.x},${p.y}`] = [p.x + (foot ? foot[0] / 2 - .5 : 0), p.y, p.seat || def.seat];
+  if (def.seat || p.seat) sc.spots[p.id || `${p.t}@${p.x},${p.y}`] = def.chair ? [p.x + def.chair[0], p.y, p.seat || def.seat, def.chair[1]] /* SEATED: on its chair, facing the table, not in the table */ : [p.x + (foot ? foot[0] / 2 - .5 : 0), p.y, p.seat || def.seat];
   return obj;
 }
 

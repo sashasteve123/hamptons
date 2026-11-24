@@ -106,7 +106,7 @@ export function makeSound(world, opts = {}) {
     setTimeout(tick, 80);
   }
   const idle = typeof requestIdleCallback === 'function' ? f => requestIdleCallback(f, { timeout: 120 }) : f => setTimeout(f, 16);
-  function work() { if (!E || !E.banks.pending()) { working = false; return; } const t0 = clock(); E.banks.work(8); cost.synth += clock() - t0; idle(work); }
+  function work(d) { if (!E || !E.banks.pending()) { working = false; return; } const t0 = clock(); E.banks.work(d?.timeRemaining && !d.didTimeout ? Math.max(1, Math.min(8, d.timeRemaining() - 1)) : 4); cost.synth += clock() - t0; idle(work); } // SMOOTH: within the idle time there is
   const kick = () => { if (E && !working && E.banks.pending()) { working = true; idle(work); } };
 
   function apply(s) {
@@ -131,6 +131,9 @@ export function makeSound(world, opts = {}) {
       if (last) apply(last); kick();
     },
     update(s) { last = s; if (E) apply(s); },
+    // SMOOTH: synthesise what the new place's sound still needs now, for up to `ms` (arriving, behind the fade), rather than
+    // in idle moments over the next seconds (a long instrument can take longer than a frame)
+    prepare(ms) { if (!E || !E.banks.pending()) return; const t0 = clock(); E.banks.work(ms); cost.synth += clock() - t0; },
     thunder(delay, near) { if (E && !isMuted && last && !last.title) { E.banks.get('noise'); E.thunder(delay, near, { indoors: !last.outdoor }); } }, // after a flash: far off, a long roll; close, a crack and then the roll
     animal(kind, near = 0.6) { if (E && !isMuted && last?.outdoor) { const k = kind === 'goose' ? 'geese' : kind; E.animal(k, near); } },
     ui(name) { if (E && !isMuted) E.ui(name); },
