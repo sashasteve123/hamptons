@@ -40,6 +40,7 @@ import { makeCalm } from './sim/calm.js'; // CALM
 import { makeLore } from './sim/lore.js'; // LORE
 import { makeHooks } from './core/hooks.js'; // HOOKS
 import { makeEase } from './ui/ease.js'; // EASE
+import { makeVoice } from './sim/voice.js'; import { makeRegard } from './sim/regard.js'; import { makeCrowds } from './sim/crowds.js'; // MINDS
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -133,7 +134,7 @@ export async function startGame(world, mount) {
   const drama = G.drama = makeDrama(G); // the summer: opening, set pieces, scenes between people, whispers, dress codes, ambitions
   const cook = makeCook(G, ui, uiRoot); G.on('blocking', () => cook.isOpen(), { name: 'cook' }); G.on('back', () => (cook.isOpen() ? (cook.close(), true) : false), { priority: 10, name: 'cook' });
   G.cook = o => { ui.close(); cook.open(G.placeName()); };
-  G.toast = ui.toast; G.inner = t => ui.inner(t);
+  G.toast = ui.toast; G.inner = (t, o) => ui.inner(t, o);
   // ---- build mode (engine/ui/build.js): redecorating your own home. Rebuild one interior from its data and the player's
   // changes, swap it in place, and settle everyone in it; people at home use the seats in a home made your own ----
   G.rebuildScene = id => {
@@ -385,9 +386,9 @@ export async function startGame(world, mount) {
     for (const p of Object.values(people)) if (p !== me) life.decide(p);
     if (!sc.outdoor) { const rn = sc.roomOf(tileOf(me.x), tileOf(me.y - 4))?.name, who = whoIsHere(me); ui.banner(sc.name, [rn !== sc.name ? rn : '', who].filter(Boolean).join(' · ')); }
     // the inner voice notices who is here and what they're wearing
-    setTimeout(() => noticeSomeone(), 900);
+    if (!G.voice) setTimeout(() => noticeSomeone(), 900); // MINDS: sim/voice.js and sim/regard.js notice who is here, when it fits
     const party = G.places[life.partyPlace()], ps = party?.spots?.[0], near = party && party.scene === me.scene && (!sc.outdoor || (Array.isArray(ps) && Math.hypot(ps[0] - me.x / TS, ps[1] - me.y / TS) < 14));
-    if (near && (clock.hour() >= 20 || clock.hour() < 3) && G.peopleHere().length > 3) setTimeout(() => ui.inner(pick(world.lines.enterParty)), 2600);
+    if (!G.voice && near && (clock.hour() >= 20 || clock.hour() < 3) && G.peopleHere().length > 3) setTimeout(() => ui.inner(pick(world.lines.enterParty)), 2600);
     save();
   }
   // the arrival banner's second line: the cast and people you've met who are here (awake), nearest first
@@ -407,7 +408,8 @@ export async function startGame(world, mount) {
     state.cur = id; const me = G.me(); me.playing = true;
     if (!me.scene) { life.decide(me, true); if (me.goal) place(me, me.goal.scene, me.goal.x, me.goal.y); else place(me, world.map.id, ...(world.map.spots?.spawn || [45, 22]).slice(0, 2)); }
     me.pose = me.pose === 'sleep' ? 'stand' : me.pose; me.path = null; tapTarget = null;
-    if (!state.flags['intro_' + id]) { state.flags['intro_' + id] = 1; const v = me.def.voice?.inner || {}, h = clock.hour(), w = v.intro || (h >= 6 && h < 11.5 ? v.wake : null); setTimeout(() => ui.inner(w ? pick(w) : fill(pick(world.lines.intro[h < 12 ? 'morning' : h < 18 ? 'afternoon' : h < 22 ? 'evening' : 'night']), { name: me.short || me.name, place: G.placeName(me), day: clock.weekdayName() })), 700); }
+    if (!state.flags['intro_' + id] && G.voice) { state.flags['intro_' + id] = 1; setTimeout(() => G.voice.intro(), 700); } // MINDS: a first thought that fits the hour and the place
+    else if (!state.flags['intro_' + id]) { state.flags['intro_' + id] = 1; const v = me.def.voice?.inner || {}, h = clock.hour(), w = v.intro || (h >= 6 && h < 11.5 ? v.wake : null); setTimeout(() => ui.inner(w ? pick(w) : fill(pick(world.lines.intro[h < 12 ? 'morning' : h < 18 ? 'afternoon' : h < 22 ? 'evening' : 'night']), { name: me.short || me.name, place: G.placeName(me), day: clock.weekdayName() })), 700); }
     arrived(); ui.hud();
   };
 
@@ -540,7 +542,7 @@ export async function startGame(world, mount) {
   // what you can do with a thing: the room's own acts for it, else the defaults for its kind
   const actsFor = o => o.obj.f?.acts || (o.decor ? DECOR[o.t]?.acts : ACTS[o.t]) || [];
   function doAct(o, a) { (state.acts ||= {})[a.id || a.t || 'act'] = ((state.acts ||= {})[a.id || a.t || 'act'] || 0) + 1;
-    const me = G.me(), h = clock.hour(), lines = v => [].concat(v || []), say = (v, who) => ui.inner(fill(pick(lines(v)), { name: me.short || me.name, who: who?.short || '' }));
+    const me = G.me(), h = clock.hour(), lines = v => [].concat(v || []), say = (v, who) => { const v2 = { name: me.short || me.name, who: who?.short || '' }; ui.inner(G.voice ? G.voice.pick(lines(v), v2) : fill(pick(lines(v)), v2)); }; // MINDS: fitting
     if (a.day && (h < 6 || h >= 19.5)) return say(a.night || 'Not now. It\'s dark.');
     const who = a.with ? G.peopleHere().filter(p => p !== me && p.pose !== 'sleep').sort((p, q) => dist(p.x, p.y, me.x, me.y) - dist(q.x, q.y, me.x, me.y))[0] : null;
     if (a.with && !who) return say(a.alone || 'It needs two.');
@@ -657,7 +659,8 @@ export async function startGame(world, mount) {
     const tipsy = me.drunk > 45 ? Math.sin(performance.now() / 300) * (me.drunk - 45) / 120 : 0;
     const running = !!input.keys.run !== !!state.settings.alwaysRun; me.running = running; const sp = (running ? 112 : 62) * dt * (me.hangover > 50 ? .85 : 1) * (isWater(sc, me.x, me.y) ? .55 : 1);
     const nx = me.x + (dx + tipsy * dy) * sp, ny = me.y + (dy - tipsy * dx) * sp;
-    if (!blocked(sc, nx, me.y)) me.x = nx; if (!blocked(sc, me.x, ny)) me.y = ny;
+    const ox = me.x, oy = me.y; if (!blocked(sc, nx, me.y)) me.x = nx; if (!blocked(sc, me.x, ny)) me.y = ny;
+    if (me.path?.length && me.x === ox && me.y === oy) { if ((me._stuck = (me._stuck || 0) + dt) > .4) { me._stuck = 0; me.x = centre(me.path[0][0]); me.y = centre(me.path[0][1]) + 4; } } else me._stuck = 0; // MINDS: led along a path (to your table) and caught on a corner: onto the path
     me.moving = true; me.step += dt * (running ? 12 : 7);
     if (Math.abs(dx) > Math.abs(dy)) me.face = dx > 0 ? 'right' : 'left'; else me.face = dy > 0 ? 'down' : 'up';
     me.pose = isWater(sc, me.x, me.y) ? 'swim' : 'stand'; if (me.pose === 'swim') me.wet = true;
@@ -795,6 +798,7 @@ export async function startGame(world, mount) {
   G.bubbling = () => { const me = G.me(), t = performance.now(); return !!me && bubble.some(b => b.p.scene === me.scene && (t - b.t) / 1000 < Math.min(5.5, 2 + b.text.length * .045) && dist(b.p.x, b.p.y, me.x, me.y) < 260); };
   function turnToTalk(list) { const me = G.me();
     for (const p of list) { p.chatting = false; if (p === me || p.moving || (p.pose && p.pose !== 'stand')) continue; let best = null, bd = 30;
+      if (p.glance && p.glance.until > performance.now()) { const g = p.glance, s = g.away ? -1 : 1, dx = (g.x - p.x) * s, dy = (g.y - p.y) * s; p.face = Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); continue; } // MINDS: they turn to you as you come in (or away)
       if (me && me.moving && Math.hypot(me.x - p.x, me.y - p.y) < 44 && (p._seed || 0) % 1 < .6) { const dx = me.x - p.x, dy = me.y - p.y; p.face = Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); continue; } // they look up as you pass
       for (const q of list) { if (q === p || q.moving || (q.pose && !['stand', 'sit'].includes(q.pose))) continue; const d = Math.hypot(q.x - p.x, (q.y - p.y) * 1.4); if (d < bd) { bd = d; best = q; } }
       if (!best) continue; const dx = best.x - p.x, dy = best.y - p.y; p.face = Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); p.chatting = true; } }
@@ -890,7 +894,7 @@ export async function startGame(world, mount) {
     const CZ = () => { const z = (state.cozy ||= {}); z.set ||= {}; z.said ||= {}; z.nag ||= {}; return z; };
     const venueScene = id => world.places.some(pl => pl.scene === id && (pl.offers || pl.open));
     const isHome = sc => !!(sc?.inside && sc.home && sc.home.livedIn !== false && !off.has(sc.id) && !venueScene(sc.id) && G.household(sc.id));
-    const say = (v, vars = {}) => { const me = G.me(), l = [].concat(v || []); if (l.length) ui.inner(fill(pick(l), { name: me?.short || '', ...vars })); };
+    const say = (v, vars = {}) => { const me = G.me(), l = [].concat(v || []); if (l.length) { const v2 = { name: me?.short || '', ...vars }; ui.inner(G.voice ? G.voice.pick(l, v2) : fill(pick(l), v2)); } }; // MINDS: a line that fits the hour
     const eveningNow = () => clock.darkness() > .1 || clock.hour() >= 18.5 || clock.hour() < 4;
     function dressScene(sc) {
       if (!sc?.inside) return;
@@ -1011,6 +1015,12 @@ export async function startGame(world, mount) {
   // money sense (who pays), one sheet for every "go there" (ui.goSheet), the route dotted on the ground, your usual places
   G.input = input; G.ease = makeEase(G, ui, uiRoot); ui.goSheet = G.ease.goSheet;
   // ==== /EASE ====
+
+  // ==== MINDS ==== an inner voice that fits the hour, the place and what just happened (sim/voice.js as G.voice); people who
+  // remember the evening and notice you walk in (sim/regard.js as G.regard); crowds that walk together, queue, wait to be
+  // seated, leave as it gets late and keep out of each other and the furniture (sim/crowds.js as G.crowds). Data world.minds.
+  if (world.minds) { G.voice = makeVoice(G); G.regard = makeRegard(G); G.crowds = makeCrowds(G); }
+  // ==== /MINDS ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);

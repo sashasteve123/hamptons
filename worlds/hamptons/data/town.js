@@ -333,10 +333,10 @@ export default {
 
   // what they remember: lines.memory kinds added here ({name}, {place}, {when}, {other})
   memory: {
-    advice_good: ["You gave me good advice {when}, about {other}. I haven't forgotten.", "Still the best advice anyone's given me this {when}."],
+    advice_good: ["You gave me good advice {when}, about {other}. I haven't forgotten.", "Still the best advice anyone's given me all season."],
     advice_bad: ["I'm still not sure about that advice you gave me, about {other}.", "I took your advice about {other} once. Once."],
     comforted: ["You sat with me {when}, at {place}. When I needed someone. I remember that.", "You found me {when}, when I was a mess. Thank you, still."],
-    calmed: ["You stopped a very stupid fight {when}. Thank you for that.", "{when}, at {place}: you were the only grown-up there."],
+    calmed: ["You stopped a very stupid fight {when}. Thank you for that.", "{When}, at {place}: you were the only grown-up there."],
     visited: ["Thank you for the tea {when}. I needed it more than I let on."],
     saved_toast: ["You saved that toast {when}. People still talk about it.", "Everyone remembers the toast. Everyone remembers you saving it."],
   },

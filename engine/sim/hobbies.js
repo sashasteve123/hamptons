@@ -33,7 +33,7 @@ export function makeHobbies(G, ui, root) {
   const ME = (id = G.me()?.id) => { const m = (S().me[id] ||= {}); m.box ||= {}; m.shells ||= {}; m.fish ||= {}; m.basket ||= {}; m.ribbons ||= []; m.fame ||= []; m.said ||= {}; return m; };
   const today = () => clock.dayIndex();
   const seasonOn = d => G.state.seasonOverride || clock.seasonOn(d);
-  const say = (v, vars = {}) => { const l = [].concat(v || []); if (l.length) ui.inner(fill(pick(l), { name: G.me()?.short || '', ...vars })); };
+  const say = (v, vars = {}) => { const l = [].concat(v || []); if (l.length) { const v2 = { name: G.me()?.short || '', ...vars }; ui.inner(G.voice ? G.voice.pick(l, v2) : fill(pick(l), v2)); } }; // MINDS: a line that fits the hour
   const H = { data: D };
   const lower = s => String(s || '').replace(/^(A|An|The) /, m => m.toLowerCase());
   const nameOf = id => G.people[id]?.short || id;

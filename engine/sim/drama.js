@@ -51,7 +51,7 @@ export function makeDrama(G) {
     // the camera holds on you for the first lines only (any key or tap lets it go at once); the lines carry on, one after another
     const hold = Math.min(8000, 2000 + Math.min(lines.length, 3) * 2000);
     G.moment(m.x, m.y - 10, hold, 1.6);
-    setTimeout(() => lines.forEach(t => G.ui.inner(t)), 900);
+    setTimeout(() => lines.forEach(t => G.ui.inner(t, { story: true })), 900); // MINDS: told as written
     const go = e => { if (e?.type === 'keydown' && /^(Shift|Control|Alt|Meta)/.test(e.key || '')) return; off(); G.endMoment(); };
     const off = () => { removeEventListener('keydown', go, true); removeEventListener('pointerdown', go, true); };
     setTimeout(() => { if (!G.momentView()) return; addEventListener('keydown', go, true); addEventListener('pointerdown', go, true); setTimeout(off, hold); }, 400);
@@ -136,7 +136,7 @@ export function makeDrama(G) {
     if (b.choose) { const o = b.choose(live); if (!o || !live.watched || G.ui.blocking()) { b.auto?.(live); live.next = now() + 300; return; } // TOWN: you step in, or don't
       live.wait = true; G.ui.choose(o.title, o.text, o.options.map(x => ({ t: x.t, f: () => { if (!live) return; live.wait = false; live.next = now() + 700; x.f(live); } }))); return; }
     const [who, text, em] = b, p = who === 'inner' ? null : P(who);
-    if (p) { G.say(p, fill(text, { name: m.short })); const fk = em || v.emote || { quarrel: 'cross', flirt: 'heart', tender: 'heart', gossip: 'dots', makeup: 'note' }[v.kind]; if (fk && (em || Math.random() < .45)) G.emote(p, fk, 2000); } else G.ui.inner(fill(text, { name: m.short }));
+    if (p) { G.say(p, fill(text, { name: m.short })); const fk = em || v.emote || { quarrel: 'cross', flirt: 'heart', tender: 'heart', gossip: 'dots', makeup: 'note' }[v.kind]; if (fk && (em || Math.random() < .45)) G.emote(p, fk, 2000); } else G.ui.inner(fill(text, { name: m.short }), { story: true });
     live.next = now() + Math.min(5200, 2200 + text.length * 45);
   }
   function end(full) {

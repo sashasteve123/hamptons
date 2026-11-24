@@ -306,7 +306,7 @@ export function makeTown(G) {
   }
   function ohStep() { if (!oh || now() < oh.next) return; const m = me(); if (m.scene !== oh.scene || G.drama.live()) { oh = null; return; }
     const l = oh.lines.shift(); if (!l) { oh = null; return; } const [who, text] = l;
-    if (who === 'inner') G.ui.inner(text); else if (who.scene === oh.scene) G.say(who, text); else { oh = null; return; }
+    if (who === 'inner') G.ui.inner(text, { story: true }); else if (who.scene === oh.scene) G.say(who, text); else { oh = null; return; }
     oh.next = now() + Math.min(5200, 2100 + text.length * 45); }
 
   // ---------------------------------------------------------------- 4. scenes at a party

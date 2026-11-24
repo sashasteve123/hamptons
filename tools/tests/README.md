@@ -5,6 +5,7 @@ Serve the repo root first (`python3 -m http.server 8765` from the repo root, or 
 `node tools/build.mjs hamptons`, then run e.g. `node tools/tests/tour.mjs`.
 
 - `regress.sh`: the main suite (tour, cook, dtest, journey, opts, pay, fps, retina).
+- `minds`: the inner voice (every line with its hour and place), Lola and Grant's dinner played through to the bill and goodnight, the morning after, a stood-up plan, then who notices you walking into Ondine, tonight's party, Café Lila (a queue), Dot's at 1 am, the beach and Front Street (screenshots `m-*`).
 - `inv`, `dragtest`, `panels`, `stuck`, `home`, `smoke3`: the bag, drag-to-look, panels and keys, unsticking, going home, new systems.
 - `lore`: their stories told day by day as closeness rises (in order, once, one a day), What do you think of…, a background life, a memory while playing someone.
 - `ease`: the Now card, who's this (hover and a long press), money sense, notices by priority, the map's one-tap sheet and usual places, the route on the ground; desktop and phone (`node tools/tests/ease.mjs [port] [outDir]`).

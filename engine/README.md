@@ -742,6 +742,11 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `needNote`, `hours` | filter | `ui.needNote`, `G.venueHours` | COZY ('' = not now) / FEEL (shut for a hurricane) |
 | `noteKinds`, `write` | filter / claim | `G.notes.kinds`, `G.notes.write` | ROMANCE (a love letter, something sent) |
 | `danceHere`, `move` / `moved` | claim / emit | `G.danceHere`, the player's movement | SKILLS (clubs at night) / FEEL (the car or the boat moves you) |
+| `inner` / `innerShow` | filter `(text, item)` | `ui.inner` when a line is queued / when its turn comes ('' = drop it) | MINDS (notes the place and hour; drops what's stale, doesn't fit or was just thought) |
+| `greet` | filter `(greet, npc, { phone })` | `social.talk`, after ROMANCE's hurt hello | MINDS (still cool after being stood up, sorry, the first hello after an evening) |
+| `remembered` | emit `(npcId, kind, data)` | `G.memory.note` | MINDS (a date's verdict onto its evening, the inner voice's events) |
+
+`talk` (claim) also has MINDS listening first (priority 50): it only notes when you last spoke to someone, and never claims.
 
 Still wrapped (a function of another module replaced, on purpose): the cheats' `G.social.rumour`, `G.memory.note` and
 `G.work.tick` (rules that veto inside other modules' own APIs), and `sim/map.js` riding on `G.build.camera` (it runs every
@@ -791,3 +796,59 @@ frame, paused or not, which no hook does).
   id or its door, forty kept); the four you go to most (twice or more) top the Map's list, your own house as "Home".
 - Play-test: `node tools/tests/ease.mjs [port] [outDir]` (desktop 1280x800 and a phone 390x844).
 <!-- ==== /EASE ==== -->
+<!-- ==== MINDS ==== -->
+## Minds: a voice that fits, people who remember, people who notice, crowds that behave (`sim/voice.js` as `G.voice`, `sim/regard.js` as `G.regard`, `sim/crowds.js` as `G.crowds`; data `world.minds`)
+
+- **The inner voice fits the moment.** `G.voice.ctx()` is where you are, when and with whom: the hour and its part of the day,
+  indoors or out, the kind of place (your home or someone else's, a restaurant, diner, bar, counter, shop, the beach, the water,
+  the street, a garden, tonight's party, and the world's own kinds such as the club), season, weather, dark, and company (a
+  date, whoever follows you, people you know near, a crowd, alone). `fits(text)` says no to a line that names the wrong hour
+  ("this morning" at night, "golden hour" at noon), a room outdoors or the sea indoors, the sun in the dark or the rain, the
+  wrong weekday, or (for its own thoughts) a place you aren't at. Data lines can be tagged (`{ t, h, at, not, se, wx, with,
+  d, dark }`) and a tagged line that fits is preferred; `G.voice.pick(list)` is the fitting choice for anyone's lines
+  (cozy, the sea, the garden), falling back to what they'd have said.
+- **Every line is checked twice** (the `inner` and `innerShow` hooks in `ui.inner`): queued, it is stamped with the scene and
+  the game time; when its turn comes, a line that waited while you went somewhere else, or into another hour, or no longer
+  fits, is dropped; the same words aren't thought twice within a few minutes (its own thoughts: two days). Story lines (the
+  opening, a scene's `inner` beats: `{ story: true }`) are told as written, unless hours and a world away.
+- **Thoughts of its own** (`think`), rarely (Calm: two and a half hours of game time between thoughts of a kind, half that between
+  any two; Lively under a third of that), never over a dialog, a moment, a journey, a date, a scene or people talking near you, and
+  only with nothing else waiting: taking someone over (`intro`: their own words, waking only in their own home in the morning,
+  then the place and the hour), walking in somewhere for the first time today (now and then: the room, the party, one of the
+  cast here as you see them now, coloured by what just happened between you), and afterwards (`event(kind, { who, v })`: a
+  date and how it went, an evening as friends, a kiss, a row, a scene you saw, being stood up, being treated, a party you were
+  at a while), when you're somewhere it would come back to you and, for most, not still beside them. `game.js` hands the
+  arrival's old noticing and party line to it when `world.minds` is there. Saved: `state.voice`.
+- **The evening remembered** (`G.regard`): a plan with you that happens (`pl.happened`: `doPlan`, a date, a dinner) is kept
+  as an evening (`state.regard.eve`: who, what, where, a date or not, how it went from the date's verdict, who paid). After
+  it: the other one remembers it (`G.memory` `evening`; a date is `date`/`date_flat`), the first hello after is warmer, in their
+  own voice ("Last night was lovely": the `greet` hook), the morning after a note if they're fond of you (more often for a
+  date, a romantic, the kind; Calm thins it; not if you've talked since). People in the same room saw you together: a friend
+  of you both is pleased (a heart, `saw_together`), the partner of the one you were out with minds (a frown, cooler to you and
+  to them, `saw_with`, sometimes a row between them later through `G.lives.happen`), someone sweet on you is ROMANCE's
+  jealousy; a partner who wasn't there may hear of it some hours later.
+- **Stood up**: whoever you stood up stays cool for a day or so (longer if proud, jealous, hot-headed or it was a date,
+  shorter if kind): a cool hello and a frown, then a word that lets it go and a little warmth back; a good evening or an
+  apology (Quarrel… → Apologise, now remembered as `apologised`) mends it at once. Stood up yourself: they're sorry next time
+  (`stood_you_up`). Rows, insults and thrown drinks are remembered too (`quarrel`, `insulted`, `drink_thrown`).
+- **Memory words**: `G.memory.when(t)` is said the way people say it ("tonight", "this afternoon", "last night", "yesterday
+  morning", "on Friday", "earlier this summer"), `then(t)` the same as a thing ("Thank you for Friday"); lines get {when},
+  {When}, {then}, {Then}; anyone's own lines come first (`world.romance` voices `memory.<kind>`).
+- **Noticing you**: walking into a room (or another room of the same building, or up to a spot outdoors), up to two people you
+  know (three on Lively) react, staggered, each at most once in an hour and a half: a cool look away or a flicker of a frown
+  (a rival, a sulk, someone you stood up, a partner who saw you with someone), a glance (an acquaintance), a turn and a smile,
+  a small wave (a friend; from a table, "come and sit with us"), a heart (someone sweet on you, or last night's date), and
+  now and then someone very fond of you and free (not working, not mid-meal, no plan of their own) gets up and comes over to
+  say hello, once you're clear of the door. Standing people turn (`p.glance`, honoured by `turnToTalk`); seated people
+  emote (new emote kinds `wave` and `smile`). Words rarely, one per arrival at most.
+- **Crowds**: strollers (`sim/extras.js`) walk in twos and threes now and then (`together`), side by side at one pace, and
+  step aside to pass each other; in a room, the crowd walks in from the door when its hour comes and out by it when it goes,
+  a few at a time (one path each, at most a few a second), and is never stood on a chair, a table or a plant
+  (`G.furnished(sc)`: tiles under furniture that isn't underfoot). Named people in the scene you're in keep a little room
+  (`sim/crowds.js`: a bucket grid after everyone moves, a nudge across your way when walking, apart within the tile when
+  standing; never the one you play, anyone held, seated or lying, never into anything solid; no path searches). Restaurants:
+  guests wait a moment just inside the room's door to be seated (the host turns to them) and a party of two comes in one
+  after the other; counters have a queue that steps up as the one in front is served; nobody new comes in during the last
+  three-quarters of an hour, and near closing the tables finish up one at a time; a seat kept for someone on their way to it
+  isn't given to anyone else.
+<!-- ==== /MINDS ==== -->

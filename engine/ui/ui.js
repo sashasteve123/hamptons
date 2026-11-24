@@ -240,11 +240,11 @@ export function makeUI(G, root) {
   const innerQ = []; let innerOn = false, innerWait = false;
   function innerNext() { if (innerOn || innerWait || !innerQ.length) return; const it = innerQ[0];
     if (G.bubbling?.() && performance.now() - it.at < 6000) { innerWait = true; setTimeout(() => { innerWait = false; innerNext(); }, 250); return; }
-    innerQ.shift(); innerOn = true; inner.textContent = it.text; inner.classList.remove('off');
+    innerQ.shift(); if (G.hooks && !G.hooks.filter('innerShow', it.text, it)) return innerNext(); /* HOOKS: MINDS drops a line gone stale in the queue (another place, another hour) */ innerOn = true; inner.textContent = it.text; inner.classList.remove('off');
     const ms = Math.min(7200, 2800 + it.text.length * 38) * (innerQ.length ? .8 : 1);
     setTimeout(() => { inner.classList.add('off'); setTimeout(() => { innerOn = false; innerNext(); }, 500); }, ms); }
-  ui.inner = text => { if (!text) return; text = String(text); if (innerQ.some(q => q.text === text) || (innerOn && inner.textContent === text)) return;
-    innerQ.push({ text, at: performance.now() }); if (innerQ.length > 5) innerQ.shift(); innerNext(); };
+  ui.inner = (text, o) => { if (!text) return; text = String(text); const it = { ...o, text, at: performance.now() }; if (G.hooks) text = it.text = G.hooks.filter('inner', text, it); /* HOOKS: MINDS (sim/voice.js) notes the place and hour, and may say no */ if (!text) return; if (innerQ.some(q => q.text === text) || (innerOn && inner.textContent === text)) return;
+    innerQ.push(it); if (innerQ.length > 5) innerQ.shift(); innerNext(); };
   ui.innerBusy = () => innerOn || innerQ.length > 0;
   let bannerT; ui.banner = (t, s) => { banner.innerHTML = `${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}`; banner.classList.remove('off'); clearTimeout(bannerT); bannerT = setTimeout(() => banner.classList.add('off'), s ? 3800 : 2600); };
   // notices: one at a time, each shown briefly; a few wait their turn, and anything that never got its turn (or a note not

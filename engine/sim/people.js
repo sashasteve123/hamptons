@@ -357,6 +357,9 @@ function emote(g, e, x, y, time) {
   else if (k === 'dots') { g.fillStyle = 'rgba(251,245,236,.9)'; g.beginPath(); g.roundRect(-5, -2.6, 10, 5.2, 2.6); g.fill(); g.fillStyle = '#5a4a4e'; for (let i = -1; i <= 1; i++) { const b = Math.sin(age / 160 - i) > 0 ? -.4 : 0; g.beginPath(); g.arc(i * 2.4, b, .7, 0, 7); g.fill(); } }
   else if (k === 'tear') { g.fillStyle = '#7ab8e8'; const ty = 4 + (age % 1400) / 1400 * 5; g.beginPath(); g.moveTo(1.6, ty - 1.8); g.quadraticCurveTo(2.7, ty, 1.6, ty + .9); g.quadraticCurveTo(.5, ty, 1.6, ty - 1.8); g.fill(); }
   else if (k === 'note') { g.fillStyle = '#5a4a8e'; g.beginPath(); g.ellipse(-.8, 1.4, 1.2, .9, -.4, 0, 7); g.fill(); g.fillRect(.2, -2.6, .6, 4); g.fillRect(.2, -2.6, 2, .7); }
+  // MINDS: a small wave (a hand, rocking), and a smile
+  else if (k === 'wave') { g.rotate(Math.sin(age / 120) * .35); g.fillStyle = '#e8b894'; g.beginPath(); g.ellipse(0, .6, 1.7, 1.9, 0, 0, 7); g.fill(); for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(-1.35 + i * .9, -1.7, .38, 1.1, (i - 1.5) * .12, 0, 7); g.fill(); } g.beginPath(); g.ellipse(2, .1, .4, 1, -.7, 0, 7); g.fill(); }
+  else if (k === 'smile') { g.strokeStyle = '#b8586a'; g.lineWidth = .8; g.lineCap = 'round'; g.beginPath(); g.arc(0, -.4, 2.1, .35, Math.PI - .35); g.stroke(); g.fillStyle = '#5a4a4e'; g.beginPath(); g.arc(-1.1, -1.3, .4, 0, 7); g.arc(1.1, -1.3, .4, 0, 7); g.fill(); }
   g.restore();
 }
 

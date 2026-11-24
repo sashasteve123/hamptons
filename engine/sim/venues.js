@@ -83,7 +83,7 @@ export function makeVenues(G) {
     const [, ss] = pool[Math.floor(Math.random() * pool.length)], first = ss.find(q => q.top) || ss.find(q => q.face !== 'up') || ss[0];
     const rest = ss.filter(q => q !== first).sort((a, b) => Math.abs(a.px - first.px) + (a.top === first.top ? 40 : 0) - Math.abs(b.px - first.px) - (b.top === first.top ? 40 : 0));
     return [first, ...rest].slice(0, n); }
-  function seatNear(d, p, r = 14) { const mine = seatsOf(d).find(s => reserved[s.key]?.id === p.id && !live[s.key] && Math.hypot(s.px - p.x, s.py - p.y) < 48); if (mine) return mine; let best = null, bd = r; for (const s of seatsOf(d)) { const dd = Math.hypot(s.px - p.x, s.py - p.y); if (dd < bd && (!live[s.key] || live[s.key].who === p)) { bd = dd; best = s; } } return best; }
+  function seatNear(d, p, r = 14) { const mine = seatsOf(d).find(s => reserved[s.key]?.id === p.id && !live[s.key] && Math.hypot(s.px - p.x, s.py - p.y) < 48); if (mine) return mine; let best = null, bd = r; for (const s of seatsOf(d)) { const dd = Math.hypot(s.px - p.x, s.py - p.y); if (dd < bd && (!live[s.key] || live[s.key].who === p) && !(reserved[s.key] && reserved[s.key].id !== p.id && reserved[s.key].until > clock.time)) { bd = dd; best = s; } } return best; } // MINDS: not a seat kept for someone on their way to it
   const holdBy = p => p.hold === 'venue';
   const hold = p => { if (!p.hold) p.hold = 'venue'; p.path = null; p.route = null; };
   const release = p => { unperch(p); if (!holdBy(p)) return; p.hold = null; p.goalKey = null; p.moving = false; p._vwalk = null; walkers.delete(p); if (!p.playing) G.life?.decide(p, true); };
@@ -162,12 +162,39 @@ export function makeVenues(G) {
       if (p.occasion !== 'night' && clock.hour() >= 18.5 && d.tier >= 2) { p.occasion = 'night'; if (!p.dressedByPlayer) dress(p, 'night', clock.season()); }
       if (instant) { seatPerson(p, s); const T = sitDown(p, d, s, { items: choose(d, p) }); T.npc = true; T.guest = true; const r = strHash(p.id + clock.time) % 3; T.minutes = 20 + strHash(p.id) % 30;
         if (r === 0) tasks.push(() => serve(T)); else { T.phase = 'served'; T.servedAt = clock.time; T.until = clock.time + T.minutes; if (r === 2) { T.phase = 'eaten'; T.items.forEach(x => { if (!x.it.glass) x.eaten = true; }); T.clearAt = clock.time + 4 + strHash(p.id) % 10; } } k++; continue; }
-      walk(p, s.ap, () => { seatPerson(p, s); const T = sitDown(p, d, s); T.npc = true; T.guest = true; T.minutes = 30 + strHash(p.id) % 25; tasks.push(() => serve(T)); }, d); k++; }
+      const go = () => walk(p, s.ap, () => { seatPerson(p, s); const T = sitDown(p, d, s); T.npc = true; T.guest = true; T.minutes = 30 + strHash(p.id) % 25; tasks.push(() => serve(T)); }, d);
+      const i = k % 2; if (d.kind === 'counter' && d.counter) queueUp(d, p, go); else if (d.kind === 'restaurant' && staffOf(d).length) hostWait(d, p, go, i, s); else if (i) wait(p, .8, go); else go(); k++; } // MINDS: a queue at the counter; the host seats you
     return k; }
+  // ==== MINDS ==== waiting to be seated (just inside the door, the host turning to them) and queueing at a counter (a line
+  // that steps up as the one in front is served), so a busy room fills a party at a time rather than all at once
+  const waitCache = {}, queues = new Map();
+  const roomTile = (sc, d, x, y) => sc.solid[y]?.[x] === false && (!d.room || sc.roomOf?.(x, y)?.name === d.room) && !G.furnished?.(sc)?.has(y * 1000 + x);
+  function waitSpots(d, s) { if (waitCache[d.id]) return waitCache[d.id]; const sc = G.scene(d.scene), ent = G.entranceTo(d.scene); if (!sc || !ent || !s?.ap) return [];
+    const path = findPath(sc, ent[0], ent[1], s.ap[0], s.ap[1], { toSolid: true }) || [], first = path.find(([x, y]) => roomTile(sc, d, x, y)); if (!first) return (waitCache[d.id] = []);
+    const out = [first]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [2, 0], [-2, 0]]) { const x = first[0] + dx, y = first[1] + dy; if (roomTile(sc, d, x, y)) out.push([x, y]); if (out.length >= 4) break; }
+    return (waitCache[d.id] = out); }
+  const waiting = new Map(); // venue id -> the spot index each guest waiting to be seated stands on
+  function hostWait(d, p, then, i, s) { const sps = waitSpots(d, s), W = waiting.get(d.id) || waiting.set(d.id, new Map()).get(d.id), taken = new Set(W.values());
+    const k = sps.findIndex((_, j) => !taken.has(j)); if (k < 0) return wait(p, 2 + i, () => hostWait(d, p, then, i, s)); // the door is full: a moment outside it
+    W.set(p, k); const go = () => { W.delete(p); then(); };
+    walk(p, sps[k], () => { const h = hostOf(d); if (h && !walkers.has(h)) faceTo(h, p.x, p.y); faceTo(p, centre(s.tx), centre(s.ty)); wait(p, 2.4 + i * .8 + Math.random() * 2.2, go); }, d); }
+  function queueSpots(d) { if (waitCache['q:' + d.id]) return waitCache['q:' + d.id]; const sc = G.scene(d.scene), o = sc?.objects.find(o => o.f?.id === d.counter); if (!o) return (waitCache['q:' + d.id] = []);
+    const f = o.f, w = f.w || 1, y0 = f.y + (f.d || 1), out = []; let start = null; for (let i = 0; i < w && !start; i++) if (roomTile(sc, d, f.x + i, y0)) start = [f.x + i, y0];
+    if (!start) return (waitCache['q:' + d.id] = []); out.push(start); let [x, y] = start;
+    for (let n = 0; n < 4; n++) { const nxt = [[x, y + 1], [x + 1, y], [x - 1, y]].find(([a, b]) => roomTile(sc, d, a, b) && !out.some(q => q[0] === a && q[1] === b)); if (!nxt) break; out.push(nxt); [x, y] = nxt; }
+    out.at = [o.x + w * TS / 2, o.y - 6]; return (waitCache['q:' + d.id] = out); }
+  function queueUp(d, p, then) { let q = queues.get(d.id); if (!q) queues.set(d.id, q = []); if (q.length >= queueSpots(d).length) return then(); q.push({ p, then }); hold(p); advance(d); }
+  function advance(d) { const q = queues.get(d.id); if (!q) return; const spots = queueSpots(d);
+    for (const x of q.slice()) { const i = q.indexOf(x); if (i < 0 || walkers.has(x.p) || x.p.scene !== d.scene) continue; const sp = spots[i];
+      if (!sp) { q.splice(i, 1); x.then(); continue; }
+      if (tileOf(x.p.x) !== sp[0] || tileOf(x.p.y - 4) !== sp[1]) { walk(x.p, sp, () => advance(d), d); continue; }
+      faceTo(x.p, spots.at[0], spots.at[1]);
+      if (i === 0 && !x.ordering) { x.ordering = true; wait(x.p, 3 + Math.random() * 2.5, () => { const k = q.indexOf(x); if (k >= 0) q.splice(k, 1); x.then(); advance(d); }); } } }
+  // ==== /MINDS ====
 
   // ---- each frame (only the scene you're in is acted out; elsewhere it all happens off stage) ----
   let tickT = 0, lastScene = null, liveT = 0, fillT = 0;
-  function endScene() { for (const T of Object.values(live)) { if (T.who.playing) T.onAbandon?.(T); } for (const p of Object.values(G.people)) if (holdBy(p)) release(p); live = {}; tasks = []; walkers.clear(); }
+  function endScene() { for (const T of Object.values(live)) { if (T.who.playing) T.onAbandon?.(T); } for (const p of Object.values(G.people)) if (holdBy(p)) release(p); live = {}; tasks = []; walkers.clear(); queues.clear(); waiting.clear(); }
   function tick(dt) { const me = G.me(); if (!me) return;
     if (me.scene !== lastScene) { endScene(); lastScene = me.scene; hereT = 0; G.venueUI?.chip?.(); arriveFill(); }
     stepWalkers(dt); while (tasks.length) tasks.shift()();
@@ -177,6 +204,7 @@ export function makeVenues(G) {
     // the meal runs its course: eaten, the plates cleared, then off they go
     for (const T of Object.values(live)) { if (T.who.playing) continue;
       if (T.who.scene !== me.scene) { delete live[T.seat.key]; release(T.who); continue; }
+      if (T.phase === 'served' && !T.late && T.npc && !openAt(T.venue, (clock.hour() + .6) % 24)) { T.late = 1; T.until = Math.min(T.until, clock.time + 4 + strHash(T.who.id) % 40); } // MINDS: closing time: they finish up, one table at a time
       if (T.phase === 'served' && clock.time > T.until) { T.phase = 'eaten'; for (const x of T.items) x.eaten = true; G.feed?.(T.who, 40); T.who.mood = clamp((T.who.mood ?? 60) + 6, 0, 100); if (T.npc) { const tot = T.items.reduce((a, x) => a + (x.it.p || 0), 0); T.who.money = Math.max(0, (T.who.money || 0) - tot); G.business?.sale?.(T.venue.id, tot, T.who); } T.clearAt = clock.time + 8; }
       else if (T.phase === 'eaten' && clock.time > T.clearAt && !T.clearing) { T.clearing = true; const who = T.who; T.onCleared = () => release(who); tasks.push(() => clearTable(T)); } }
     // a dining room at its hours fills with real people, seated and served (in at the door, a few at a time)
@@ -184,7 +212,7 @@ export function makeVenues(G) {
       const want = busyFor(dd), n = Object.values(live).filter(T => T.venue === dd && !T.who.playing).length; if (n < want && !G.work?.servingAt?.(dd.id)) bring(dd, want - n > 1 && Math.random() < .6 ? 2 : 1); }
     G.venueUI?.chip?.(); }
   // how many tables should be taken now: lunch and dinner are busy, the hours between quiet
-  function busyFor(d) { const h = clock.hour(), seats = seatsOf(d).filter(s => !s.standing).length, cap = Math.min(10, Math.round(seats * .45));
+  function busyFor(d) { const h = clock.hour(), seats = seatsOf(d).filter(s => !s.standing).length, cap = Math.min(10, Math.round(seats * .45)); if (!openAt(d, (h + .75) % 24)) return 0; // MINDS: nobody new in the last hour before closing
     const meal = d.kind === 'bar' ? (h >= 18 || h < 1 ? 1 : .3) : d.id === 'dots_diner' ? ((h >= 7 && h < 10) || (h >= 12 && h < 14) || (h >= 22 || h < 2) ? .8 : .3) : (h >= 7.5 && h < 10) ? (d.kind === 'counter' ? .9 : .3) : (h >= 12 && h < 14.5) ? .9 : (h >= 19 && h < 22.5) ? 1 : .25;
     return Math.round(cap * meal * (G.business?.busyAt?.(d.id) ?? 1)); }
   // a dining room is for sitting: anyone standing about who isn't staff takes a free table, or (full, or closed) goes
