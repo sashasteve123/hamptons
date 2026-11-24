@@ -28,6 +28,7 @@ import romance from './data/romance.js'; // ROMANCE
 import glam from './data/glam.js'; // GLAM
 import feel from './data/feel.js'; // FEEL
 import hobbies from './data/hobbies.js'; // LOOPS
+import lore from './data/lore.js'; // LORE: life stories, opinions of each other, memories, background lives (its objects are merged in data/homes.js)
 
 export default {
   id: 'hamptons',
@@ -66,6 +67,7 @@ export default {
     farmer: 'a farmer', waitress: 'a waitress', housekeeper: 'a housekeeper', photographer: 'a photographer', older_man: 'an old-timer', chef: 'a chef', staff_hotel: 'club staff', dj: 'a DJ', night_manager: 'the night manager',
     bartender: 'a bartender', surfer: 'a surfer', beachgoer: 'a beachgoer', artist: 'an artist', refugee: 'a newcomer', worker: 'a worker' },
   feel, // FEEL: the sea, a sailboat, a convertible with a radio, hurricane week (data/feel.js)
+  lore, // LORE: what they tell you about their lives as you grow closer (data/lore.js, engine/sim/lore.js)
   hobbies, // LOOPS: the garden, shells and sea glass, fishing, the recipe box, the Summer Fair (data/hobbies.js)
   characters, background, roles, relations, places, map, ambient, drama, homes, lines, events, shop, plans, where, catalogue, cooking: { shelves: SHELVES, ingredients: INGREDIENTS, made: MADE, recipes: RECIPES },
 };

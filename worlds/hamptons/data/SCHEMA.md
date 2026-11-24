@@ -27,6 +27,7 @@ Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6
 | `events.js` | The weekly rhythm (which party is on which night) |
 | `relations.js` | Starting feelings between people (history, crushes, grudges; nothing locked in) |
 | `cozy.js` | Lived-in homes (what's left about on surfaces), slow evenings, cozy acts, kinder needs (COZY) |
+| `lore.js` | Life stories told as you grow closer, what people think of each other, memories when you play them, background lives, and the things in their homes that go with the stories (LORE) |
 
 ## A core character (`characters/<id>.js`)
 
@@ -479,6 +480,33 @@ The header of `hobbies.js` documents every field. In short:
 - `festival`: `season`, `day`, `from`, `to`, `place`, `stalls`, `pie`/`sand`/`race`/`prizes` (hour, judge, entrants), `ribbons`,
   `lines` (the handbill, the diary, results, being remembered for winning, `off` when a storm puts it off a day).
 <!-- ==== /LOOPS ==== -->
+<!-- ==== LORE ==== -->
+## lore.js (world.lore): their stories, what they think of each other, their memories, everyone else's lives
+Read by `engine/sim/lore.js` (`G.lore`). Everything agrees with the cast bible; nothing new about Sloane (her lines stay in each
+character's `voice.sloane`), no secret told outright (secrets are found in rooms), no pets, no weddings or proposals, nobody ages
+("at twelve" is the past, never a birthday to come). Each person in their own voice, as their `voice` lines are.
+- `pace`: `perDay` (chapters one person tells you in a day), `there` (extra closeness when it's told where it's told best),
+  `aside` / `asideGap` (a chat that turns to someone in the room, how often), `opinionF` (how warm they must be to you to
+  say what they think of someone), `bg` (chance a background person tells you a line of their life), `recallGap`,
+  `recallPerDay`, `recallChance` (memories while you play someone).
+- `words`: the menu words (`ask` must match the talk menu's own "Ask about their life"; `gossipMarker` its "Talk about
+  someone…"; `think` the new item), `whoAsk`, `askThink` ({x}), `guarded`, `soured` / `warmer` (said first when they've
+  fallen out or grown close since the story began, measured against relations.js).
+- `people.<id>` (every core character): `lead` (how they start a story), `knownBy` (family who've heard it all: no chapters
+  for them), `chapters` (6–8, told once each, in order, one a day): `{ id, f, r, mood, lead?, lines: [...], where?, skipFor?,
+  reply? }`. `f` is the friendship they need toward you (social.rel), `r` an alternative romance threshold; gates rise in
+  order. `where: { places, home, hours: [from, to], there, hint }`: where it's told best; the first time you ask elsewhere
+  they say `hint` (once), and the next time they tell it anyway; told there, it opens with `there` and warms them more.
+  `skipFor`: listeners it's about, or who were there (they never hear it as news). `reply: [{ t, say, f, r, mood }]`: your
+  answers, which nudge feelings. `opinions: { otherId: 'line' }`: what they say when asked (consistent both ways for shared
+  history). `recall: [{ t, hours, home, alone, places }]`: what comes back to them, in their inner voice, while you play them.
+- `bg`: `skip` (never: Sloane's family and the people whose own lines point at her), `roles: { role: [lines] }` (for
+  anyone in that role, so lines must fit every holder), `people: { id: { lines, only } }` (their own, told first; `only`:
+  never the role's).
+- `objects: { homeId: { furniture: [F(...)], decor: [Wd(...)] } }`: the things in their homes that go with the stories,
+  merged into the home in `homes.js` (so check-layout and room-shot see them). Furniture on free floor with its use spot
+  reachable, decor on the far wall, never over a window or a door; each has `name`, `desc` and `acts` in the room's voice.
+<!-- ==== /LORE ==== -->
 <!-- ==== MAP ==== -->
 ## The map, drawn by hand (`map.js` + `map-decor.js`)
 

@@ -636,6 +636,27 @@ All optional, nothing to lose; Things → Pastimes (or O) opens a book of them.
   prizes and rosettes, a rumour and people remembering it when you talk. A storm puts it off a day. The diary shows it.
 - Saved as `state.hob` (bounded: decor by age and count, the last three fairs, the last six wins).
 <!-- ==== /LOOPS ==== -->
+<!-- ==== LORE ==== -->
+## Their stories, as you grow closer (`sim/lore.js` as `G.lore`; data `world.lore`)
+
+Everyone in the cast has a life before the summer, and tells it to you a chapter at a time, in their own voice.
+- **Ask about their life** (the talk menu, and the telephone): when a chapter is due (you're close enough: friendship, or
+  romance for the later ones; one a day; never told twice; in order) they tell it, with a lead-in, sometimes with a choice of
+  reply that nudges their feelings. Some are told best somewhere (the beach at dawn, their own room late, the atelier): asked
+  elsewhere they say where, once; told there, they warm to you more. Nothing due (or family, who know it all): it says what
+  it always said. Background people tell a line of their own life, or their role's (the bartender's forty thousand martinis),
+  each once.
+- **What they think of each other**: Gossip… gains "What do you think of…", the people they have a view of; no one's regard
+  is spent, and it's guarded with someone they barely know. A view said after they've fallen out (or grown close) since the
+  story began says so first. Now and then a chat turns to someone across the room.
+- **Being them**: while you play someone, sparingly (a gap of hours, two a day at most, through `G.calm`'s soft gate), a
+  memory of their own comes back in the inner voice, only when the hour and the place fit (home, alone, a place).
+- Joins through hooks only: `talkMenu` (priority 15: wraps "Ask about their life" and "Chat", adds to the gossip menu; the
+  wrapped choice runs its own action first, so feelings and the charm skill work as before, and the words come from here) and
+  `tick`. Saved in `state.lore` (`heard`, `day`, `asked`, `bg`, `mem`); old saves have none, so nothing's been heard.
+  `G.lore.debug` (`next(id)`, `heard(id)`, `recall()`, `reset()`) for tests. The things in their homes that go with the
+  stories are ordinary furniture and decor with `acts` (world data merges them into the homes).
+<!-- ==== /LORE ==== -->
 <!-- ==== MAP ==== -->
 ## The outdoor map, drawn by hand (`world/shapes.js`, `render/runs.js`, `sim/map.js`, `ui/map.js`)
 
@@ -704,14 +725,14 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `act` | claim | `G.act` (E), before the thing in front of you | FEEL 20 (car, boat, sea, storm), SKILLS 10 (your party's menu, a dance) |
 | `use` | claim `(o)` | `use(o)` in game.js | VENUES (tables, seats, rails, shelves) |
 | `hint` | filter `(text, { key, orig })` | `ui.hint` | LOOPS 30 and VENUES 20 (a thing's own word), SKILLS 10 (Your party…, Dance), FEEL −10 (last: the car or the boat) |
-| `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, FEEL, LOOPS |
+| `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, FEEL, LOOPS, LORE |
 | `draw` | filter `(list, sc, state, time)` | `view.items` at the start of `view.draw` | FEEL 10 (boats, cars, people aboard), VENUES (plates, glasses, trays) |
 | `overlay` | emit `(ctx, time, sc)` | `view.overlay` | SKILLS 10 (string lights), the game (names, door pills, bubbles, the marker), build mode, CHEATS (secrets' glow), FEEL, debug −10 |
 | `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (where the car was left), CHEATS 10 (instant travel) |
 | `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (Drive there yourself) |
 | `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), SKILLS 10 (your guests) / build mode's seats |
 | `talk` | claim `(npc, phone)` | `G.social.talk` | TOWN (news or a question first) |
-| `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LOOPS 10 (ask for a recipe, the fair), SKILLS (charm) |
+| `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), LOOPS 10 (ask for a recipe, the fair), SKILLS (charm) |
 | `hush` | claim `(a, b, withPlayer)` | `G.social.exchange` | TOWN (small talk waits for a scene) |
 | `menu` | filter `(items, o)` | `G.skillMenu` | COZY |
 | `blocking` / `back` | claim | `ui.blocking(skip)` / `ui.back` (Esc) | cook, build mode, fishing / fishing 40, People 30, build 20, cook 10 |
