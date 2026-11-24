@@ -103,14 +103,23 @@ const tube = (g, P, wa, wb = wa) => () => {
   side(R, true); g.arc(P[0][0], P[0][1], (wa[0] + wb[0]) / 2, ang(N[0]) + Math.PI, ang(N[0]), true); g.closePath();
 };
 // shading across a limb: lit on the side toward the light (upper left), a shade side, and a soft rim at the shaded edge
+// opts.via: a bent limb (hip, knee, ankle): each part is shaded along its own line, or a bent knee leaves the whole leg in one flat shade
 function round(g, path, c, a, b, w, opts = {}) {
-  let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (nx * -1 + ny * -.55 < 0) { nx = -nx; ny = -ny; }
-  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dark = opts.skin ? false : lum(c) < .25, f = opts.dim || 1;
-  const G = g.createLinearGradient(mx + nx * w, my + ny * w, mx - nx * w, my - ny * w);
-  if (opts.skin) { G.addColorStop(0, rgb(c, .98 * f)); G.addColorStop(.24, rgb(c, 1.1 * f)); G.addColorStop(.5, rgb(c, 1.0 * f)); G.addColorStop(.86, rgb(c, .81 * f)); G.addColorStop(1, rgb(c, .83 * f)); }
+  const dark = opts.skin ? false : lum(c) < .25, f = opts.dim || 1;
+  const across = (a, b) => { let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (nx * -1 + ny * -.55 < 0) { nx = -nx; ny = -ny; } const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; return [mx + nx * w, my + ny * w, mx - nx * w, my - ny * w]; };
+  const stops = G => {
+  // skin in shade goes warmer, not greyer (a plain darkening reads as grey stockings)
+  if (opts.skin) { const [r0, g0, b0] = hexToRgb(c), fg = 1 - (1 - f) * .75, fr = 1 - (1 - f) * .45, fb = fg * .985, S = k => `rgba(${clamp(r0 * k * fr, 0, 255) | 0},${clamp(g0 * k * fg, 0, 255) | 0},${clamp(b0 * k * fb, 0, 255) | 0},1)`;
+    G.addColorStop(0, S(.98)); G.addColorStop(.24, S(1.1)); G.addColorStop(.5, S(1.0)); G.addColorStop(.86, S(.81)); G.addColorStop(1, S(.83)); }
   else { G.addColorStop(0, rgb(c, (dark ? 1.25 : 1.0) * f)); G.addColorStop(.26, rgb(c, (dark ? 1.55 : 1.09) * f)); G.addColorStop(.55, rgb(c, 1 * f)); G.addColorStop(.88, rgb(c, (dark ? .85 : .78) * f)); G.addColorStop(1, rgb(c, (dark ? 1.1 : .86) * f)); }
-  g.fillStyle = G; path(); g.fill();
-  if (opts.sheen) { const S = g.createLinearGradient(mx + nx * w, my + ny * w, mx - nx * w, my - ny * w); S.addColorStop(.12, 'rgba(255,255,255,0)'); S.addColorStop(.28, 'rgba(255,255,255,.3)'); S.addColorStop(.45, 'rgba(255,255,255,0)'); g.fillStyle = S; path(); g.fill(); }
+  return G; };
+  // the region of one part of the limb: from p (stretched back past it) to q, wide
+  const part = (p, q, back) => { const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, R = w * 4, bx = p[0] - ux * back, by = p[1] - uy * back; g.beginPath(); g.moveTo(bx - uy * R, by + ux * R); g.lineTo(bx + uy * R, by - ux * R); g.lineTo(q[0] + ux * R + uy * R, q[1] + uy * R - ux * R); g.lineTo(q[0] + ux * R - uy * R, q[1] + uy * R + ux * R); g.closePath(); };
+  const bent = opts.via && Math.abs((opts.via[0] - a[0]) * (b[1] - a[1]) - (opts.via[1] - a[1]) * (b[0] - a[0])) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1) > w * .2;
+  const fillAlong = make => { if (!bent) { g.fillStyle = make(...across(a, b)); path(); g.fill(); return; }
+    g.fillStyle = make(...across(a, opts.via)); path(); g.fill(); g.save(); path(); g.clip(); g.fillStyle = make(...across(opts.via, b)); part(opts.via, b, w * .15); g.fill(); g.restore(); };
+  fillAlong((x0, y0, x1, y1) => stops(g.createLinearGradient(x0, y0, x1, y1)));
+  if (opts.sheen) fillAlong((x0, y0, x1, y1) => { const S = g.createLinearGradient(x0, y0, x1, y1); S.addColorStop(.12, 'rgba(255,255,255,0)'); S.addColorStop(.28, 'rgba(255,255,255,.3)'); S.addColorStop(.45, 'rgba(255,255,255,0)'); return S; });
   if (opts.outline !== false) { g.strokeStyle = opts.skin ? rgb(c, .66 * f, .5) : rgb(c, dark ? 1.9 : .62, dark ? .4 : .5); g.lineWidth = opts.lw || .4; path(); g.stroke(); }
 }
 
@@ -223,10 +232,10 @@ export function drawBody(g, spec, geo, skin) {
     const w = legW(l), wa = side ? w.back : l.s < 0 ? w.back : w.front, wb = side ? w.front : l.s < 0 ? w.front : w.back;
     const path = tube(g, w.P, wa, wb);
     footDraw(l, false);
-    if (tr) { round(g, path, tr.c, l.H, l.A, B.thigh * u * 1.2, { dim: dim(l), lw: .45 }); if (tr.pat) printOn(g, path, tr.pat, tr.patC, Math.min(l.H[0], l.A[0]) - 8 * u, l.H[1] - 6 * u, Math.max(l.H[0], l.A[0]) + 8 * u, l.A[1] + 3 * u, 1.6 * u, tr.c);
+    if (tr) { round(g, path, tr.c, l.H, l.A, B.thigh * u * 1.2, { dim: dim(l), lw: .45, via: l.K }); if (tr.pat) printOn(g, path, tr.pat, tr.patC, Math.min(l.H[0], l.A[0]) - 8 * u, l.H[1] - 6 * u, Math.max(l.H[0], l.A[0]) + 8 * u, l.A[1] + 3 * u, 1.6 * u, tr.c);
       // a crease down the front of the leg
       g.strokeStyle = rgb(tr.c, .8, .35); g.lineWidth = .25 * u; g.beginPath(); const c1 = lerp2(l.H, l.K, .3), c2 = l.A; g.moveTo(c1[0] + (side ? 1 : 0) * u, c1[1]); g.quadraticCurveTo(l.K[0] + (side ? 1.2 : 0) * u, l.K[1], c2[0] + (side ? 1.2 : 0) * u, c2[1]); g.stroke(); }
-    else { round(g, path, skin, l.H, l.A, B.thigh * u, { skin: true, dim: dim(l) });
+    else { round(g, path, skin, l.H, l.A, B.thigh * u, { skin: true, dim: dim(l), via: l.K });
       // the knee catches the light, softly
       const KG = g.createRadialGradient(l.K[0] - .5 * u, l.K[1] - .4 * u, .1 * u, l.K[0] - .5 * u, l.K[1] - .4 * u, B.knee * u * 1.1); KG.addColorStop(0, rgb(skin, 1.14 * dim(l), .32)); KG.addColorStop(1, rgb(skin, 1.14, 0)); g.fillStyle = KG; g.beginPath(); g.arc(l.K[0] - .5 * u, l.K[1] - .4 * u, B.knee * u * 1.1, 0, 7); g.fill(); }
     // from the front or behind, the knee coming through bends toward (or away from) us: a soft fold of shadow across it
