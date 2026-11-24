@@ -37,6 +37,7 @@ import { makeHobbies } from './sim/hobbies.js'; // LOOPS
 import { makeGlam } from './ui/glam.js'; // GLAM
 import { makeMapLife } from './sim/map.js'; import { makeMapArt } from './ui/map.js'; // MAP
 import { makeCalm } from './sim/calm.js'; // CALM
+import { makeLore } from './sim/lore.js'; // LORE
 import { makeHooks } from './core/hooks.js'; // HOOKS
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
@@ -1003,6 +1004,7 @@ export async function startGame(world, mount) {
   G.mapLife = makeMapLife(G);
   if (world.map.illustrated) G.mapCanvas = makeMapArt(G);
   // ==== /MAP ====
+  G.lore = makeLore(G); // LORE: their stories as you grow closer, what they think of each other, their own memories (sim/lore.js; data world.lore)
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);
