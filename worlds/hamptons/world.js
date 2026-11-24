@@ -28,6 +28,7 @@ import romance from './data/romance.js'; // ROMANCE
 import glam from './data/glam.js'; // GLAM
 import feel from './data/feel.js'; // FEEL
 import hobbies from './data/hobbies.js'; // LOOPS
+import minds from './data/minds.js'; // MINDS
 
 export default {
   id: 'hamptons',
@@ -67,5 +68,6 @@ export default {
     bartender: 'a bartender', surfer: 'a surfer', beachgoer: 'a beachgoer', artist: 'an artist', refugee: 'a newcomer', worker: 'a worker' },
   feel, // FEEL: the sea, a sailboat, a convertible with a radio, hurricane week (data/feel.js)
   hobbies, // LOOPS: the garden, shells and sea glass, fishing, the recipe box, the Summer Fair (data/hobbies.js)
+  minds, // MINDS: an inner voice that fits the moment, people who remember the evening and notice you, crowds (data/minds.js)
   characters, background, roles, relations, places, map, ambient, drama, homes, lines, events, shop, plans, where, catalogue, cooking: { shelves: SHELVES, ingredients: INGREDIENTS, made: MADE, recipes: RECIPES },
 };

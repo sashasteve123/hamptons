@@ -182,7 +182,7 @@ export default {
   ],
   // what people say about it later (merged into world.lines.memory; {place} {when} {name})
   memory: {
-    date: ['"{when}, at {place}. I keep going back to it."', '"I had such a lovely time at {place}. I still do, in my head."'],
+    date: ['"{When}, at {place}. I keep going back to it."', '"I had such a lovely time at {place}. I still do, in my head."'],
     date_flat: ['"{place} was... nice. Wasn\'t it?"'],
     are_we: ['"I still can\'t believe you asked. I\'m glad you did."'],
     mended: ['"We\'re all right, you and me. Aren\'t we?"'],

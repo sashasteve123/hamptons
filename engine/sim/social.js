@@ -89,6 +89,7 @@ export function makeSocial(G) {
     let greet = npc.drunk > 55 && chance(.5) ? line(npc, 'drunk', vars) : npc.hangover > 30 && chance(.5) ? line(npc, 'hungover', vars) : line(npc, first ? 'greet.first' : R.f >= 20 ? 'greet.warm' : R.f < -10 ? 'greet.cool' : 'greet.first', vars) || line(npc, 'greet.warm', vars);
     greet ||= R.r >= 50 ? say(L.greetLove, vars) : R.f >= 60 ? say(L.greetDear, vars) : R.f <= -20 ? say(L.greetCold, vars) : say(L.bgGreet, vars);
     const hurt = !phone && G.romance?.greet?.(npc); if (hurt) { greet = hurt; G.emote?.(npc, 'cross', 1800); } // ROMANCE: they saw, or heard
+    else if (!first && G.hooks) greet = G.hooks.filter('greet', greet, npc, { phone }) || greet; // HOOKS: MINDS (still cool after being stood up; sorry for standing you up; last night)
     const extra = [];
     // what they remember about you, now and then, in their own words
     const mem = !phone && !first && G.memory?.recall(npc); if (mem && chance(.6)) extra.push(mem);
@@ -218,15 +219,15 @@ export function makeSocial(G) {
     return quiet ? '' : ' ' + fill(there ? say(L.scandal?.there || '{p} is right there. Their face goes white.') : say(L.scandal?.seen || '{w} saw everything.'), { p: there?.short || '', w: w[0].short });
   }
   const dist2 = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
-  function doArgue(npc) { const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -12); again(npc, 'neutral', [V(npc, 'quarrel.argue', L.quarrel?.argue, vars)]); }
+  function doArgue(npc) { const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -12); G.memory?.note(npc.id, 'quarrel'); /* MINDS */ again(npc, 'neutral', [V(npc, 'quarrel.argue', L.quarrel?.argue, vars)]); }
   function doInsult(npc) {
-    const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -30); npc.mood = clamp(npc.mood - 15, 0, 100);
+    const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -30); npc.mood = clamp(npc.mood - 15, 0, 100); G.memory?.note(npc.id, 'insulted'); // MINDS
     const w = G.peopleHere().filter(p => p !== me && p !== npc); if (w.length) rumour(fill(pick(L.quarrel?.insultRumour || ['{a} insulted {b} in front of everyone']), { a: me.short, b: npc.short }), [me.id, npc.id], w.map(p => p.id));
     again(npc, 'sad', [V(npc, 'quarrel.insult', L.quarrel?.insult, vars)]);
   }
-  function doApologise(npc) { const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, was = R.f; bump(npc.id, me.id, 15); again(npc, was > -40 ? 'smile' : 'neutral', [[1, say(L.quarrel?.sorry, vars) || 'I\'m sorry.'], V(npc, was > -40 ? 'quarrel.forgive' : 'quarrel.maybe', was > -40 ? L.quarrel?.forgive : L.quarrel?.maybe, vars)]); }
+  function doApologise(npc) { const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, was = R.f; bump(npc.id, me.id, 15); G.memory?.note(npc.id, 'apologised'); /* MINDS */ again(npc, was > -40 ? 'smile' : 'neutral', [[1, say(L.quarrel?.sorry, vars) || 'I\'m sorry.'], V(npc, was > -40 ? 'quarrel.forgive' : 'quarrel.maybe', was > -40 ? L.quarrel?.forgive : L.quarrel?.maybe, vars)]); }
   function doThrow(npc) {
-    const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -10); npc.wet = true; G.pcacheClear?.();
+    const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -10); npc.wet = true; G.pcacheClear?.(); G.memory?.note(npc.id, 'drink_thrown'); // MINDS
     rumour(fill(pick(L.quarrel?.drinkRumour || ['{a} threw a drink at {b}. In public.']), { a: me.short, b: npc.short }), [me.id, npc.id], G.peopleHere().map(p => p.id));
     G.ui.say(me, say(L.quarrel?.drink, vars) || 'Splash.', () => {});
   }

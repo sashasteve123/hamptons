@@ -28,7 +28,7 @@ const C = v => Math.floor(v / TS); // world → tile
 export function makeFeel(G, D) {
   const W = G.world, FD = W.feel || {}, SW = FD.swim || {}, SA = FD.sail || {}, DR = FD.drive || {}, HU = FD.hurricane || {}, clock = G.clock, ui = G.ui;
   const st = () => G.state, S = () => (st().feel ||= {}), me = () => G.me(), out = () => G.outdoor, now = () => performance.now();
-  const say = (lines, vars = {}) => { const l = [].concat(lines || []); if (l.length) ui.inner(fill(pick(l), { name: me()?.short || '', ...vars })); };
+  const say = (lines, vars = {}) => { const l = [].concat(lines || []); if (l.length) { const v2 = { name: me()?.short || '', ...vars }; ui.inner(G.voice ? G.voice.pick(l, v2) : fill(pick(l), v2)); } }; // MINDS: a line that fits the hour
   const groundAt = (sc, tx, ty) => sc.ground[ty]?.[tx];
   const isWaterT = (sc, tx, ty) => !!GROUND[groundAt(sc, tx, ty)]?.water;
   const wx = () => WX.now, hp = () => G.wx?.hurricane?.() || null, dark = () => clock.darkness(), Q = () => G.view?.quality?.level || 0;

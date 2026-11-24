@@ -177,15 +177,15 @@ export default {
 
   // what people remember about you, in their own words ({place}, {when}, {other}, {name}); see engine/sim/memory.js
   memory: {
-    sided_with: ['You stood up for me at {place}. I don\'t forget that.', '{when}, at {place}. You didn\'t have to say anything. You did.', 'Still thinking about {place}. About you, taking my side. Thank you.', 'Anyone else would have looked at their shoes. Not you.'],
-    sided_against: ['Oh. You. I remember {place}.', 'You chose {other}. {when}. I hope it was worth it.', 'I\'m civil. Don\'t mistake it for anything else.', 'You had a lot to say at {place}. Do you have anything to say now?'],
+    sided_with: ['You stood up for me at {place}. I don\'t forget that.', '{When}, at {place}. You didn\'t have to say anything. You did.', 'Still thinking about {place}. About you, taking my side. Thank you.', 'Anyone else would have looked at their shoes. Not you.'],
+    sided_against: ['Oh. You. I remember {place}.', 'You chose {other}, {when}. I hope it was worth it.', 'I\'m civil. Don\'t mistake it for anything else.', 'You had a lot to say at {place}. Do you have anything to say now?'],
     kept: ['You never said a word about {place}. I noticed.', 'Some people would have dined out on what you saw. You didn\'t. That\'s rare here.', 'Thank you for {place}. For the silence, I mean.'],
     told: ['Somebody talked about {place}. I think it was you.', 'Funny. Only three people knew. I\'m looking at one of them.', 'I heard what you told everyone. Next time, tell me first.', 'You know what they\'re saying about me? Of course you do.'],
     cut_in: ['You and your timing, {name}. {place}, {when}.', 'Were you jealous at {place}? You looked jealous.', 'I haven\'t decided if I\'m angry about {place}. Give me a minute.'],
-    kiss: ['About {place}...', 'I keep thinking about {when}.', 'Don\'t look at me like that. Not here. Later.', 'Are we going to talk about {place}, or are we going to be grown-ups about it?'],
+    kiss: ['About {place}...', 'I keep thinking about {then}.', 'Don\'t look at me like that. Not here. Later.', 'Are we going to talk about {place}, or are we going to be grown-ups about it?'],
     gift: ['I\'m wearing it. Look.', 'Everyone keeps asking where it\'s from. I tell them.', 'I keep it on the dresser. I look at it more than I should.'],
-    stood_up: ['I waited. {when}. I had a whole table.', 'I ordered for two at {place}. The waiter was very kind about it.', 'You owe me a dinner. And an apology. The apology first.'],
-    outfit_yes: ['People are still talking about what you wore at {place}.', 'You were the best-dressed person at {place} and you know it.', 'Where did you find that, {when}? Don\'t tell me. I\'ll only buy it.'],
+    stood_up: ['I waited, {when}. I had a whole table.', 'I ordered for two at {place}. The waiter was very kind about it.', 'You owe me a dinner. And an apology. The apology first.'],
+    outfit_yes: ['People are still talking about what you wore at {place}.', 'You were the best-dressed person at {place} and you know it.', 'Where did you find that thing you wore {when}? Don\'t tell me. I\'ll only buy it.'],
     outfit_no: ['{place}, {when}. Interesting choice. Brave.', 'I\'ve forgiven you for what you wore at {place}. Almost.', 'Did nobody tell you about {place}? Somebody should have.'],
     came: ['You came {when}. You actually came.', 'It meant something, you being at {place}.'],
   },

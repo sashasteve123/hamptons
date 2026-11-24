@@ -511,3 +511,24 @@ On top of the ground ops above (`rect`, `ellipse`, `path`, `wavy`):
   benches, spot ids or tiles), `busk` (a busker playing, `days`), `market` (only while that market is on), and any crowd may
   have `days`. Traffic lanes may follow a road's curve: `{ path: [[x, y]...], n, bikes, speed }` (right-hand side).
 <!-- ==== /MAP ==== -->
+
+## minds.js (world.minds): an inner voice that fits the moment, the evening remembered, being noticed, crowds
+
+- `voice` (engine/sim/voice.js): `hours` ([pattern, from, to]: a line naming that hour is only thought then; weather and
+  season words use `lines.nature.sense`), `inside` / `outside` / `sun` / `dark` / `light` (patterns: a room, the sea, the
+  sun, the dark, daylight), `kinds` (extra kinds of place for `at`: `{ club: { scenes, places, names } }`), `notHome`
+  (scenes that are never anyone's home), `every` (`{ calm, lively }` game minutes between thoughts), `again` (minutes before
+  a thought can come back), `intro` (taking someone over; their own `voice.inner.intro`, or `wake` at home in the morning,
+  first), `places` (walking in somewhere, the first time today, now and then), `party` (walking into tonight's party),
+  `thoughts` (rare, of the hour and place), `notice` (`outfit`, and a stance after something between you: `fight`, `kiss`,
+  `date`, `flat`, `friends`, `stoodUp`, `cool`; {who} {outfit}), `after` (per event: `date`, `evening`, `kiss`, `fight`,
+  `scene`, `stoodUp`, `treated`, `party`: `{ wait, within, apart, lines | good | flat }`).
+  A line is a string or `{ t, h, at, not, se, wx, with, d, dark }` (see the file's header); tagged lines that fit are preferred.
+- `regard` (engine/sim/regard.js): `coolDays`, `cool.stood_up`, `mended.stood_up`, `sorry`, `after.date|friends` (the first
+  hello after), `note.date|friends|flat` (the morning after), `saw.together|partner` (said by someone who saw you), `notice.love|
+  friend|room`. {then}/{Then} ("last night", "Friday"), {when}/{When} ("last night", "on Friday"), {place}, {what}, {other}.
+- `memory`: more `lines.memory` kinds (`evening`, `quarrel`, `insulted`, `drink_thrown`, `apologised`, `stood_you_up`,
+  `saw_together`, `saw_with`); every memory line may use {then} and {When} too.
+- `voices`: per person, merged into `world.romance.voices` (`regard.*`, `memory.*`): their own words for all of the above.
+- `crowds`: `together` (how often strollers walk in twos and threes), `apart` (the room people keep, in world units),
+  `push` (how quickly they ease apart). A stroll crowd may set its own `together`.
