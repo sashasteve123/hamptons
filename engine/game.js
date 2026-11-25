@@ -44,6 +44,7 @@ import { makeVoice } from './sim/voice.js'; import { makeRegard } from './sim/re
 import { makeOutings } from './sim/outings.js'; import { makeMoods } from './sim/moods.js'; // LIVES
 import { makeArcs } from './sim/arcs.js'; import { makeArcsUI } from './ui/arcs.js'; // ARCS
 import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim/friends.js'; // NIGHTS
+import { makeGames } from './sim/games.js'; import { makeGamesUI } from './ui/games.js'; // GAMES
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -1043,6 +1044,13 @@ export async function startGame(world, mount) {
   // the town sees you (sim/arcs.js as G.arcs; ui/arcs.js draws what their summers leave about and the People panel's line)
   if (world.arcs) { G.arcs = makeArcs(G); G.arcsUI = makeArcsUI(G); }
   // ==== /ARCS ====
+
+  // ==== GAMES ==== things to actually play, where they belong (sim/games.js as G.games, ui/games.js and ui/play/*.js; data
+  // world.games): a rally on the court, croquet, dancing in time, a cocktail, the helm, plating; and the table and the
+  // seating for a party at home. Each joins through hooks (menu, act, talkMenu, tick, blocking, back, diary) and the
+  // venue chip; the quick way is always still there.
+  if (world.games) { G.gamesUI = makeGamesUI(G, ui, uiRoot); G.games = makeGames(G, G.gamesUI); }
+  // ==== /GAMES ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);

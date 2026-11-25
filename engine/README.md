@@ -1060,3 +1060,62 @@ calendar id with an entry in `world.nights` becomes an event with a build-up and
 - Play-test: `nights.mjs` (scratch) goes to each night at its hour, dressed for it, does the things there, and runs a friendship
   from hello to best friends (screenshots `n-*`).
 <!-- ==== /NIGHTS ==== -->
+<!-- ==== GAMES ==== -->
+## Things to actually play, and setting the table (`sim/games.js` as `G.games`, `ui/games.js` as `G.gamesUI`, `ui/play/*.js`; data `world.games`)
+
+Every one is optional (the quick way is always still there: the menu's old choice, or **Skip** in the game, which does it
+the quick way), short (20-60 s), forgiving (no fail state: a miss is a call that floats up and fades, and another ball
+comes), and works with mouse, keyboard and touch; on a phone (portrait) each game has its own portrait stage.
+- **The frame** (`ui/play/frame.js`): a paper card over the world (the cook's), a canvas stage fitted to the screen (device
+  pixels up to 2.25x, only while open), a soft clock, calls in Playfair italic, Skip, and the end card: three stars, the
+  verdict in a phrase, whoever was with you in their own voice with their portrait, and what it gave ("Tennis · a little
+  better", "Harper · warmer toward you", tips). Keys are the game's while it's open (a capture listener; Escape skips).
+  `blocking` and `back` hooks keep the world still under it. `figure()` draws the little people at play from their own
+  look (skin, hair); `PAL`, `vignette`, `sunWash`, `label` keep the palette and the soft light.
+- **What it gives** (`G.games.reward`): the skill (`G.skills.practise`, by how it went), the mood, the person with you
+  (`G.social.bump`, closer if romantic; `G.memory` `played` when it was lovely; FRIENDS' `shared`), their line (their own
+  `react.voices[id][game|any][band]`, else the town's), a word in the town when it was lovely and people saw
+  (`G.arcs.repAdd(data.rep)`), game minutes (`mins`). Bands: `lovely` ≥ .72, `good` ≥ .45, `gentle`. `state.games` keeps
+  how many times and the best.
+- **Tennis** (a `tennis_court` prop's menu: "Rally with {who}…", or the club pro): the court from your baseline; a gold ring
+  closes on the ball where you'll meet it; swing as it closes (tap, click, Space); left/right or where you tap places it.
+  Your tennis widens the window; theirs makes them steadier; a shot past them is a winner. Skip plays a set the old way.
+- **Croquet** (a `croquet` prop, named by `data.props`): from above; drag back from your ball to aim and set the strength
+  (or arrows and hold Space), run the hoops in order, a roquet earns another stroke, they play their own ball between yours.
+- **Dancing in time** (E on any dance floor offers "Dance in time…" or "Just dance"; the talk menu there "Dance with {who}…";
+  your own party keeps its menu first): steps drift in from four sides and reach the ring on the beat; arrows or tapping that
+  side. The beat is the music's own: `sound.pulse()` (music.js's sequencer records the bars it plans, `STYLES[s].meter`,
+  `E.pulse()` the loudest style's bar now) on the page's clock, or the style's tempo (`dance.bpm`) when the sound is off.
+  Saint's beams, a party's candlelight, a garden at dusk (`mood`).
+- **A cocktail** (the bar cart at home: "Mix a cocktail properly…" / "Mix something for {who}…"; behind a bar on a shift whose
+  job is in `data.work`: the chip's "Mix the next order…", which counts as a table served and earns tips): choose a card,
+  take each bottle (the next glows), hold to pour to the gold line, shake (tap fast or wiggle) or stir (hold and circle),
+  strain, top, garnish. You drink it (`G.drinkThis`), or whoever you made it for does; at your party it counts as your own
+  cocktails (`host.noteDrinks`).
+- **The helm** (whenever you sail: FEEL's boat, NIGHTS' regatta): a card in the corner with a compass (the wind, the no-go
+  zone, your bow, the sail at its trim), telltales that stream or flutter, the sheet (Q in, Z out, the slider) and the
+  crew's calls (a header, a lift, a clean tack, a tight rounding). The sail's trim scales the boat's speed (`B.trimK`, read
+  in feel.js `boatUpdate`, .74 to 1.06; "Let the crew trim" is a steady .95); the wind shifts now and then (`windShift()`,
+  added in feel.js `windFrom`, only while sailing). After a sail trimmed by hand (or a race) the end card, the crew's line.
+- **Plating** (the cook's counter: "Plate it with care…" beside Serve; and a kitchen shift, a job with loop `plate`, which
+  sim/games.js adds to `G.work.LOOPS`: "Plate the next order…"): the dish as the cook draws it on a white plate; set it, one
+  sweep of sauce, a garnish (three or five), wipe the rim. The dish comes out up to .16 better (`serve(boost)` in cook.js).
+- **Setting the table and the seating plan** (a seated party at home: the dining table's menu, the diary's "Set the
+  table…"; `ui/play/table.js`): the cloth, the china, candles and flowers (real money; in season) and the music, on a
+  painted table seen from above with its real chairs (`host.layout(ev).table`); the guests who said yes as name cards,
+  dragged (or tapped) to chairs, "Seat them for me" from what you know. Between neighbours it shows only what you could
+  know (`G.relations.link`). Saved on the party: `ev.table = { cloth, china, candles, flowers, seats: { chair: id }, res }`;
+  flowers and candles also dress the rooms (`ev.decor`). At dinner `host.slotFor` asks `G.games.seatOf(ev, id, n)`; once
+  they're seated the evening plays: the table noticed (by its feel: grand, romantic, cozy, fresh, the flowers), a word on the
+  music, then each pair of neighbours by what's true (`chem`: rivals, exes, a couple, a crush, friends, warm, cool): good
+  ones talk (bubbles, hearts, closer both ways), the worst bad one becomes a scene at the table (`G.drama.stage`, seated
+  where they are, with the step-in after; a jealous partner too), remembered (`seated_well`, `seated_badly`). The verdict
+  hears it: `host.score` adds `G.games.hostBonus(ev)` (up to +.14 for a set table in harmony and good pairings, down to −.08),
+  `ui/skills.js` adds `verdictRows(ev)` (The table, The seating). Romance stays at a look across the table.
+- Hooks: `menu` (the court, the hoops, the bar cart, the dining table), `act` 11 (the dance floor), `talkMenu` 2 (dance with
+  them), `tick` (the helm, the table, naming props), `blocking`, `back` 12, `diary`; the venue chip (`G.venueUI.providers`).
+  Marked edits: audio (`sequencer` bars, `meter`, `E.pulse`, `sound.pulse`, `sound.style`), feel.js (`trimK`, `windShift`),
+  host.js (`seatOf`, `hostBonus`, `layout` returned), cook.js (the plate button, `serve(boost)`), ui/skills.js (`verdictRows`).
+- Play-test: `node tools/tests/games.mjs [port] [outDir]` plays each game well and badly (simulated keys, pointer drags and
+  taps) and hosts a dinner with a seating plan dragged by mouse, desktop and phone (screenshots `g-*`).
+<!-- ==== /GAMES ==== -->

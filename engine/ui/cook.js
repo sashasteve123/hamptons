@@ -298,12 +298,12 @@ export function makeCook(G, ui, root) {
   function loop() { if (!S.el) return; S.t++; if (!S.el.querySelector('.cmain').hidden) paint(); S.raf = requestAnimationFrame(loop); }
   function giveBack() { for (const i of [...S.items, ...(S.hand?.items || [])]) if (i.own && !i.cut && !i.cook && info(i.k)) BOX()?.give(i.k); } // LOOPS: untouched things from your basket go back in it
   function close() { giveBack(); G.state.time += S.mins; S.mins = 0; cancelAnimationFrame(S.raf); S.el?.remove(); S.el = null; }
-  function serve() {
+  function serve(boost) { boost = typeof boost === 'number' ? boost : 0; // GAMES: plated with care, a little better
     const L = at('plate'); if (!L.length) { say('Put something on the dish first.'); return; }
     const j = judge(L), me = G.me(), drinkS = j.whole ? j.r.drink || 0 : 0, others = G.peopleHere().filter(p => p !== me);
     // skill: a drink teaches mixology, a dish cooking; the better you are, the better it comes out (and the more it feeds)
     const skill = drinkS || L.every(i => info(i.k).l) ? 'mixology' : 'cooking', lv = G.skills?.level(me, skill) || 0, food = Math.round((j.whole ? j.r.food : 15 + L.length * 8) * (1 + lv * .03));
-    const q = Math.max(0, Math.min(1, (j.whole ? .5 : j.near ? .34 : .24) + lv * .05 + (j.whole && L.length >= (j.r.need?.length || 1) ? .02 : 0)));
+    const q = Math.max(0, Math.min(1, boost + (j.whole ? .5 : j.near ? .34 : .24) + lv * .05 + (j.whole && L.length >= (j.r.need?.length || 1) ? .02 : 0)));
     G.skills?.practise(skill, j.whole ? 5 : j.near ? 3.5 : 2.5);
     const ownN = L.filter(i => i.own).length, ownLine = ownN ? BOX()?.ownLine(L) || '' : ''; let q2 = Math.min(1, q + Math.min(.12, ownN * .06)); // LOOPS: from your own garden, off your own dock
     const firstCard = j.whole && BOX() ? BOX().cooked(j.r.id, q2) : false;
@@ -342,7 +342,7 @@ export function makeCook(G, ui, root) {
     S.el = el('div', 'cook', `<header><h3>Cooking<small>${esc(S.where)}</small></h3><select aria-label="Recipe"><option value="">Free cooking</option>${Object.entries(groups).map(([gname, rs]) => `<optgroup label="${esc(gname)}">${rs.map(r => `<option value="${r.id}">${esc(r.n)}</option>`).join('')}</optgroup>`).join('')}</select>${BOX() ? `<button class="btn" data-box type="button">Recipe box</button>` : ''}<button class="btn x" type="button">Done</button></header>
       <div class="cmain"><div class="shelves" aria-label="The larder shelves"></div><div class="larder" aria-label="The larder"></div>
       <div class="cbody"><div class="stage"><canvas class="stagec" width="960" height="560" aria-label="The counter: a board, a bowl, a pot, a pan, the oven and a dish"></canvas></div>
-      <aside class="card"><div class="steps"></div><p class="say">The kitchen is yours.</p><button class="btn primary" data-serve type="button">Serve what's on the dish</button><button class="btn" data-clear type="button">Clear the counter</button></aside></div></div><div class="done" hidden></div>`);
+      <aside class="card"><div class="steps"></div><p class="say">The kitchen is yours.</p><button class="btn primary" data-serve type="button">Serve what's on the dish</button>${G.games?.plate ? '<button class="btn" data-plate type="button">Plate it with care…</button>' : ''}<button class="btn" data-clear type="button">Clear the counter</button></aside></div></div><div class="done" hidden></div>`);
     root.appendChild(S.el);
     const stage = S.el.querySelector('.stage'), cv = stage.querySelector('canvas');
     for (const [v, ts] of Object.entries(TOOLS)) { if (!ts.length) continue; const V = VES[v], d = el('div', 'tools'); d.style.left = ((V.x + V.w / 2) / 960 * 100) + '%'; d.style.top = ((V.y + V.h + 12) / 560 * 100) + '%';
@@ -355,6 +355,8 @@ export function makeCook(G, ui, root) {
     S.el.querySelector('.x').addEventListener('click', close);
     S.el.querySelector('[data-box]')?.addEventListener('click', recipeBox);
     S.el.querySelector('[data-serve]').addEventListener('click', serve);
+    S.el.querySelector('[data-plate]')?.addEventListener('click', () => { const L = at('plate'); if (!L.length) { say('Put something on the dish first.'); return; } const j = judge(L); // GAMES: plating it yourself (engine/ui/play/plate.js), then served as ever
+      G.games.plate({ name: j.name, drink: L.every(i => info(i.k).l), draw: (g, x, y, s) => { if (!(j.whole && j.r.plate && drawDish(g, j.r.plate, x, y, s * .98))) L.forEach((i, k) => { const n = L.length, a = k / n * 6.283 - 1.2; drawThing(g, i, x + (n > 1 ? Math.cos(a) * 26 * s : 0), y + (n > 1 ? Math.sin(a) * 20 * s : 0), (n > 3 ? 1.25 : 1.5) * s, 'plate'); }); }, sauce: j.r?.plate?.sauce, done: boost => serve(boost) }); });
     S.el.querySelector('[data-clear]').addEventListener('click', () => { giveBack(); S.items = []; S.hand = null; larder(); say('A clean counter.'); refresh(); });
     S.el.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); });
     larder(); refresh(); S.raf = requestAnimationFrame(loop);

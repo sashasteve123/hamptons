@@ -145,6 +145,10 @@ export function makeSound(world, opts = {}) {
       else { ctx.resume().catch(() => {}); E.master(levels.master, ctx.currentTime, 0.2); }
     },
     muted: () => isMuted,
+    // GAMES: the beat of what's playing, on the page's clock: { style, beat (s), meter, t0 (performance.now() ms of a downbeat) } or null
+    pulse() { if (!E || !ctx || ctx.state !== 'running' || isMuted) return null; const P = E.pulse(); if (!P) return null;
+      const lat = (ctx.outputLatency || ctx.baseLatency || 0), now = clock(); return { style: P.style, beat: P.beat, meter: P.meter, t0: now - (ctx.currentTime - P.at - lat) * 1000 }; },
+    style: () => (last ? resolve(last).music?.style || null : null), // GAMES: the style the place calls for now
     levels: () => ({ ...levels }),
     started: () => !!E,
     debug: () => (E ? { state: ctx.state, ...E.status(), mood: last && resolve(last), nearWater: last?.nearWater, mainThreadMsPerSec: Object.fromEntries(['tick', 'apply', 'synth'].map(k => [k, +(cost[k] / ((clock() - cost.since) / 1000)).toFixed(2)])) } : null),
