@@ -2,7 +2,7 @@
 // drawn. Everyone runs on the same rules; the one you play is moved by you instead of their routine.
 import { TS, hash, strHash, clamp, pick } from '../core/util.js';
 import { findPath, routeScenes, tileOf, centre } from '../world/path.js';
-import { outfitColours } from '../render/restyle.js';
+import { outfitColours, SEAT_FB } from '../render/restyle.js';
 import { outfitSpec } from '../render/dress.js';
 import { drawPerson as drawVector, FIG_W } from '../render/people.js';
 
@@ -196,8 +196,8 @@ export function makeLife(G) {
       p.pose = p.goal.pose; if (p.pose === 'sit' || p.pose === 'lie' || p.pose === 'sleep' || p.goal.use) p.face = p.goal.face || 'down'; return;
     }
     if (!p.path || !p.path.length || p.pathFor !== tx + ',' + ty) { if (!pathBudget()) return; /* a few searches a frame; the rest wait a frame */ p.path = findPath(sc, ptx, pty, tx, ty, { toSolid: true }) || []; p.pathFor = tx + ',' + ty; p.path.shift(); if (!p.path.length) { p.x = centre(tx); p.y = centre(ty) + 4; return; } }
-    const [nx, ny] = p.path[0], gx = centre(nx), gy = centre(ny) + 4, dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy), sp = 42 * dt;
-    p.pose = 'stand'; p.moving = true; p.step += dt * 6.5;
+    const [nx, ny] = p.path[0], gx = centre(nx), gy = centre(ny) + 4, dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy), sp = 42 * dt * (p._pace || 1); /* LIVES: a mood in the walk (sim/moods.js) */
+    p.pose = 'stand'; p.moving = true; p.step += dt * 6.5 * (p._pace || 1);
     if (Math.abs(dx) > Math.abs(dy)) p.face = dx > 0 ? 'right' : 'left'; else p.face = dy > 0 ? 'down' : 'up';
     if (d <= sp) { p.x = gx; p.y = gy; p.path.shift(); } else { p.x += dx / d * sp; p.y += dy / d * sp; }
   }
@@ -244,28 +244,32 @@ export function makeDrawer(G) {
     // something in the hand: a pose with that hand up (a glass, a cup, a book, flowers, the phone), standing or seated
     const pr0 = p.pair && p.pair.until > time ? p.pair : null, holding = !p.moving && dir !== 'back' && (pose === 'stand' || !pose || pose === 'sit') && (HOLD.has(pr0?.kind === 'toast' ? 'toast' : act) || onPhone(p, act, t, seed));
     if (holding && pose !== 'sit') { const hf = F[`hold:${dir}`]; if (hf && sheet.width >= hf.x + hf.w) f = hf; }
+    const ml = p.playing ? null : p._ml; // LIVES: how they feel shows (sim/moods.js): arms folded, a hand to the head, the head up or down, sunglasses
+    if (ml && !holding && !p.moving && (pose === 'stand' || !pose) && dir !== 'back' && (ml.fold || (ml.hand && dir === 'front'))) { const mf = F[(ml.fold ? 'fold:' : 'hold:') + dir]; if (mf && sheet.width >= mf.x + mf.w) f = mf; }
     let rot = 0, bob = 0;
     if (pose === 'dance') { const beat = t * 2 * Math.PI * 2 + seed; bob = -Math.abs(Math.sin(beat / 2)) * 2.2; rot = Math.sin(beat / 4) * .07; f = F[`${pre}:${['front', 'side', 'front', 'side'][Math.floor(time / 600 + p.x) % 4]}:${[0, 1, 0, -1][Math.floor(time / 160) % 4]}`] || f; }
     else if (pose === 'use' && act === 'barre') bob = -Math.abs(Math.sin(t * 1.1 + seed)) * 1.6; // pliés at the barre
     else if (pose === 'use' && act === 'music') rot = Math.sin(t * 1.9 + seed) * .04; // swaying to the record
     else if (idle) { rot = Math.sin(t * (.5 + (seed % 1) * .4) + seed) * .018; if (p.chatting) { bob = -Math.max(0, Math.sin(t * 3.1 + seed)) * .5; rot += Math.sin(t * .9 + seed) * .02; } } // weight shifting; a nod and a lean when talking
     const perched = pose === 'sit' && dir === 'back' && (act === 'piano' || act === 'write'); // on a piano bench or a desk chair, seen from behind
+    const fit = pose === 'sit' && !perched ? seatFit(G, p, H) : null; // LIVES: worked out first (the shadow and a table's cut follow it)
+    if (fit?.behind != null) { ctx.beginPath(); ctx.rect(p.x - 40, fit.behind - 90, 80, 90); ctx.clip(); } // behind a dining table: the cloth hides the lap
     if (pose !== 'swim' && !perched) { // a soft contact shadow, and outdoors the sun's: longer in the morning and the golden hour
       if (G.sun && G.sun.a > .02 && pose !== 'sit') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(G.sun.ang); const L = G.sun.len * (H / 38), gr = ctx.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, `rgba(40,26,50,${.3 * G.sun.a})`); gr.addColorStop(1, 'rgba(40,26,50,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(L * .45, 0, L * .55, 3.2, 0, 0, 7); ctx.fill(); ctx.restore(); }
-      ctx.fillStyle = 'rgba(40,24,40,.22)'; ctx.beginPath(); ctx.ellipse(p.x + 1, p.y, 6.5, 2.2, 0, 0, 7); ctx.fill(); }
+      ctx.fillStyle = 'rgba(40,24,40,.22)'; ctx.beginPath(); ctx.ellipse(p.x + 1 + (fit?.dx || 0), p.y + (fit && !fit.ground ? fit.dy + 2 : 0), 6.5, 2.2, 0, 0, 7); ctx.fill(); }
     // two people in a moment together: they close the gap and lean in (a hug, a kiss, a slow dance, a toast), or one recoils (a slap)
     const pr = p.pair && p.pair.until > time ? p.pair : null; let px = 0;
     if (pr) { const q = pr.with, d = Math.sign(q.x - p.x) || 1, k = { hug: 4.2, kiss: 5, dance: 3.2, toast: 1.6, slap: pr.lead ? 2.4 : -1.2 }[pr.kind] || 0, ph = Math.min(1, (time - pr.from) / 500);
       px = d * k * ph; rot += d * ({ hug: .05, kiss: .085, dance: .03 + Math.sin(t * 1.4 + seed) * .04, toast: .02, slap: pr.lead ? .06 : -.12 * Math.max(0, 1 - (time - pr.from) / 900) }[pr.kind] || 0) * ph;
       if (pr.kind === 'dance') bob -= Math.abs(Math.sin(t * 1.3 + seed)) * .5; }
     else if (p.moving && pose !== 'swim' && !walking) bob -= Math.abs(Math.sin((p.step || 0) * Math.PI)) * .7; // a light step
+    if (ml?.bounce && p.moving && pose !== 'swim') bob -= Math.abs(Math.sin((p.step || 0) * Math.PI)) * .55; // LIVES: happy, in love: a lighter step (sim/moods.js)
     const bath = pose === 'swim' && act === 'bath' && !p.moving, bx = bath ? p.goal.ox || 0 : lx, byy = bath ? -13 : 0; // in the tub: just behind the tile in front of it
     // SEATED: the seat cell (legs and all) and how much lower than standing its head is; facing you from a chair, sofa or bench
     // behind the spot (the spot is in front of it), the hips go back onto its seat
-    const fit = pose === 'sit' && !perched ? seatFit(G, p, H) : null;
     const seatC = fit ? (fit.ground && F[`ground:${dir}`]) || (holding && F[`seathold:${dir}`]) || F[`seat:${dir}`] : null, seatOk = seatC && sheet.width >= seatC.x + seatC.w, seatDrop = seatOk ? H - seatC.oy * k : 0;
-    const sdy = seatOk ? fit.dy : 0;
-    ctx.translate(p.x + px + bx, p.y + bob + byy + sdy); if (rot) ctx.rotate(rot);
+    const sdy = seatOk ? fit.dy : 0, sdx = seatOk ? fit.dx || 0 : 0;
+    ctx.translate(p.x + px + bx + sdx, p.y + bob + byy + sdy); if (rot) ctx.rotate(rot);
     if (flip) ctx.scale(-1, 1);
     if (pose === 'swim') return feelSwim(ctx, G, p, { F, sheet, f, k, H, time, lx, bath, bx }); // FEEL: wading, swimming, floating, diving, splashing (and the tub, and lengths)
     if (p.def.look?.glow) { const gy = -H * .55 + seatDrop, G2 = ctx.createRadialGradient(0, gy, 2, 0, gy, H * .8); G2.addColorStop(0, 'rgba(255,240,200,.32)'); G2.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = G2; ctx.fillRect(-H, gy - H * .85, H * 2, H * 1.6); }
@@ -276,14 +280,14 @@ export function makeDrawer(G) {
       const fs = F[`${pre}:${dir}:0`] || F[`stand:${dir}:0`] || f, cut = fs.oy * .56, seat = H * .3, drop = fs.oy * k - cut * k - seat;
       const sc = seatC;
       if (seatOk) { // drawn seated, legs and all, the hands in the lap (or one up, holding something)
-        ctx.drawImage(sheet, sc.x, 0, sc.w, sc.h, -sc.ox * k, -sc.oy * k, sc.w * k, sc.h * k);
+        if (fit.shin && dir === 'front') seatShin(ctx, sheet, sc, F, k, -sc.ox * k, -sc.oy * k, fit.shin); else figImg(ctx, sheet, sc, k, -sc.ox * k, -sc.oy * k, ml); if (ml?.glasses && dir !== 'back') shades(ctx, sc, F, k, dir, 0, ml); // LIVES: the head (sim/moods.js)
         if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, seatDrop, handAt(sc, k), !!sc.hold);
         ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y + sdy - H - 7 + seatDrop, time); return; }
       if (dir !== 'back') sitLegs(ctx, dir, H, seat, outfitSpec(o?.layers || []), p.def.look?.skin || '#e8c4a8');
       ctx.drawImage(sheet, fs.x, 0, fs.w, cut, -fs.ox * k, -seat - cut * k, fs.w * k, cut * k);
       if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, drop);
       ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - 7 + drop, time); return; }
-    ctx.drawImage(sheet, f.x, 0, f.w, f.h, -f.ox * k, -f.oy * k + sy, f.w * k, f.h * k);
+    figImg(ctx, sheet, f, k, -f.ox * k, -f.oy * k + sy, ml); if (ml?.glasses && dir !== 'back' && pose !== 'dance') shades(ctx, f, F, k, dir, sy, ml); // LIVES: the head up or down, sunglasses (sim/moods.js)
     if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, sy, pose === 'dance' ? null : handAt(f, k, sy), !!f.hold);
     doing(ctx, p, act, H, dir, t, seed, sy, G);
     feelGlisten(ctx, G, p, H, time); // FEEL: just out of the sea: skin glistening, drips
@@ -298,23 +302,67 @@ export function makeDrawer(G) {
 // (Remembered per place; a dining table's own chairs stand in its spot already.)
 // Outdoors a seat can be low (a stump, a beach chair, the café's little chairs: its `seatH`, in world units) and the figure
 // sinks a little onto it; or the ground itself (a blanket: seatH 0), sat on with the legs out in front (the ground:* cells).
-const SEAT_BACK = 7;
+// LIVES: the anchor goes where the floor under the seat really is (SEAT_FLOOR above the piece's front edge), and narrow pieces
+// (drawn from their left edge, not centred in the tile: SEAT_CX) put the hips over the middle of the seat. Seen from behind on a
+// chair turned away, the hips are on its seat. At a dining table the far side sits *behind* it: drawn after the table (its own
+// far chairs are in its picture, behind them) and cut off at the cloth, so the table hides the lap and the chair backs don't
+// hide them; the near side sits on the near chairs, backs to you. `fit.z` is where they sort (game.js), `fit.behind` the cut.
+// seatTop: how high a piece's seat is drawn over its front edge (furniture.js): the hips go there, the feet just in front of it
+const DEEP = new Set(['sofa', 'armchair', 'chaise']); // upholstered: you sink into it, the knees come up, the feet tuck in (fit.shin: the shins drawn that much shorter)
+const SEAT_TOP = { chair: 9.5, stool: 10.6, armchair: 11.6, chaise: 11, bench: 9, pew: 9 }, seatTop = o => o.t === 'sofa' ? Math.min((o.f.d || 1) * TS, 18) - 3.6 : SEAT_TOP[o.t] ?? 9.5;
+const SEAT_FLOOR = 2, SEAT_CX = { chair: 5, stool: 4, armchair: 7 }, SURF_SEATS = new Set(['dining_table']);
+const chairXs = (o) => { const W = (o.f.w || 1) * TS, xs = []; for (let x = 6; x < W - 4; x += 12) xs.push(o.x + x); return xs; }; // where a dining table draws its own chairs
+const nearestChair = (o, x) => chairXs(o).reduce((b, c) => Math.abs(c - x) < Math.abs(b - x) ? c : b, x);
 function seatFit(G, p, H) {
-  const tx = Math.floor(p.x / TS), ty = Math.floor((p.y - 4) / TS), key = p.scene + '|' + tx + '|' + ty + '|' + p.face; if (p._seatAt === key) return p._seatFit;
-  const sc = G.scene?.(p.scene); let fit = { dy: 0, ground: false };
+  const tx = Math.floor(p.x / TS), ty = Math.floor((p.y - 4) / TS), key = p.scene + '|' + tx + '|' + ty + '|' + p.face + '|' + Math.round(p.x) + '|' + Math.round(p.y); if (p._seatAt === key) return p._seatFit;
+  const sc = G.scene?.(p.scene), side = p.face === 'left' || p.face === 'right', hipH = H * ((side ? .74 : SEAT_FB) - .475); let fit = { dy: 0, ground: false };
   if (sc) for (const o of sc.objects) {
-    if (o.kind === 'furniture') { const f = o.f; if (!f || o.use !== 'sit' || (f.facing && f.facing !== 'down') || p.face !== 'down') continue;
-      if (tx >= f.x && tx < f.x + (f.w || 1) && ty === f.y + (f.d || 1)) { fit = { dy: -SEAT_BACK, ground: false }; break; } }
+    if (o.kind === 'furniture') { const f = o.f; if (!f) continue; const w = f.w || 1, d = f.d || 1, inX = tx >= f.x && tx < f.x + w;
+      if (!inX) continue;
+      if (SURF_SEATS.has(o.t) && !side) { // at a dining table: behind it facing you, or on its near chairs with your back to the room
+        if (p.face === 'down' && ty >= f.y && ty < f.y + d) { const x = nearestChair(o, p.x); fit = { on: 1, dx: Math.abs(x - p.x) < 7 ? x - p.x : 0, dy: (o.y - d * TS + 11) - p.y, behind: o.y - d * TS + 3, z: o.y + .3 }; break; }
+        if (p.face === 'up' && ty === f.y + d) { const x = nearestChair(o, p.x); fit = { on: 1, dx: Math.abs(x - p.x) < 7 ? x - p.x : 0, dy: (o.y + 11) - p.y }; break; }
+        continue; }
+      if (o.t === 'bar' && f.stools !== false && p.face === 'up' && ty === f.y + d) { let x = p.x; for (let sx = 8; sx < w * TS - 4; sx += 14) if (Math.abs(o.x + sx - p.x) < Math.abs(x - p.x) || x === p.x) x = o.x + sx; // on one of the stools a bar draws along its front, facing it
+        fit = { on: 1, dx: Math.abs(x - p.x) < 9 ? x - p.x : 0, dy: (o.y + 8) - p.y, ground: false }; break; }
+      if (o.use !== 'sit') continue; const cx = w === 1 && SEAT_CX[o.t] != null ? o.x + SEAT_CX[o.t] - p.x : 0;
+      if (p.face === 'down' && (!f.facing || f.facing === 'down') && ty === f.y + d) { const deep = DEEP.has(o.t); fit = { on: 1, dx: cx, dy: (o.y - seatTop(o) + (deep ? 2.4 : 0) + hipH) - p.y, ground: false, shin: deep && !side ? .5 : 0 }; break; } // facing you, the spot in front of it: the hips on its seat (a sofa's cushions are higher and deeper than a chair's)
+      if (p.face === 'up' && f.facing === 'up' && ty === f.y + d - 1) { fit = { on: 1, dx: cx, dy: (o.y - 2.5) - p.y, ground: false }; break; } } // turned away, on it
     else if (o.kind === 'prop' && o.seatH != null && Math.abs(o.x - p.x) < (o.p?.w || 1.2) * TS && Math.abs(o.y - p.y) < TS) {
-      fit = o.seatH < 2.5 ? { dy: 0, ground: true } : { dy: clamp(H * .265 - o.seatH, 0, 4), ground: false }; break; } }
-  if (sc?.outdoor && !fit.dy && !fit.ground && !sc.objects.some(o => (o.kind === 'prop' || o.kind === 'furniture') && o.seatH == null && (o.p?.seat || o.use === 'sit') && Math.abs(o.x - p.x) < 2 * TS && Math.abs(o.y - p.y) < TS))
+      fit = o.seatH < 2.5 ? { on: 1, dy: 0, ground: true } : { on: 1, dy: clamp(hipH - o.seatH, -3, 4), ground: false }; break; } }
+  if (sc?.outdoor && !fit.on && !sc.objects.some(o => (o.kind === 'prop' || o.kind === 'furniture') && o.seatH == null && (o.p?.seat || o.use === 'sit') && Math.abs(o.x - p.x) < 2 * TS && Math.abs(o.y - p.y) < TS))
     fit = { dy: 0, ground: true }; // outdoors with nothing to sit on: on the sand, the grass, the steps, not on a chair that isn't there
-  p._seatAt = key; p._seatFit = fit; return fit;
+  if (sc && !sc.outdoor && !fit.on && !sc.objects.some(o => o.kind === 'furniture' && o.f && !o.flat && Math.abs(o.x + (o.f.w || 1) * TS / 2 - p.x) < ((o.f.w || 1) / 2 + 1.2) * TS && o.y > p.y - (o.f.d || 1) * TS - 20 && o.y < p.y + 20))
+    fit = { dy: 0, ground: true }; // LIVES: indoors with nothing at all to sit on (a studio floor): on the floor, not on air
+  if (fit.dy && Math.abs(fit.dy) > 18) fit.dy = clamp(fit.dy, -18, 18); // (never wildly off its spot)
+  p._seatAt = key; p._seatFit = fit; p._seatZ = fit.z != null ? { x: p.x, y: p.y, z: fit.z } : null; return fit;
 }
 // What's in their hands: a glass when they're drinking, a book or a sketchbook, a cigarette (smoke curling),
 // shopping bags, and now and then a phone (lit up at night). Drawn in the figure's own frame (feet at 0,0).
 // hand: where the drawn hand is in this frame (world units, from the feet), if the sheet knows; held: that hand is up, holding.
 const HOLD = new Set(['drink', 'toast', 'tea', 'flowers', 'read', 'study', 'write', 'sketch', 'smoke', 'gift', 'dish']);
+// LIVES: a mood in the head (sim/moods.js, p._ml.head): the cell is cut at the neck and the painted head drawn a little lower
+// and shorter (head down: sad, heartbroken, the morning after) or a touch higher (chin up: happy, in love); and sunglasses
+// over the eyes, the morning after, indoors and all. Only for the few people who feel something: everyone else is one copy.
+const headDy = hd => (hd < 0 ? 1.25 * -hd : -.5 * hd);
+function figImg(g, sheet, f, k, x, y, ml) {
+  const hd = ml?.head || 0, c = f._ny ? Math.round(f._ny) - 1 : 0;
+  if (!hd || c < 8 || c >= f.h) return g.drawImage(sheet, f.x, 0, f.w, f.h, x, y, f.w * k, f.h * k);
+  const b0 = hd > 0 ? c - 2 : c; g.drawImage(sheet, f.x, b0, f.w, f.h - b0, x, y + b0 * k, f.w * k, (f.h - b0) * k);
+  const sy = hd < 0 ? 1 - .08 * -hd : 1; g.drawImage(sheet, f.x, 0, f.w, c, x, y + headDy(hd) + c * k * (1 - sy), f.w * k, c * k * sy); }
+// LIVES: sunk into a sofa or an armchair, seen from the front: the cell is cut at the knees and the shins drawn shorter (the
+// knees come up, the feet tuck in under the seat's edge), so the lap sits on the cushions and the feet just before the base
+function seatShin(g, sheet, f, F, k, x, y, s) {
+  const B0 = F['stand:front:0'], kn = Math.round((f._ny || B0.oy * .19) + B0.oy * .395); if (kn <= 0 || kn >= f.h) return g.drawImage(sheet, f.x, 0, f.w, f.h, x, y, f.w * k, f.h * k);
+  g.drawImage(sheet, f.x, kn, f.w, f.h - kn, x, y + kn * k, f.w * k, (f.h - kn) * k * s); g.drawImage(sheet, f.x, 0, f.w, kn, x, y, f.w * k, kn * k); }
+function shades(g, f, F, k, dir, sy, ml) {
+  const B0 = F['stand:front:0'], ey = -f.oy * k + (B0.oy * .1 + (f._bob || 0)) * k + sy + (ml?.head < 0 ? headDy(ml.head) * .9 : 0);
+  const lens = (x, w, h) => { const r = Math.min(w, h) * .55; g.moveTo(x - w + r, ey - h); g.lineTo(x + w - r, ey - h); g.quadraticCurveTo(x + w, ey - h, x + w, ey - h + r); g.lineTo(x + w, ey + h - r);
+    g.quadraticCurveTo(x + w, ey + h, x + w - r, ey + h); g.lineTo(x - w + r, ey + h); g.quadraticCurveTo(x - w, ey + h, x - w, ey + h - r); g.lineTo(x - w, ey - h + r); g.quadraticCurveTo(x - w, ey - h, x - w + r, ey - h); g.closePath(); };
+  const LG = g.createLinearGradient(0, ey - .9, 0, ey + .9); LG.addColorStop(0, 'rgba(20,12,10,.96)'); LG.addColorStop(1, 'rgba(84,52,36,.92)'); g.fillStyle = LG; g.beginPath(); // big dark glasses, rounded-square
+  if (dir === 'side') { lens(1.5, 1.2, .88); g.fill(); g.fillStyle = '#4a2a18'; g.fillRect(-1.3, ey - .55, 2.2, .3); }
+  else { lens(-1.22, 1.16, .86); lens(1.22, 1.16, .86); g.fill(); g.fillStyle = '#4a2a18'; g.fillRect(-.3, ey - .6, .6, .32); }
+  g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(dir === 'side' ? 1.2 : -1.5, ey - .35, .5, .22); }
 const onPhone = (p, act, t, seed) => !p.moving && (seed % 1) > .82 && (!act || ['sit', 'lounge', 'stroll', 'stand'].includes(act)) && Math.sin(t * .12 + seed * 7) > .2;
 const handAt = (f, k, sy = 0) => f?.hand ? [(f.hand[0] - f.x - f.ox) * k, (f.hand[1] - f.oy) * k + sy] : null;
 function inHand(g, act, p, H, dir, t, seed, sy, hand, held) {

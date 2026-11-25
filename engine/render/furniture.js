@@ -724,6 +724,10 @@ function sideTable(g, o) { const c = o.c || wood(o, 'walnut'); shadow(g, 5, -1, 
 function chair(g, o) { // a single chair: a dining chair, a bistro chair, a desk chair; facing 'up' shows its back
   const c = o.c || wood(o, 'walnut'), seat = o.seat || shade(c, 1.15), bistro = o.style === 'bistro'; shadow(g, 5, -1, 5, 1.6, .2);
   if (o.facing === 'up') { g.fillStyle = seat; g.fillRect(1.5, -9, 7, 3); g.fillStyle = c; if (bistro) { g.strokeStyle = c; g.lineWidth = .9; g.beginPath(); g.arc(5, -12, 4, Math.PI, 0); g.stroke(); g.fillRect(1, -12, .9, 12); g.fillRect(8.1, -12, .9, 12); } else { g.fillRect(1.5, -17, 7, 2); g.fillRect(1.5, -17, 1.2, 17); g.fillRect(7.3, -17, 1.2, 17); g.fillRect(3.2, -15, 3.6, 1); } return; }
+  if (o.facing === 'left' || o.facing === 'right') { // LIVES: turned sideways, in profile: the back on the far side, the seat open toward where it faces
+    g.save(); if (o.facing === 'left') { g.translate(10, 0); g.scale(-1, 1); } g.fillStyle = c;
+    if (bistro) { g.strokeStyle = c; g.lineWidth = .9; g.beginPath(); g.moveTo(2.2, -9); g.quadraticCurveTo(.6, -14, 2.6, -18); g.stroke(); } else g.fillRect(1.4, -19, 1.6, 13);
+    g.fillStyle = vgradFill(g, -9.5, -6, shade(seat, 1.1), shade(seat, .85)); rrect(g, 1.4, -9.5, 7.6, 3.2, 1); g.fill(); legs(g, 2, 8.4, -6, 6, c, 2); g.restore(); return; }
   if (bistro) { g.strokeStyle = c; g.lineWidth = .9; g.beginPath(); g.arc(5, -15, 4, Math.PI, 0); g.stroke(); g.fillStyle = c; g.fillRect(1, -15, .9, 8); g.fillRect(8.1, -15, .9, 8); }
   else { g.fillStyle = c; g.fillRect(1.5, -19, 7, 2); g.fillRect(1.5, -19, 1.2, 10); g.fillRect(7.3, -19, 1.2, 10); g.fillStyle = shade(c, .85); g.fillRect(3.2, -17, 3.6, 6); }
   g.fillStyle = vgradFill(g, -9, -6, shade(seat, 1.1), shade(seat, .85)); rrect(g, 1, -9.5, 8, 3.5, 1); g.fill(); legs(g, 1.5, 8.5, -6, 6, c, 2);

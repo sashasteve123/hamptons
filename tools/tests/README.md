@@ -11,6 +11,11 @@ Serve the repo root first (`python3 -m http.server 8765` from the repo root, or 
 - `lore`: their stories told day by day as closeness rises (in order, once, one a day), What do you think of…, a background life, a memory while playing someone.
 - `arcs` (`[port]`): their own summers fast-forwarded and driven to different endings (helped, tempted, told on), dilemmas in the talk and staged as scenes and what comes back days later, the reputation in words and the People panel line (screenshots `arcs-*`); `arcs-props`: photographs the things their summers leave about (`props-*`).
 - `ease`: the Now card, who's this (hover and a long press), money sense, notices by priority, the map's one-tap sheet and usual places, the route on the ground; desktop and phone (`node tools/tests/ease.mjs [port] [outDir]`).
+- `lives`: their own lives: fast-forwards a few days and logs what the cast did without you (plans, rows, making up, a kiss,
+  feelings before and after, what the town can overhear, rumours, what they said), walks in on some of it (screenshots), the
+  Now card, moods in a room (sunglasses, head down, arms folded, glances), someone avoiding someone, and the kind words
+  (`node tools/tests/lives.mjs [days]`). `moodsheet`: each mood standing, in profile, seated and as a portrait; `moodfaces`: every core face (and a few more) calm and in a mood, side by side (`node tools/tests/moodfaces.mjs tag hungover core`). `seatsheet`:
+  seated people in real rooms drawn as the game draws them (chairs, a sofa, Café Lila, Ondine's tables), bigger. `seatscan`: every place's sit spot and every venue seat, and what it sits on (prints any on the bare floor).
 - `walk`, `figures`, `sit`, `sitzoom`, `faces`: contact sheets of people: the walk cycle, any outfit walking, standing, holding or seated, seated figures (`sitzoom`: big, standing for comparison, seated front/side/back on a chair and on the ground), portraits.
 - `prof`, `levels`, `gov`, `walkfps`, `pathcmp`, `cpubench`: performance tools (profiles, quality levels, the governor, frame pacing while walking, A* check; `cpubench`: the main thread's CPU per frame at the busy spots and venues, and the longest task after arriving, robust on a shared machine).
 

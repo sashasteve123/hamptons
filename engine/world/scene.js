@@ -293,7 +293,8 @@ export function addFurniture(sc, f) {
   if (f.lamp !== false && f.t === 'nightstand') sc.lights.push({ x: ax + w * TS / 2, y: ay - 22, r: 40, c: [255, 214, 160], kind: 'lamp' });
   if (f.t === 'vanity' && (f.mirror === 'hollywood')) sc.lights.push({ x: ax + w * TS / 2, y: ay - 40, r: 44, c: [255, 240, 210], kind: 'lamp', always: true });
   // a seat's spot: in front of it, or (facing 'up', like pews and theatre seats) on it, facing away from you
-  if (f.id) for (const id of [f.id, ...(f.alias || [])]) sc.spots[id] = f.facing === 'up' ? [f.x + Math.floor(w / 2), f.y + d - 1, def.use, 'up'] : f.facing === 'left' || f.facing === 'right' ? [f.x + Math.floor(w / 2), f.y + d - 1, def.use, f.facing] : [f.x + Math.floor(w / 2), f.y + d, def.use];
+  if (f.id) for (const id of [f.id, ...(f.alias || [])]) sc.spots[id] = f.facing === 'up' ? [f.x + Math.floor(w / 2), f.y + d - 1, def.use, 'up'] : f.facing === 'left' || f.facing === 'right' ? [f.x + Math.floor(w / 2), f.y + d - 1, def.use, f.facing] : [f.x + Math.floor(w / 2), f.y + d, def.use, def.use === 'eat' ? 'up' : undefined]; // LIVES: at a table, facing it
+  if (f.id && f.t === 'booth') [f.id, ...(f.alias || [])].forEach((id, i) => { sc.spots[id] = i % 2 ? [f.x + w - 1, f.y + d - 1, 'sit', 'left'] : [f.x, f.y + d - 1, 'sit', 'right']; }); // LIVES: in the booth (its benches face each other), not on the floor in front
   return obj;
 }
 

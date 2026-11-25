@@ -221,7 +221,7 @@ export function drawBody(g, spec, geo, skin) {
   else if (seated && geo.seat) for (const l of legs) { const s = l.s, hy = hipJY + 3 * u;
     if (side) { l.H3 = [s * 1.2 * u, hy, -1 * u]; l.K3 = [s * 1.2 * u, Math.min(floor - kneeH, hy + 1.2 * u), thighZ + (s > 0 ? 0 : .8 * u)]; const a = planted(l.K3[2] + .8 * u + zOff - fl * .3, p0).a; l.A3 = [s * 1.2 * u, a[1], a[0]]; }
     else { // (the lap drawn a little deeper than the camera would see it, 13u, so it reads as a lap and the knees as nearest)
-      const zk = 13 * u / D, kx = s * (m ? 3.7 : 2.3) * u, ax = s * (m ? 3.9 : 2.1) * u, fz = zk + .9 * u; l.H3 = [hipLat(s) * .92, hy, 0]; l.K3 = [kx, floor - 24 * u, zk]; const a = planted(0, p0).a; l.A3 = [ax, a[1], fz]; } }
+      const zk = 10 * u / D, kx = s * (m ? 3.5 : 2.4) * u, ax = s * (m ? 3.3 : 2.0) * u, fz = zk + 1 * u; l.H3 = [hipLat(s) * .92, hy, 0]; l.K3 = [kx, hy + .8 * u, zk]; const a = planted(0, p0).a; l.A3 = [ax, a[1], fz]; } }
   else if (seated) for (const l of legs) { const s = l.s, hy = hipJY + 3 * u;
     if (side) { l.H3 = [s * 1.2 * u, hy, -1 * u]; l.K3 = [s * 1.2 * u, floor - 28 * u, 21 * u + (s > 0 ? 0 : .8 * u)]; const a = planted(l.K3[2] + 1.6 * u + zOff - fl * .3 + 1 * u, p0).a; l.A3 = [s * 1.2 * u, a[1], a[0]]; }
     else { const kx = s * (m ? 3.9 : 2.1) * u, ax = s * (m ? 4.1 : 1.8) * u; l.H3 = [hipLat(s), hy, 0]; l.K3 = [kx, floor - 29.5 * u, 0]; const a = planted(0, p0).a; l.A3 = [ax, a[1], 0]; } }
@@ -256,8 +256,8 @@ export function drawBody(g, spec, geo, skin) {
         if (!back) { g.fillStyle = rgb(tr.c, lum(tr.c) < .25 ? 1.6 : 1.12, .45 * a); g.beginPath(); g.ellipse(l.K[0] - .3 * u, l.K[1] - .9 * u, kw * .6, .8 * u, 0, 0, 7); g.fill(); } }
       else { g.fillStyle = `rgba(120,60,50,${.1 * a})`; g.beginPath(); g.ellipse(l.K[0], y0 + .5 * u, kw * .85, 1.1 * u, 0, 0, 7); g.fill(); } }
     if (seated && !side) { // seated, from the front: the thighs come toward us (their tops in the light), the shins drop into the shade under the knees
-      g.save(); path(); g.clip(); const SG = g.createLinearGradient(0, l.K[1], 0, l.A[1]); SG.addColorStop(0, 'rgba(74,34,32,.28)'); SG.addColorStop(.25, 'rgba(74,34,32,.34)'); SG.addColorStop(1, 'rgba(74,34,32,.15)'); g.fillStyle = SG; g.fillRect(l.K[0] - 6 * u, l.K[1], 12 * u, l.A[1] - l.K[1]);
-      const TG = g.createLinearGradient(0, l.H[1], 0, l.K[1]); TG.addColorStop(0, 'rgba(255,248,240,0)'); TG.addColorStop(.6, 'rgba(255,248,240,.2)'); TG.addColorStop(1, 'rgba(255,248,240,.28)'); g.fillStyle = TG; g.fillRect(l.K[0] - 7 * u, l.H[1], 14 * u, l.K[1] - l.H[1]); g.restore();
+      g.save(); path(); g.clip(); const SG = g.createLinearGradient(0, l.K[1], 0, l.A[1]); SG.addColorStop(0, 'rgba(66,30,30,.44)'); SG.addColorStop(.3, 'rgba(66,30,30,.34)'); SG.addColorStop(1, 'rgba(66,30,30,.16)'); /* LIVES: deeper under the lap */ g.fillStyle = SG; g.fillRect(l.K[0] - 6 * u, l.K[1], 12 * u, l.A[1] - l.K[1]);
+      const TG = g.createLinearGradient(0, l.H[1], 0, l.K[1]); TG.addColorStop(0, 'rgba(255,248,240,0)'); TG.addColorStop(.5, 'rgba(255,248,240,.26)'); TG.addColorStop(1, 'rgba(255,248,240,.4)'); g.fillStyle = TG; g.fillRect(l.K[0] - 7 * u, l.H[1], 14 * u, l.K[1] - l.H[1]); g.restore();
       const kc = g.createRadialGradient(l.K[0] - .4 * u, l.K[1] - .5 * u, .2 * u, l.K[0], l.K[1], B.knee * u * 1.5); kc.addColorStop(0, 'rgba(255,250,240,.32)'); kc.addColorStop(1, 'rgba(255,250,240,0)'); g.fillStyle = kc; g.beginPath(); g.arc(l.K[0], l.K[1], B.knee * u * 1.5, 0, 7); g.fill();
       g.strokeStyle = tr ? rgb(tr.c, lum(tr.c) < .25 ? 1.8 : .6, .5) : 'rgba(110,60,50,.25)'; g.lineWidth = .35 * u; g.beginPath(); g.moveTo(l.K[0] - B.knee * u * (tr ? 1.3 : .95), l.K[1] + .9 * u); g.quadraticCurveTo(l.K[0], l.K[1] + 2 * u, l.K[0] + B.knee * u * (tr ? 1.3 : .95), l.K[1] + .9 * u); g.stroke(); }
     if (!tr && (st === 'boots' || st === 'riding_boots')) { const top = lerp2(l.A, l.K, st === 'riding_boots' ? .88 : .55), bp = tube(g, [l.A, lerp2(l.A, top, .5), top], [B.ankle * u * 1.35, B.calf * u * 1.12, B.calf * u * 1.12]); round(g, bp, sh.c, l.A, top, B.calf * u * 1.2, { dim: dim(l), sheen: true }); }
@@ -324,7 +324,8 @@ export function drawBody(g, spec, geo, skin) {
   const arms = [-1, 1].map(s => {
     const lt = legs[s < 0 ? 0 : 1].t; let a, flex, abd = B.abd, inw = 0, wf = .14;
     if (hold && s === holdS && !back) { a = .14; flex = 2.2; abd = .14; inw = -.38; wf = -.35; }
-    else if (seated) { a = .3; flex = .4; abd = .05; inw = -.22; wf = .25; }
+    else if (geo.fold && !back) { a = .24; flex = 1.55; abd = .08; inw = -1.15; wf = .05; } // LIVES: arms folded across the chest (cross, or keeping someone out)
+    else if (seated) { a = .3; flex = side ? .4 : 1.05; abd = .05; inw = side ? -.22 : -.5; wf = .25; } // LIVES: from the front the hands come forward onto the lap
     else if (gait) { const c = Math.cos(2 * Math.PI * (lt - .06)); a = -B.swing * (side ? .85 : 1) * amp * c; flex = .22 + (side ? .3 : .62) * amp * Math.max(0, -c) ** 1.2; abd += .04 * c; inw = -.3 * amp * Math.max(0, -c); wf = .14 + .15 * Math.max(0, -c); }
     else { a = .03; flex = .2; }
     const S3 = [s * (B.sh - B.up * (m ? 1.1 : .95)) * u + (side ? 0 : shX), Y(2.8 + B.up * (m ? .9 : .8)) + (gait && !side ? -s * sw0 * .3 * u : 0), side ? 0 : gait ? -.7 * u * amp * Math.cos(2 * Math.PI * (lt - .06)) : 0];
@@ -356,6 +357,10 @@ export function drawBody(g, spec, geo, skin) {
   const behind = ar => side ? ar.s < 0 : ar.z < -1.6 * u && !seated;
   for (const ar of arms) if (behind(ar)) drawArm(ar);
   const legOrder = side ? [legs[0], legs[1]] : legs.slice().sort((a, b) => (back ? b.K3[2] - a.K3[2] : a.K3[2] - b.K3[2]));
+  if (seated && geo.seat && !side && !back && !geo.ground) { // LIVES: the shade under the seat, between and behind the shins: the lap reads as a ledge
+    const [l0, l1] = legs, x0 = Math.min(l0.K[0], l1.K[0]) - B.knee * u * 1.6, x1 = Math.max(l0.K[0], l1.K[0]) + B.knee * u * 1.6, y0 = Math.min(l0.K[1], l1.K[1]), y1 = Math.max(l0.A[1], l1.A[1]);
+    const UG = g.createLinearGradient(0, y0, 0, y1); UG.addColorStop(0, 'rgba(40,22,26,.46)'); UG.addColorStop(.7, 'rgba(40,22,26,.3)'); UG.addColorStop(1, 'rgba(40,22,26,0)'); g.fillStyle = UG;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0); g.lineTo(x1 - .8 * u, y1); g.lineTo(x0 + .8 * u, y1); g.closePath(); g.fill(); }
   if (!(seated && back)) for (const l of legOrder) drawLeg(l);
 
   // ---- the torso ----

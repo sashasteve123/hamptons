@@ -123,8 +123,9 @@ function* dressSheet(painted, src, col, job, onBase) {
       f.p = { x: f.x, w: f.w, h: f.h, ox: f.ox, oy: f.oy }; if (alias(f)) { f.alias = alias(f); continue; } Object.assign(f, { x, w, h: f.h + PAD, ox: kind === 'sit' && dir === 'side' ? 36 : w / 2 }); x += w; }
     for (const dir of ['front', 'side', 'back']) { const b = frames.find(f => f.key === `stand:${dir}:0`); if (!b) continue; const w = dir === 'side' ? 88 : 72, h = b.h;
       for (let k = 0; k < GN; k++) add({ key: `gait:${dir}:${k}`, dir, gait: k, base: b.key, w, h, ox: w / 2, oy: b.oy });
-      const cut = Math.round(b.oy * .56), sw = dir === 'side' ? 104 : 72, sox = dir === 'side' ? 36 : 36, soy = Math.round(b.oy * .74); // the floor under the hips: seated, the head is lower than standing (dress.js drawBody, seat)
+      const cut = Math.round(b.oy * .56), sw = dir === 'side' ? 104 : 72, sox = dir === 'side' ? 36 : 36, soy = Math.round(b.oy * (dir === 'side' ? .74 : SEAT_FB)); // the floor under the hips: seated, the head is lower than standing (dress.js drawBody, seat)
       add({ key: `seat:${dir}`, dir, seat: true, base: b.key, w: sw, h, ox: sox, oy: soy, cut }); add({ key: `ground:${dir}`, dir, seat: true, ground: true, base: b.key, w: sw, h, ox: sox, oy: Math.round(b.oy * .52), cut }); // on a chair; on the ground (a blanket)
+      if (dir !== 'back') add({ key: `fold:${dir}`, dir, fold: true, base: b.key, w: 72, h, ox: 36, oy: b.oy }); // LIVES: arms folded (cross, or keeping someone out)
       if (dir !== 'back') { add({ key: `hold:${dir}`, dir, hold: true, base: b.key, w: dir === 'side' ? 76 : 72, h, ox: dir === 'side' ? 32 : 36, oy: b.oy }); add({ key: `seathold:${dir}`, dir, seat: true, hold: true, base: b.key, w: sw, h, ox: sox, oy: soy, cut }); } }
     for (const f of frames) if (f.alias) { const t = frames.find(x => x.key === f.alias); if (t) Object.assign(f, { x: t.x, w: t.w, h: t.h, ox: t.ox, oy: t.oy, cut: t.cut, seat: t.seat }); }
     src.meta.walk._gait = GN; src.meta.walk._w = x; }
@@ -195,7 +196,7 @@ function* dressSheet(painted, src, col, job, onBase) {
     const o = {}; cell(f, b.p, () => {
       if (col.hairLength === 'long') hairStamp('b' + f.dir, cx, ny, hairSway(ph, f.dir, u), q => longHairBack(q, HX, HY, u, f.dir, col, sex));
       if (col.hairDo) hairDoSprite(g, cx, ny, u, f.dir, col, false);
-      drawBody(g, col.spec, { cx, ny, feet: f.oy, floor: f.oy, u, dir: f.dir, step: 0, phase: ph, bob, seat: !!f.seat, ground: !!f.ground, hold: !!f.hold, sex, build: col.build, out: o }, skin); });
+      drawBody(g, col.spec, { cx, ny, feet: f.oy, floor: f.oy, u, dir: f.dir, step: 0, phase: ph, bob, seat: !!f.seat, ground: !!f.ground, hold: !!f.hold, fold: !!f.fold, sex, build: col.build, out: o }, skin); });
     f.hand = o.hold || o.hands[1] || null; };
   for (const f of frames) if (f.base && f.gait == null) { drawn(f); yield; } // seated and holding
   out._gait = {}; out._job = job; job.out = out; onBase(out); // it can be drawn now; the walk follows
@@ -206,6 +207,9 @@ function* dressSheet(painted, src, col, job, onBase) {
   delete out._job; return out;
 }
 const GN = 12, PAD = 12;
+// LIVES: seated from the front or behind, the shins are drawn shorter than life (knees close over the feet, the lap close under
+// the hips), so the figure is lower and squarer than standing and reads as seated at a glance; in profile the true L.
+export const SEAT_FB = .66;
 // long hair swings a little with the walk: side to side behind the hips (seen from the front or behind), back and forth in profile
 const hairSway = (ph, dir, u) => ph == null ? 0 : dir === 'side' ? (-.5 + .45 * Math.sin(2 * ph - .6)) * u : 1.1 * u * Math.sin(ph - .1 * Math.PI - 1.1);
 // lean a shape hung from (x, y0) so its lower end moves by `dx` over `len`
@@ -456,6 +460,7 @@ function beauty(g, d, L, W, cx, col, sex) {
     g.beginPath(); g.moveTo(x - w * .92, y + .4); g.quadraticCurveTo(x, y + (fem ? 5.4 : 4.2), x + w * .92, y + .4); g.quadraticCurveTo(x, y + 1.6, x - w * .92, y + .4); g.fill(); g.restore(); // lower lip
     g.save(); g.strokeStyle = `rgba(${c.map(v => Math.round(v * .5))},.45)`; g.lineWidth = .8; g.beginPath(); g.moveTo(x - w * .9, y + .3); g.quadraticCurveTo(x, y + 1.6, x + w * .9, y + .3); g.stroke(); g.restore(); // the line between
     if (fem && gloss) { const R = g.createRadialGradient(x + 2, y + 2.8, 0, x + 2, y + 2.8, 5); R.addColorStop(0, `rgba(255,245,245,${(glow ? .7 : .5) * gloss})`); R.addColorStop(1, 'rgba(255,245,245,0)'); g.fillStyle = R; g.beginPath(); g.ellipse(x + 2, y + 2.8, 5, 1.5, 0, 0, 7); g.fill(); } }
+  g.canvas._lm = { eyes, mouth, ey, cx, fy1 }; // LIVES: where the eyes and the mouth are, for a mood on the portrait (composePortrait)
   // 5. the hair: a soft sheen across the crown and down the lengths
   { const hm = document.createElement('canvas'); hm.width = W; hm.height = H; const hg = hm.getContext('2d'), hi = hg.createImageData(W, H); for (let i = 0; i < W * H; i++) if (L[i] === HAIR && d[i * 4 + 3] > 0) hi.data[i * 4 + 3] = 255; hg.putImageData(hi, 0, 0);
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.strokeStyle = glow ? 'rgba(255,240,200,.55)' : 'rgba(255,248,240,.32)'; x.lineWidth = 7; x.lineCap = 'round';
@@ -514,6 +519,56 @@ export function outfitColours(look, layers = [], wet, keepHair) {
 
 function shadeHex(h, f) { const [r, g, b] = hexToRgb(h); return '#' + [r, g, b].map(v => Math.round(v * f).toString(16).padStart(2, '0')).join(''); }
 
+// LIVES: a mood on the painted face, in the face's own pixels (lm: the eyes and the mouth beauty() found): happy (the corners
+// of the mouth up, the cheeks lifted and warm), sad (the corners down, the inner brows raised, wet lower lids), hungover (dark
+// sunglasses, a little pale), angry (the inner brows drawn down, the mouth pressed, a flush), in love (a rosy flush, a small
+// smile, more light in the eyes). Subtle, like the beauty pass; Alix keeps her glow (her flush stays softer).
+const MOODED = new Set(['happy', 'sad', 'hungover', 'angry', 'love']);
+function moodFace(g, lm, mood, glow) {
+  const { mouth, ey, cx } = lm, m = mouth || { x: cx, y: ey + 50 }, e2 = [...(lm.eyes || [])].sort((a, b) => a.x - b.x);
+  // the painted faces share one geometry (eyes about 24 either side of the middle, at 200): an eye found far from where an eye
+  // would be (a dark lock of hair, a brow, a hat) is put back where it belongs, from the other eye if that one is right
+  const okEye = e => e && Math.abs(Math.abs(e.x - cx) - 24) < 9 && Math.abs(e.y - 200) < 11;
+  const L0 = e2.find(e => e.x < cx), R0 = e2.find(e => e.x > cx), yy = okEye(L0) ? L0.y : okEye(R0) ? R0.y : 200;
+  const eyes = [okEye(L0) ? { ...L0, s: -1 } : { s: -1, x: cx - 24, y: yy }, okEye(R0) ? { ...R0, s: 1 } : { s: 1, x: cx + 24, y: yy }];
+  const blob = (x, y, rx, ry, c, op = 'source-over') => { const R = g.createRadialGradient(x, y, 0, x, y, rx); R.addColorStop(0, c); R.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.save(); g.globalCompositeOperation = op; g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = R; g.fillRect(x - rx, y - rx, rx * 2, rx * 2); g.restore(); };
+  const corners = (dy, a = .55, w = 1.3) => { g.save(); g.lineCap = 'round'; g.strokeStyle = `rgba(130,58,62,${a})`; g.lineWidth = w; g.filter = 'blur(.5px)';
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(m.x + s * 6.5, m.y + .6); g.quadraticCurveTo(m.x + s * 9.4, m.y + .4 + dy * .4, m.x + s * 11, m.y + dy); g.stroke(); } g.restore(); };
+  const brows = (inner, outer, a = .5) => { g.save(); g.lineCap = 'round'; g.strokeStyle = `rgba(60,36,34,${a})`; g.lineWidth = 2; g.filter = 'blur(.6px)';
+    for (const e of eyes) { const s = e.s; g.beginPath(); g.moveTo(e.x - s * 7, e.y - 13 + inner); g.quadraticCurveTo(e.x, e.y - 15 + (inner + outer) / 2, e.x + s * 8, e.y - 13 + outer); g.stroke(); } g.restore(); };
+  if (mood === 'happy' || mood === 'love') {
+    corners(mood === 'love' ? -1.8 : -2.6, glow ? .4 : .55);
+    for (const s of [-1, 1]) blob(cx + s * 30, ey + 20, 15, 8, `rgba(255,${mood === 'love' ? 150 : 175},${mood === 'love' ? 165 : 150},${glow ? .16 : mood === 'love' ? .3 : .2})`, 'multiply');
+    for (const s of [-1, 1]) blob(cx + s * 28, ey + 15, 9, 4, 'rgba(255,248,236,.35)', 'screen');
+    for (const e of eyes) { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(e.x - 1.5, e.y + 1.4, mood === 'love' ? 1.3 : .9, 0, 7); g.fill(); g.save(); g.strokeStyle = 'rgba(120,70,60,.28)'; g.lineWidth = .8; g.beginPath(); g.moveTo(e.x - 6, e.y + 4.6); g.quadraticCurveTo(e.x, e.y + 3.4, e.x + 6, e.y + 4.6); g.stroke(); g.restore(); } // smiling eyes
+    if (mood === 'love') blob(cx, ey + 10, 60, 50, 'rgba(255,190,200,.12)', 'screen'); }
+  else if (mood === 'sad') {
+    corners(2.4, .5); brows(-3.2, 1.2, .42);
+    for (const e of eyes) { blob(e.x, e.y + 4.5, 8, 2.6, 'rgba(220,110,115,.28)', 'multiply'); g.save(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .7; g.beginPath(); g.moveTo(e.x - 5, e.y + 3.4); g.quadraticCurveTo(e.x, e.y + 4.6, e.x + 5, e.y + 3.4); g.stroke(); g.restore(); }
+    blob(cx, ey + 20, 70, 60, 'rgba(150,170,200,.14)', 'multiply'); }
+  else if (mood === 'angry') {
+    brows(3.2, -2.2, .6); g.save(); g.strokeStyle = 'rgba(110,50,52,.45)'; g.lineWidth = 1.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(m.x - 8, m.y + .8); g.lineTo(m.x + 8, m.y + .8); g.stroke(); g.restore(); corners(1.2, .35);
+    for (const s of [-1, 1]) blob(cx + s * 30, ey + 20, 16, 8, 'rgba(230,90,90,.22)', 'multiply'); }
+  else if (mood === 'hungover') {
+    blob(cx, ey + 20, 70, 60, 'rgba(205,220,200,.16)', 'multiply');
+    // big glamorous sunglasses, Jackie O's: soft tortoiseshell frames, rounded-square lenses a little wider at the top,
+    // dark at the brow and warmer below, a sheen across each; wide enough to cover the inner ends of the brows
+    const W2 = 17, T = 14, B = 15, lens = (x, y, s, i) => { const ix = x - s * W2, ox = x + s * W2, r = 11; g.beginPath(); // the inner edge sits square, the outer corner sweeps up a touch
+      g.moveTo(ix, y - T + 2); g.quadraticCurveTo(ix, y - T, ix + s * r * .6, y - T); g.lineTo(ox - s * r, y - T - 1.2); g.quadraticCurveTo(ox + s * 1.2, y - T - 1.2, ox + s * .6, y - T + r);
+      g.lineTo(ox - s * .6, y + B - r); g.quadraticCurveTo(ox - s * 1, y + B, ox - s * r, y + B); g.lineTo(ix + s * r, y + B); g.quadraticCurveTo(ix, y + B, ix, y + B - r); g.closePath(); };
+    const ly = (eyes[0].y + eyes[1].y) / 2 + 1, at = eyes.map(e => [e.x + e.s * 1.5, ly]);
+    g.save(); g.filter = 'blur(1.2px)'; g.fillStyle = 'rgba(40,24,20,.3)'; for (const [x, y] of at) { g.beginPath(); g.ellipse(x, y + B + 2, W2, 3, 0, 0, 7); g.fill(); } g.restore(); // a soft shadow on the cheeks
+    g.save();
+    for (const [i, [x, y]] of at.entries()) { const s = eyes[i].s;
+      lens(x, y, s, i); const LG = g.createLinearGradient(0, y - T, 0, y + B); LG.addColorStop(0, 'rgba(22,14,12,.97)'); LG.addColorStop(.55, 'rgba(46,28,22,.93)'); LG.addColorStop(1, 'rgba(96,60,42,.86)'); g.fillStyle = LG; g.fill();
+      g.save(); lens(x, y, s, i); g.clip(); g.fillStyle = 'rgba(255,246,236,.42)'; g.beginPath(); g.moveTo(x - 12, y - T); g.lineTo(x - 5, y - T); g.lineTo(x - 15, y + B); g.lineTo(x - 22, y + B); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,246,236,.18)'; g.beginPath(); g.moveTo(x - 2, y - T); g.lineTo(x + 1, y - T); g.lineTo(x - 8, y + B); g.lineTo(x - 11, y + B); g.closePath(); g.fill(); g.restore();
+      lens(x, y, s, i); g.lineWidth = 2.6; g.strokeStyle = '#4a2a18'; g.stroke(); // the frame, tortoiseshell
+      g.lineWidth = 1; g.strokeStyle = 'rgba(196,130,70,.75)'; g.setLineDash([2.2, 3.4, 1.2, 2.6]); g.lineDashOffset = i * 3; lens(x, y, s, i); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = 'rgba(255,230,200,.35)'; g.lineWidth = .7; g.beginPath(); g.moveTo(x - s * W2 + s * 3, y - T - .4); g.lineTo(x + s * W2 - s * 6, y - T - 1.4); g.stroke(); } // light along the top of the frame
+    { const [[x0, y0], [x1]] = at, i0 = x0 + W2, i1 = x1 - W2; g.strokeStyle = '#4a2a18'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(i0, y0 - T + 4); g.quadraticCurveTo((i0 + i1) / 2, y0 - T + 1, i1, y0 - T + 4); g.stroke(); } // the bridge
+    g.restore(); corners(1.4, .3); }
+}
 // A portrait: our hazy backdrop, the restyled sitter, Alix's glow. Size in CSS pixels x scale.
 export function composePortrait(face, opts = {}) {
   const scale = opts.scale || 4, PW = 100, PH = 120, c = document.createElement('canvas'); c.width = PW * scale; c.height = PH * scale;
@@ -522,6 +577,7 @@ export function composePortrait(face, opts = {}) {
   // the sitter fills the frame from the shoulders up, a little larger than life
   const k = Math.max(PW / face.width, PH / face.height) * 1.04, w = face.width * k, h = face.height * k;
   g.filter = 'saturate(1.16) contrast(1.12)'; g.drawImage(face, (PW - w) / 2, PH - h, w, h); g.filter = 'none';
+  if (face._lm && MOODED.has(opts.mood)) { g.save(); g.translate((PW - w) / 2, PH - h); g.scale(k, k); moodFace(g, face._lm, opts.mood, !!opts.glow); g.restore(); } // LIVES: the face wears the mood
   // a summer grade: the old candlelit rooms become hazy, sunlit ones (lifted, warmed, a little rose)
   g.save();
   g.globalCompositeOperation = 'screen'; g.fillStyle = 'rgba(255,226,206,.05)'; g.fillRect(0, 0, PW, PH);
@@ -536,6 +592,6 @@ export function composePortrait(face, opts = {}) {
   g.restore();
   if (opts.glow) { g.save(); g.globalCompositeOperation = 'screen'; const R = g.createRadialGradient(50, 44, 22, 50, 44, 60); R.addColorStop(0, 'rgba(255,226,160,0)'); R.addColorStop(.35, 'rgba(255,222,150,.28)'); R.addColorStop(1, 'rgba(255,222,150,0)'); g.fillStyle = R; g.fillRect(0, 0, PW, PH); g.restore(); sparkle(g, 50, 46, 18, 22); }
   if (opts.mood === 'drunk') { g.fillStyle = 'rgba(255,160,170,.1)'; g.fillRect(0, 0, PW, PH); }
-  finish(g);
+  finish(g); if (face._lm) c._lm = face._lm; // (where the eyes and the mouth are: tools)
   return c;
 }

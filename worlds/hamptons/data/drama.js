@@ -262,7 +262,7 @@ export default {
       inner: "Fiancé number three. Harper looks like she's just won something and can't remember why she wanted it.",
       rumour: "Harper Vanderhalte kissed Charlie Ashby in the drawing room at Grand Dune during the White Party",
       sets: 'harper_kissed_charlie', rel: [['harper', 'charlie', 0, 15], ['charlie', 'harper', 0, 12], ['charlie', 'bianca', -5, -8]] },
-    { id: 'bianca_charlie_terms', who: ['bianca', 'charlie'], at: 'linden_club', tile: [18, 5], hours: [11.5, 14.5], days: ['sat', 'sun'], season: 'autumn', after: 'harper_kissed_charlie',
+    { id: 'bianca_charlie_terms', who: ['bianca', 'charlie'], at: 'linden_club', tile: [11, 5], hours: [11.5, 14.5], days: ['sat', 'sun'], season: 'autumn', after: 'harper_kissed_charlie',
       beats: [
         ['bianca', "Everyone at this club knows where you were during the fireworks."],
         ['charlie', "Bianca, I can explain."],
@@ -509,7 +509,7 @@ export default {
       inner: "Thrown out by the man who owns the club and pays for the meetings. Max will be at the bar by seven, charging it to his father.",
       rumour: "Philippe Delacroix cut Max off in the middle of the Dune Club lobby",
       sets: 'max_cut_off', rel: [['max', 'delacroix', -10, 0], ['delacroix', 'max', -4, 0]] },
-    { id: 'dev_charlie_linden', who: ['charlie', 'dev'], at: 'linden_club', tile: [3, 5], hours: [12, 15], season: 'spring',
+    { id: 'dev_charlie_linden', who: ['charlie', 'dev'], at: 'linden_club', tile: [6, 5], hours: [12, 15], season: 'spring',
       beats: [
         ['charlie', "I've put your name forward again. Third time. The committee looked at me as if I'd brought a horse in."],
         ['dev', "Why? You don't even like me, Charlie."],
@@ -599,7 +599,7 @@ export default {
       rel: [['margaret', 'peter', -10, 0]] },
 
     // --- Alix (for whoever isn't her) ---
-    { id: 'alix_celeste_club', who: ['celeste', 'alix'], at: 'linden_club', tile: [18, 5], hours: [12, 15.5], days: ['sat', 'sun'], repeat: 28,
+    { id: 'alix_celeste_club', who: ['celeste', 'alix'], at: 'linden_club', tile: [11, 5], hours: [12, 15.5], days: ['sat', 'sun'], repeat: 28,
       beats: [
         ['celeste', "Your billboard's on the highway again. The new one. You look like you're about to say something clever."],
         ['alix', "I was about to sneeze. They kept that one."],

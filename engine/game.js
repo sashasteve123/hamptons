@@ -41,6 +41,7 @@ import { makeLore } from './sim/lore.js'; // LORE
 import { makeHooks } from './core/hooks.js'; // HOOKS
 import { makeEase } from './ui/ease.js'; // EASE
 import { makeVoice } from './sim/voice.js'; import { makeRegard } from './sim/regard.js'; import { makeCrowds } from './sim/crowds.js'; // MINDS
+import { makeOutings } from './sim/outings.js'; import { makeMoods } from './sim/moods.js'; // LIVES
 import { makeArcs } from './sim/arcs.js'; import { makeArcsUI } from './ui/arcs.js'; // ARCS
 import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim/friends.js'; // NIGHTS
 
@@ -820,7 +821,7 @@ export async function startGame(world, mount) {
       if ((frame.face = (frame.face || 0) + dt) > .6) { frame.face = 0; turnToTalk(G.peopleHere()); comeOver(frame.cv = (frame.cv || 0) + .6); slowDance(G.peopleHere()); }
       const here = G.peopleHere(), crowd = extras.here(sc, dt, clock, state.weather === 'storm' ? 'rain' : state.weather, here); // WILD: a storm empties the beach like rain
       if (sc.outdoor) footprints(sc, here.concat(crowd)); G._crowdCount = crowd.length;
-      const list = [...here, ...crowd].map(p => ({ z: p.y + (p.pose === 'lie' || p.pose === 'sleep' ? 6 : 0), drawPerson: (ctx, time) => { whoRing(ctx, p, time); drawFigure(ctx, p, time); }, x: p.x, y: p.y }));
+      const list = [...here, ...crowd].map(p => ({ z: p.y + (p.pose === 'lie' || p.pose === 'sleep' ? 6 : 0) + (p.pose === 'sit' && p._seatZ && p._seatZ.x === p.x && p._seatZ.y === p.y ? p._seatZ.z - p.y : 0) /* LIVES: behind a dining table, after it */, drawPerson: (ctx, time) => { whoRing(ctx, p, time); drawFigure(ctx, p, time); }, x: p.x, y: p.y }));
       G._bakeNow = frame.sc !== me.scene || G._bakeNext; G._bakeNext = false; frame.sc = me.scene; G._inFrame = true; // SMOOTH: the first frame somewhere new (behind the fade) bakes every sheet in view at once
       const mo = build.camera() || G.momentView(); // a moment: the camera leans in on it (or build mode frames the room)
       if (me.moving || mo) { look.x *= .88; look.y *= .88; } // the camera drifts back to you once you set off
@@ -976,6 +977,11 @@ export async function startGame(world, mount) {
   G.town = makeTown(G);
   G.on('tick', dt => G.town.tick(dt), { name: 'town' });
   // ==== /TOWN ====
+  // ==== LIVES ==== the cast's own plans with each other, whether or not you're there (sim/outings.js as G.outings), and how
+  // everyone feels, readable in their walk, their faces and where they sit (sim/moods.js as G.moods). Data world.outings, world.moods.
+  if (world.outings) G.outings = makeOutings(G);
+  if (world.moods) G.moods = makeMoods(G);
+  // ==== /LIVES ====
 
   // ==== FEEL ==== being there (sim/feel.js as G.feel, ui/feel.js, render/vehicles.js; data world.feel, world.weather.hurricane):
   // the sea (wade, swim, float, dive, splash, wet hair after), a sailboat (G.feel.sail, G.feel.race), a convertible with a radio

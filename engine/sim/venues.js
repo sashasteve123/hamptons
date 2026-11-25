@@ -52,10 +52,11 @@ export function makeVenues(G) {
     const furn = sc.objects.filter(o => o.kind === 'furniture' && inArea(o)), tables = furn.filter(o => SURFACES.has(o.t)), out = [];
     const add = (s, tbl) => { s.tx = tileOf(s.px); s.ty = tileOf(s.py - 4); s.key = `${d.id}:${Math.round(s.px)},${Math.round(s.py)}`; s.table = tbl; s.ap = approachOf(sc, s.tx, s.ty); if (s.ap && !out.some(q => Math.abs(q.px - s.px) < 6 && Math.abs(q.py - s.py) < 6)) out.push(s); };
     for (const o of tables) { const f = o.f, w = f.w || 1, D = (f.d || 1) * TS, ax = o.x, ay = o.y;
-      if (o.t === 'dining_table') for (let i = 0; i < w; i++) { const px = ax + i * TS + 8; if (free(sc, f.x + i, f.y + (f.d || 1))) add({ px, py: ay + 11, face: 'up', dish: [px, ay - 9] }, o); add({ px, py: ay - D + 20, face: 'down', dish: [px, ay - D + 10], top: true }, o); }
+      if (o.t === 'dining_table') for (let x = 6; x < w * TS - 4; x += 12) { const px = ax + x; // LIVES: on its own chairs (where furniture.js draws them), the far side just inside its edge (people.js seatFit sits them behind it)
+        if (free(sc, tileOf(px), f.y + (f.d || 1))) add({ px, py: ay + 11, face: 'up', dish: [px, ay - 9] }, o); add({ px, py: ay - D + 11, face: 'down', dish: [px, ay - D + 10], top: true }, o); }
       else if (o.t === 'booth') { add({ px: ax + 5, py: ay - 1, face: 'right', dish: [ax + 12, ay - 13.5] }, o); add({ px: ax + w * TS - 5, py: ay - 1, face: 'left', dish: [ax + w * TS - 12, ay - 13.5] }, o); }
       else if (o.t === 'bar' || o.t === 'counter' || o.t === 'pastry_case') { // stools in front (a row or two out), or simply standing at the bar
-        const stools = furn.filter(s => CHAIRS.has(s.t) && s.f.y > f.y && s.f.y <= f.y + 2 && s.f.x >= f.x - .5 && s.f.x < f.x + w);
+        const stools = furn.filter(s => CHAIRS.has(s.t) && s.t !== 'armchair' /* LIVES: a club chair by the bar isn't a bar stool */ && s.f.y > f.y && s.f.y <= f.y + 2 && s.f.x >= f.x - .5 && s.f.x < f.x + w);
         for (const s of stools) add({ px: s.x + 8, py: s.y - 3, face: 'up', dish: [s.x + 8, ay - (o.t === 'bar' ? 18 : 17)], stool: true }, o);
         if (o.t === 'bar' && !stools.length) for (let i = 0; i < w; i += 2) if (free(sc, f.x + i, f.y + 1)) add({ px: ax + i * TS + 8, py: ay + 8, face: 'up', dish: [ax + i * TS + 8, ay - 18], standing: true, pose: 'stand' }, o); }
       else if (o.t === 'table') { const W = w * TS, round = !!f.round;
@@ -318,6 +319,7 @@ export function makeVenues(G) {
   const api = {
     defs, byId, here, inside, openAt, hoursOf, seatsOf, freeSeats, pickSeats, seatNear, sitDown, serve, clearTable, live: () => live, staffOf, hostOf, keeperOf, waiterOf, items, choose, isDrink,
     walk, wait, hold, release, seatPerson, unperch, bring, tick, use, label, claimers, drawers, picOf, tray, stockOf, buy, readBook, sectionAt, addOutfit, owned, syncWardrobe, hh, pay, passTile, endScene,
+    reserve(p, s, mins = 90) { reserved[s.key] = { id: p.id, until: clock.time + mins }; }, // LIVES: keep a seat (pickSeats) for someone on their way (sim/outings.js: one table for two)
     // other systems: a seat for someone hungry, at an open place (a goal to walk to), or null
     seatFor(p, placeId) { const d = byId[placeId]; if (!d || d.type !== 'menu' || !openAt(d)) return null; const s = freeSeats(d).find(s => !s.standing) || null; if (!s) return null; reserved[s.key] = { id: p.id, until: clock.time + 90 };
       return { scene: d.scene, x: s.ap[0], y: s.ap[1], pose: 'sit', face: s.face, place: placeId, act: d.kind === 'bar' ? 'drink' : 'eat' }; },

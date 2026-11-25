@@ -648,7 +648,7 @@ const bookshop = { // Harbor Books, Café Lila next door, Mr Pike's back room, t
       acts: [{ t: 'Talk to the machine', mood: 2, say: ['"Avanti, bella." It hisses, considers you, and produces the best coffee on the East End. Lila was right all along.'] }] }),
     F('table', 20, 3, 1, 1, { id: 'lila_corner', round: true, things: ['coffee', 'book'], name: 'The corner table', desc: 'Isla\'s table, by the window. There is charcoal dust on it.',
       acts: [{ t: 'Sketch the room like Isla does', time: 30, mood: 3, say: ['Three customers, the pastry case, the light on the window. Your drawing is terrible. It is also, somehow, exactly this morning.'] }] }),
-    F('chair', 19, 3, 1, 1, { style: 'bistro', c: '#2f6a4a', seat: '#2f6a4a' }),
+    F('chair', 19, 3, 1, 1, { id: 'lila_corner_seat', style: 'bistro', facing: 'right', c: '#2f6a4a', seat: '#2f6a4a' }), // turned to its table (Isla's seat)
     // Café Lila: four bistro tables, a chair either side, an aisle down the middle to the street door
     F('chair', 14, 4, 1, 1, { style: 'bistro', c: '#2f6a4a', seat: '#2f6a4a' }), F('table', 14, 5, 1, 1, { id: 'lila_table_1', round: true, things: ['coffee', 'croissant'] }), F('chair', 14, 6, 1, 1, { style: 'bistro', facing: 'up', c: '#2f6a4a', seat: '#2f6a4a' }),
     F('chair', 18, 4, 1, 1, { style: 'bistro', c: '#2f6a4a', seat: '#2f6a4a' }), F('table', 18, 5, 1, 1, { id: 'lila_table_2', round: true, things: ['coffee', 'flowers'] }), F('chair', 18, 6, 1, 1, { style: 'bistro', facing: 'up', c: '#2f6a4a', seat: '#2f6a4a' }),

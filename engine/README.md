@@ -36,7 +36,7 @@ needs as data; nothing in here may name a Hamptons place or person.
   a body drawn by `dress.js` `drawBody`. Cells: each painted frame (`stand:*`, `stand+eve:*`, `sit:back:0`; a back step and
   the painted front/side sit share another cell, `f.alias`), the walk `gait:<dir>:<k>` (12 per direction, the body rising
   and falling, the head with it), `seat:<dir>` (on a chair, legs and all, hands in the lap), `ground:<dir>` (on the ground:
-  a blanket, the sand), `hold:<dir>` and `seathold:<dir>` (one hand up: a glass, a cup, a book, flowers, the phone). `f.hand`
+  a blanket, the sand), `hold:<dir>` and `seathold:<dir>` (one hand up: a glass, a cup, a book, flowers, the phone), `fold:<dir>` (arms folded: cross; front and side). `f.hand`
   is where the drawn hand is, and `inHand` puts what they hold there. Cells are 12px taller than the painting (the foot
   stepping toward you lands lower). **Baked a cell at a time** (`bakeSteps`, a generator): first every cell but the walk,
   then the sheet can be drawn (`restyle.sheet(src, col, { pri, dir, now })` returns what is ready, or null), then the walk one
@@ -45,14 +45,28 @@ needs as data; nothing in here may name a Hamptons place or person.
   `arrived()` and `settle()`), which is behind the fade, bakes everyone in view at once (`now`), and a figure drawn outside
   the frame loop (tools, tests) is baked at once too. `walkSheet` still bakes a whole sheet at once. The cache keeps the 120
   last drawn. Each cell is drawn in a cell-sized canvas and laid into the sheet (body, painted head, hair in front).
-- **Seated** (`seat:*`, `ground:*`): the cell's anchor is the floor under the hips, at .74 of the standing height (.52 on
-  the ground), so a seated head is lower than a standing one. On a chair the thighs lie level along the seat to the knees
-  (in profile an L; from the front they come toward you, drawn a little deeper than the camera would see them so the lap and
-  the knees read, the shins in the lap's shade, the feet in front, lower in the picture); on the ground the legs go out in
-  front, knees a little up. `people.js` `seatFit`: a seat's spot is the tile in front of it, so someone facing you from a
-  chair, sofa, armchair, bench or stool behind the spot is drawn 7 back, hips on its seat; outdoors a low seat (a prop's
-  `seatH`: café chairs, stumps, logs, beach chairs) lowers them onto it, a blanket (`seatH: 0`) or nothing at all to sit on
-  means the ground. The café table's spot is on its chair, facing the table (prop `chair`), never in the table.
+- **Seated** (`seat:*`, `ground:*`): the cell's anchor is the floor under the hips, at .74 of the standing height in profile
+  and `SEAT_FB` (.66) from the front or behind (.52 on the ground), so a seated head is lower than a standing one. In profile
+  the thighs lie level along the seat to the knees and the shins drop to the floor (an L). From the front they come toward
+  you as a short lap just under the hips (10u deep), the knees, the shins shorter than life straight down into the shade under
+  the seat (a dark wedge between and behind them), the feet close under the knees, the hands forward on the lap: lower and
+  squarer than standing, so it reads as seated at a glance. On the ground the legs go out in front, knees a little up.
+  `people.js` `seatFit` puts the hips on the seat as furniture.js draws it (`SEAT_TOP`, a sofa's from its depth); on a sofa,
+  an armchair or a chaise (`DEEP`) they sink in a little and, from the front, the shins are drawn at half length (`seatShin`:
+  the cell cut at the knees), so the lap is on the cushions, the feet just before the base and the arms and back frame them.
+  The anchor goes where the floor under the seat really is: facing you on a chair, sofa, armchair,
+  bench or stool, `SEAT_FLOOR` above the piece's front edge (the spot is the tile in front of it), centred on narrow pieces
+  (`SEAT_CX`: a chair or a stool is drawn from its tile's left edge); turned away on a chair that faces up, the hips on its
+  seat. At a dining table the far side sits *behind* it, facing you: sorted just after the table (`fit.z`, `p._seatZ`, read
+  by game.js), so its own far chairs are behind them, and cut off at the cloth (`fit.behind`), so the table hides the lap;
+  the near side sits on the near chairs with their backs to you. Both line up with the chairs the table draws (12 apart).
+  Outdoors a low seat (a prop's `seatH`: café chairs, stumps, logs, beach chairs) puts the hips on it, a blanket (`seatH: 0`)
+  or nothing at all to sit on means the ground. The café table's spot is on its chair, facing the table (prop `chair`),
+  never in the table. `venues.js` seats a dining table's diners on its own chairs (the far ones just inside its edge).
+  A place's spot named for a dining table faces it (`scene.js`: an 'eat' piece's spot is in front of it, facing up); a
+  booth's id is its left bench (facing right) and its first alias the right one (facing left), on the booth, not the floor;
+  a spot just in front of a bar that draws its own stools, facing up, sits on the nearest stool (`seatFit`); a chair turned
+  'left' or 'right' is drawn in profile (furniture.js), and armchairs by a bar are never taken for its stools.
 - **Bodies** (`drawBody`): proportions by sex (`BODY` in dress.js, refined by `look.build`), a little 3D rig projected
   front, side or back: two-bone legs (heel strike, toe-off, the knee coming through), arms swinging against them with the
   elbow bending forward, hips swaying over the standing leg; limbs shaded as cylinders lit from the upper left; shoes by
@@ -762,14 +776,14 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `act` | claim | `G.act` (E), before the thing in front of you | FEEL 20 (car, boat, sea, storm), SKILLS 10 (your party's menu, a dance) |
 | `use` | claim `(o)` | `use(o)` in game.js | VENUES (tables, seats, rails, shelves) |
 | `hint` | filter `(text, { key, orig })` | `ui.hint` | LOOPS 30 and VENUES 20 (a thing's own word), SKILLS 10 (Your party…, Dance), FEEL −10 (last: the car or the boat) |
-| `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, FEEL, LOOPS, LORE, EASE (when you last ate, your usual places) |
+| `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, OUTINGS, MOODS, FEEL, LOOPS, LORE, EASE (when you last ate, your usual places) |
 | `draw` | filter `(list, sc, state, time)` | `view.items` at the start of `view.draw` | FEEL 10 (boats, cars, people aboard), VENUES (plates, glasses, trays) |
 | `overlay` | emit `(ctx, time, sc)` | `view.overlay` | SKILLS 10 (string lights), EASE 5 (your route, dotted), the game (names, door pills, bubbles, the marker), build mode, CHEATS (secrets' glow), FEEL, debug −10 |
 | `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (where the car was left), CHEATS 10 (instant travel) |
 | `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (Drive there yourself): both add their way to `ui.goSheet` |
-| `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), SKILLS 10 (your guests) / build mode's seats |
+| `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), SKILLS 10 (your guests), OUTINGS 8 (out with someone), MOODS 7 (an hour alone by the water, drifting over to someone) / build mode's seats |
 | `talk` | claim `(npc, phone)` | `G.social.talk` | TOWN (news or a question first) |
-| `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), LOOPS 10 (ask for a recipe, the fair), SKILLS (charm) |
+| `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), OUTINGS 14 (what they did, or heard), MOODS 13 (their face wears the mood; "You seem far away"), LOOPS 10 (ask for a recipe, the fair), SKILLS (charm) |
 | `hush` | claim `(a, b, withPlayer)` | `G.social.exchange` | TOWN (small talk waits for a scene) |
 | `menu` | filter `(items, o)` | `G.skillMenu` | COZY |
 | `blocking` / `back` | claim | `ui.blocking(skip)` / `ui.back` (Esc) | cook, build mode, fishing / fishing 40, People 30, build 20, cook 10 |
@@ -782,6 +796,7 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `inner` / `innerShow` | filter `(text, item)` | `ui.inner` when a line is queued / when its turn comes ('' = drop it) | MINDS (notes the place and hour; drops what's stale, doesn't fit or was just thought) |
 | `greet` | filter `(greet, npc, { phone })` | `social.talk`, after ROMANCE's hurt hello | MINDS (still cool after being stood up, sorry, the first hello after an evening) |
 | `remembered` | emit `(npcId, kind, data)` | `G.memory.note` | MINDS (a date's verdict onto its evening, the inner voice's events), FRIENDS (a friend covers for you, takes your side; a close friend is hurt) |
+| `now` | emit `{ add, out, me }` | the Now card's `lines()` (ui/ease.js) | OUTINGS (someone you like is out with someone: Go) |
 
 `talk` (claim) also has MINDS listening first (priority 50): it only notes when you last spoke to someone, and never claims.
 
@@ -889,6 +904,48 @@ frame, paused or not, which no hook does).
   three-quarters of an hour, and near closing the tables finish up one at a time; a seat kept for someone on their way to it
   isn't given to anyone else.
 <!-- ==== /MINDS ==== -->
+<!-- ==== LIVES ==== -->
+## Their own lives, and moods you can read (`sim/outings.js` as `G.outings`, `sim/moods.js` as `G.moods`; data `world.outings`, `world.moods`)
+
+- **Plans with each other.** Each morning (`pace.planAt`) a few plans are made (`pace.perDay`, `pace.gap` minutes apart, one
+  each a day): the world's `pairs` (who, which kinds, how often; a group goes when `need` of them are free) and anyone else
+  close enough (friendship 35+ both ways, not family) with a kind that `suits` them both. A plan is a kind (`kinds`: places, the
+  first open and not refused; hours; minutes; what they do; `venue`; `away`) at an hour both are free by their routine (not
+  `busy`, not past a `curfew`, not on a plan with you). At the hour the `decide` claim (priority 8, below your party's guests
+  and after a plan with you) sends them: one table at a restaurant (`G.venues.pickSeats` + `reserve`, then the venue seats and
+  serves them), side by side at a place's spots (facing each other), out on the water for a sail (gone from the dock until
+  it's over). They dress for it, and their card says so (`p.mind.why.kind = 'outing'`, `lines.nature.mind.outing`). Plans the
+  player slept through happen without you. You (whoever you play) are never in one: invitations to you are the notes'.
+- **How it went.** Closer both ways (the story's own ties drift at most 25 from where relations.js put them); a happy mood.
+  Now and then (`rows`: odds, what it was over) it goes wrong: they fall out (`G.lives.tell('fallout' | 'quarrel')`, so the
+  town stages it and people may ask your advice), keep away from each other (`state.outings.feud`) and make it up a day or
+  two later over coffee or a drink (`makeup`). Rivals who meet by chance in the room you're in have a cold word and keep a
+  wide berth. A romance the world allows (`hearts`) moves on, never further than `to` ('crush', 'kiss' once, 'dating'), the
+  kiss only at its places and hours, seen only if you're there (`G.pair` kiss, a line in the inner voice, through `G.calm`),
+  otherwise offscreen, and a secret one is never a rumour. Nobody proposes, gets engaged or marries.
+- **Hearing about it.** If you're there they talk (`talk`, `talkPairs`, through `G.calm` 'chatter'); afterwards the town
+  overhears it (events in `state.life.ev` with `o: 1`, which lives.js leaves out of its own weekly budget; `overheard`
+  templates merged into `world.town.overheard.news`), a friend tells you in conversation (`told`, the `talkMenu` hook, each
+  once), the Now card shows "Alix is at Ondine with Celeste · Go" (the `now` hook, ui/ease.js) when someone you like is out,
+  dinners and nights out become rumours, and what they think of each other (lore's "What do you think of…") follows the
+  feelings. `G.outings.debug` (`plan()`, `list()`, `log()`, `force(kind, who, inMins)`, `row(a, b)`) for tests.
+- **Moods** (`G.moods.of(p)` = `{ k, w }`): heartbroken (a break-up), hungover (the morning after a night out: their evening's
+  routine, an outing, or what they drank where you saw), angry (a row), avoid (a feud with someone in the room), love (the
+  one they're seeing, or a kiss, in the room), sad (low mood), happy (a good afternoon, high mood). `feel(id, k, hours, w)`,
+  `clear(id, k)`; G.lives news and outings feed it. Every 1.5 s, for the room you're in, `p._ml` (the look) and `p._pace`
+  (people.js): a lighter step (happy, love), slower with the head down (sad, heartbroken: the painted head drawn lower,
+  `figImg`), sunglasses indoors and a hand to the head (hungover: `shades`, the `hold` cell), a quick stride with arms folded
+  (angry, avoiding: the `fold` cells), a glance away from the one they're angry with and toward the one they love (`p.glance`),
+  a rare emote. What they do (the `decide` claim, priority 7): heartbroken (or sometimes sad) goes to sit alone for an hour at
+  the spot of `alone` furthest from anyone, facing the water; avoiding someone leaves the room when they come in
+  (`G.wants.force` home, `avoidGap`); in love drifts over to stand by them. Portraits wear it: `G.portrait(p, mood)` with
+  'happy', 'sad', 'hungover' (big tortoiseshell Jackie O sunglasses over the eyes), 'angry', 'love' (restyle.js `moodFace`, from
+  the eyes and mouth `beauty()` found, an eye found where no eye could be put back where the painted faces have them; Alix's glow
+  kept); the talk box uses it. **Kind words**: a mood adds "You seem far away" (`talk.<mood>.ask`) to the talk menu once a day;
+  their answer (their `voices` first), then two kind replies and a wrong one: the kind lift their mood, warm them to you,
+  shorten a sad or angry spell and are remembered (`kind_word`); the wrong cost a little (`wrong_word`). Saved as
+  `state.moods` (episodes, what was asked, pruned) and `state.outings` (plans, the log of 40, feuds, mends, hearts).
+<!-- ==== /LIVES ==== -->
 <!-- ==== ARCS ==== -->
 ## Their own summers, choices that come back, a reputation (`sim/arcs.js` as `G.arcs`, `ui/arcs.js` as `G.arcsUI`; data `world.arcs`)
 

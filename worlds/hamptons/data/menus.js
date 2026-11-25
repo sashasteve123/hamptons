@@ -45,14 +45,14 @@ export default {
     ],
     words: {
       greet: ['Good evening. A table for {n}?', 'Welcome back to Ondine. This way, if you please.', 'Ah. We were hoping you would come in tonight.'],
-      best: ['The window table. Of course.', 'Your table is ready. The window, naturally.'],
+      best: ['The best table. Of course.', 'Your table is ready. The one under the chandelier, naturally.'],
       seat: ['Your table. The menu is coming.', 'Here we are. May I bring you something to begin?'],
       order: ['An excellent choice.', 'Very good. Gabriel will be pleased.', 'Of course. Right away.'],
       serve: ['Bon appétit.', 'From Gabriel. Bon appétit.', 'Enjoy it. Slowly, if you can.'],
       bill: ['Whenever you are ready.', 'No hurry at all.'],
       closed: 'Ondine is dark. The chairs are up on the tables and the candles are out.',
       tipYes: 'A little bow, deeper than the one before.', tipNo: 'The smile stays exactly where it was. The maître d\' will remember.',
-      inner: ['The window table means something here. Everyone looks to see who gets it.', 'Candles, white linen, and a room listening to itself.'],
+      inner: ['The best table means something here. Everyone looks to see who gets it.', 'Candles, white linen, and a room listening to itself.'],
     },
   },
   dune_club_bar: {
@@ -80,7 +80,7 @@ export default {
     },
   },
   linden_club: {
-    kind: 'restaurant', seatAll: true, tier: 3, room: 'The Linden Hill Club', staff: ['linden_club'], roles: ['waitress', 'staff_hotel'], pass: [2, 3],
+    kind: 'restaurant', seatAll: true, tier: 3, room: 'The Linden Hill Club', staff: ['linden_club'], roles: ['waitress', 'staff_hotel'], pass: [20, 9], // the service door by the garden hall (lunch comes up from the kitchens below), not the members' bar
     host: 'the club steward', best: 'linden_table_1',
     menu: [
       { s: 'Luncheon', items: [
