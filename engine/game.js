@@ -45,6 +45,7 @@ import { makeVoice } from './sim/voice.js'; import { makeRegard } from './sim/re
 import { makeOutings } from './sim/outings.js'; import { makeMoods } from './sim/moods.js'; // LIVES
 import { makeArcs } from './sim/arcs.js'; import { makeArcsUI } from './ui/arcs.js'; // ARCS
 import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim/friends.js'; // NIGHTS
+import { makeGames } from './sim/games.js'; import { makeGamesUI } from './ui/games.js'; // GAMES
 import { makeConverse } from './sim/converse.js'; // TALK
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
@@ -1096,6 +1097,12 @@ export async function startGame(world, mount) {
   if (world.arcs) { G.arcs = makeArcs(G); G.arcsUI = makeArcsUI(G); }
   // ==== /ARCS ====
 
+  // ==== GAMES ==== things to actually play, where they belong (sim/games.js as G.games, ui/games.js and ui/play/*.js; data
+  // world.games): a rally on the court, croquet, dancing in time, a cocktail, the helm, plating; and the table and the
+  // seating for a party at home. Each joins through hooks (menu, act, talkMenu, tick, blocking, back, diary) and the
+  // venue chip; the quick way is always still there.
+  if (world.games) { G.gamesUI = makeGamesUI(G, ui, uiRoot); G.games = makeGames(G, G.gamesUI); }
+  // ==== /GAMES ====
   // ==== TALK ==== a shorter talk menu (the few that fit first, More… for the rest) and conversations that branch: they ask
   // you things, you answer in a tone, and it is remembered (sim/converse.js as G.converse; data world.converse)
   if (world.converse) G.converse = makeConverse(G);

@@ -12,12 +12,12 @@ import { chord, scaleOf, nearest, step, voice, melodyNote, SCALES, pc } from './
 
 export function sequencer(E, plan) { // (exported for the radio, radio.js)
   const q = []; let next = null;
-  const seq = {
+  const seq = { bars: [], // GAMES: [start, end] of the bars planned lately (audio clock)
     at(t, f) { q.push([t, f]); },
     fill(until) {
       const now = E.now();
       if (next == null || next < now - 1) next = now + 0.12; // the first bar, or back in time after a long stall
-      let guard = 0; while (next < until + 0.4 && guard++ < 64) next = plan(next);
+      let guard = 0; while (next < until + 0.4 && guard++ < 64) { const t0 = next; next = plan(next); seq.bars.push([t0, next]); if (seq.bars.length > 12) seq.bars.shift(); } // GAMES: where the bars fall (dancing in time)
       q.sort((a, b) => a[0] - b[0]);
       let k = 0; while (k < q.length && q[k][0] < until) k++;
       // anything already late is dropped, not played in a heap (a stalled main thread must not make a cluster of notes)
@@ -387,11 +387,11 @@ function organStyle(E, out) {
 export const STYLES = {
   piano: { make: (E, o) => pianoStyle(E, o), banks: ['piano'], sends: { hall: 0.42 }, trim: 13.5 },
   nocturne: { make: (E, o) => pianoStyle(E, o, { sparse: true }), banks: ['piano'], sends: { hall: 0.5 }, trim: 12.0 },
-  jazz: { make: (E, o) => jazzStyle(E, o), banks: ['piano', 'bass', 'kit'], sends: { room: 0.22 }, trim: 4.2 },
-  ballad: { make: (E, o) => jazzStyle(E, o, { tempo: [84, 96] }), banks: ['piano', 'bass', 'kit'], sends: { room: 0.25 }, trim: 4.6 },
-  house: { make: (E, o) => houseStyle(E, o), banks: ['kit', 'epiano'], sends: { room: 0.16 }, trim: 0.0 },
-  disco: { make: (E, o) => discoStyle(E, o), banks: ['kit', 'epiano'], sends: { room: 0.18 }, trim: -2.0 },
-  balearic: { make: (E, o) => discoStyle(E, o, { flavor: 'balearic' }), banks: ['kit', 'guitar'], sends: { room: 0.2 }, trim: -2.2 },
-  waltz: { make: (E, o) => waltzStyle(E, o), banks: [], sends: { hall: 0.38 }, trim: 5.0 },
+  jazz: { make: (E, o) => jazzStyle(E, o), banks: ['piano', 'bass', 'kit'], sends: { room: 0.22 }, trim: 4.2, meter: 4 },
+  ballad: { make: (E, o) => jazzStyle(E, o, { tempo: [84, 96] }), banks: ['piano', 'bass', 'kit'], sends: { room: 0.25 }, trim: 4.6, meter: 4 },
+  house: { make: (E, o) => houseStyle(E, o), banks: ['kit', 'epiano'], sends: { room: 0.16 }, trim: 0.0, meter: 4 }, // meter: beats in a planned bar (GAMES: dancing in time)
+  disco: { make: (E, o) => discoStyle(E, o), banks: ['kit', 'epiano'], sends: { room: 0.18 }, trim: -2.0, meter: 4 },
+  balearic: { make: (E, o) => discoStyle(E, o, { flavor: 'balearic' }), banks: ['kit', 'guitar'], sends: { room: 0.2 }, trim: -2.2, meter: 4 },
+  waltz: { make: (E, o) => waltzStyle(E, o), banks: [], sends: { hall: 0.38 }, trim: 5.0, meter: 3 },
   organ: { make: (E, o) => organStyle(E, o), banks: [], sends: { hall: 0.75 }, trim: 0.1 },
 };

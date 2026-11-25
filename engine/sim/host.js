@@ -108,7 +108,7 @@ export function makeHost(G, { dress }) {
       for (const [id, s] of Object.entries(sc.spots)) if (Array.isArray(s) && s[2] === 'sit' && roomIds.has(sc.roomAt?.[s[1]]?.[s[0]]) && (s[3] || sc.solid[s[1]]?.[s[0]] === false)) lay.seats.push([s[0], s[1], s[3] || 'down', id]);
       for (const o of sc.objects) if (o.kind === 'furniture' && o.t === 'dining_table' && roomIds.has(sc.roomAt?.[o.f.y]?.[o.f.x])) { const f = o.f, w = f.w || 1, d = f.d || 1;
         // the near side first (on the chairs along the table's edge), then the two ends, then the far side
-        for (let x = f.x; x < f.x + w; x++) if (sc.solid[f.y + d]?.[x] === false) lay.table.push([x, f.y + d, 'down']);
+        for (let x = f.x; x < f.x + w; x++) if (sc.solid[f.y + d]?.[x] === false) lay.table.push([x, f.y + d, 'up']); // GAMES: on the near chairs, backs to the room (people.js seatFit: face 'up'), not standing before them
         for (let y = f.y + d - 1; y >= f.y; y--) { if (sc.solid[y]?.[f.x - 1] === false) lay.table.push([f.x - 1, y, 'right']); if (sc.solid[y]?.[f.x + w] === false) lay.table.push([f.x + w, y, 'left']); }
         for (let x = f.x; x < f.x + w; x++) if (sc.solid[f.y - 1]?.[x] === false) lay.table.push([x, f.y - 1, 'down', 'far']);
         lay.cake ||= [f.x + w / 2, f.y + d / 2]; }
@@ -136,7 +136,7 @@ export function makeHost(G, { dress }) {
     const lay = layout(ev), list = coming(ev).filter(g => g.came || g.arriving).map(g => g.id), i = Math.max(0, list.indexOf(p.id)), ph = phaseOf(ev), k = kindOf(ev.kind), n = list.length;
     const pickT = (arr, j) => arr.length ? arr[j % arr.length] : null, seed = strHash(p.id + ev.id);
     const danceable = (D.danceable || []).includes(ev.music);
-    if ((ph === 'dinner' || ph === 'lunch') && ev.where === 'in' && lay.table.length && i < lay.table.length) { const t = lay.table[i]; return { x: t[0], y: t[1], pose: 'sit', face: t[2], act: 'eat', far: !!t[3] }; }
+    const seat = G.games?.seatOf?.(ev, p.id, lay.table.length); /* GAMES: your seating plan */ if ((ph === 'dinner' || ph === 'lunch') && ev.where === 'in' && lay.table.length && (seat != null || i < lay.table.length)) { const t = lay.table[seat ?? i]; return { x: t[0], y: t[1], pose: 'sit', face: t[2], act: 'eat', far: !!t[3] }; }
     if ((ph === 'dinner' || ph === 'lunch') && ev.where !== 'in' && i < (lay.blankets || []).length) { const t = lay.blankets[i]; return { x: t[0], y: t[1], pose: 'sit', face: t[2] || 'down', act: 'eat' }; }
     if (ph === 'cake' && lay.cake) { const a = i / Math.max(1, n) * 6.283, r = 2 + (i % 2); const x = Math.round(lay.cake[0] + Math.cos(a) * r), y = Math.round(lay.cake[1] + Math.sin(a) * r * .7); const sc = G.scene(ev.where === 'in' ? ev.scene : world.map.id);
       if (sc?.solid[y]?.[x] === false) return { x, y, pose: 'stand', face: Math.abs(x - lay.cake[0]) > Math.abs(y - lay.cake[1]) ? (x > lay.cake[0] ? 'left' : 'right') : (y > lay.cake[1] ? 'up' : 'down'), act: 'drink' }; }
@@ -297,6 +297,7 @@ export function makeHost(G, { dress }) {
     if (during) return s; // the room's mood, as it goes
     if (ev.toast === 'good') s += .06; if (ev.toast === 'ok') s += .01;
     s += Math.min(.08, ev.moments.length * .03) + Math.min(.06, ev.scenes.filter(x => x !== 'quarrel').length * .03) - ev.scenes.filter(x => x === 'quarrel').length * .03;
+    s += G.games?.hostBonus?.(ev) || 0; // GAMES: the table you set, the seating plan
     s *= clamp(.35 + ev.present / Math.max(30, (ev.live || 1)) * .7, .35, 1);
     return clamp(s, 0, 1);
   }
@@ -336,5 +337,5 @@ export function makeHost(G, { dress }) {
   const noteMoment = k => { const ev = live(); if (ev && atVenue(ev)) ev.moments.push(k); };
   const noteDrinks = () => { const ev = live(); if (ev && atVenue(ev)) ev.mixed = Math.min(4, (ev.mixed || 0) + 1); };
 
-  return { kinds, times, invitable, cost, plan, live, next, coming, replied, phaseOf, atVenue, steer, overlay, tick, hostMenu, addDish, forParty, soundState, onScene, noteMoment, noteDrinks, repWord, rep: () => H().rep, past: () => H().past, kindOf, homeOf, H, finish };
+  return { kinds, times, invitable, cost, plan, live, next, coming, replied, phaseOf, atVenue, steer, overlay, tick, hostMenu, addDish, forParty, soundState, onScene, noteMoment, noteDrinks, repWord, rep: () => H().rep, past: () => H().past, kindOf, homeOf, H, finish, layout }; // layout: GAMES (the seating plan)
 }

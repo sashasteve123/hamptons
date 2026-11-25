@@ -117,7 +117,7 @@ export function makeFeel(G, D) {
     const prop = sc.objects.find(o => o.kind === 'prop' && o.t === 'boat' && Math.abs(o.x / TS - (s[0] + .5)) < 1.6 && Math.abs(o.y / TS - (s[1] + 1)) < 1.6);
     if (prop) { prop.p.name = prop.name = B.name; prop.p.desc = prop.desc = `${B.name}, ${B.what || 'a sailboat'}, at her mooring by the dock.`; }
     slipC = { x: (s[0] + .5 + Math.cos(away) * .7) * TS, y: (s[1] + .5 + Math.sin(away) * .7) * TS, dock: dk, prop, away, tile: s }; return slipC; }
-  const windFrom = () => { const d = clock.dayIndex(), base = (SA.windFrom ?? 140) + ((hash(d, 4, 81) - .5) * 2) * (SA.windSwing ?? 40) + Math.sin(clock.hour() * .7) * 6; return base * Math.PI / 180; };
+  const windFrom = () => { const d = clock.dayIndex(), base = (SA.windFrom ?? 140) + ((hash(d, 4, 81) - .5) * 2) * (SA.windSwing ?? 40) + Math.sin(clock.hour() * .7) * 6 + (G.games?.windShift?.() || 0); return base * Math.PI / 180; }; // GAMES: a passing shift in the wind (the helm)
   const polar = th => th < .62 ? 0 : th < .85 ? (th - .62) / .23 * .6 : th < 1.4 ? .6 + (th - .85) / .55 * .4 : th < 2.1 ? 1 : 1 - (th - 2.1) / 1.04 * .3;
   const hullPts = (x, y, h) => { const c = Math.cos(h), s = Math.sin(h); return [[20, 0], [-18, 0], [2, 7], [2, -7]].filter(([a, b]) => waterAt(x + a * c - b * s, y + a * s + b * c)).length; };
   function hullOk(x, y, h, from) { const n = hullPts(x, y, h); return n === 4 || (from != null && n >= from && n >= 2); } // a hull that's touching may always work its way out
@@ -156,7 +156,7 @@ export function makeFeel(G, D) {
     if (B.anchored) { B.h += wrap(wf - B.h) * dt * .35; }
     else if (desired != null) { const diff = wrap(desired - B.h), rate = (.45 + Math.min(1, Math.abs(B.v) / 45) * .9); B.h += clamp(diff, -rate * dt, rate * dt); }
     const th = Math.abs(wrap(B.h - wf)), vmax = (34 + 72 * k) * (1 + (B.skill ?? (G.skills?.level?.(me(), 'sailing') || 0) * .025));
-    const target = B.anchored || B.wait ? 0 : vmax * polar(th);
+    const target = B.anchored || B.wait ? 0 : vmax * polar(th) * (B.trimK ?? 1); // GAMES: how well the sail is trimmed (the helm)
     B.v += (target - B.v) * dt * (target < B.v ? .9 : .45);
     const sb = [Math.cos(B.h + Math.PI / 2), Math.sin(B.h + Math.PI / 2)], side = Math.cos(wf) * sb[0] + Math.sin(wf) * sb[1] > 0 ? -1 : 1;
     B.sideS += (side - B.sideS) * Math.min(1, dt * 2.2); B.side = B.sideS;

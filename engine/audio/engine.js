@@ -154,6 +154,10 @@ export function makeEngine(ctx, { seed = (Date.now() & 0xffffff) + 1, offline = 
   // ==== /FEEL ====
   const lv_amb = () => lv.ambience * lv.duckAmb;
   E.preload = names => names.forEach(n => E.banks.get(n));
+  // GAMES: the beat of the loudest style playing now: { style, beat (s), meter, at (audio time of the bar now under way) }
+  E.pulse = (now = ctx.currentTime) => { let best = null; for (const m of music.values()) if (m.gen?.bars?.length && m.def.meter && m.target > 0 && (!best || m.target > best.target)) best = m;
+    if (!best) return null; const bars = best.gen.bars; let b = null; for (const x of bars) if (x[0] <= now) b = x; b ||= bars[0]; if (!b) return null;
+    return { style: best.name, beat: (b[1] - b[0]) / best.def.meter, meter: best.def.meter, at: b[0] }; };
   E.status = () => ({ music: [...music.values()].map(m => `${m.name}${m.gen ? '' : '(loading)'}:${m.target.toFixed(2)}`), beds: [...beds.values()].map(b => `${b.name}${b.gen ? '' : '(loading)'}:${b.target.toFixed(2)}`), pending: E.banks.pending() });
   return E;
 }

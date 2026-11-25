@@ -33,6 +33,7 @@ Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6
 | `arcs.js` | Each of the cast's own summer (a goal in stages, a few endings), dilemmas that come back days later, the town's view of you (ARCS) |
 | `nights.js` | The big summer nights as events: the build-up, who comes with whom and where they stand, the night's own things to do (the polo, the regatta, the Benefit's lots, the White Party's tower and photographer, the Fourth's picnic spots) (NIGHTS) |
 | `friends.js` | Friendship with depth: stages, the things only friends do, inside jokes, covering for you, hurt and making up (FRIENDS) |
+| `games.js` | Things to actually play (tennis, croquet, dancing in time, a cocktail, the helm, plating), what the person with you says, and setting the table and seating your guests (GAMES) |
 | `converse.js` | The talk menu's few first and More…, and conversations that branch: their questions, your tone, how it lands, what they remember (TALK) |
 
 ## A core character (`characters/<id>.js`)
@@ -689,6 +690,33 @@ set piece as before; the Benefit (`auction`, Tuesday) and the polo (`polo`, Thur
   `bestFriend: { say, you, inner, rumour, no, full }`, `nightsSay`, `memWords`, `memory` (merged into `lines.memory`), `plans`
   (merged into `world.plans`; `friend`: which activity "Our …" stages).
 <!-- ==== /NIGHTS ==== -->
+<!-- ==== GAMES ==== -->
+## games.js (world.games): things to actually play, and setting the table
+
+Bands everywhere: `lovely`, `good`, `gentle` (never a fail). Top level: `bands` (end-card titles), `grew` (what grew, with
+`{skill}` `{who}` `{money}`), `skip`, `again`, `done`; `work: { jobId: 'cocktail' | 'plate' }` (a shift whose work is the
+game: behind Saint's bar, Ondine's kitchen; the kitchen job in jobs.js has `loop: 'plate'`, `skill: 'cooking'`);
+`props: { propType: { name, desc } }` (scenery made usable: the croquet hoops); `memory` (merged into `lines.memory`:
+`played`, `seated_well`, `seated_badly`).
+- Per game (`tennis`, `croquet`, `dance`, `cocktail`, `helm`, `plate`): `title`, `where`, `help`, `skill` (what it teaches),
+  `also: { skill: n }`, `mins` (game time it takes), `secs`, `rep` (a reputation nudge when it was lovely and seen:
+  `world.arcs` dims), `menu` (the words on the thing's menu, `{who}`), `calls` (what floats up: `perfect`, `good`, `miss`,
+  ...), `end: { band: line }`. `tennis.props` / `croquet.props`: the prop types that offer it; `tennis.pro` (who you hit with
+  alone), `dark`. `croquet.strokes`, `hoops`. `dance.styles` (the music in words), `bpm` (by style, when the sound is off).
+  `cocktail.bottles: { id: { n, c, glass, label, fruit, top } }`, `garnish: { id: words }`, `recipes: [{ id, n, parts:
+  [[bottle, ml]], method: shake|stir|build, glass: coupe|martini|rocks|flute|highball, colour, garnish, strength, desc }]`,
+  `tips: [lo, hi]`. `helm`: `shiftEvery: [s, s]`, `shift: [deg, deg]`, `calls` (header, lift, tack, slow, trim, luff, stall,
+  mark, wide), `crew: { band: [{who} lines] }`, `auto`, `mine`. `plate`: `steps`, `garnishes: [[id, name, colour, minLevel]]`
+  (`herb`, `flower`, `oil`, `gold`), `sauces` (a recipe's `plate.sauce` picks one), `work: { next, orders, done }`.
+- `react`: `generic: { game: { band: [lines] } }` and `voices: { castId: { any | game: { band: [lines] } } }`: what the person
+  with you says afterwards, in their own voice first (`table` is used for the table).
+- `table`: `title`, `sub` (`{what}` `{when}`), `menu`, `diary`, `help`, `unknown`; `cloths`, `china` (`[id, name, colour,
+  feel]`), `candles` (`[id, name, price, feel]`), `flowers` (`[id, name, price, feel, seasons, colour]`); feels are `grand`,
+  `romantic`, `cozy`, `fresh`, and `suits: { partyKind: [feels] }`; `noticed: { feel | flowers | plain: [lines] }`, `music:
+  { right, wrong }`; `pairs: { friends | warm | crush | love | cool: [[a|b, line]] }` (neighbours over dinner, `{a}` `{b}`);
+  `scenes: { rivals | exes | jealous: [[[a|b|inner, line]]] }` (a scene at the table); `inner: { good, bad, seated }`;
+  `verdict: { band | none }`; `knownWords` (optional: how the plan words what you know).
+<!-- ==== /GAMES ==== -->
 <!-- ==== TALK ==== -->
 ## converse.js (world.converse): a shorter talk menu, and conversations with some back-and-forth
 
