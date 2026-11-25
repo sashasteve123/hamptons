@@ -320,6 +320,8 @@ function seatFit(G, p, H) {
         if (p.face === 'down' && ty >= f.y && ty < f.y + d) { const x = nearestChair(o, p.x); fit = { on: 1, dx: Math.abs(x - p.x) < 7 ? x - p.x : 0, dy: (o.y - d * TS + 11) - p.y, behind: o.y - d * TS + 3, z: o.y + .3 }; break; }
         if (p.face === 'up' && ty === f.y + d) { const x = nearestChair(o, p.x); fit = { on: 1, dx: Math.abs(x - p.x) < 7 ? x - p.x : 0, dy: (o.y + 11) - p.y }; break; }
         continue; }
+      if (o.t === 'bar' && f.stools !== false && p.face === 'up' && ty === f.y + d) { let x = p.x; for (let sx = 8; sx < w * TS - 4; sx += 14) if (Math.abs(o.x + sx - p.x) < Math.abs(x - p.x) || x === p.x) x = o.x + sx; // on one of the stools a bar draws along its front, facing it
+        fit = { on: 1, dx: Math.abs(x - p.x) < 9 ? x - p.x : 0, dy: (o.y + 8) - p.y, ground: false }; break; }
       if (o.use !== 'sit') continue; const cx = w === 1 && SEAT_CX[o.t] != null ? o.x + SEAT_CX[o.t] - p.x : 0;
       if (p.face === 'down' && (!f.facing || f.facing === 'down') && ty === f.y + d) { fit = { on: 1, dx: cx, dy: (o.y - SEAT_FLOOR) - p.y, ground: false }; break; } // facing you, the spot in front of it
       if (p.face === 'up' && f.facing === 'up' && ty === f.y + d - 1) { fit = { on: 1, dx: cx, dy: (o.y - 2.5) - p.y, ground: false }; break; } } // turned away, on it
@@ -327,6 +329,8 @@ function seatFit(G, p, H) {
       fit = o.seatH < 2.5 ? { on: 1, dy: 0, ground: true } : { on: 1, dy: clamp(hipH - o.seatH, -3, 4), ground: false }; break; } }
   if (sc?.outdoor && !fit.on && !sc.objects.some(o => (o.kind === 'prop' || o.kind === 'furniture') && o.seatH == null && (o.p?.seat || o.use === 'sit') && Math.abs(o.x - p.x) < 2 * TS && Math.abs(o.y - p.y) < TS))
     fit = { dy: 0, ground: true }; // outdoors with nothing to sit on: on the sand, the grass, the steps, not on a chair that isn't there
+  if (sc && !sc.outdoor && !fit.on && !sc.objects.some(o => o.kind === 'furniture' && o.f && !o.flat && Math.abs(o.x + (o.f.w || 1) * TS / 2 - p.x) < ((o.f.w || 1) / 2 + 1.2) * TS && o.y > p.y - (o.f.d || 1) * TS - 20 && o.y < p.y + 20))
+    fit = { dy: 0, ground: true }; // LIVES: indoors with nothing at all to sit on (a studio floor): on the floor, not on air
   if (fit.dy && Math.abs(fit.dy) > 18) fit.dy = clamp(fit.dy, -18, 18); // (never wildly off its spot)
   p._seatAt = key; p._seatFit = fit; p._seatZ = fit.z != null ? { x: p.x, y: p.y, z: fit.z } : null; return fit;
 }

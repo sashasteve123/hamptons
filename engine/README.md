@@ -60,6 +60,10 @@ needs as data; nothing in here may name a Hamptons place or person.
   Outdoors a low seat (a prop's `seatH`: café chairs, stumps, logs, beach chairs) puts the hips on it, a blanket (`seatH: 0`)
   or nothing at all to sit on means the ground. The café table's spot is on its chair, facing the table (prop `chair`),
   never in the table. `venues.js` seats a dining table's diners on its own chairs (the far ones just inside its edge).
+  A place's spot named for a dining table faces it (`scene.js`: an 'eat' piece's spot is in front of it, facing up); a
+  booth's id is its left bench (facing right) and its first alias the right one (facing left), on the booth, not the floor;
+  a spot just in front of a bar that draws its own stools, facing up, sits on the nearest stool (`seatFit`); a chair turned
+  'left' or 'right' is drawn in profile (furniture.js), and armchairs by a bar are never taken for its stools.
 - **Bodies** (`drawBody`): proportions by sex (`BODY` in dress.js, refined by `look.build`), a little 3D rig projected
   front, side or back: two-bone legs (heel strike, toe-off, the knee coming through), arms swinging against them with the
   elbow bending forward, hips swaying over the standing leg; limbs shaded as cylinders lit from the upper left; shoes by

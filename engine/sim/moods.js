@@ -16,7 +16,7 @@ import { tileOf } from '../world/path.js';
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const ORDER = ['heartbroken', 'hungover', 'angry', 'avoid', 'love', 'sad', 'happy'];
 const FACE = { happy: 'happy', sad: 'sad', heartbroken: 'sad', hungover: 'hungover', angry: 'angry', avoid: 'angry', love: 'love' };
-const NIGHT_PLACES = /party|saint|bar|le_bleu|villa_sole|suite|dance|drink/;
+const NIGHT_PLACES = /party|saint|villa_sole|suite|dance/; // a real night out (not a quiet drink)
 export function makeMoods(G) {
   const { world, clock } = G, D = world.moods || {};
   const S = () => { const s = (G.state.moods ||= {}); s.ep ||= {}; s.asked ||= {}; s.drank ||= {}; s.alone ||= {}; s.left ||= {}; return s; };
@@ -39,8 +39,8 @@ export function makeMoods(G) {
   function hungover(p) { const d = clock.dayIndex(), h = clock.hour(); if (h < 5 || h >= (D.hungover?.until ?? 13)) return false;
     if (hungDay !== d) { hungDay = d; hung = new Set(); const odds = D.hungover?.odds || {}, yd = WEEK[(d + 6) % 7], s = S();
       for (const q of Object.values(G.people)) { if (q.extra) continue; const R = q.def.routine || {}, list = R[yd] || ((yd === 'sat' || yd === 'sun') ? R.weekend : R.weekday) || R.weekday || [];
-        const out = list.some(e => e[0] >= 21 && NIGHT_PLACES.test(e[1] + ' ' + (e[2] || ''))) || (G.outings && (G.state.outings?.log || []).some(e => (e.a === q.id || e.b === q.id) && ['saint', 'drinks', 'dinner', 'supper'].includes(e.o) && e.t > (d - 1) * 1440 + 18 * 60));
-        const tr = q.def.personality || [], o = tr.includes('party_animal') ? odds.party_animal ?? .7 : tr.includes('night_owl') ? odds.night_owl ?? .45 : odds._ ?? .25;
+        const out = list.some(e => e[0] >= 21.5 && NIGHT_PLACES.test(e[1] + ' ' + (e[2] || ''))) || (G.outings && (G.state.outings?.log || []).some(e => (e.a === q.id || e.b === q.id) && ['saint', 'drinks', 'dinner', 'supper'].includes(e.o) && e.t > (d - 1) * 1440 + 18 * 60));
+        const tr = q.def.personality || [], o = tr.includes('party_animal') ? odds.party_animal ?? .4 : tr.includes('night_owl') ? odds.night_owl ?? .25 : odds._ ?? .12;
         if (s.drank[q.id] === d - 1 || (out && strHash(q.id + ':h' + d) % 100 < o * 100)) hung.add(q.id); } }
     return hung.has(p.id); }
 
@@ -51,7 +51,7 @@ export function makeMoods(G) {
     if (p.extra || p.playing) return null; const now = clock.time, ep = (S().ep[p.id] || []).filter(e => e.until > now), has = k => ep.find(e => e.k === k), here = id => { const q = P(id); return q && sameRoom(p, q) ? q : null; };
     const c = {};
     if (has('heartbroken')) c.heartbroken = has('heartbroken').w;
-    if (hungover(p)) c.hungover = null;
+    if (has('hungover') || hungover(p)) c.hungover = null;
     if (has('angry')) c.angry = has('angry').w;
     for (const id of avoids(p)) if (here(id)) { c.avoid = id; break; }
     { const L = has('love'); if (L && here(L.w)) c.love = L.w; else { const A = G.state.rel?.[p.id] || {}; for (const k in A) if ((A[k].dating || A[k].lovers || A[k].r >= 60) && here(k)) { c.love = k; break; } } }
@@ -76,7 +76,7 @@ export function makeMoods(G) {
   function tick(dt) {
     if ((acc += dt) < 1.5) return; acc = 0; const s = S(), here = G.here(), me = G.me(), h = clock.hour(), t = perf();
     // what they drank where you could see (for the morning after)
-    if (h >= 21 || h < 5) for (const p of Object.values(G.people)) if (!p.playing && !p.extra && p.drunk > 45) s.drank[p.id] = clock.dayIndex() - (h < 5 ? 1 : 0);
+    if (h >= 21 || h < 5) for (const p of Object.values(G.people)) if (!p.playing && !p.extra && p.drunk > 62) s.drank[p.id] = clock.dayIndex() - (h < 5 ? 1 : 0);
     const now = new Set();
     for (const p of Object.values(G.people)) { if (p.playing || p.extra || !p.scene || p.scene !== here) continue; const m = of(p), L = look(p, m);
       p._ml = L; p._pace = m ? PACE[m.k] || 1 : 1; if (L) now.add(p);
@@ -85,7 +85,7 @@ export function makeMoods(G) {
       else if (m.k === 'love' && w && sameRoom(p, w)) { if ((t / 1000 + strHash(p.id) % 13) % 20 < 4) glanceAt(p, w, false, 2600); em('heart', 80); }
       else if (m.k === 'heartbroken') em('tear', 55); else if (m.k === 'hungover') em('dots', 90); else if (m.k === 'happy') em('note', 110);
       // avoiding someone: when they come into the room, leave it (not mid-meal, not held, not working)
-      if (m.k === 'avoid' && w && !p.hold && !p.follow && p.pose !== 'sleep' && !/work|lifeguard|shoot/.test(p.goal?.act || '') && clock.time - (s.left[p.id] ?? -1e9) > (D.avoidGap ?? 60) && Math.hypot(w.x - p.x, w.y - p.y) < 10 * TS) {
+      if ((m.k === 'avoid' || m.k === 'angry') && w && sameRoom(p, w) && avoids(p).includes(w.id) && !p.hold && !p.follow && p.pose !== 'sleep' && !/work|lifeguard|shoot/.test(p.goal?.act || '') && clock.time - (s.left[p.id] ?? -1e9) > (D.avoidGap ?? 60) && Math.hypot(w.x - p.x, w.y - p.y) < 10 * TS) {
         s.left[p.id] = clock.time; glanceAt(p, w, true, 2500); G.emote(p, 'cross', 2200); G.wants?.force(p, 'home', 'sit', 75, { kind: 'avoid', who: w.id }); }
       // in love: drift over to them (an NPC; you get admirers coming over from MINDS)
       if (m.k === 'love' && w && !w.playing && !p.hold && !p.follow && (p.pose === 'stand' || !p.pose) && !p.moving && Math.hypot(w.x - p.x, w.y - p.y) > 2.5 * TS && !p._drift && !(G.outings?.live?.(p.id)) && Math.random() < .25) p._drift = { w: w.id, until: clock.time + 15 }; }

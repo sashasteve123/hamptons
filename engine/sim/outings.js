@@ -54,7 +54,8 @@ export function makeOutings(G) {
     const cast = Object.values(G.people).filter(p => p.core && !p.playing);
     for (let i = 0; i < cast.length; i++) for (let j = i + 1; j < cast.length; j++) { const a = cast[i], b = cast[j]; if (seen.has(pk(a.id, b.id)) || kin(a.id, b.id) || fond(a.id, b.id) < 35) continue;
       const tr = new Set([...(a.def.personality || []), ...(b.def.personality || [])]), ks = [...new Set([...tr].flatMap(t => D.suits?.[t] || []))]; out.push({ who: [a.id, b.id], kinds: ks.length ? ks : D.suits?._ || ['coffee'], w: .5, need: 2 }); }
-    return out.map(c => ({ ...c, s: r() * c.w * (1 + fond(c.who[0], c.who[1]) / 100) })).sort((a, b) => b.s - a.s); }
+    const lately = new Set(S().log.filter(e => clock.time - e.t < 1.6 * 1440).map(e => pk(e.a, e.b))); // the same two again tomorrow: less likely
+    return out.map(c => ({ ...c, s: r() * c.w * (1 + fond(c.who[0], c.who[1]) / 100) * (lately.has(pk(c.who[0], c.who[1])) ? .35 : 1) })).sort((a, b) => b.s - a.s); }
   function planDay() {
     const s = S(), d = clock.dayIndex(), r = rnd('out' + d + (G.state.seed || '')), now = clock.hour(), used = new Set(), starts = [];
     s.day = d; s.list = s.list.filter(o => o.state === 'on' || clock.time - o.until < 60); // what's still going on from last night stays
@@ -207,7 +208,7 @@ export function makeOutings(G) {
       const liked = ppl.filter(p => p !== m && ((rel(p.id, m.id).f >= 35 || rel(m.id, p.id).f >= 35) || rel(m.id, p.id).r >= 25 || rel(p.id, m.id).r >= 25)).sort((a, b) => rel(m.id, b.id).f + rel(m.id, b.id).r - rel(m.id, a.id).f - rel(m.id, a.id).r);
       if (!liked.length || ppl.some(p => p.playing)) continue; const a = liked[0], b = ppl.find(p => p !== a), what = K[o.k]?.what || o.k, love = rel(m.id, a.id).r >= 25;
       for (let i = x.out.length - 1; i >= 0; i--) if (x.out[i].k === 'far' + a.id || x.out[i].k === 'far' + b.id) x.out.splice(i, 1);
-      x.add(30, { k: 'out' + o.id, cls: love ? 'love' : '', t: fill(D.now?.line || '{a} is at {place} with {b}', { a: a.short, b: b.short, place: pl.name }), s: fill(D.now?.sub || '{What}', { What: cap(what), what }), a: D.now?.go || 'Go', f: () => G.goTo(pl.scene, pl.id) }); return; } }
+      x.add(36, { k: 'out' + o.id, cls: love ? 'love' : '', t: fill(D.now?.line || '{a} is at {place} with {b}', { a: a.short, b: b.short, place: pl.name }), s: fill(D.now?.sub || '{What}', { What: cap(what), what }), a: D.now?.go || 'Go', f: () => G.goTo(pl.scene, pl.id) }); return; } }
 
   G.on('decide', (p, force) => steer(p, force), { priority: 8, name: 'outings' });
   G.on('tick', dt => { try { tick(dt); } catch (e) { console.warn('outings', e); } }, { name: 'outings' });

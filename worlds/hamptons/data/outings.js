@@ -70,7 +70,7 @@ export default {
   // how much each outing adds, where a kiss can happen (a moment you might see; otherwise it happens offscreen), and whether
   // it is a secret (no rumour unless someone saw). `oneWay`: only the first one's feelings grow (the other's friendship does).
   hearts: [
-    { who: ['remy', 'saskia'], to: 'dating', grow: [6, 4], kiss: { places: ['wharf', 'beach', 'icecream'], hours: [19.5, 23] }, secret: true }, // she falls for Remy
+    { who: ['remy', 'saskia'], to: 'dating', grow: [6, 4], kiss: { places: ['wharf', 'beach', 'ice_cream'], hours: [19.5, 23] }, secret: true }, // she falls for Remy
     { who: ['noor', 'gabriel'], to: 'kiss', grow: [5, 3], kiss: { places: ['dune_kitchen'], hours: [23.5, 25] }, once: true }, // her vice: the wrong men
     { who: ['luke', 'alix'], to: 'crush', grow: [3, 1], oneWay: true, cap: [85, 25] }, // he wrote the poem; she has no idea how much
   ],

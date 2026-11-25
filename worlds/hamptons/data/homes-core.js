@@ -840,13 +840,13 @@ const duneClub = {
     F('plant', 1, 24, 1, 1, { kind: 'palm' }), F('plant', 12, 24, 1, 1, { kind: 'palm' }), F('chandelier', 3, 23), F('chandelier', 9, 20),
     // Ondine: candlelit, see-and-be-seen; the window table means something
     F('plant', 28, 15, 1, 1, { kind: 'palm' }), F('table', 32, 15, 1, 1, { round: true, things: ['flowers'] }), F('plant', 36, 15, 1, 1, { kind: 'palm' }),
-    F('dining_table', 29, 16, 3, 2, { id: 'ondine_window', cloth: '#fbf8f2', candles: true, flowers: 'roses', chair: '#7a3a3a', name: 'The window table at Ondine', desc: 'The hardest table on the East End. Being seated here means something.' }),
+    F('dining_table', 29, 16, 3, 2, { id: 'ondine_window', cloth: '#fbf8f2', candles: true, flowers: 'roses', chair: '#7a3a3a', name: 'The best table at Ondine', desc: 'The hardest table on the East End: under the big chandelier, where the whole room can see who got it. Being seated here means something.' }),
     F('dining_table', 33, 16, 3, 2, { id: 'ondine_t2', cloth: '#fbf8f2', candles: true, flowers: 'roses', chair: '#7a3a3a' }),
     F('table', 28, 18, 1, 1, { things: ['book', 'phone'], name: "The maître d's stand", desc: 'The reservations book. Your name is either in it or it is not.',
       acts: [{ t: 'Look for your name', say: ['There you are, in pencil, which means maybe. The names in ink are the ones that matter. The window table, tonight, just says: Ashby. Ink.'] }] }),
     F('dining_table', 29, 20, 3, 2, { id: 'ondine_t3', cloth: '#fbf8f2', candles: true, flowers: 'peonies', chair: '#7a3a3a' }),
     F('dining_table', 33, 20, 3, 2, { id: 'ondine_t4', cloth: '#fbf8f2', candles: true, flowers: 'peonies', chair: '#7a3a3a' }),
-    F('booth', 29, 23, 3, 1, { c: '#7a3a3a', things: ['wine', 'candle'] }), F('bar_cart', 28, 22, 1, 1, { name: 'The champagne trolley', desc: 'Krug on ice in a silver tub, wheeled to whichever table is celebrating loudest.' }), F('booth', 33, 23, 3, 1, { c: '#7a3a3a', things: ['wine', 'candle'] }),
+    F('booth', 29, 23, 3, 1, { id: 'ondine_booth_1', alias: ['ondine_booth_1b'], c: '#7a3a3a', things: ['wine', 'candle'] }), F('bar_cart', 28, 22, 1, 1, { name: 'The champagne trolley', desc: 'Krug on ice in a silver tub, wheeled to whichever table is celebrating loudest.' }), F('booth', 33, 23, 3, 1, { id: 'ondine_booth_2', alias: ['ondine_booth_2b'], c: '#7a3a3a', things: ['wine', 'candle'] }),
     F('plant', 28, 24, 1, 1, { kind: 'fern' }), F('plant', 36, 24, 1, 1, { kind: 'fern' }),
     F('chandelier', 29, 19), F('chandelier', 33, 19), F('chandelier', 29, 23), F('chandelier', 33, 23),
     // the kitchen (Gabriel's): the back stairs lead up to his flat
@@ -876,7 +876,7 @@ const duneClub = {
     Wd('sconce', 29, 15), Wd('painting', 30, 15, { colors: ['#9ac0d8', '#f2e8d0', '#4a7a9a'] }), Wd('mirror', 32, 15), Wd('painting', 34, 15, { colors: ['#c8a070', '#f2e8d0', '#8a5a4a'] }), Wd('sconce', 35, 15),
     Wd('menu', 39, 21, { name: 'Tonight\'s menu', desc: 'Chalk on black in Gabriel\'s hand: oysters, sole meunière, tarte Tatin "for two, or one very sad person".' }), Wd('shelf', 41, 21, { w: 2, things: ['wine', 'coffee', 'wine'] }),
   ],
-  spots: { lobby: [20, 20, 'stand'], bar_stool_1: [3, 17, 'sit'], bar_stool_2: [6, 17, 'sit'] },
+  spots: { lobby: [20, 20, 'stand'], bar_stool_1: [3, 16, 'sit', 'up'], bar_stool_2: [6, 16, 'sit', 'up'] },
 };
 
 // ---------------------------------------------------------------- Noor's penthouse: a jewel box above the club

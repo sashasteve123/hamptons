@@ -9,7 +9,7 @@ export default {
   // how they walk: a lighter step, a slower one, a quick angry stride
   pace: { happy: 1.08, sad: .84, heartbroken: .76, hungover: .8, angry: 1.25, love: 1.05, avoid: 1.12 },
   // the morning after a night out: until when, and how likely by nature (_: anyone else who was out late)
-  hungover: { until: 13, odds: { party_animal: .7, night_owl: .45, _: .25 } },
+  hungover: { until: 13, odds: { party_animal: .4, night_owl: .25, _: .12 } },
   // where someone sad goes to sit alone and look at the water: place -> which way they face (toward the water)
   alone: { wharf: 'up', beach: 'down', marina: 'up' },
   aloneHours: [10, 20], aloneMins: 60,

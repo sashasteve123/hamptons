@@ -41,8 +41,8 @@ export default {
   ],
 
   dates: {
-    dinner: { how: 'dining', open: ['Ondine at night: candles, white linen, the sea black beyond the windows. {who} is already watching the door when you come in.'], beats: ['table_first', 'table_second'] },
-    lunch: { how: 'dining', open: ['A long white lunch at Ondine, the windows open, the sound of the sea under everything.'], beats: ['table_first', 'table_second'] },
+    dinner: { how: 'dining', open: ['Ondine at night: candles, white linen, a room that knows exactly who you are. {who} is already watching the door when you come in.'], beats: ['table_first', 'table_second'] },
+    lunch: { how: 'dining', open: ['A long white lunch at Ondine, linen and roses and the clink of the good silver, the sea somewhere beyond the walls.'], beats: ['table_first', 'table_second'] },
     club_lunch: { how: 'dining', open: ['The terrace at Linden Hill. Every table is watching every other table. {who} doesn\'t seem to mind being seen with you.'], beats: ['table_first', 'table_second'] },
     drinks: { how: 'dining', open: ['The library bar: green leather, old books, a piano somewhere in the dark. {who} has saved the corner banquette.'], beats: ['bar_first', 'table_second'] },
     diner: { how: 'dining', open: ['Dot\'s at two in the morning: red booths, the neon humming, the coffee terrible and perfect.'], beats: ['booth'] },

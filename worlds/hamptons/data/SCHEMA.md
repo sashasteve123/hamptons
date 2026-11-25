@@ -142,6 +142,11 @@ The routine is what they do on their own. Plans and the player override it.
 `grand_dune_lawn`, `grand_dune_pool`, `grand_dune_hall`, `villa_sole_party`, `glass_house_pool`,
 `dunn_farm`, `farm_stand`, `motel`, `springs`, `hardware_store`, `seawatch`.
 
+A place's spot is `[x, y, pose, face?]` (tiles) or the id of a piece of furniture (its spot is in front of it, or on it for a
+seat facing 'up', 'left' or 'right'; a dining table's faces it; a booth's id is its left bench and its first `alias` the right,
+on the booth). Seats only where people would sit: a spot in front of a bar that draws its stools, facing 'up', is on a stool;
+never a coordinate on the floor in front of a booth or in a table (`node tools/tests/seatsheet.mjs` shows them as drawn).
+
 ### Home scene ids (from `homes.js`)
 
 `grand_dune` (main house), `gd_pool_house` (Harper), `gd_boathouse` (Theo), `hart_house` (Alix,

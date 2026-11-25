@@ -56,7 +56,7 @@ export function makeVenues(G) {
         if (free(sc, tileOf(px), f.y + (f.d || 1))) add({ px, py: ay + 11, face: 'up', dish: [px, ay - 9] }, o); add({ px, py: ay - D + 11, face: 'down', dish: [px, ay - D + 10], top: true }, o); }
       else if (o.t === 'booth') { add({ px: ax + 5, py: ay - 1, face: 'right', dish: [ax + 12, ay - 13.5] }, o); add({ px: ax + w * TS - 5, py: ay - 1, face: 'left', dish: [ax + w * TS - 12, ay - 13.5] }, o); }
       else if (o.t === 'bar' || o.t === 'counter' || o.t === 'pastry_case') { // stools in front (a row or two out), or simply standing at the bar
-        const stools = furn.filter(s => CHAIRS.has(s.t) && s.f.y > f.y && s.f.y <= f.y + 2 && s.f.x >= f.x - .5 && s.f.x < f.x + w);
+        const stools = furn.filter(s => CHAIRS.has(s.t) && s.t !== 'armchair' /* LIVES: a club chair by the bar isn't a bar stool */ && s.f.y > f.y && s.f.y <= f.y + 2 && s.f.x >= f.x - .5 && s.f.x < f.x + w);
         for (const s of stools) add({ px: s.x + 8, py: s.y - 3, face: 'up', dish: [s.x + 8, ay - (o.t === 'bar' ? 18 : 17)], stool: true }, o);
         if (o.t === 'bar' && !stools.length) for (let i = 0; i < w; i += 2) if (free(sc, f.x + i, f.y + 1)) add({ px: ax + i * TS + 8, py: ay + 8, face: 'up', dish: [ax + i * TS + 8, ay - 18], standing: true, pose: 'stand' }, o); }
       else if (o.t === 'table') { const W = w * TS, round = !!f.round;
