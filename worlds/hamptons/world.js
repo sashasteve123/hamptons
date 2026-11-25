@@ -30,6 +30,7 @@ import feel from './data/feel.js'; // FEEL
 import hobbies from './data/hobbies.js'; // LOOPS
 import lore from './data/lore.js'; // LORE: life stories, opinions of each other, memories, background lives (its objects are merged in data/homes.js)
 import minds from './data/minds.js'; // MINDS
+import arcs from './data/arcs.js'; // ARCS: their own summers, choices that come back, the town's view of you
 
 export default {
   id: 'hamptons',
@@ -71,5 +72,6 @@ export default {
   lore, // LORE: what they tell you about their lives as you grow closer (data/lore.js, engine/sim/lore.js)
   hobbies, // LOOPS: the garden, shells and sea glass, fishing, the recipe box, the Summer Fair (data/hobbies.js)
   minds, // MINDS: an inner voice that fits the moment, people who remember the evening and notice you, crowds (data/minds.js)
+  arcs, // ARCS: each of the cast's own summer, dilemmas that come back days later, a reputation in words (data/arcs.js)
   characters, background, roles, relations, places, map, ambient, drama, homes, lines, events, shop, plans, where, catalogue, cooking: { shelves: SHELVES, ingredients: INGREDIENTS, made: MADE, recipes: RECIPES },
 };
