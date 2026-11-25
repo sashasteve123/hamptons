@@ -230,7 +230,8 @@ export function makeDrama(G) {
     const o = G.outfitOf(m), tags = o?.for || [], white = (o?.layers || []).filter(l => l.c).every(l => lum(l.c) > .78);
     const ok = want === 'white' ? white : [].concat(want).some(w => tags.includes(w)), L = C.lines || {};
     const near = G.peopleHere().filter(p => p !== m && Math.hypot(p.x - m.x, p.y - m.y) < 120), who = near[0];
-    setTimeout(() => { if (who) G.say(who, fill(pick(ok ? (L[want + 'Yes'] || L.yes) : (L[want + 'No'] || L.no)) || '', { name: m.short })); m.mood = clamp(m.mood + (ok ? 6 : -6), 0, 100); if (who) { G.social.bump(who.id, m.id, ok ? 2 : -2, 0); G.memory?.note(who.id, ok ? 'outfit_yes' : 'outfit_no', { place: ev ? ev.name : G.placeName() }); G.emote?.(who, ok ? 'heart' : 'dots', 2200); } }, 2200);
+    const pool = [].concat(ok ? (L[want + 'Yes'] || L.yes) : (L[want + 'No'] || L.no) || []), said = (S().codeSaid ||= []), fresh = pool.filter(t => !said.includes(t)), line = pick(fresh.length ? fresh : pool); if (line) { said.push(line); if (said.length > 16) said.shift(); } // TALK: not the same remark from two people in one evening
+    setTimeout(() => { if (who) G.say(who, fill(line || '', { name: m.short })); m.mood = clamp(m.mood + (ok ? 6 : -6), 0, 100); if (who) { G.social.bump(who.id, m.id, ok ? 2 : -2, 0); G.memory?.note(who.id, ok ? 'outfit_yes' : 'outfit_no', { place: ev ? ev.name : G.placeName() }); G.emote?.(who, ok ? 'heart' : 'dots', 2200); } }, 2200);
   }
   const lum = c => { const n = parseInt(String(c).slice(1), 16); return isNaN(n) ? 0 : ((n >> 16 & 255) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; };
 

@@ -91,7 +91,7 @@ export default {
     coffee: [["Too early for anything but coffee.", "Too early for coffee, frankly."], ["Is that your second croissant?", "Third. Don't count."]],
     pie: [["Nobody we know comes here.", "That's the whole point of the place."], ["Cherry or apple?", "Both. It's that kind of day."]],
     drinks: [["One martini.", "One. Absolutely one."], ["What are we drinking to?", "To getting through the week."]],
-    dinner: [["You look lovely tonight.", "I look exactly like I did at lunch."], ["Shall we have the oysters?", "We always have the oysters."]],
+    dinner: [["You look lovely tonight.", "I look exactly like I did all day. Nobody noticed."], ["Shall we have the oysters?", "We always have the oysters."]],
     saint: [["Dance with me.", "In a minute. Let them all get there first."], ["It's so loud!", "What?"]],
     supper: [["You're still here.", "Someone has to feed the people who come in after a party."], ["What is it?", "Eat first. Then ask."]],
     sail: [["Wind's perfect.", "You always say that."], ["Hand me the line?", "Which one? They're all line."]],
@@ -120,8 +120,8 @@ export default {
 
   // what a friend tells you (mine: one of the two; heard: someone close to them), now and then, about the last day or two
   told: {
-    mine: ["{b} and I had {what} {when}. It was lovely, actually.", "I was out with {b} {when}. {what}. We should all go next time.", "{b} and I did {what} {when}. Don't tell anyone I enjoyed it."],
-    heard: ["Did you know {a} and {b} had {what} {when}? Everyone saw.", "{a} was out with {b} {when}. {what}, apparently.", "I saw {a} and {b} at {place} {when}."],
+    mine: ["{b} and I had {what} {when}. It was lovely, actually.", "I was out with {b} {when}. {What}. We should all go next time.", "{b} and I did {what} {when}. Don't tell anyone I enjoyed it."],
+    heard: ["Did you know {a} and {b} had {what} {when}? Everyone saw.", "{a} was out with {b} {when}. {What}, apparently.", "I saw {a} and {b} at {place} {when}."],
     row: ["{a} and {b} had words {when}. At {place}, of all places.", "Don't mention {b} to {a}. Something happened {when}."],
     rowMine: ["{b} and I aren't speaking. Don't ask.", "I had words with {b} {when}. I don't want to talk about it."],
     makeup: ["{a} and {b} made it up {when}. They always do.", "{a} and {b} are friends again, thank goodness."],

@@ -122,7 +122,7 @@ export function makeMoods(G) {
   function talkMenu(c) { const npc = c.npc; if (!npc || npc.playing || npc.extra || G.state.callWith) return; const m = of(npc); if (!m) return;
     if (c.mood !== 'drunk') c.mood = FACE[m.k] || c.mood;
     const k = m.k === 'avoid' ? 'angry' : m.k, d = T[k], key = npc.id + ':' + k + ':' + clock.dayIndex(); if (!d || S().asked[key] || !Array.isArray(c.choices)) return;
-    if (c.choices.some(x => x._mood)) return; const ask = d.ask[strHash(key) % d.ask.length];
+    if (c.choices.some(x => x._mood) || (G.converse && !G.converse.isMain(c.choices))) return; /* TALK: only the main talk menu, not a question's answers */ const ask = d.ask[strHash(key) % d.ask.length];
     c.choices = [{ t: ask, _mood: 1, f: () => notice(npc, m, k, ask, key) }, ...c.choices]; }
   function notice(npc, m, k, ask, key) { const s = S(), d = T[k], me = G.me(), o = P(m.w), vars = { name: me.short, me: npc.short, o: o?.short || '' };
     s.asked[key] = clock.time; const ks = Object.keys(s.asked); if (ks.length > 60) delete s.asked[ks[0]];

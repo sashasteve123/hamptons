@@ -168,7 +168,8 @@ export function makeVenueUI(G, uiRoot) {
   // ---- you, at the table ----
   const dining = (() => {
     let P = null, greeted = null;
-    const sayAs = (who, words, k, vars = {}) => fill(pick([].concat(words?.[k] || [])) || '', { name: me().short, n: vars.n || 1, who: vars.who || '', place: vars.place || '' });
+    const sayAs = (who, words, k, vars = {}) => { const all = [].concat(words?.[k] || []), fit = all.filter(t => !G.social?.sensible || G.social.sensible(t, who, { places: false })); // TALK: what fits the hour (no "Are you lunching?" at nine at night)
+      return fill(pick(fit.length ? fit : all) || '', { name: me().short, n: vars.n || 1, who: vars.who || '', place: vars.place || '' }); };
     const company = () => Object.values(G.people).filter(p => p.follow === me().id && p.scene === me().scene);
     // choose a table for you and whoever's with you: the best one if they know who you are
     function tableFor(d, n, prefer) { const seats = V.freeSeats(d).filter(s => !s.standing || d.kind === 'bar'); if (!seats.length) return null; const by = new Map(); for (const s of seats) { const k = s.table || s; if (!by.has(k)) by.set(k, []); by.get(k).push(s); }
