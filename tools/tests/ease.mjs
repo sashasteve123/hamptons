@@ -89,10 +89,10 @@ const scr = (p, who) => p.evaluate(id => { const G = __game, q = G.people[id], v
   // hold a finger on Grant
   const [gx, gy] = await scr(p, 'grant');
   await p.evaluate(([x, y]) => { const c = __game.view.canvas; c.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, isPrimary: true })); }, [gx, gy]);
-  await p.waitForTimeout(700); console.log('hold card:', await p.$eval('.pcard', e => (e.classList.contains('off') ? '(hidden) ' : '') + e.textContent));
+  await p.waitForTimeout(700); console.log('hold:', await p.evaluate(() => { const m = document.querySelector('.cs-menu'), c = document.querySelector('.pcard'); return m ? 'list: ' + m.textContent : (c.classList.contains('off') ? '(hidden) ' : '') + c.textContent; })); // CALM SCREEN: a hold shows who they are and what you can do
   await shot(p, 'p-who');
   await p.evaluate(([x, y]) => { const c = __game.view.canvas; c.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, isPrimary: true })); }, [gx, gy]);
-  await p.waitForTimeout(1200); console.log('after the hold, no walk:', await p.evaluate(() => !__game.me().path?.length && document.querySelector('.dlg').classList.contains('off')));
+  await p.waitForTimeout(1200); console.log('after the hold, no walk:', await p.evaluate(() => !__game.me().path?.length && document.querySelector('.dlg').classList.contains('off'))); await p.evaluate(() => __game.calmScreen?.closeMenu());
   // the now card folds
   await p.click('.now .nh'); await p.waitForTimeout(400); console.log('folded:', await p.$eval('.now', e => e.className + ' | ' + e.textContent)); await shot(p, 'p-fold'); await p.click('.now .nh');
   // out in the open: the plan's Go takes you there (through "Change first?")
