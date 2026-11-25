@@ -43,6 +43,15 @@ export default {
   // then the hunt ball and Halloween, Christmas Eve and New Year's Eve, and Memorial Day to open it all again.
   // Beats only speak if the speaker is there; their inner lines carry the moment either way.
   calendar: [
+    // NIGHTS: the Summer Benefit, a charity auction at the Village Theatre (engine/sim/nights.js and data/nights.js run the bidding)
+    { id: 'auction', season: 'summer', day: 2, place: 'village_theatre', from: 19.5, to: 23.5, name: 'The Summer Benefit at the Village Theatre: an auction for the harbour lifeboat', dress: 'formal',
+      invite: { from: 'margaret', hour: 10, text: "A reminder, since nobody reads cards: the Summer Benefit is tomorrow evening at the Village Theatre, from half past seven. Black tie.\nMr Marchetti has agreed to be our auctioneer. I asked him myself. Please bid generously, so that I need never ask him again.\n— Margaret Vanderhalte" },
+      arrive: ["The Village Theatre in black tie: the velvet pews brushed, the lifeboat's oars crossed over the stage, and champagne in the lobby under the old playbills.", "Programmes, paddles, a string trio in the wings and every good family on the East End pretending not to count each other's money."],
+      beats: [
+        { at: 20.4, kind: 'line', who: 'margaret', text: "Sit down, all of you. The lifeboat will not buy itself.", inner: "The lobby empties into the pews as if somebody had pulled a plug. Jules takes the lectern like a man taking the stage at the Met." },
+        { at: 22.2, kind: 'toast', who: 'margaret', text: "To the lifeboat, and to all of you, who have been very generous, and to Mr Marchetti, who I am told could sell sand to the dunes.", inner: "The total goes up on a blackboard at the side of the stage, and the whole house applauds itself, which is the point of a benefit.", rumour: "Margaret Vanderhalte thanked Jules Marchetti in public at the Benefit, and both of them survived it" },
+        { at: 22.6, kind: 'line', who: 'jules', text: "That's the money done. Now the band. Somebody dance with Mrs Vanderhalte before she leaves.", inner: "The lectern is wheeled off, the trio becomes a band, and the stage where the lots stood becomes a dance floor." },
+      ] },
     { id: 'regatta', season: 'summer', day: 3, place: 'marina', from: 16, to: 24, name: 'The Sag Harbor regatta, and the party on the docks', dress: null,
       invite: { from: 'theo', hour: 9, text: "Regatta tomorrow. I'm crewing my grandmother's boat, which means if we lose it's my fault, which it will be.\nCome and watch from the dock. There's a party after. There's always a party after.\n— Theo" },
       arrive: ["Bunting on every mast, a brass band on the harbour wall, and a hundred people pretending to understand sailing.", "The marina smells of tar, salt and champagne. Somebody's tender is ferrying ice."],
@@ -59,6 +68,16 @@ export default {
         { at: 21, kind: 'line', inner: "At the door, a man in a perfect dinner jacket is told, very politely, that his name is not on the list. It's Dev Malhotra. Again.", rumour: "Dev Malhotra was turned away at the door of the Linden Hill dance, in a tuxedo" },
         { at: 22, kind: 'toast', who: 'celeste', text: "To Linden Hill, which never changes. God help us all.", inner: "The band strikes up something from 1958. Half the room gets up as if it were a fire drill." },
         { at: 23.2, kind: 'line', who: 'theo', text: "Dance with me before I lose my nerve or my jacket. I've lost both before.", inner: "Somebody's grandmother is dancing with somebody's fiancé, and both of them are much better at it than anyone expected." },
+      ] },
+    // NIGHTS: polo in the afternoon on the Ashby field, before the club dance (a daytime set piece: data/nights.js `day`)
+    { id: 'polo', season: 'summer', day: 4, place: 'polo_field', from: 14.5, to: 17.75, name: 'Polo on the Ashby field', dress: null,
+      invite: { from: 'charlie', hour: 9, text: "Polo tomorrow at half past two, on our field. I'm playing, which means falling off a very expensive horse in front of my future mother-in-law.\nWear a hat. Everyone wears a hat. Mother judges them.\n— Charlie" },
+      arrive: ["White rails, a striped tent, champagne on ice and every hat on the East End.", "The ponies are tacked up at the pony lines, stamping and blowing. Somebody's grandmother has brought a shooting stick and a thermos of gin."],
+      beats: [
+        { at: 14.6, kind: 'line', who: 'charlie', text: "If I fall off, nobody film it. Mother especially.", inner: "The umpire bowls the ball in between the two lines of ponies, and the field explodes." },
+        { at: 15.6, kind: 'line', inner: "Half-time. The announcer asks everyone onto the field to tread in the divots, and the whole tent goes out in its good shoes.", rumour: "half of Linden Hill stomped divots at the polo in shoes that cost more than the ponies" },
+        { at: 16.9, kind: 'line', who: 'nick', text: "Your fiancée was watching, Charlie. I checked. Twice.", inner: "The final bell. The Ashbys win by a goal, and Charlie, who scored it, looks round at once to see who saw." },
+        { at: 17.3, kind: 'toast', who: 'charlie', text: "To the ponies, who did all the work, and to Mother's hats, which did the rest.", inner: "Hats off, glasses up, and the light going long and gold across the field. Everybody has to go and change for the club dance." },
       ] },
     { id: 'fourth', season: 'summer', day: 5, place: 'beach', from: 20, to: 26, name: 'The Fourth of July fireworks on Main Beach', dress: null,
       arrive: ["The whole East End is on the sand: blankets, coolers, flags on sticks, children with sparklers and grown-ups with worse ideas.", "Somebody has dragged a sofa onto the beach. Somebody else is lying on it in a flag."],

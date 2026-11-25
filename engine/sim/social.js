@@ -53,6 +53,7 @@ export function makeSocial(G) {
     if (R.lovers || R.dating) return takenElsewhere(a, b) || takenElsewhere(b, a) ? (S.affair || 'a secret affair ♥') : R.lovers ? (S.lovers || 'in love ♥') : (S.dating || 'together ♥');
     if (R.r >= 50) return S.sweethearts || 'sweethearts'; if (R.r >= 20) return S.crush || 'a crush';
     if (R.f <= -50) return S.enemies || 'enemies'; if (R.f <= -20) return S.rivals || 'rivals';
+    { const fw = b === G.me()?.id && G.friends?.word?.(G.people[a], G.people[b]); if (fw) return fw; } // FRIENDS: where you are as friends, in words
     if (R.f >= 70) return S.dearest || 'dearest friends'; if (R.f >= 35) return S.friends || 'friends';
     return R.met || R.f >= 10 ? (S.acquaintances || 'acquaintances') : (S.strangers || 'strangers');
   }

@@ -5,6 +5,7 @@ Serve the repo root first (`python3 -m http.server 8765` from the repo root, or 
 `node tools/build.mjs hamptons`, then run e.g. `node tools/tests/tour.mjs`.
 
 - `regress.sh`: the main suite (tour, cook, dtest, journey, opts, pay, fps, retina).
+- `nights` (`PORT=8765 OUT=dir node tools/tests/nights.mjs [polo|regatta|auction|white|fourth|friends]`): every big summer night at its hour, dressed for it, doing the things there (a hat, the divots, the hat contest; crewing and watching the regatta, the pier; a paddle, a seat, bidding on lots; the champagne tower and the photographer; a picnic spot, a blanket guest, the fireworks), and a friendship from hello to best friends (lunch, getting ready, a night in, borrowing, a dawn swim, the joke coming back, hurt and making up); screenshots `n-*`.
 - `minds`: the inner voice (every line with its hour and place), Lola and Grant's dinner played through to the bill and goodnight, the morning after, a stood-up plan, then who notices you walking into Ondine, tonight's party, Café Lila (a queue), Dot's at 1 am, the beach and Front Street (screenshots `m-*`).
 - `inv`, `dragtest`, `panels`, `stuck`, `home`, `smoke3`: the bag, drag-to-look, panels and keys, unsticking, going home, new systems.
 - `lore`: their stories told day by day as closeness rises (in order, once, one a day), What do you think of…, a background life, a memory while playing someone.

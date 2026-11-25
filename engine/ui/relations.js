@@ -201,6 +201,7 @@ export function makeRelations(G, ui, root) {
     if (lo <= -50) return ['enemies', 'rivals'];
     if (lo <= -20) return ['rivals', 'rivals'];
     if (kin(p, me) && f < 80) return [f >= 55 ? 'close family' : 'family', 'family'];
+    { const fs = !kin(p, me) && G.friends?.standing?.(p); if (fs) return fs; } // FRIENDS: friends, close friends, best friends (", but hurt")
     if (f >= 80) return ['best friends', 'friends'];
     if (f >= 55) return ['close friends', 'friends'];
     if (f >= 30) return ['friends', 'friends'];
@@ -394,13 +395,13 @@ export function makeRelations(G, ui, root) {
     sided_with: 'You took their side{vs}{at}.', sided_against: 'You took {o}\'s side against them{at}.', kept: 'You kept their secret{at}.', told: 'You told on them{at}.', cut_in: 'You cut in{at}.',
     kiss: 'You kissed{at}.', gift: 'You gave them a gift{at}.', stood_up: 'You stood them up{at}.', came: 'They came to {place}.', outfit_yes: 'They loved what you wore{at}.', outfit_no: 'They didn\'t care for what you wore{at}.',
     dined: 'You ate together{at}.', treated: 'You treated them{at}.', they_paid: 'They paid for dinner{at}.', went_dutch: 'You split the bill{at}.', tipped: 'You tipped them well{at}.', stiffed: 'You walked out without paying{at}.' };
-  const COOL = new Set(['told', 'sided_against', 'stood_up', 'cut_in', 'outfit_no', 'stiffed', 'jealous', 'date_flat']);
+  const COOL = new Set(['told', 'sided_against', 'stood_up', 'cut_in', 'outfit_no', 'stiffed', 'jealous', 'date_flat', 'outbid']);
   const WD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const whenWas = t => { const d0 = Math.floor(t / 1440), d = day() - d0, h = (t % 1440) / 60, part = h < 12 ? 'morning' : h < 17.5 ? 'afternoon' : h < 21.5 ? 'evening' : 'night';
     if (d <= 0) return part === 'night' ? 'tonight' : `this ${part}`; if (d === 1) return part === 'night' ? 'last night' : `yesterday ${part}`; if (d < 7) return `${WD[(d0 % 7 + 7) % 7]} ${part}`;
     const se = G.clock.seasonOn?.(d0) || ''; return d < 28 && se === G.clock.season() ? `earlier this ${se}` : se ? `last ${se}` : `${d} days ago`; };
   function memLine(m) { const o = m.other ? P(m.other) : null, place = (m.place || '').replace(/^The /, 'the ');
-    return (MEM[m.k] || 'Something passed between you{at}.').replace('{vs}', o ? ` against ${o.short}` : '').replace('{o}', o ? o.short : 'someone').replace('{place}', place || 'your party').replace('{at}', place && m.k !== 'came' ? ` at ${place}` : ''); }
+    return (MEM[m.k] || W.friends?.memWords?.[m.k] || W.nights?.memWords?.[m.k] /* NIGHTS, FRIENDS: their memories in plain words */ || 'Something passed between you{at}.').replace('{vs}', o ? ` against ${o.short}` : '').replace('{o}', o ? o.short : 'someone').replace('{place}', place || 'your party').replace('{at}', place && m.k !== 'came' ? ` at ${place}` : ''); }
   function goToThem(p) {
     const me = G.me(); if (!p.scene) return ui.toast(`${p.short} is on the way somewhere`, 'Look again in a few minutes.');
     if (p.scene === me.scene) { ui.close(); if (G.ease?.tapOn(p)) return; ui.toast(`${p.short} is right here`, whereNow(p)); G.emote?.(p, 'note', 1800); return; } // EASE: walk over to them
@@ -445,6 +446,7 @@ export function makeRelations(G, ui, root) {
     const between = sec('Between you');
     if (!mem.length && !facts.length) between.insertAdjacentHTML('beforeend', `<p class="q">${R.met || M.met ? 'Nothing much between you yet. A gift, a dance, taking their side: it all counts, and it\'s remembered.' : 'You haven\'t met. Say hello.'}</p>`);
     else between.insertAdjacentHTML('beforeend', `<ul class="tl">${facts.map(([x, kk]) => `<li style="--c:${KCOL[kk]}">${esc(x)}</li>`).join('')}${mem.map(m => `<li style="--c:${COOL.has(m.k) ? KCOL.rivals : m.k === 'kiss' ? KCOL.love : KCOL.friends}">${esc(memLine(m))}<small>${esc(whenWas(m.t))}</small></li>`).join('')}</ul>`);
+    G.friends?.section?.(p, sec); // FRIENDS: your friendship, in words (what you've done together, your joke, a hurt)
     // what you've heard
     const rum = (G.state.rumours || []).filter(r => r.about.includes(p.id) && r.knows.includes(me.id)).slice(-6).reverse();
     if (rum.length) sec("What you've heard", `<ul class="tl">${rum.map(r => `<li style="--c:${KCOL.crush}">“${esc(r.text)}”<small>${esc(whenWas(r.t))}</small></li>`).join('')}</ul>`);

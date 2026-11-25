@@ -41,6 +41,7 @@ import { makeLore } from './sim/lore.js'; // LORE
 import { makeHooks } from './core/hooks.js'; // HOOKS
 import { makeEase } from './ui/ease.js'; // EASE
 import { makeVoice } from './sim/voice.js'; import { makeRegard } from './sim/regard.js'; import { makeCrowds } from './sim/crowds.js'; // MINDS
+import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim/friends.js'; // NIGHTS
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -414,7 +415,7 @@ export async function startGame(world, mount) {
   };
 
   // ---- using things ----
-  let target = null, tapTarget = null;
+  let target = null, tapTarget = null; G.targetNow = () => target; // NIGHTS: what's in front of you (E at a night with nothing there opens its menu)
   const MENU_USES = new Set(['bed', 'vanity', 'closet', 'music', 'bath', 'wash', 'drink', 'eat', 'snack', 'cook', 'sit', 'lie', 'read', 'write', 'play', 'warm', 'mirror', 'train', 'paint']);
   const hasMenu = (o, me) => o.use && !o.direct && !o.isPerson && !o.door && MENU_USES.has(o.use) && !(o.use === 'sit' && !['sofa', 'chaise', 'hammock', 'armchair'].includes(o.t)) && !(o.use === 'music' && o.t === 'dj_booth') && !(o.use === 'bath' && o.t !== 'tub') && !(['drink', 'eat', 'snack'].includes(o.use) && venueAt(me));
   const useLabel = (o, me) => { const l = useLabel0(o, me); return hasMenu(o, me) && !o.secret ? l + '…' : l; };
@@ -1025,6 +1026,11 @@ export async function startGame(world, mount) {
   // seated, leave as it gets late and keep out of each other and the furniture (sim/crowds.js as G.crowds). Data world.minds.
   if (world.minds) { G.voice = makeVoice(G); G.regard = makeRegard(G); G.crowds = makeCrowds(G); }
   // ==== /MINDS ====
+  // ==== NIGHTS ==== the big summer nights as events (sim/nights.js as G.nights; data world.nights) and friendship with depth
+  // (sim/friends.js as G.friends; data world.friends). Both join through hooks; the hint here only lends them `target`.
+  if (world.nights) { G.nights = makeNights(G); G.on('hint', text => (text && target && G.nights.label(target)) || text, { priority: 25, name: 'nights:things' }); }
+  if (world.friends) G.friends = makeFriends(G);
+  // ==== /NIGHTS ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);
