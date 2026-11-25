@@ -80,6 +80,8 @@ const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) =>
     // someone named by a placeholder, and a hard-coded he/she beside it in the same sentence
     for (const s of l.t.split(/(?<=[.!?])\s+/)) if (/\{(a|b|x|y|w|who|other|o)\}/.test(s) && /\b(he|she|his|hers|him|himself|herself)\b/i.test(s.replace(/\{\w+\}/g, ''))) warn(`${l.path}: a hard-coded pronoun beside a name placeholder (use {they}/{he}...): "${s.slice(0, 90)}"`); } }
 
+// a placeholder that starts a sentence in lower case, where the pack has a capitalised one ({what}. → {What}.)
+for (const l of lines) for (const m of l.t.matchAll(/(?:^|[.!?]\s+)\{([a-z]\w*)\}/g)) { const C = m[1][0].toUpperCase() + m[1].slice(1); if (lines.some(x => x.t.includes('{' + C + '}')) && !/^(name|me|who|a|b|x|y|w|p|o|other|n)$/.test(m[1])) warn(`${l.path}: {${m[1]}} starts a sentence; {${C}} reads right (unless the code capitalises it): "${l.t.slice(0, 80)}"`); }
 // ---- 4. words that don't fit everyone spoken to ----
 const VOC = /(?:^|[,.!?]\s*)(?:hey,? )?(man|girl|bro|dude|son|lady|ladies|gentlemen|boys|sir|ma'am|madam)\b[,.!?]|,\s*(man|girl|bro|dude|son|lady|sir|ma'am|madam)[.!?]?$/i;
 for (const l of lines) if (VOC.test(l.t) && !/inner|coin|scene|beats|vignette|desc/.test(l.path)) warn(`${l.path}: calls the one spoken to "${(l.t.match(VOC)[1] || l.t.match(VOC)[2])}": "${l.t.slice(0, 80)}"`);

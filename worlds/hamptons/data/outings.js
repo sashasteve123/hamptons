@@ -120,8 +120,8 @@ export default {
 
   // what a friend tells you (mine: one of the two; heard: someone close to them), now and then, about the last day or two
   told: {
-    mine: ["{b} and I had {what} {when}. It was lovely, actually.", "I was out with {b} {when}. {what}. We should all go next time.", "{b} and I did {what} {when}. Don't tell anyone I enjoyed it."],
-    heard: ["Did you know {a} and {b} had {what} {when}? Everyone saw.", "{a} was out with {b} {when}. {what}, apparently.", "I saw {a} and {b} at {place} {when}."],
+    mine: ["{b} and I had {what} {when}. It was lovely, actually.", "I was out with {b} {when}. {What}. We should all go next time.", "{b} and I did {what} {when}. Don't tell anyone I enjoyed it."],
+    heard: ["Did you know {a} and {b} had {what} {when}? Everyone saw.", "{a} was out with {b} {when}. {What}, apparently.", "I saw {a} and {b} at {place} {when}."],
     row: ["{a} and {b} had words {when}. At {place}, of all places.", "Don't mention {b} to {a}. Something happened {when}."],
     rowMine: ["{b} and I aren't speaking. Don't ask.", "I had words with {b} {when}. I don't want to talk about it."],
     makeup: ["{a} and {b} made it up {when}. They always do.", "{a} and {b} are friends again, thank goodness."],

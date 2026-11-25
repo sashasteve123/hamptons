@@ -14,7 +14,7 @@ export default {
     asleep: ['A long ring, then a sleepy voice: "They\'re asleep. Call in the morning."', 'It rings eleven times. Nobody gets up.'],
     someoneElse: ['{other} answers. "{who}\'s out. {where}, I think. Shall I say you called?"', '{other} picks up, a little out of breath. "Not here. {where}, last I saw."'],
     noAnswer: ['It rings and rings. Nobody home.', 'The line clicks to nothing. Nobody home.'],
-    inviteNote: ['{what}, {when}{where}? Say yes.', 'Come with me: {what}, {when}{where}.', '{what}? {when}{where}. Don\'t make me go alone.'],
+    inviteNote: ['{what}, {when}{where}? Say yes.', 'Come with me: {what}, {when}{where}.', '{what}? It\'s {when}{where}. Don\'t make me go alone.'],
   },
   intro: { // the first thing you think when you take over someone, by time of day ({name}, {place})
     morning: ['Morning at {place}. The day hasn\'t decided what it is yet.', 'Coffee first. Then everything else.', 'The sea is flat and silver. Nobody is up but the gulls.'],
