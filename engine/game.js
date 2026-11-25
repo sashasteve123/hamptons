@@ -372,7 +372,7 @@ export async function startGame(world, mount) {
       if (x < 0 || y < 0 || x >= sc.w || y >= sc.h || sc.solid[y]?.[x] || edge(x, y) || bad(centre(x), centre(y) + 4)) continue; p.x = centre(x); p.y = centre(y) + 4; p.path = null; if (!quiet) ui.toast('Unstuck', ''); return true; }
     if (!quiet) { const e = (G.edges[p.scene] || [])[0]; if (e) { ui.toast('Unstuck', 'Back to the door.'); place(p, p.scene, e.tile[0], e.tile[1] - 1); } } return false; };
   function place(p, sceneId, tx, ty, face = 'down') { p.scene = sceneId; p.x = centre(tx); p.y = centre(ty) + 4; p.face = face; p.path = null; p.route = null; p.pose = 'stand'; p.moving = false; }
-  G.place = (p, s, x, y) => { place(p, s, x, y); if (p === G.me()) arrived(); };
+  G.place = (p, s, x, y) => { if (!scenes[s]) return; place(p, s, x, y); if (p === G.me()) arrived(); }; // debug and tests: somewhere real, or nowhere
   G.entranceTo = (sceneId, goal) => { const e = (G.edges[sceneId] || [])[0]; return e ? e.tile : null; };
   let entered = 0;
   // where you come out: the edge's arrival tile, or if that's blocked (a counter, a wall), the nearest free tile that
