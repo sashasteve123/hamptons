@@ -768,9 +768,11 @@ export async function startGame(world, mount) {
     let bx = inX(x), top = Math.max(top0, y - h + 2); const hit0 = overlap(bx, top);
     if (hit0) { const c = [[inX(hit0.x1 + w / 2 + 2), top], [inX(hit0.x0 - w / 2 - 2), top], [inX(x - w * .56), top - 4], [inX(x + w * .56), top - 4]].find(([cx, ct]) => Math.abs(cx - x) < w / 2 + 34 && !overlap(cx, ct)); if (c) [bx, top] = c; // beside it
       else for (let k = 0; k < 6; k++) { const hit = overlap(bx, top); if (!hit || hit.y0 - h - 3 < top0) break; top = hit.y0 - h - 3; } } // or above it, never under the bar
+    if (overlap(bx, top)) { let t2 = y + 50; for (let k = 0; k < 6; k++) { const hit = overlap(bx, t2); if (!hit) break; t2 = hit.y1 + 1; } if (!overlap(bx, t2)) top = t2; } // no room above: under their feet
     placed.push({ x0: bx - w / 2, x1: bx + w / 2, y0: top, y1: top + h + 3 });
-    const tx = clamp(x, bx - w / 2 + 5, bx + w / 2 - 5), far = y - (top + h) > 6; // the tail points at whoever is speaking
-    ctx.fillStyle = 'rgba(251,245,236,.94)'; ctx.beginPath(); ctx.roundRect(bx - w / 2, top, w, h, 4.5); ctx.fill(); ctx.beginPath(); ctx.moveTo(tx - 2.5, top + h); ctx.lineTo(tx + 2.5, top + h); ctx.lineTo(far ? x : tx, far ? Math.min(y, top + h + 9) : top + h + 3); ctx.fill();
+    const tx = clamp(x, bx - w / 2 + 5, bx + w / 2 - 5), far = y - (top + h) > 6, under = top > y; // the tail points at whoever is speaking
+    ctx.fillStyle = 'rgba(251,245,236,.94)'; ctx.beginPath(); ctx.roundRect(bx - w / 2, top, w, h, 4.5); ctx.fill(); ctx.beginPath();
+    if (under) { ctx.moveTo(tx - 2.5, top); ctx.lineTo(tx + 2.5, top); ctx.lineTo(tx, top - 3); } else { ctx.moveTo(tx - 2.5, top + h); ctx.lineTo(tx + 2.5, top + h); ctx.lineTo(far ? x : tx, far ? Math.min(y, top + h + 9) : top + h + 3); } ctx.fill();
     if (who) { ctx.font = `600 4.2px ${world.fonts.display}`; ctx.fillStyle = col || '#8a7270'; ctx.textAlign = 'left'; ctx.fillText(who, bx - w / 2 + 4.5, top + 5); ctx.font = F; }
     ctx.fillStyle = '#3b2a2e'; ctx.textAlign = 'center'; L.forEach((l, i) => ctx.fillText(l, bx, top + 6.4 + hd + i * 7)); ctx.restore();
   }

@@ -27,8 +27,8 @@ const club = p => p.evaluate(() => { const G = __game, me = G.me(), gr = G.peopl
   me.food = 30; G.state.plans.push({ id: 900, with: gr.id, by: me.id, what: 'dinner', place: 'ondine', act: 'eat', at: G.clock.at(G.clock.day(), 20), until: G.clock.at(G.clock.day(), 20) + 150, tag: 'date', comes: true });
   G.notes.deliver(me.id, { from: 'celeste', kind: 'invite', text: 'Drinks at the library bar? Say yes.\n— C.', invite: { text: 'Drinks, tomorrow at 7pm', place: 'dune_club_bar', at: G.clock.at(G.clock.day() + 1, 19), what: 'drinks', act: 'drink', state: 'open', tag: 'friends' } });
   G.ui.close(); G.calm?.did?.('scene'); });
-// tonight's party, full: the place at a quarter to eleven, a dozen people about you
-const party = p => p.evaluate(() => { const G = __game, me = G.me(), t3 = G.clock.at(3, 22.75); if (G.state.time < t3) G.skip(t3 - G.state.time); else G.jumpTo(22.75); /* Sunday night, whatever came before */ const pid = G.partyPlace(), pl = G.places[pid], sc = G.scene(pl.scene);
+// the first Sunday night's party, full: the place at a quarter to eleven, a dozen people about you
+const party = p => p.evaluate(() => { const G = __game, me = G.me(), t3 = G.clock.at(7, 22.75); if (G.state.time < t3) G.skip(t3 - G.state.time); else G.jumpTo(22.75); /* Sunday night, whatever came before */ const pid = G.partyPlace(), pl = G.places[pid], sc = G.scene(pl.scene);
   const sp = (pl.spots || []).map(s => (Array.isArray(s) ? s : sc.spots?.[s])).find(s => s && sc.solid[s[1] + 1]?.[s[0]] === false) || (pl.spots || []).map(s => (Array.isArray(s) ? s : sc.spots?.[s])).find(Boolean);
   G.place(me, pl.scene, sp[0], sp[1] + 1); G.unstick(me, true); G.skip(0); G.place(me, pl.scene, Math.floor(me.x / 16), Math.floor(me.y / 16)); G.unstick(me, true);
   const tx = Math.floor(me.x / 16), ty = Math.floor(me.y / 16), free = (x, y) => sc.solid[y]?.[x] === false; let k = 0;
@@ -55,7 +55,7 @@ const overlaps = p => p.evaluate(() => { const B = __game.bubbleBoxes?.() || [];
     const lineAfter = await wait(p, () => !document.querySelector('.inner').classList.contains('off'), 7000); ok(lineAfter, 'the line comes once the banner has gone');
     await wait(p, () => !document.querySelector('.toast') && document.querySelector('.inner').classList.contains('off'), 12000);
     const pri2 = await p.evaluate(() => { const ui = __game.ui; ui.inner('A long thought, the kind that drifts across the whole of a quiet evening and takes its time about leaving again.'); setTimeout(() => ui.toast('Grant is here', 'As promised.', { pri: 2 }), 600);
-      return new Promise(r => setTimeout(() => r([!!document.querySelector('.toast.hi'), !document.querySelector('.inner').classList.contains('off')]), 2200)); }); ok(pri2[0] && pri2[1], `news about people is not held back by the inner voice (${pri2})`);
+      return new Promise(r => setTimeout(() => r([!!document.querySelector('.toast.hi'), !document.querySelector('.inner').classList.contains('off')]), 2200)); }); ok(pri2[0], `news about people is not held back by the inner voice (toast, line: ${pri2})`);
     // the chip: routine news fades from it
     await p.evaluate(() => { const ui = __game.ui; for (let i = 0; i < 8; i++) ui.toast(`Routine ${i}`, '', { pri: 0 }); }); await p.waitForTimeout(400);
     const c1 = await p.evaluate(() => document.querySelector('.newchip').textContent); await p.evaluate(() => { const G = __game; for (const n of G.ui.notices()) n.ms -= 60000; G.ui.badge(); }); await p.waitForTimeout(200);

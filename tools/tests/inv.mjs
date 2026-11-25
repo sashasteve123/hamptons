@@ -25,7 +25,8 @@ await p.keyboard.press('KeyI'); await p.waitForTimeout(300); // close
 await p.evaluate(() => { const v = __game.view; v.zoom = 2.2; }); await p.waitForTimeout(600);
 await p.screenshot({ path: S + 'inv2.png' });
 // put away
-await p.keyboard.press('KeyI'); await p.waitForTimeout(300); await p.click('.inv [data-h="away"]'); await p.waitForTimeout(300);
+for (let k = 0; k < 4 && !(await p.$('.inv [data-h="away"]')); k++) { await p.evaluate(() => __game.ui.close()); await p.keyboard.press('KeyI'); await p.waitForTimeout(400); } // (the telephone may ring first on a new game's Monday: let it ring)
+await p.click('.inv [data-h="away"]'); await p.waitForTimeout(300);
 console.log('after put away held=', await p.evaluate(() => JSON.stringify(__game.me().held || null)), 'bag:', await p.evaluate(() => __game.bag().map(x => x.name).join(', ')));
 await p.keyboard.press('Escape');
 // an NPC eats it: bring a hungry housemate and wait
