@@ -400,6 +400,8 @@ export async function startGame(world, mount) {
   // the arrival banner's second line: the cast and people you've met who are here (awake), nearest first
   function whoIsHere(me) { const L = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep' && (p.def.core || social.rel(me.id, p.id).met)).sort((a, b) => dist(a.x, a.y, me.x, me.y) - dist(b.x, b.y, me.x, me.y)).map(p => p.short);
     if (!L.length) return ''; const n = L.length > 4 ? [...L.slice(0, 3), 'others'] : L; return (n.length === 1 ? n[0] + ' is' : n.slice(0, -1).join(', ') + ' and ' + n.at(-1) + ' are') + ' here'; }
+  // a line that fits the hour and place (MINDS: G.voice), from their own list first, else the general one ('Noon…' is never thought at night)
+  function fitLine(own, general) { const V = G.voice; if (!V) return pick([].concat(own || general || [])); return V.choose(own, {}, false, { again: 30 }) || V.choose(general, {}, false, { again: 30 }) || V.choose(general || own, {}, false, { any: true, again: 30 }); }
   function noticeSomeone() {
     const me = G.me(); if ((state.lastNotice || -999) > state.time - 45 || ui.blocking()) return;
     const here = G.peopleHere().filter(p => p !== me && p.core && !p.moving && dist(p.x, p.y, me.x, me.y) < 260); if (!here.length) return;
@@ -504,7 +506,7 @@ export async function startGame(world, mount) {
         opt('Nap for two hours', () => rest(120, m => { bump0(m, 'energy', 60); bump0(m, 'food', -8); }, say('nap'))),
         opt('Sleep till morning', () => night || me.energy < 25 ? sleepUntilMorning(me, o.f?.id) : ui.inner(say('tooEarly'))),
         opt('Read in bed', () => rest(45, m => { bump0(m, 'mood', 6); bump0(m, 'energy', 5); }, say('readInBed'))),
-        opt('Lie awake and think', () => rest(20, m => bump0(m, 'mood', 2), pick(me.def.voice?.inner?.wake || Lw.think || ['The ceiling has a crack shaped like a question.']))),
+        opt('Lie awake and think', () => rest(20, m => bump0(m, 'mood', 2), fitLine(me.def.voice?.inner?.wake, Lw.think || ['The ceiling has a crack shaped like a question.']))),
         ...(currentOutfit(me)?.for?.includes('sleep') ? [] : [opt('Change into night things', () => { dress(me, 'sleep', clock.season()); me.dressedByPlayer = true; pcache.clear(); ui.inner(say('nightThings')); })])]);
       case 'vanity': return [opt('Do your makeup', go),
         opt('Blow-dry your hair', () => rest(15, m => { bump0(m, 'fresh', 10); bump0(m, 'polish', 12); bump0(m, 'mood', 3); m.wet = false; pcache.clear(); }, say('blowdry'))),
@@ -580,7 +582,7 @@ export async function startGame(world, mount) {
       dress(me, 'day', clock.season()); me.dressedByPlayer = false; state.blackoutAsked = 0;
       for (const p of Object.values(people)) { if (p !== me) { p.drunk = 0; p.peak = 0; p.goalKey = null; } } settle();
       pcache.clear(); then && then();
-    }, () => ui.inner(pick(me.hangover > 40 ? world.lines.hangoverWake : (me.def.voice?.inner?.wake || world.lines.wake))), 900);
+    }, () => ui.inner(me.hangover > 40 ? fitLine(world.lines.hangoverWake, world.lines.wake) : fitLine(me.def.voice?.inner?.wake, world.lines.wake)), 900);
   }
   G.nightTogether = npc => {
     const me = G.me(), home = scenes[npc.def.home?.scene] ? npc : me, sc = scenes[home.def.home.scene], bed = sc.spots[home.def.home.bed];
