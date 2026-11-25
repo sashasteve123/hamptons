@@ -46,7 +46,7 @@ export function makeLives(G) {
   function applyMoves() { for (const [id, m] of Object.entries(S().moved || {})) { const p = G.people[id]; if (!p) continue; p._home0 ||= p.def.home; p.def.home = { ...p._home0, scene: m.scene, bed: m.bed, shared: 1 }; } }
 
   // ---- the week's news ----
-  const recent = () => (S().ev ||= []).filter(e => e.t > clock.time - 7 * 1440);
+  const recent = () => (S().ev ||= []).filter(e => e.t > clock.time - 7 * 1440 && !e.o); // LIVES: (e.o: an outing sim/outings.js logged for the town to overhear; not this budget)
   let unlimited = false; const budget = () => unlimited || recent().length < (cfg.perWeek ?? 4);
   function news(kind, a, b, place, quiet) {
     const s = S(); s.ev ||= []; s.ev.push({ t: Math.round(clock.time), k: kind, a: a.id, b: b.id, p: place || null }); if (s.ev.length > 30) s.ev.splice(0, s.ev.length - 30);
@@ -145,5 +145,8 @@ export function makeLives(G) {
   }
   // ==== /TOWN ====
   applyMoves();
-  return { tick, compat, force, prune, recent, happen, on: f => subs.push(f), kin: (a, b) => kin(G.people[a], G.people[b]), authored: (a, b) => AUTH.has(pk(a, b)), canRomance: (a, b) => canRomance(G.people[a], G.people[b]) };
+  // LIVES: tell(): the same news (flags, listeners, a rumour unless quiet) for a change sim/outings.js made between people the story
+  // already ties (the cast falling out and making up, a romance it allows): happen() leaves those alone on purpose
+  const tell = (kind, a, b, place, quiet) => { a = G.people[a] || a; b = G.people[b] || b; if (!a?.id || !b?.id || kin(a, b)) return false; news(kind, a, b, place, quiet); return true; };
+  return { tick, compat, force, prune, recent, happen, tell, on: f => subs.push(f), kin: (a, b) => kin(G.people[a], G.people[b]), authored: (a, b) => AUTH.has(pk(a, b)), canRomance: (a, b) => canRomance(G.people[a], G.people[b]) };
 }

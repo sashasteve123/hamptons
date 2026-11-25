@@ -9,6 +9,11 @@ Serve the repo root first (`python3 -m http.server 8765` from the repo root, or 
 - `inv`, `dragtest`, `panels`, `stuck`, `home`, `smoke3`: the bag, drag-to-look, panels and keys, unsticking, going home, new systems.
 - `lore`: their stories told day by day as closeness rises (in order, once, one a day), What do you think of…, a background life, a memory while playing someone.
 - `ease`: the Now card, who's this (hover and a long press), money sense, notices by priority, the map's one-tap sheet and usual places, the route on the ground; desktop and phone (`node tools/tests/ease.mjs [port] [outDir]`).
+- `lives`: their own lives: fast-forwards a few days and logs what the cast did without you (plans, rows, making up, a kiss,
+  feelings before and after, what the town can overhear, rumours, what they said), walks in on some of it (screenshots), the
+  Now card, moods in a room (sunglasses, head down, arms folded, glances), someone avoiding someone, and the kind words
+  (`node tools/tests/lives.mjs [days]`). `moodsheet`: each mood standing, in profile, seated and as a portrait. `seatsheet`:
+  seated people in real rooms drawn as the game draws them (chairs, a sofa, Café Lila, Ondine's tables), bigger.
 - `walk`, `figures`, `sit`, `sitzoom`, `faces`: contact sheets of people: the walk cycle, any outfit walking, standing, holding or seated, seated figures (`sitzoom`: big, standing for comparison, seated front/side/back on a chair and on the ground), portraits.
 - `prof`, `levels`, `gov`, `walkfps`, `pathcmp`, `cpubench`: performance tools (profiles, quality levels, the governor, frame pacing while walking, A* check; `cpubench`: the main thread's CPU per frame at the busy spots and venues, and the longest task after arriving, robust on a shared machine).
 

@@ -234,6 +234,7 @@ export function makeEase(G, ui, root) {
         const spot = atHome ? null : nearestFood(), inHere = spot && spot.pl.scene === G.here() && !G.scene(G.here())?.outdoor, sub = atHome ? fill(Le.eatHome || 'The kitchen, or cook something', {}) : inHere ? `${spot.pl.name}, ${Le.rightHere || 'right here'}` : spot ? `${spot.pl.name} · ${spot.mins} min on foot` : '';
         add(food < 15 ? 84 : 44, { k: 'food', cls: 'need', t: since ? fill((Le.since || {})[since] || `You haven't eaten since ${since}`, {}) : fill(Le.hungry || 'You\'re hungry', {}), s: sub, a: spot && !inHere ? 'Go' : '', f: () => spot && !inHere && G.goTo(spot.pl.scene, spot.pl.id) }); }
       if ((m.fresh ?? 75) < 18 && !late) add(30, { k: 'fresh', cls: 'need', t: fill(Le.fresh || 'A bath would be lovely', {}), s: atHome ? fill(Le.freshHome || 'The bathroom is upstairs', {}) : hm ? fill(Le.home || 'Home is {mins} min away', { mins: hm }) : '', a: !atHome && home ? 'Home' : '', f: () => home && G.goTo(home) }); }
+    if (G.hooks) { const x = { add, out, me: m }; G.hooks.emit('now', x); out.splice(0, out.length, ...x.out); } // LIVES: others add lines (sim/outings.js: someone you like is out with someone)
     return out.sort((a, b) => b.score - a.score).slice(0, 3);
   }
   function nearestFood() { const ids = L().eatAt || []; let best = null; const hr = clock.hour();

@@ -28,6 +28,8 @@ Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6
 | `relations.js` | Starting feelings between people (history, crushes, grudges; nothing locked in) |
 | `cozy.js` | Lived-in homes (what's left about on surfaces), slow evenings, cozy acts, kinder needs (COZY) |
 | `lore.js` | Life stories told as you grow closer, what people think of each other, memories when you play them, background lives, and the things in their homes that go with the stories (LORE) |
+| `outings.js` | The cast's own plans with each other: kinds of outing, who goes with whom, rows, romances the bible allows, what they say, what you hear (LIVES) |
+| `moods.js` | How people feel and how it shows: durations, pace, the morning after, where the sad go, and the kind words (LIVES) |
 
 ## A core character (`characters/<id>.js`)
 
@@ -560,3 +562,37 @@ On top of the ground ops above (`rect`, `ellipse`, `path`, `wavy`):
 - `voices`: per person, merged into `world.romance.voices` (`regard.*`, `memory.*`): their own words for all of the above.
 - `crowds`: `together` (how often strollers walk in twos and threes), `apart` (the room people keep, in world units),
   `push` (how quickly they ease apart). A stroll crowd may set its own `together`.
+<!-- ==== LIVES ==== -->
+## outings.js (world.outings): the cast's own plans with each other
+
+Read by `engine/sim/outings.js` (`G.outings`). Everything agrees with the cast bible: who goes with whom comes from it and from
+relations.js; nothing about Sloane, no secrets told, no weddings, engagements or proposals; a romance never goes past a kiss.
+- `pace`: `planAt` (the hour the day's plans are made), `perDay`, `gap` (game minutes between two starting), `rowGap` (days
+  between two rows of a pair), `chanceGap` (days between rivals' cold words), `feudDays` (how long a falling-out keeps them apart).
+- `busy` (a pattern of routine acts that keep someone from going), `curfew` ({ id: hour }), `refused` ({ placeId: [ids] }: a club
+  that won't have them), `never` ({ id: [placeIds] }: somewhere they don't go).
+- `kinds.<id>`: `places` (the first open and not refused), `hours` ([from, to]: the start; 24+ is after midnight), `mins`, `act`,
+  `venue` (one table at a restaurant or bar of `world.venues.menus`), `away` (minutes after the start they're out on the water),
+  `adult`, `seasons`, `weather` (plain words it can happen in), `what` (in words: "a sail", "drinks").
+- `pairs`: `{ who: [ids], kinds, w, need }` (a group goes when `need` are free). `suits`: trait → kinds for anyone else close
+  enough (friendship 35+ both ways); `_` for anyone.
+- `hearts`: `{ who: [a, b], to: 'crush' | 'kiss' | 'dating', grow: [a's, b's romance per outing], cap, oneWay, kiss: { places,
+  hours }, once, secret }`: only pairs nobody is spoken for, as the bible allows.
+- `rows`: `{ who, odds, over: [what it was about], makeup: [days from, to] }`. `rivals`: [[a, b]] who have a cold word when they
+  meet by chance.
+- Words: `talk.<kind>` and `talkPairs['a|b']` (back-and-forths, a then b), `clash`, `row`, `makeup`; `told.mine | heard | row |
+  rowMine | makeup` ({a} {b} {what} {What} {place} {when} {name}); `overheard.outing | row` (town overheard templates, {x} {y}
+  {place}); `now` (`line`, `sub`, `go`: the Now card); `rumours.<kind> | row | kiss`; `mind` (what they're doing: {who} {place});
+  `seenKiss` (the inner voice when you happen to see one).
+
+## moods.js (world.moods): moods you can read, and kind words
+
+Read by `engine/sim/moods.js` (`G.moods`).
+- `last` (game hours a mood lasts after what caused it: heartbroken, angry, love, happy, sad), `pace` (walking speed by mood),
+  `hungover` (`until` an hour, `odds` by trait for someone out late last night), `alone` (placeId → which way the water is:
+  where someone heartbroken sits alone), `aloneHours`, `aloneMins`, `avoidGap` (game minutes between someone leaving a room
+  because of someone and the next time).
+- `talk.<sad | heartbroken | hungover | angry | happy | love>`: `ask` (what you say), `open` (their answer), `kind` and `wrong`:
+  `[{ t, reply: [...] }]`. Lines take {name} (you), {me} (them), {o} (who it's about; lines with {o} are skipped without one).
+  `leaveIt`. `voices.<id>.<mood>`: their own answers. `memory.kind_word | wrong_word`: how they remember it (lines.memory).
+<!-- ==== /LIVES ==== -->
