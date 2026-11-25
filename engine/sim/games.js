@@ -106,7 +106,7 @@ export function makeGames(G, U) {
   G.on('act', () => { const m = me(); if (!m || !D.dance || !idleHere() || m.pose === 'swim' || m.sitting || G.feel?.sailing?.() || G.feel?.driving?.()) return false;
     const ev = G.host?.live?.(); if (ev && ev.host === m.id && G.host.atVenue(ev)) return false; // your own party: its menu first
     if (!G.danceHere?.()) return false; danceMenu(null); return true; }, { priority: 11, name: 'games:dance' });
-  G.on('talkMenu', c => { const npc = c.npc; if (!npc || npc.extra || !D.dance || !G.danceHere?.() || npc.pose === 'sleep') return;
+  G.on('talkMenu', c => { const npc = c.npc, m = me(); if (!npc || npc.extra || !D.dance || !G.danceHere?.() || npc.pose === 'sleep' || npc.scene !== m?.scene || dist(npc.x, npc.y, m.x, m.y) > 6 * TS) return; // face to face, not down the line
     (c.choices ||= []).splice(Math.max(0, c.choices.length - 1), 0, { t: fill(D.dance.menu?.with || 'Dance with {who}…', { who: npc.short }), f: () => { G.ui.close(); dance(npc); } }); }, { priority: 2, name: 'games:dance' });
 
   // ---- work: behind the bar, in the kitchen ----
