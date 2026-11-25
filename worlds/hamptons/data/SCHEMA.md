@@ -34,6 +34,7 @@ Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6
 | `nights.js` | The big summer nights as events: the build-up, who comes with whom and where they stand, the night's own things to do (the polo, the regatta, the Benefit's lots, the White Party's tower and photographer, the Fourth's picnic spots) (NIGHTS) |
 | `friends.js` | Friendship with depth: stages, the things only friends do, inside jokes, covering for you, hurt and making up (FRIENDS) |
 | `games.js` | Things to actually play (tennis, croquet, dancing in time, a cocktail, the helm, plating), what the person with you says, and setting the table and seating your guests (GAMES) |
+| `converse.js` | The talk menu's few first and More…, and conversations that branch: their questions, your tone, how it lands, what they remember (TALK) |
 
 ## A core character (`characters/<id>.js`)
 
@@ -278,7 +279,8 @@ carry the words.
 
 - `relations.js` groups and pairs may carry a short public `tie` ("best friends since six", "the Summer Set",
   "family"), shown beside the status when you talk. The `note` is for designers and never shown.
-- `lines.js`: `moods` (one per person per day: `{ line, k }`, k scales how much a chat warms them), `greetLove`,
+- `lines.js`: `moods` (one per person per day: `{ line, k }`, k scales how much a chat warms them; said once a day), `greetAgain`
+  (talking again within the half hour; a character's own `voice.greet.again` first), `greetLove`,
   `greetDear`, `greetCold`, `heard` (`warm`/`cool`, with `{rumour}`), `thanks` (`{gift}`), `life`,
   `compliment` (`say`/`yes`/`no`), `gossipAbout` (`say`/`reply`/`defend`/`rumour`, with `{x}`), `romance`,
   `quarrel`, `scandal`, `drinkBuy`, `drinkPrice`, `dance`, `follow`.
@@ -286,7 +288,7 @@ carry the words.
   `{a}` and `{b}` for the names. The most specific matching topic wins. The tags are: season, `morning`,
   `afternoon`, `evening`, `late`, `in`/`out`, `beach`, `home`, `bar`, `party`, `lovers`, `crush`, `rivals`,
   `close`, `friends`, `strangers`, `drunk`, `hungover`, and the weather.
-- A character's `voice` may add `life`, `compliment.yes/no`, `love.yes/no`, `propose.yes/wait`,
+- A character's `voice` may add `life`, `compliment.yes/no`, `love.yes/no`,
   `quarrel.argue/insult/forgive/maybe` and `drink`. Their own words always win over the shared lines.
 
 ## Ambient life (`ambient.js`)
@@ -682,7 +684,8 @@ set piece as before; the Benefit (`auction`, Tuesday) and the polo (`polo`, Thur
   `lend`, `giveBack`, `returned`, `keptLong`, `best`, `makeUp`; each with `t`, `title`, `open`, `after`.
 - `beats: { lunch|nightIn|dawn|ready: [{ text, choices: [{ t, s }] }] }` (`s`: confide, laugh, gossip, comfort, dare), `styles[s]:
   { likes, dislikes }` (personality tags and traits), `replies: { generic: { s: lines, flat }, voices: { castId: { s: lines } } }`.
-- `films`, `masks`; `jokes: [{ id, at, coin, line: [lines] }]` (`at`: an activity or a night's kind, or `any`), `jokeKnow`.
+- `films`, `masks`; `jokes: [{ id, at, both?, coin, line: [lines] }]` (`at`: an activity or a night's kind, or `any`; `both: 'f'`: only
+  between two women, a joke that calls you "ladies"), `jokeKnow`.
 - `cover: { outfit, side, jealous, stood, inner }`, `hurtLines: { forgot, sided, rival, stood, note, refuse }`, `makeUp`,
   `bestFriend: { say, you, inner, rumour, no, full }`, `nightsSay`, `memWords`, `memory` (merged into `lines.memory`), `plans`
   (merged into `world.plans`; `friend`: which activity "Our …" stages).
@@ -714,3 +717,37 @@ game: behind Saint's bar, Ondine's kitchen; the kitchen job in jobs.js has `loop
   `scenes: { rivals | exes | jealous: [[[a|b|inner, line]]] }` (a scene at the table); `inner: { good, bad, seated }`;
   `verdict: { band | none }`; `knownWords` (optional: how the plan words what you know).
 <!-- ==== /GAMES ==== -->
+<!-- ==== TALK ==== -->
+## converse.js (world.converse): a shorter talk menu, and conversations with some back-and-forth
+
+Read by `engine/sim/converse.js` (`G.converse`). Everything agrees with the cast bible; nothing new about Sloane (her lines stay in
+`voice.sloane`, and "Mention Sloane" stays under More…, as it was); no secrets told; no weddings, engagements or proposals; no pets.
+Each person in their own voice. Placeholders: {name} you, {me} them, {season}, {x} someone else with {they} {them} {their} (from
+their `look.sex`), {said} what you said before; a capital ({X}, {Said}) for the start of a sentence.
+- `pace`: `top` (choices shown first), `topMin` (the least fit to be among them), `keepTop` (game minutes the first ones stay put),
+  `gap` (between two conversations with one person), `chance` / `bgChance` (how often Chat becomes one), `beats`, `again` (a second
+  question), `good` / `bad` (where a tone's score lands), `backAfter`, `backDays`, `backChance`, `keep` (answers that come back).
+- `words` (`chat`, `goodbye`: the talk menu's own labels; `never`), `tones` (the chips' words), `menu`: `more`, `flirt`, `groups`
+  (key → heading; '' for none), `match: [[pattern, group, key]]` (which choice is which, by its label; the keys the engine scores:
+  chat, life, compliment, gossip, sloane, recipe, plan, plan_make, follow, drink, dance, gift, night, mend, romance, flirt, friends,
+  quarrel, play). `kinTie`: a public tie that means family (no "is your family out here?").
+- `likes: { trait: { tone: n } }` (by personality), `stance: { stranger | friend | close | rival | drunk | low: { tone: n } }`,
+  `effects: { good | ok | bad: { f }, honestBonus, teaseR, honestTrust }`.
+- `topics.<id>`: `q` (anyone's words), `a: { warm | tease | honest | cool: [{ t, g? }] }` (your answers; `g`: what you said, as
+  they'll say it back, "You said {said}"), `w` (weight), `f` (friendship needed), `notKin`, `away` (not at either's home),
+  `seasons`, `adult`, `likes`. `came` has `a.with` (someone follows you, or your partner is here: {x}) and `a.alone`; `think` asks about
+  {x}, someone you both know (here first, else someone they have a view of in `lore.people.<id>.opinions`).
+- `react: { tone: { good, bad }, ok: { tone }, never }`, `think: { defend, doubt, agree }` (your view meets theirs), `then` (a bridge
+  before a second question; empty reads best), `back: { _ , topic }` (bringing it back), `backReply: { tone: [{ t }] }`, `turn`
+  (`flirtR`, the odds of each turn, and its words: `flirt`, `flirtBack`, `smile`, `smiled`, `lore`, `goOn`, `another`, `later`, `arc`,
+  `tellMe`, `laugh`, `laughed`).
+- `people.<castId>` (all sixteen): `q: { topic: their words }` (only for topics your answers fit), `own: [{ id, q, a, likes, react: {
+  tone: line }, f?, r? }]` (their own question, asked once), `react: { tone: [landed, didn't] }`, `back` (your words back), `lore` (how a
+  good talk turns to their story), `flirt` / `arc` (optional; else their voice's `flirt.yes` and `turn.arc`).
+- `roles.<kind>`: `{ roles: [role ids], likes, q, react, back }` for everyone else, by the work they do (staff, town, set, arts, beach);
+  lines must fit everyone in those roles. Sloane's family and the people whose lines point at her (`lore.bg.skip`) never ask.
+- Check the lines with `node tools/check-lines.mjs` (the same line from two people, time words that can't be true, a venue's
+  words for every hour it's open, a plan's lines at the hour it ends, placeholders that look like typos, gendered words said to
+  whoever you are, notes signed twice). `lines.nature.sense.weekdays`: "on Saturday" isn't said on a Saturday; `onlyAt` also
+  takes "welcome back to". A venue's `words` are picked to fit the hour (give each hour it is open a greeting that fits).
+<!-- ==== /TALK ==== -->

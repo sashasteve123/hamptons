@@ -144,12 +144,12 @@ export function makeDrama(G) {
     if (live.wait) return; // waiting for you to choose
     cast.forEach((p, i) => { if (v.faces?.[i]) { p.face = v.faces[i]; return; } if (cast.length < 2 || p.gone) return; const o = cast.find(q => q !== p && !q.gone) || p; if (o === p) return; p.face = Math.abs(o.x - p.x) > Math.abs(o.y - p.y) ? (o.x > p.x ? 'right' : 'left') : (o.y > p.y ? 'down' : 'up'); });
     const dm = Math.hypot(m.x - sx, m.y - sy); if (dm < 10 * TS) live.watched = true; // within sight at any point: you saw it
-    if (!live.leaned && dm < 8 * TS) { live.leaned = true; G.moment(sx, sy - 20, (v.beats.length - Math.max(0, live.i) + 1) * 3400, 1.75); }
+    if (!live.leaned && !live.quiet && dm < 8 * TS) { if (!v.gen || G.hooks?.filter('leanIn', true, live) !== false) { live.leaned = true; G.moment(sx, sy - 20, (v.beats.length - Math.max(0, live.i) + 1) * 3400, 1.75); } else live.quiet = true; } // CALM SCREEN: the camera only for scenes that touch you (a quiet one plays out in place)
     if (now() < live.next) return;
     live.i++; const b = v.beats[live.i];
     if (!b) { end(true); return; }
     if (b.do) { b.do(live); live.next = now() + (b.ms ?? 900); return; } // TOWN: an action (a hug, a slap, someone walking out)
-    if (b.choose) { const o = b.choose(live); if (!o || !live.watched || G.ui.blocking()) { b.auto?.(live); live.next = now() + 300; return; } // TOWN: you step in, or don't
+    if (b.choose) { const o = b.choose(live); if (!o || !live.watched || G.ui.blocking() || (live.quiet && dm > 5 * TS)) { /* CALM SCREEN: a quiet scene asks you only if you're right there */ b.auto?.(live); live.next = now() + 300; return; } // TOWN: you step in, or don't
       live.wait = true; G.ui.choose(o.title, o.text, o.options.map(x => ({ t: x.t, f: () => { if (!live) return; live.wait = false; live.next = now() + 700; x.f(live); } }))); return; }
     const [who, text, em] = b, p = who === 'inner' ? null : P(who);
     if (p) { G.say(p, fill(text, { name: m.short })); const fk = em || v.emote || { quarrel: 'cross', flirt: 'heart', tender: 'heart', gossip: 'dots', makeup: 'note' }[v.kind]; if (fk && (em || Math.random() < .45)) G.emote(p, fk, 2000); } else G.ui.inner(fill(text, { name: m.short }), { story: true });
@@ -230,7 +230,8 @@ export function makeDrama(G) {
     const o = G.outfitOf(m), tags = o?.for || [], white = (o?.layers || []).filter(l => l.c).every(l => lum(l.c) > .78);
     const ok = want === 'white' ? white : [].concat(want).some(w => tags.includes(w)), L = C.lines || {};
     const near = G.peopleHere().filter(p => p !== m && Math.hypot(p.x - m.x, p.y - m.y) < 120), who = near[0];
-    setTimeout(() => { if (who) G.say(who, fill(pick(ok ? (L[want + 'Yes'] || L.yes) : (L[want + 'No'] || L.no)) || '', { name: m.short })); m.mood = clamp(m.mood + (ok ? 6 : -6), 0, 100); if (who) { G.social.bump(who.id, m.id, ok ? 2 : -2, 0); G.memory?.note(who.id, ok ? 'outfit_yes' : 'outfit_no', { place: ev ? ev.name : G.placeName() }); G.emote?.(who, ok ? 'heart' : 'dots', 2200); } }, 2200);
+    const pool = [].concat(ok ? (L[want + 'Yes'] || L.yes) : (L[want + 'No'] || L.no) || []), said = (S().codeSaid ||= []), fresh = pool.filter(t => !said.includes(t)), line = pick(fresh.length ? fresh : pool); if (line) { said.push(line); if (said.length > 16) said.shift(); } // TALK: not the same remark from two people in one evening
+    setTimeout(() => { if (who) G.say(who, fill(line || '', { name: m.short })); m.mood = clamp(m.mood + (ok ? 6 : -6), 0, 100); if (who) { G.social.bump(who.id, m.id, ok ? 2 : -2, 0); G.memory?.note(who.id, ok ? 'outfit_yes' : 'outfit_no', { place: ev ? ev.name : G.placeName() }); G.emote?.(who, ok ? 'heart' : 'dots', 2200); } }, 2200);
   }
   const lum = c => { const n = parseInt(String(c).slice(1), 16); return isNaN(n) ? 0 : ((n >> 16 & 255) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; };
 

@@ -15,8 +15,9 @@ const P = (id, o) => ({ id, ...o }); // a prop
 export default {
   pace: { pass: 30, drift: 1.4, // an untouched summer ends in about a week (a season); helped, in four or five days
     scenesPerDay: 2, sceneGap: 90, dilemmaGap: 150, dilemmasPerDay: 2, laterNoteGap: 120, inviteEvery: 1.6 },
-  words: { ask: 'You seem miles away lately.', about: 'About that…', back: 'Back', look: 'Look at {thing}', chat: 'Chat', menuAfter: 'Ask about their life' },
+  words: { ask: 'You seem miles away lately.', about: 'About that…', back: 'Back', look: 'Look at {thing}', chat: 'Chat', menuAfter: 'Ask about their life', notNow: 'Not now' },
   lines: {
+    notNow: ['Later, then. It\'ll keep.', 'Another time. Don\'t forget.', 'Fine. It\'s not going anywhere.'], // TALK: a talk dilemma put off
     short: ["Not today. You haven't got it, and I'd never take it if you had.", 'Keep it. Really. I mean it.'],
     leave: ['I was just going.', 'Oh. I\'d better be off.', 'I have somewhere to be. Suddenly.', 'Excuse me.'],
   },

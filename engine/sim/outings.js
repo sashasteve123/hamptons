@@ -193,7 +193,7 @@ export function makeOutings(G) {
   }
 
   // ---- in conversation: they tell you about it (theirs, or a friend's), now and then ----
-  function told(c) { const npc = c.npc, m = G.me(); if (!npc || npc.extra || G.state.callWith || Math.random() > .3) return; const s = S();
+  function told(c) { const npc = c.npc, m = G.me(); if (!npc || npc.extra || G.state.callWith || Math.random() > .3 || (G.converse && !G.converse.isMain(c.choices))) return; /* TALK: not in the middle of a conversation */ const s = S();
     const ev = s.log.filter(e => clock.time - e.t < 2 * 1440 && e.a !== m.id && e.b !== m.id && !(s.told[npc.id] || []).includes(e.t + e.a)).reverse();
     for (const e of ev) { const T = D.told || {}, inIt = e.a === npc.id || e.b === npc.id, other = inIt ? (e.a === npc.id ? e.b : e.a) : null;
       if (e.k === 'kiss') continue; // never told: it's theirs

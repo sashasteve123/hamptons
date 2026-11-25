@@ -898,7 +898,7 @@ export default {
   generated: {
     quarrel: [
       [['a', "Oh. You're here."], ['b', "I was here first. I'm always here first."], ['a', "That must get lonely."]],
-      [['a', "I heard what you said about me."], ['b', "Then you heard it properly. I enunciated."], ['a', "Say it to my face, then."], ['b', "I just did. Keep up."]],
+      [['a', "Somebody told me what you said. About me."], ['b', "Then you heard it properly. I enunciated."], ['a', "Say it to my face, then."], ['b', "I just did. Keep up."]],
       [['a', "Lovely outfit."], ['b', "It was."], ['inner', "Two smiles, sharp enough to cut the lemon in your drink."]],
       [['a', "Don't sit there."], ['b', "Is it yours?"], ['a', "Everything near me is mine. That's how it works."], ['b', "Not for much longer."]],
       [['a', "You told everyone."], ['b', "I told one person. Everyone else was standing very close."], ['a', "You're unbelievable."]],
@@ -914,7 +914,7 @@ export default {
       [['a', "You're staring."], ['b', "You're worth staring at."], ['a', "Say that again, slower."]],
       [['a', "Save me a dance later?"], ['b', "I'll save you all of them."], ['inner', "Neither of them is looking anywhere else."]],
       [['a', "You've got something on your collar."], ['b', "Where?"], ['a', "There. No, let me."], ['inner', "It takes much longer than it needs to."]],
-      [['a', "What are you drinking?"], ['b', "Whatever you're having, but colder."], ['a', "That's the nicest thing anyone's said to me all {season}."]],
+      [['a', "What are you drinking?"], ['b', "Whatever you're drinking. Twice."], ['a', "That's the nicest thing anyone's said to me all {season}."]],
       [['a', "Do you ever swim at night?"], ['b', "Is that an invitation?"], ['a', "It's a question. The invitation comes later."]],
       [['a', "Everyone's watching us."], ['b', "Good. Let them."], ['a', "You're trouble."], ['b', "You like trouble."]],
       [['a', "Walk me home?"], ['b', "It's the other direction from mine."], ['a', "I know."]],
@@ -929,7 +929,7 @@ export default {
       [['a', "Did you get my note?"], ['b', "All three of them. I keep them in my pocket."], ['a', "Sentimental."], ['b', "Only about you."]],
       [['a', "Cold?"], ['b', "A little."], ['inner', "A jacket, a shoulder, and the rest of {place} quietly ceases to exist."]],
       [['a', "I missed you today."], ['b', "We had breakfast together."], ['a', "That was hours ago."]],
-      [['a', "Not here. People are watching."], ['b', "People are always watching. Let them."], ['inner', "A kiss on the temple, quick, as if it were nothing. It isn't nothing."]],
+      [['a', "Not here. Everyone can see."], ['b', "Everyone can always see. Let them look."], ['inner', "A kiss on the temple, quick, as if it were nothing. It isn't nothing."]],
       [['a', "What are you thinking about?"], ['b', "The rest of the {season}. With you in it."], ['a', "Good answer."]],
       [['a', "Your hair's still wet."], ['b', "You threw me in."], ['a', "You loved it."], ['b', "I did, actually."]],
       [['a', "Stay tonight?"], ['b', "I was always going to."], ['inner', "They leave half a drink each on the table and don't look back."]],
@@ -961,7 +961,7 @@ export default {
     rumours: {
       quarrel: ['{a} and {b} had words at {place}', '{a} said something to {b} at {place} that nobody can repeat at dinner', '{a} and {b} are not speaking, and everyone at {place} knows it'],
       flirt: ['{a} and {b} were very close at {place}', '{a} could not stop looking at {b} at {place}', 'something is going on between {a} and {b}'],
-      tender: ['{a} and {b} were holding hands at {place} and did not care who saw', 'nobody has seen {a} without {b} all week', '{a} and {b} left {place} together, again'],
+      tender: ['{a} and {b} were holding hands at {place} and did not care who saw', '{a} and {b} have been joined at the hip all week', '{a} and {b} left {place} together, again'],
       gossip: ['{a} and {b} were talking about {c} at {place}', '{a} told {b} something about {c}', 'everyone at {place} is talking about {c}'],
     },
     inner: {

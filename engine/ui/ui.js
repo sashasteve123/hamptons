@@ -81,6 +81,15 @@ export const CSS = `
 .dlg .choices button:focus{background:rgba(201,160,90,.13)}
 .dlg .choices button:focus::before{opacity:1}
 .dlg .choices button.quiet{color:var(--ink2);font-style:italic}
+/* ==== TALK ==== the main talk menu's few first, More… with the rest in groups, and the tone of what you say */
+.dlg .choices button.tog{color:var(--ink2);font-style:italic}.dlg .choices button.tog::after{content:' ▾';font-style:normal;font-size:12px;opacity:.7}.dlg .box.open .choices button.tog::after{content:' ▴'}
+.dlg .rest{display:none;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:4px 14px;margin:6px 0 2px;padding-top:7px;border-top:1px solid var(--line)}.dlg .box.open .rest{display:grid}
+.dlg .rest .grp{display:flex;flex-direction:column;min-width:0}.dlg .rest small{font:600 11px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);padding:2px 8px 1px 20px}
+.dlg .rest button{all:unset;box-sizing:border-box;position:relative;display:block;padding:3px 8px 3px 20px;border-radius:10px;font:500 16px/1.28 var(--f-body);color:var(--ink);cursor:pointer;transition:background .18s}
+.dlg .rest button::before{content:'';position:absolute;left:7px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--gold);opacity:0;transition:opacity .18s}.dlg .rest button:focus{background:rgba(201,160,90,.13)}.dlg .rest button:focus::before{opacity:1}
+.dlg .tone{display:inline-block;font:italic 600 11px/1 var(--f-display);letter-spacing:.04em;text-transform:lowercase;padding:3px 8px 3px;margin:0 8px 0 0;border-radius:999px;vertical-align:2px;border:1px solid currentColor;opacity:.85}
+.dlg .tone.t-warm{color:#b4683e}.dlg .tone.t-tease{color:#a0487a}.dlg .tone.t-honest{color:#4d7a6a}.dlg .tone.t-cool{color:#56708f}
+/* ==== /TALK ==== */
 .dlg .more{all:unset;display:inline-block;font:italic 15px var(--f-body);color:var(--ink2);cursor:pointer;padding:2px 8px;border-radius:8px}.dlg .more:focus-visible{background:rgba(201,160,90,.13)}
 @keyframes bob{50%{transform:translateY(2px)}}
 .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(180deg,#fdf8f0,#f9f0e3);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px;scrollbar-width:thin;scrollbar-color:#e0ccaa transparent}
@@ -240,16 +249,21 @@ export function makeUI(G, root) {
   // a need running low: a quiet line inside the needs card (no toast), until it's seen to
   let nnT; ui.needNote = text => { text = G.hooks ? G.hooks.filter('needNote', text) : text; if (!text) return; let n = $('.needs .nnote'); if (!n) { n = document.createElement('div'); n.className = 'nnote'; $('.needs').appendChild(n); } n.textContent = text; clearTimeout(nnT); nnT = setTimeout(() => n.remove(), 14000); };
   // the inner voice: one line at a time, in turn, never over people talking near you (it waits for their bubbles, a few seconds at most)
-  const innerQ = []; let innerOn = false, innerWait = false;
+  // CALM SCREEN: one text at the top at a time: a line waits while a place's banner is up (and the banner cuts a line short),
+  // and a notice that isn't about people or plans waits while either is showing
+  const innerQ = []; let innerOn = false, innerWait = false, innerT = 0, bannerOn = false;
   function innerNext() { if (innerOn || innerWait || !innerQ.length) return; const it = innerQ[0];
-    if (G.bubbling?.() && performance.now() - it.at < 6000) { innerWait = true; setTimeout(() => { innerWait = false; innerNext(); }, 250); return; }
+    if ((G.bubbling?.() && performance.now() - it.at < 6000) || (bannerOn && performance.now() - it.at < 9000)) { innerWait = true; setTimeout(() => { innerWait = false; innerNext(); }, 250); return; }
     innerQ.shift(); if (G.hooks && !G.hooks.filter('innerShow', it.text, it)) return innerNext(); /* HOOKS: MINDS drops a line gone stale in the queue (another place, another hour) */ innerOn = true; inner.textContent = it.text; inner.classList.remove('off');
     const ms = Math.min(7200, 2800 + it.text.length * 38) * (innerQ.length ? .8 : 1);
-    setTimeout(() => { inner.classList.add('off'); setTimeout(() => { innerOn = false; innerNext(); }, 500); }, ms); }
+    innerT = setTimeout(innerEnd, ms); }
+  const innerEnd = () => { clearTimeout(innerT); inner.classList.add('off'); setTimeout(() => { innerOn = false; innerNext(); toastNext(); }, 500); };
   ui.inner = (text, o) => { if (!text) return; text = String(text); const it = { ...o, text, at: performance.now() }; if (G.hooks) text = it.text = G.hooks.filter('inner', text, it); /* HOOKS: MINDS (sim/voice.js) notes the place and hour, and may say no */ if (!text) return; if (innerQ.some(q => q.text === text) || (innerOn && inner.textContent === text)) return;
     innerQ.push(it); if (innerQ.length > 5) innerQ.shift(); innerNext(); };
   ui.innerBusy = () => innerOn || innerQ.length > 0;
-  let bannerT; ui.banner = (t, s) => { banner.innerHTML = `${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}`; banner.classList.remove('off'); clearTimeout(bannerT); bannerT = setTimeout(() => banner.classList.add('off'), s ? 3800 : 2600); };
+  let bannerT; ui.banner = (t, s) => { if (innerOn && !inner.classList.contains('off')) innerEnd(); bannerOn = true; banner.innerHTML = `${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}`; banner.classList.remove('off'); clearTimeout(bannerT);
+    bannerT = setTimeout(() => { banner.classList.add('off'); bannerT = setTimeout(() => { bannerOn = false; innerNext(); toastNext(); }, 700); }, s ? 3800 : 2600); };
+  ui.topBusy = () => bannerOn || innerOn; // CALM SCREEN
   // notices: one at a time, each shown briefly; a few wait their turn, and anything that never got its turn (or a note not
   // yet read) waits in the little chip under the buttons ("3 new"), which opens the list
   const log = [], tq = []; let tOn = null;
@@ -263,6 +277,7 @@ export function makeUI(G, root) {
   let tShown = 0;
   const cut = () => { if (!tOn || tOn._cut) return; tOn._cut = 1; clearTimeout(tOn._t); const d = tOn; d._t = setTimeout(() => { d.classList.add('out'); d._t = setTimeout(() => { d.remove(); if (tOn === d) tOn = null; ui.badge(); setTimeout(toastNext, 200); }, 420); }, Math.max(0, 900 - (performance.now() - tShown))); };
   function toastNext() { if (tOn || tWait || !tq.length) return; if (G.momentView?.() && !tq[0].now) { tWait = true; setTimeout(() => { tWait = false; toastNext(); }, 600); return; } // not over a moment (the camera leaning in)
+    if (!tq[0].now && (bannerOn || (innerOn && tq[0].pri < 2)) && performance.now() - tq[0].ms < 8000) { tWait = true; setTimeout(() => { tWait = false; toastNext(); }, 400); return; } // CALM SCREEN: one text at the top at a time (people and plans wait only for the banner)
     let n = tq.shift(); while (n && n.stale?.()) { n.dropped = true; n.seen = true; n = tq.shift(); } if (!n) { ui.badge(); return; } // gone stale while it waited: in Lately, never shown
     if (n.pri === 0 && tq.length) { setTimeout(toastNext, 0); ui.badge(); return; } // routine, and something else is waiting: the chip has it
     n.seen = true;
@@ -293,18 +308,25 @@ export function makeUI(G, root) {
   const tidy = t => { t = t.replace(/^"([^"]*)"$/, '$1'); return t.charAt(0).toUpperCase() + t.slice(1); }; // a whole line in quotes is just speech here
   function box({ who, color, heart, text, choices, pic, mood, more, onMore }) {
     closeLayer();
-    dlg.innerHTML = `<div class="box" style="--who:${color || 'var(--ink)'}">${who ? `<span class="who">${esc(who)}</span>` : ''}${heart ? `<span class="heart">${heart}</span>` : ''}${pic ? '<div class="pic"></div>' : ''}<div class="txt"><p>${esc(text ? tidy(text) : '…')}</p>${more ? '<button class="more" type="button">▾ more</button>' : `<div class="choices${choices.length > 5 ? ' two' : ''}">${choices.map((c, k) => `<button type="button" data-k="${k}"${QUIET.test(c.t) ? ' class="quiet"' : ''}>${esc(c.t)}</button>`).join('')}</div>`}</div></div>`;
+    // ==== TALK ==== a choice may carry a tone (a small chip before your words); choices marked `_more` (a group's name) wait
+    // behind the `_toggle` choice ("More…") in groups, in the same box (sim/converse.js shapes the main talk menu)
+    const btn = (c, k) => `<button type="button" data-k="${k}"${QUIET.test(c.t) ? ' class="quiet"' : c._toggle ? ' class="tog" aria-expanded="false"' : ''}>${c.tone ? `<i class="tone t-${esc(c.tone)}">${esc(G.world.converse?.tones?.[c.tone] || c.tone)}</i>` : ''}${esc(c.t)}</button>`;
+    const shown = choices.filter(c => !c._more), groups = []; choices.forEach((c, k) => { if (!c._more && c._more !== '') return; let g = groups.find(x => x.n === c._more); if (!g) groups.push(g = { n: c._more, h: [] }); g.h.push(btn(c, k)); });
+    if (choices.some(c => c._more != null)) { const pre = choices.map((c, k) => (c._more == null ? btn(c, k) : '')).join(''); choices._html = `<div class="choices">${pre}</div><div class="rest">${groups.map(g => `<div class="grp">${g.n ? `<small>${esc(g.n)}</small>` : ''}${g.h.join('')}</div>`).join('')}</div>`; }
+    // ==== /TALK ====
+    dlg.innerHTML = `<div class="box" style="--who:${color || 'var(--ink)'}">${who ? `<span class="who">${esc(who)}</span>` : ''}${heart ? `<span class="heart">${heart}</span>` : ''}${pic ? '<div class="pic"></div>' : ''}<div class="txt"><p>${esc(text ? tidy(text) : '…')}</p>${more ? '<button class="more" type="button">▾ more</button>' : choices._html || `<div class="choices${shown.length > 5 ? ' two' : ''}${choices.some(c => c.tone) ? ' tones' : ''}">${choices.map(btn).join('')}</div>`}</div></div>`;
     if (pic) portraitInto(dlg.querySelector('.pic'), pic, mood || 'neutral');
     dlg.classList.remove('off');
     const bs = [...dlg.querySelectorAll('[data-k]')];
-    bs.forEach(b => b.addEventListener('click', () => choices[+b.dataset.k].f()));
+    bs.forEach(b => b.addEventListener('click', () => { const c = choices[+b.dataset.k]; if (c._toggle) { const open = dlg.querySelector('.box').classList.toggle('open'); b.setAttribute('aria-expanded', open); G.sound?.ui?.('open'); if (open) dlg.querySelector('.rest button')?.focus({ preventScroll: true }); return; } c.f(); })); // TALK: More… opens the rest in place
     bs.forEach(b => b.addEventListener('pointerenter', () => b.focus({ preventScroll: true }))); // one highlight: the mouse and the keys share it
-    bs.forEach((b, k) => b.addEventListener('keydown', e => { const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); bs[(k + d + bs.length) % bs.length].focus({ preventScroll: true }); } }));
+    bs.forEach(b => b.addEventListener('keydown', e => { const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); const vs = bs.filter(x => x.offsetParent), k = vs.indexOf(b); vs[(k + d + vs.length) % vs.length]?.focus({ preventScroll: true }); } })); // TALK: only the choices you can see
     if (more) { const m = dlg.querySelector('.more'); dlg.querySelector('.box').addEventListener('click', onMore); m.focus({ preventScroll: true }); }
     else bs[0]?.focus({ preventScroll: true });
   }
   ui.converse = (npc, mood, lines, choices) => { // lines: their words, or [1, your words] / [0, theirs] for a back-and-forth
     if (G.hooks) { const c = { npc, mood, lines, choices }; G.hooks.emit('talkMenu', c); ({ mood, lines, choices } = c); } // HOOKS: a recipe to ask for (LOOPS), then charm (SKILLS)
+    if (G.converse) choices = G.converse.shape(npc, choices); // TALK: the few that fit first, the rest under More… (sim/converse.js)
     const me = G.me(), heart = G.social.header ? G.social.header(npc, me) : '';
     let i = 0; const ls = lines.filter(l => Array.isArray(l) ? l[1] : l);
     const show = () => { const l = ls[i], mine = Array.isArray(l) && l[0] === 1, text = Array.isArray(l) ? l[1] : l;
@@ -317,6 +339,8 @@ export function makeUI(G, root) {
   };
   ui.choose = (title, text, options) => box({ who: title, text, choices: options.map(o => ({ t: o.t, f: () => { ui.close(); o.f(); } })) }); // a quiet choice (the blackout, the end of a night)
   ui.kiss = (npc, then) => { ui.fade(() => {}, then, 500); };
+  // ==== TALK ==== 1 to 9 pick the choices you can see in the talk box, in order (More… counts as one)
+  addEventListener('keydown', e => { if (!/^(Digit|Numpad)[1-9]$/.test(e.code) || e.ctrlKey || e.metaKey || e.altKey || dlg.classList.contains('off') || e.target?.closest?.('input,textarea,select')) return; const vs = [...dlg.querySelectorAll('[data-k]')].filter(b => b.offsetParent), b = vs[+e.code.slice(-1) - 1]; if (b) { e.preventDefault(); e.stopPropagation(); b.click(); } });
 
   // ---- panels ----
   function panel(title, sub, body, wide) { if (!layer.firstChild) G.sound?.ui('open'); closeLayer(); dlg.classList.add('off'); const p = el('div', 'panel', `<button class="btn x" type="button" aria-label="Close">Close</button><h2>${esc(title)}</h2>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}`); if (wide) p.style.width = 'min(1100px,96vw)'; p.appendChild(body); layer.appendChild(p); p.querySelector('.x').addEventListener('click', ui.close); p.querySelector('.x').focus({ preventScroll: true }); return p; }
@@ -510,7 +534,9 @@ export function makeUI(G, root) {
   // the camera leaning in: black bars top and bottom
   ui.letterbox = on => { let L = $('.letterbox'); if (!L) { L = document.createElement('div'); L.className = 'letterbox'; L.innerHTML = '<i></i><i></i>'; root.prepend(L); } /* under the HUD and every panel */ L.classList.toggle('on', !!on); };
   // the chip: notices you never saw, and notes not yet read
-  ui.badge = () => { const n = (G.notes?.unread() || 0) + log.filter(x => !x.seen && !x.note && !tq.includes(x)).length; // (those still waiting their turn will be shown)
+  ui.badge = () => { const nowMs = performance.now(), gt = G.clock?.time ?? 0;
+    for (const x of log) if (!x.seen && !x.note && !tq.includes(x) && ((x.pri === 0 && nowMs - x.ms > 45000) || (x.pri === 1 && gt - x.at > 240))) { x.seen = true; x.faded = true; } // CALM SCREEN: routine news fades from the chip (it stays in Lately)
+    const n = (G.notes?.unread() || 0) + log.filter(x => !x.seen && !x.note && !tq.includes(x)).length; // (those still waiting their turn will be shown)
     if (chip._n === n) return; chip._n = n; chip.hidden = !n; chip.textContent = `${n} new`; chip.title = 'Notes and news you haven\'t seen yet'; };
   // the list behind the chip: notes waiting to be read, then everything lately, newest first
   function openNotices() {
@@ -569,8 +595,8 @@ export function makeUI(G, root) {
   function openCheats(tab) { G.cheats?.open(tab); } // CHEATS: the panel lives in engine/ui/cheats.js
   function openHelp() {
     const body = div(''); body.innerHTML = `<p><span class="kbd">←↑↓→</span> or <span class="kbd">WASD</span> walk, <span class="kbd">Shift</span> run. Or tap where you want to go.</p>
-      <p><span class="kbd">E</span> or <span class="kbd">Space</span> talk or use what's in front of you. Tap a person or a thing to walk over and use it. Rest the mouse on someone, or hold a finger on them, to see who they are.</p>
-      <p><span class="kbd">M</span> map · <span class="kbd">K</span> people (or <span class="kbd">C</span>) · <span class="kbd">I</span> things: your bag and pastimes (or <span class="kbd">O</span>) · <span class="kbd">N</span> journal: notes, diary, skills · <span class="kbd">T</span> let time pass · <span class="kbd">H</span> go home · <span class="kbd">P</span> pause · <span class="kbd">F</span> full screen · <span class="kbd">U</span> unstuck · drag to look around (<span class="kbd">R</span> back to you) · <span class="kbd">?</span> help · <span class="kbd">Esc</span> back · <span class="kbd">\`</span> cheats · <span class="kbd">Shift</span>+<span class="kbd">\`</span> debug</p>
+      <p><span class="kbd">E</span> or <span class="kbd">Space</span> talk or use what's in front of you. Tap a person or a thing to walk over and use it; tap a seat to sit down. Right-click anything, or hold a finger on it, for everything it offers. Rest the mouse on someone to see who they are. Tap the clock to let time pass.</p>
+      <p><span class="kbd">M</span> map · <span class="kbd">K</span> people (or <span class="kbd">C</span>) · <span class="kbd">I</span> things: your bag and pastimes (or <span class="kbd">O</span>) · <span class="kbd">N</span> journal: notes, diary, skills · <span class="kbd">T</span> let time pass · <span class="kbd">H</span> go home · <span class="kbd">P</span> pause · <span class="kbd">F</span> full screen · <span class="kbd">U</span> unstuck · drag to look around (two fingers on a phone, where one finger steers; <span class="kbd">R</span> back to you) · <span class="kbd">?</span> help · <span class="kbd">Esc</span> back · <span class="kbd">\`</span> cheats · <span class="kbd">Shift</span>+<span class="kbd">\`</span> debug</p>
       <p>Every home is open. Try someone's closet, sit at their vanity, put on a record, lie on the bed. Things in a room sometimes catch the light: look closer. Nothing is written down for you; you remember, the way a reader does.</p>
       <p>Four places hold everything: <b>People</b> (everyone you know, the web between them, and Play as… to step into someone else's life), <b>Things</b> (your bag and your pastimes), the <b>Journal</b> (notes, your diary, your ambition and skills) and the <b>Map</b>. News you missed waits in the little chip under the buttons. The small <b>Now</b> card under your needs says what's worth doing next, with a Go.</p>
       <p>People keep their own days. Notes and invitations find you wherever you are; to telephone someone, find a telephone indoors. Plans go in your diary. Drink and the night gets looser; the morning after, it's quieter.</p>`;

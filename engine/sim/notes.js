@@ -13,7 +13,11 @@ export function makeNotes(G) {
   const vars = npc => ({ name: me().short, me: npc.short, place: G.placeName() });
   const sign = (npc, text) => `${text}\n— ${npc.short}`;
 
+  // TALK: one signature. A note that signs itself ("— G.H.", "Yours, Charlie") keeps its own, not a second one added after it
+  const SIGNED = /(?:—\s*[A-Z][\w.' ]{0,20}|\b(?:Yours|Love|Always|Ever yours),?\s+[A-Z][\w.' ]{0,20})\s*$/;
+  const oneSign = t => { if (typeof t !== 'string') return t; const m = /\n— [^\n]+$/.exec(t); if (!m) return t; const body = t.slice(0, m.index); return body.trim() && SIGNED.test(body) ? body : t; };
   function deliver(to, n) {
+    if (n?.text) n = { ...n, text: oneSign(n.text) };
     const note = { id: ++state.noteId, read: false, at: clock.time, ...n };
     box(to).unshift(note); if (box(to).length > 40) box(to).pop();
     if (to === me()?.id) G.ui.noteArrived?.(note);

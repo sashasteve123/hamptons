@@ -190,7 +190,7 @@ export function makeEase(G, ui, root) {
     canvas.addEventListener('contextmenu', e => { if (press) e.preventDefault(); }); // a long press is not a right-click
     canvas.addEventListener('pointerleave', () => { hov = null; clearTimeout(hovT); hideCard(); });
     // a finger: hold on someone (a tap still walks over and talks); the tap that ends the hold is let go
-    canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; clearTimeout(press?.t); hideCard(); const x0 = e.clientX, y0 = e.clientY, id = e.pointerId, pt = toWorld(x0, y0);
+    canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || G.calmScreen) return; /* CALM SCREEN: its long press shows this card with what you can do */ clearTimeout(press?.t); hideCard(); const x0 = e.clientX, y0 = e.clientY, id = e.pointerId, pt = toWorld(x0, y0);
       press = { id, x0, y0, held: false, t: setTimeout(() => { const p = hit(pt); if (!p || !press || press.id !== id) return; press.held = true; showCard(p); cardT = performance.now(); }, 460) }; });
     canvas.addEventListener('pointermove', e => { if (press && e.pointerId === press.id && !press.held && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 7) { clearTimeout(press.t); press = null; } });
     canvas.addEventListener('pointerup', e => { if (!press || e.pointerId !== press.id) return; clearTimeout(press.t); const held = press.held; press = null;
@@ -242,7 +242,7 @@ export function makeEase(G, ui, root) {
     return best; }
   // drawn only when something changes; lines keep their element (no flicker), new ones fade in, old ones fade out
   let last = [], els = new Map();
-  function render(L0, force) { last = L0;
+  function render(L0, force) { last = L0; nowEl.classList.toggle("urgent", L0.some(l => l.score >= 80)); // CALM SCREEN: a card that matters stays clear while you walk
     const sig = L0.map(l => [l.k, l.t, l.s, l.a, l.cls].join('|')).join('¶') + (nowEl.classList.contains('fold') ? 'F' : '');
     if (!force && sig === render.sig) return; render.sig = sig;
     head.querySelector('span').textContent = nowEl.classList.contains('fold') && L0.length ? `Now · ${L0.length}` : 'Now';
@@ -252,7 +252,7 @@ export function makeEase(G, ui, root) {
       e._l = l; e.className = 'nl' + (l.cls ? ' ' + l.cls : ''); const html = `<i></i><span><b>${esc(l.t)}</b>${l.s ? `<small>${esc(l.s)}</small>` : ''}</span>${l.a ? `<button type="button">${esc(l.a)}</button>` : ''}`; if (e._h !== html) { e.innerHTML = html; e._h = html; }
       const at = ls.children[i]; if (at !== e) ls.insertBefore(e, at || null); });
   }
-  function hidden() { return ui.blocking() || !!G.drama?.live?.() || !!G.momentView?.() || !!G.build?.active?.() || !!G.feel?.driving?.() || !!G.feel?.sailing?.() || root.classList.contains('prestart') || !me()?.scene; }
+  function hidden() { return ui.blocking() || (!!G.drama?.live?.() && !G.drama.live().quiet) || /* CALM SCREEN: a quiet scene over there leaves the card be */ !!G.momentView?.() || !!G.build?.active?.() || !!G.feel?.driving?.() || !!G.feel?.sailing?.() || root.classList.contains('prestart') || !me()?.scene; }
   let nowT = 0, foodWas = null, foodWho = null, whereT = 0;
   G.on('tick', dt => {
     const m = me(); if (!m) return;

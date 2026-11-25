@@ -67,14 +67,15 @@ export function makeSocial(G) {
   let speaking = null; // who's talking, for lines picked without a speaker (say)
   const RX = new Map(), rx = src => { let r = RX.get(src); if (!r) RX.set(src, r = new RegExp(src, 'i')); return r; };
   const IN = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
-  function sensible(text, p = speaking) {
+  function sensible(text, p = speaking, o) { // o.places === false: only the hour, the weather, the season and the day (TALK: a venue's own words)
     const N = L.nature?.sense; if (!N || !text) return true;
     const t = String(text), h = clock.hour(), w = state.weather || 'clear', se = clock.season();
     for (const [re, a, b] of N.hours || []) if (rx(re).test(t) && !IN(h, a, b)) return false;
     for (const [re, ws] of N.weather || []) if (rx(re).test(t) && !ws.includes(w)) return false;
     for (const [re, ss] of N.seasons || []) if (rx(re).test(t) && !ss.includes(se)) return false;
+    if (N.weekdays) { const wd = clock.weekdayName?.(); if (wd && rx('\\b(?:on|this|next) ' + wd + '\\b').test(t)) return false; } // TALK: not "on Saturday" on a Saturday
     const who = p || G.me(), scene = who?.scene, pid = who?.goal?.place;
-    for (const pl of N.places || []) if (rx(pl.re).test(t)) { const at = (pl.scenes || []).includes(scene) || (pl.places || []).includes(pid);
+    if (o?.places !== false) for (const pl of N.places || []) if (rx(pl.re).test(t)) { const at = (pl.scenes || []).includes(scene) || (pl.places || []).includes(pid);
       if (N.onlyAt && rx(N.onlyAt).test(t)) { if (!at) return false; continue; } // "welcome to the bookshop" is only said in it
       if (at) return false;
       if (N.askedBeen && rx(N.askedBeen).test(t) && G.wants?.beenToday?.(pl)) return false; }
@@ -89,15 +90,18 @@ export function makeSocial(G) {
     R.met = 1; rel(me.id, npc.id).met = 1;
     let greet = npc.drunk > 55 && chance(.5) ? line(npc, 'drunk', vars) : npc.hangover > 30 && chance(.5) ? line(npc, 'hungover', vars) : line(npc, first ? 'greet.first' : R.f >= 20 ? 'greet.warm' : R.f < -10 ? 'greet.cool' : 'greet.first', vars) || line(npc, 'greet.warm', vars);
     greet ||= R.r >= 50 ? say(L.greetLove, vars) : R.f >= 60 ? say(L.greetDear, vars) : R.f <= -20 ? say(L.greetCold, vars) : say(L.bgGreet, vars);
-    const hurt = !phone && G.romance?.greet?.(npc); if (hurt) { greet = hurt; G.emote?.(npc, 'cross', 1800); } // ROMANCE: they saw, or heard
-    else if (!first && G.hooks) greet = G.hooks.filter('greet', greet, npc, { phone }) || greet; // HOOKS: MINDS (still cool after being stood up; sorry for standing you up; last night)
+    // TALK: talking again within the half hour is a short hello, not the whole greeting again (and the day's mood is said once a day)
+    const again = !first && !phone && npc._greetAt != null && clock.time - npc._greetAt < 30 && clock.time >= npc._greetAt; npc._greetAt = clock.time;
+    if (again) greet = line(npc, 'greet.again', vars) || say(L.greetAgain, vars) || greet;
+    const hurt = !phone && !again && G.romance?.greet?.(npc); if (hurt) { greet = hurt; G.emote?.(npc, 'cross', 1800); } // ROMANCE: they saw, or heard
+    else if (!first && !again && G.hooks) greet = G.hooks.filter('greet', greet, npc, { phone }) || greet; // HOOKS: MINDS (still cool after being stood up; sorry for standing you up; last night)
     const extra = [];
     // what they remember about you, now and then, in their own words
-    const mem = !phone && !first && G.memory?.recall(npc); if (mem && chance(.6)) extra.push(mem);
+    const mem = !phone && !first && !again && G.memory?.recall(npc); if (mem && chance(.6)) extra.push(mem);
     // their mood today, now and then
-    const md = moodToday(npc); if (!phone && md.line && chance(.35) && sensible(md.line, npc)) extra.push(md.line);
+    const md = moodToday(npc); if (!phone && !again && md.line && npc._moodSaid !== clock.dayIndex() && chance(.35) && sensible(md.line, npc)) { extra.push(fill(md.line, vars)); npc._moodSaid = clock.dayIndex(); }
     // what they want right now, in their own words, now and then (sim/needs.js)
-    const want = !phone && chance(.3) && G.wants?.say(npc, vars); if (want && sensible(want, npc)) extra.push(want);
+    const want = !phone && !again && chance(.3) && G.wants?.say(npc, vars); if (want && sensible(want, npc)) extra.push(want);
     // what they've heard about you lately, or the gift they still have
     const heard = state.rumours.find(r => r.about.includes(me.id) && r.knows.includes(npc.id) && !(r.said || []).includes(npc.id) && clock.time - r.t < 1440 * 2);
     if (heard && chance(.6) && L.heard) { (heard.said ||= []).push(npc.id); extra.push(fill(pick(R.f >= 0 ? L.heard.warm : L.heard.cool), { rumour: heard.text })); }
@@ -189,8 +193,8 @@ export function makeSocial(G) {
     const taken = !!takenElsewhere(npc.id, me.id);
     const p = .22 + R.r / 110 + R.f / 400 + (me.polish - 30) / 180 + Math.min(npc.drunk, 60) / 200 + (npc.mood - 50) / 300 - (taken ? .18 : 0);
     if (R.f < -10) { bump(npc.id, me.id, -3); again(npc, 'neutral', [say(L.flirtCold, vars) || 'No. Absolutely not.']); return; }
-    if (chance(clamp(p, .05, .92))) { bump(npc.id, me.id, 1, 7); again(npc, 'flirt', [line(npc, 'flirt.yes', vars) || 'They laugh, and hold your eyes a beat too long.']); G.inner?.(pick(['Oh. That landed.', 'They\'re looking at your mouth.', 'Careful.'])); scandal(npc, 'flirting', true); }
-    else { bump(npc.id, me.id, -1, -1); again(npc, 'neutral', [line(npc, 'flirt.no', vars) || 'They smile politely and look past you.']); }
+    if (chance(clamp(p, .05, .92))) { bump(npc.id, me.id, 1, 7); again(npc, 'flirt', [line(npc, 'flirt.yes', vars) || `${npc.short} laughs, and holds your eyes a beat too long.`]); G.inner?.(pick(['Oh. That landed.', 'They\'re looking at your mouth.', 'Careful.'])); scandal(npc, 'flirting', true); }
+    else { bump(npc.id, me.id, -1, -1); again(npc, 'neutral', [line(npc, 'flirt.no', vars) || `${npc.short} smiles politely and looks past you.`]); }
   }
   function doWalk(npc) {
     const me = G.me(), vars = { name: me.short, me: npc.short };
