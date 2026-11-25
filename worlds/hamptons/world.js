@@ -41,7 +41,9 @@ export default {
   savePrefix: 'hamptons-v1',
   fonts: { display: "'Playfair Display', Georgia, serif", body: "'Cormorant Garamond', Georgia, serif" },
   palette, cast, peopleArt: 'art/people', weather, wildlife, // weather, wildlife: WILD
-  calendar: { seasonLength: 7, startSeason: 'summer', startDay: 5, startHour: 15.5 },   // early summer, a Friday afternoon
+  // a new game: the Monday of the summer's big week, late in the afternoon (the light going gold), so the first summer has
+  // every set piece in it (the Benefit tomorrow ... Labor Day on Sunday). Old saves keep their own clock.
+  calendar: { seasonLength: 7, startSeason: 'summer', startDay: 1, startHour: 17.5, label: 'a Monday at the start of summer' },
   start: { who: 'alix' },
   money: { currency: '$', start: { rich: 25000, comfortable: 3000, modest: 400, broke: 60 } },
   // a role's day, varied per person: where else they might shop, play, lunch or drink at that hour
