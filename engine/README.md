@@ -781,7 +781,7 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `danceHere`, `move` / `moved` | claim / emit | `G.danceHere`, the player's movement | SKILLS (clubs at night) / FEEL (the car or the boat moves you) |
 | `inner` / `innerShow` | filter `(text, item)` | `ui.inner` when a line is queued / when its turn comes ('' = drop it) | MINDS (notes the place and hour; drops what's stale, doesn't fit or was just thought) |
 | `greet` | filter `(greet, npc, { phone })` | `social.talk`, after ROMANCE's hurt hello | MINDS (still cool after being stood up, sorry, the first hello after an evening) |
-| `remembered` | emit `(npcId, kind, data)` | `G.memory.note` | MINDS (a date's verdict onto its evening, the inner voice's events) |
+| `remembered` | emit `(npcId, kind, data)` | `G.memory.note` | MINDS (a date's verdict onto its evening, the inner voice's events), FRIENDS (a friend covers for you, takes your side; a close friend is hurt) |
 
 `talk` (claim) also has MINDS listening first (priority 50): it only notes when you last spoke to someone, and never claims.
 
@@ -936,3 +936,70 @@ frame, paused or not, which no hook does).
   none). `G.arcs.debug` (`state`, `advance`, `help`, `finish`, `tell`, `dilemma`, `choose`, `later`, `scene`, `why`, `pass`,
   `invite`) for tests; play-test `node tools/tests/arcs.mjs [port]`.
 <!-- ==== /ARCS ==== -->
+<!-- ==== NIGHTS ==== -->
+## Big summer nights, and best friends (`sim/nights.js` as `G.nights`, `ui/nights.js`, `render/nights.js`; `sim/friends.js` as `G.friends`, `ui/friends.js`; data `world.nights`, `world.friends`)
+
+**The nights** stay drama.js's calendar (the invitation the morning before, the dress code, the arrival lines, the beats); each
+calendar id with an entry in `world.nights` becomes an event with a build-up and its own play.
+- **Build-up**: a card days ahead (`ahead`), who's going with whom seeded as gossip two days before (`buzz.pairs`, from the
+  guests' companions), the cast mentioning it in conversation (`buzz.lines`, or who they're going with), "Go to … together?" in
+  the talk menu (they find you there and come along, `noticed` as who you came with; never come and they write), and the
+  afternoon's thought about what to wear at home (`wear`); GLAM's "Change first?" still stops you at the door.
+- **Who comes**: a `decide` hook (priority 15) brings the night's `guests` at their own hours (`at`, `leave`) with their companions
+  (`with`: they travel together and stand beside their lead), in a zone of their own (`zones`: tiles or a scene's spot ids, checked
+  against what's solid), dressed for it (white for the White Party: the whitest outfit they own); roles: `host` (to the front row,
+  to the tower when it's poured), `auctioneer` (the lectern), `photographer`, `player` (the polo: ridden as their pony during
+  the chukkas), `skipper` (the regatta: aboard, off the map, during the race). A `crowd` from the town (a share of some roles,
+  by a hash) fills it. `phases` move everyone (into the pews for the lots, onto the field at half-time, the dance); a `decided`
+  hook puts anyone else who came (tonight's party) into the pews too, and dresses them for the code.
+- **Being there**: outdoors a night is "there" only near it (`near` [x, y, r]); drama.js's arrival lines and dress code and GLAM's
+  "Change first?" now ask `G.nights.near(e)` / `G.nights.dest(e, dest)` (one marked line each), so the White Party's code isn't
+  applied on Main Street. A daytime set piece (`day: true`, the polo) is not tonight's party once it's over (its special entry
+  hides itself after `to`).
+- **Things to do** (E with nothing in front of you: the night's own menu; and the night's things can be tapped):
+  the **polo** (Thursday 2:30–5:45, the Ashby field): eight ponies at the gallop after a ball (Charlie and Nick ride theirs), watch a
+  chukka from the rail, champagne in the tent, a hat from the milliner's table (real money; worn outdoors, drawn on the head),
+  stand with someone (noticed), tread in the divots at half-time (walk over them), the hat contest at five (judged by polish,
+  style, the hat). The **regatta** (Wednesday 4 pm into the night, the marina): five boats round the course in game time,
+  crewing for a skipper you know (`crew.min` friendship: `G.feel.race` with them aboard; their line by how you finished), or
+  watching from the wharf and cheering a boat (the gun, the mark and the finish with the camera leaning out), the results board,
+  then lanterns strung on the docks after dark, champagne in a paper cup, dancing, the end of the pier with someone. The
+  **Benefit** (Tuesday 7:30–11:30, the Village Theatre, black tie): champagne in the lobby, the catalogue, a paddle, your seat
+  in the pews, and each lot at its hour on the easel with the bidding card (`ui/nights.js`): raise, jump, let it go; rivals bid
+  their own money up to their limit; sold, paid with real money (the cheats make it free) and delivered (art to your house's
+  storage, an outfit to your closet, a thing to your bag); the donor, the outbid and the host notice; lots you're not there for
+  go to the room. The **White Party**: the champagne tower (poured at 9:24, a moment), a glass from the top or the bottom,
+  oysters, the photographer (alone or with someone: a photograph in your bag, and a rumour). **The Fourth**: claim a picnic spot
+  from five (the best go to strangers every 25 minutes from six; the cast have their own blankets), sit on your blanket, ask
+  someone to join you, a sparkler, the fireworks with someone (romantic or a friend's way, an inside joke), the sea at midnight.
+- **Being noticed** (`noticed(other, 'came'|'stood')`): their warmth, a rumour, a frown from someone who can't stand them, a
+  smile from a friend of you both, ROMANCE's jealousy only if it's romantic, a shared thing for FRIENDS.
+- Drawn through the `draw` hook (hats, ponies, divots, boats, lanterns, the tower, the lectern and easel, paddles, blankets) and
+  the `overlay` (lantern glow, the flash), only in view and only while the night is on. Saved: `state.nights = { go, sent, n:
+  { key: { lots, paddle, blanket, onBlanket, stomped, contest, crewed, pick, order, ... } }, hat }`, the last eight nights.
+
+**Friends** (`G.friends`): per pair `state.friends.arc['a|b'] = { n, k: { kind: count }, st, best, seen, hurt, jokes }`.
+- **Stages**: acquaintances (met) → friends (friendship 30+, both ways averaged) → close friends (55+ and two things done
+  together) → best friends (72+, four things of three kinds, said out loud: by them after a good evening, or by you from
+  Friends…; two best friends at most). `G.friends.stage(npc)`, `word(npc)` (", but hurt"), `standing(p)` for People (one marked
+  line in `ui/relations.js`, before the plain friendship words; and `section(p, sec)` on their page: what you've done together,
+  your joke, what's borrowed), and the talk header (one marked line in `social.status`). The bible's seeds (`seed`) start as best
+  friends. Family isn't friendship.
+- **Things only friends do** (Friends… in the talk menu, beside Romance…): a long lunch (a venue's table, plates, two moments, you
+  pay half or treat), getting ready together (your vanity: do your face, borrow something, go to tonight's night together), a
+  (girls') night in (your sofa, a film, face masks), a swim at dawn, borrowing from their closet and lending from yours (worn,
+  given back; lent things come back with a note). Each is staged (both placed, the camera leaning in, a painted card,
+  moments met five ways: confide, laugh, gossip, comfort, dare, landing by their nature), or put in the diary when the hour is
+  wrong (plan kinds `fr_lunch`, `fr_night_in`, `fr_dawn`; "Our …" stages it). Nights count too (`shared(npc, kind)`).
+- **Inside jokes** are born on an evening (`jokes[].at`: the Fourth's sofa, the divots, a lunch's waiter...) and come back days
+  later as their greeting (the `greet` hook), and at a night out once.
+- **A friend in public** (the `remembered` hook): a close friend nearby answers someone who sneers at your outfit, rows with
+  you or makes a scene; covers for you when you stood someone up. **Hurt**: forgotten for `forgetDays` (a note), sided
+  against, seen with their rival, stood up: a cool hello, activities refused, until you make it up (sorry, a gift, your joke,
+  lunch on you; by their nature) or it fades in six days.
+- Hooks: NIGHTS `decide` 15, `decided`, `tick`, `draw` 4, `overlay` 4, `act` 12, `hint` 5 (and game.js's `hint` 25 for its things, the
+  one place it needs `target`; `G.targetNow()`), `use` 5, `talkMenu` 12; FRIENDS `talkMenu` 11, `talk` 45 (never claims), `greet` 5,
+  `remembered`, `tick`.
+- Play-test: `nights.mjs` (scratch) goes to each night at its hour, dressed for it, does the things there, and runs a friendship
+  from hello to best friends (screenshots `n-*`).
+<!-- ==== /NIGHTS ==== -->

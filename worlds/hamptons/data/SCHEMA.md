@@ -29,6 +29,8 @@ Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6
 | `cozy.js` | Lived-in homes (what's left about on surfaces), slow evenings, cozy acts, kinder needs (COZY) |
 | `lore.js` | Life stories told as you grow closer, what people think of each other, memories when you play them, background lives, and the things in their homes that go with the stories (LORE) |
 | `arcs.js` | Each of the cast's own summer (a goal in stages, a few endings), dilemmas that come back days later, the town's view of you (ARCS) |
+| `nights.js` | The big summer nights as events: the build-up, who comes with whom and where they stand, the night's own things to do (the polo, the regatta, the Benefit's lots, the White Party's tower and photographer, the Fourth's picnic spots) (NIGHTS) |
+| `friends.js` | Friendship with depth: stages, the things only friends do, inside jokes, covering for you, hurt and making up (FRIENDS) |
 
 ## A core character (`characters/<id>.js`)
 
@@ -299,7 +301,7 @@ The towels, umbrellas and loungers on Main Beach, as a list shared by `map.js` (
 ## Drama (`drama.js`)
 
 A year is 28 days (four seasons of 7; `day` 1..7 is Monday..Sunday); everything here repeats by season, for ever.
-
+ NIGHTS: `data/nights.js` gives a set piece its own play (see "nights.js" below); the Benefit (`auction`) and the polo (`polo`, an afternoon) are calendar entries too.
 - `opening`: `{ lines, byWho: { castId: [lines] }, note: { from, invite, text } }`, a new game's first scene.
 - `calendar`: set pieces `{ id, season, day, place, from, to, name, dress, invite: { from, hour, text }, arrive, beats: [{ at, kind: 'toast'|'line'|'fireworks', who, text, inner, rumour, ms }] }`. Each becomes that night's party; the host is brought to their own toast; a night that runs past midnight is still that night's.
 - `vignettes`: scenes between other people `{ id, who: [a, b], at: placeId | scene + tile, hours, days, season, fromDay, after, unless, sets, repeat, beats: [[speaker|'inner', line]], inner, rumour, rel }`. The two walk to the spot (in through the door, or from out of sight outdoors; outdoors only within 15 tiles of you). You've seen it (`saw_<id>`) if you were within 10 tiles at any beat; within 8 the camera leans in. `repeat: days` brings a scene back.
@@ -601,3 +603,45 @@ nothing about Sloane, no proposals or weddings, no pets, nobody ages. Lines take
   [rumour] }`, `invite: { 'dim±': { what: [plan ids], circles, text } }`. `trust: { memoryKind: n }`. `memory: { kind: [lines] }`
   (merged into `lines.memory`; {when} {place} {other}).
 <!-- ==== /ARCS ==== -->
+<!-- ==== NIGHTS ==== -->
+## nights.js (world.nights): the big summer nights as events
+
+Keyed by a `drama.calendar` id (the calendar keeps its invitation, dress code, arrival lines and beats). A calendar entry is a
+set piece as before; the Benefit (`auction`, Tuesday) and the polo (`polo`, Thursday afternoon) are new entries there. Per night:
+- `kind` (what the engine plays: `polo`, `regatta`, `auction`, `garden` (the tower, the photographer), `picnic` (spots, blankets,
+  the fireworks, the sea), `ball`; the calendar id if missing), `name` (how people say it: "the polo"), `day: true` (a daytime set piece: not the night's party once it's over), `near`
+  `[x, y, r]` (tiles: outdoors, where you must be for it to be "there", for its lines and its dress code), `early` (the hour
+  things start before the calendar's `from`: the picnic spots at five).
+- `ahead: { days, from, text }` (a card days before), `wear: { want, text }` (the afternoon's thought at home),
+  `buzz: { lines, pairs }` (what people say in the days before; `pairs` gossip with `{a} {b} {night}`).
+- `zones: { name: [[x, y, pose?, face?] | spotId] }`, `phases: [{ from, to, zone, act, all? }]` (an all-hands zone: `pews`,
+  `field`, `stage`, `dance`, `docks`, `water`, `tent`, or `all: true`; others mean "your own zone").
+- `guests: [{ id, at, leave, zone, with: [ids], role, hat: [kind, colour], seat, after }]` (a line with only `id` and `hat` gives a
+  companion's hat); roles `host`, `auctioneer`, `photographer`, `player`, `skipper`. `crowd: { roles, share, zone, hat }`.
+- `acts`: the night's menu words (`menu` is the hint for E there) and its lines (`watchSay`, `drinkSay`, ...).
+- The polo: `chukkas: [[from, to]]` (half-time between), `teams: [{ name, c, c2, riders: [castId | null] }]`, `field: { x0, x1, y0,
+  y1 }`, `hats: { shop, list: [[id, name, kind, colour, price, sex?]], bought, off }` (kinds `boater` `wide` `fascinator` `panama`
+  `cloche`), `divots: { n, say, done, with }`, `contest: { at, judge, entrants: [[id, base]], say, prize, rumour, rumourOther }`.
+- The regatta: `start`, `finish`, `boats: [{ who, name, hull, sail, pace, place }]` (`place`: where the story has it finish) (the course is `world.feel.sail.race.course`),
+  `crew: { min, say: { ask, yes, no }, after: { 1, 2, 3, else } }`, `watch` lines, `lanterns: [[[x0, y0], [x1, y1]]]`.
+- The Benefit: `auctioneer`, `lotsAt: [hours]`, `patter: { open, bid, you, once, twice, sold, noBid, jump }`, `lots: [{ id, n, short,
+  donor, est: [lo, hi], start, step, d, bidders: [[id, max]], look: { k: painting|pearl|gown|bottles|book, ... }, goes: { k: 'art',
+  piece } | { k: 'outfit', f, m } | { k: 'bag', item }, won, rumour }]`, `noticed`, `memory` (merged into `lines.memory`).
+- The White Party: `tower: { at, pourAt, name, desc, say, acts }`, `photo: { who, say, item }`.
+- The Fourth: `spots: [{ at, name, best }]` (best first), `takenFrom`, `takenEvery` (minutes), `blankets: [{ who: [ids], spot, at,
+  c: [c1, c2] }]`, `sparkler`, `acts.fireworksWith: { romance, friend, alone }`.
+- Top level: `noticed` (came / stood rumours, `inner`, `pleased`, `minds`), `together` (go-together words), `memWords`.
+
+## friends.js (world.friends): friendship with depth
+
+- `stages` (5 words, 0 empty), `hurt` (the suffix), `need: { friend, close, closeShared, best, bestShared, bestKinds, maxBest,
+  forgetDays }`, `seed: [[a, b]]` (best friends from the start), `menu`, `open`.
+- `acts`: words for `lunch` (`places`: venue ids, `mins`), `ready`, `nightIn` (`girls`, `girlsTitle`), `dawn` (`hours`, `place`: a swimming place id), `borrow`,
+  `lend`, `giveBack`, `returned`, `keptLong`, `best`, `makeUp`; each with `t`, `title`, `open`, `after`.
+- `beats: { lunch|nightIn|dawn|ready: [{ text, choices: [{ t, s }] }] }` (`s`: confide, laugh, gossip, comfort, dare), `styles[s]:
+  { likes, dislikes }` (personality tags and traits), `replies: { generic: { s: lines, flat }, voices: { castId: { s: lines } } }`.
+- `films`, `masks`; `jokes: [{ id, at, coin, line: [lines] }]` (`at`: an activity or a night's kind, or `any`), `jokeKnow`.
+- `cover: { outfit, side, jealous, stood, inner }`, `hurtLines: { forgot, sided, rival, stood, note, refuse }`, `makeUp`,
+  `bestFriend: { say, you, inner, rumour, no, full }`, `nightsSay`, `memWords`, `memory` (merged into `lines.memory`), `plans`
+  (merged into `world.plans`; `friend`: which activity "Our …" stages).
+<!-- ==== /NIGHTS ==== -->

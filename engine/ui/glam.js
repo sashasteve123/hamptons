@@ -345,7 +345,7 @@ export function makeGlam(G) {
   }
   function wantAt(dest, hour) {
     const sc = dest.scene, dd = world.drama || {}, seasonDay = clock.dayOfSeason?.() ?? (clock.dayIndex() % 7 + 1);
-    const ev = (dd.calendar || []).find(e => e.dress && (!e.season || e.season === clock.season()) && e.day === seasonDay && hour >= (e.from || 19) - 1 && (G.places[e.place]?.scene === sc));
+    const ev = (dd.calendar || []).find(e => e.dress && (!e.season || e.season === clock.season()) && e.day === seasonDay && hour >= (e.from || 19) - 1 && (G.places[e.place]?.scene === sc) && (G.nights?.dest?.(e, dest) ?? true)); // NIGHTS: an outdoor night's code is for going to it, not anywhere outdoors
     if (ev) return { want: [].concat(ev.dress), why: 'code', name: ev.name };
     const code = dd.dress?.codes?.[sc]; if (code) { const hrs = code.hours, h = hour < 5 ? hour + 24 : hour; if (!hrs || (h >= hrs[0] && h < hrs[1])) return { want: [].concat(code.want || code), why: 'code' }; }
     return null;

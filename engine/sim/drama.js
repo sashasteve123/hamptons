@@ -69,7 +69,7 @@ export function makeDrama(G) {
         G.notes.deliver(m.id, { from: e.invite.from || null, kind: 'invite', text: fill(e.invite.text, { name: m.short }), anon: !e.invite.from, event: e.id }); }
       const late = h < 6, dd = late ? (d === 1 ? 7 : d - 1) : d, hh = late ? h + 24 : h; // a party that runs past midnight is still that night's
       if (dd !== e.day || hh < (e.from || 19) || hh > (e.to || 27)) continue;
-      const here = G.here() === placeScene(e.place); if (!here || (shelter() && outdoorPlace(e.place))) continue; // sheltering: the night waits
+      const here = G.here() === placeScene(e.place) && (G.nights?.near?.(e) ?? true); /* NIGHTS: outdoors, only near it */ if (!here || (shelter() && outdoorPlace(e.place))) continue; // sheltering: the night waits
       if (!state.flags['event_' + e.id]) { state.flags['event_' + e.id] = 1; if (e.invite?.from) G.memory?.note(e.invite.from, 'came', { place: e.name }); const ar = hh >= (e.lateAt || 99) && e.arriveLate ? e.arriveLate : e.arrive; if (ar) setTimeout(() => G.ui.inner(fill(pick([].concat(ar)), { name: m.short })), 1600); } // arriveLate: the same night, after dark
       for (const [i, b] of (e.beats || []).entries()) { const bk = key + ':' + i; if (S().beats[bk] || hh < b.at) continue; S().beats[bk] = 1; if (hh > b.at + 1.5) continue; beat(e, b); break; } // a beat long past (you came late) isn't played now
     }
@@ -207,7 +207,7 @@ export function makeDrama(G) {
   // ---- dress codes: arriving somewhere, what you're wearing is noticed ----
   function dressCode() {
     const m = me(), C = D.dress; if (!C) return; const sceneId = G.here(), h = clock.hour();
-    const ev = (D.calendar || []).find(e => e.dress && (!e.season || e.season === clock.season()) && seasonDay() === e.day && h >= (e.from || 19) && placeScene(e.place) === sceneId);
+    const ev = (D.calendar || []).find(e => e.dress && (!e.season || e.season === clock.season()) && seasonDay() === e.day && h >= (e.from || 19) && placeScene(e.place) === sceneId && (G.nights?.near?.(e) ?? true)); // NIGHTS: an outdoor night's code only near it
     const code = ev ? ev.dress : C.codes?.[sceneId]; if (!code || (code.hours && !hourIn(code.hours))) return;
     const want = code.want || code, key = sceneId + ':' + clock.dayIndex(); if (S().coded[key]) return; S().coded[key] = 1;
     const o = G.outfitOf(m), tags = o?.for || [], white = (o?.layers || []).filter(l => l.c).every(l => lum(l.c) > .78);
