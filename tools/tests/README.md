@@ -8,6 +8,7 @@ Serve the repo root first (`python3 -m http.server 8765` from the repo root, or 
 - `minds`: the inner voice (every line with its hour and place), Lola and Grant's dinner played through to the bill and goodnight, the morning after, a stood-up plan, then who notices you walking into Ondine, tonight's party, Café Lila (a queue), Dot's at 1 am, the beach and Front Street (screenshots `m-*`).
 - `inv`, `dragtest`, `panels`, `stuck`, `home`, `smoke3`: the bag, drag-to-look, panels and keys, unsticking, going home, new systems.
 - `lore`: their stories told day by day as closeness rises (in order, once, one a day), What do you think of…, a background life, a memory while playing someone.
+- `arcs` (`[port]`): their own summers fast-forwarded and driven to different endings (helped, tempted, told on), dilemmas in the talk and staged as scenes and what comes back days later, the reputation in words and the People panel line (screenshots `arcs-*`); `arcs-props`: photographs the things their summers leave about (`props-*`).
 - `ease`: the Now card, who's this (hover and a long press), money sense, notices by priority, the map's one-tap sheet and usual places, the route on the ground; desktop and phone (`node tools/tests/ease.mjs [port] [outDir]`).
 - `lives`: their own lives: fast-forwards a few days and logs what the cast did without you (plans, rows, making up, a kiss,
   feelings before and after, what the town can overhear, rumours, what they said), walks in on some of it (screenshots), the

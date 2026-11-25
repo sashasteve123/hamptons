@@ -30,6 +30,7 @@ Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6
 | `lore.js` | Life stories told as you grow closer, what people think of each other, memories when you play them, background lives, and the things in their homes that go with the stories (LORE) |
 | `outings.js` | The cast's own plans with each other: kinds of outing, who goes with whom, rows, romances the bible allows, what they say, what you hear (LIVES) |
 | `moods.js` | How people feel and how it shows: durations, pace, the morning after, where the sad go, and the kind words (LIVES) |
+| `arcs.js` | Each of the cast's own summer (a goal in stages, a few endings), dilemmas that come back days later, the town's view of you (ARCS) |
 
 ## A core character (`characters/<id>.js`)
 
@@ -601,3 +602,43 @@ Read by `engine/sim/moods.js` (`G.moods`).
   `[{ t, reply: [...] }]`. Lines take {name} (you), {me} (them), {o} (who it's about; lines with {o} are skipped without one).
   `leaveIt`. `voices.<id>.<mood>`: their own answers. `memory.kind_word | wrong_word`: how they remember it (lines.memory).
 <!-- ==== /LIVES ==== -->
+<!-- ==== ARCS ==== -->
+## arcs.js (world.arcs): their own summers, choices that come back, the town's view of you
+
+Read by `engine/sim/arcs.js` (`G.arcs`) and `engine/ui/arcs.js`. Each goal is the wish in that person's last lore chapter;
+nothing about Sloane, no proposals or weddings, no pets, nobody ages. Lines take `{name}` (you), `{who}` `{he}` `{him}` `{his}`
+(the person), `{a}` `{b}` (a dilemma's people).
+- `pace`: `pass` (game minutes between passes), `drift` (chance a day of a point by themselves), `scenesPerDay`, `sceneGap`,
+  `dilemmaGap`, `dilemmasPerDay`, `laterNoteGap`, `inviteEvery` (days). `words`: menu words (`chat` and `menuAfter` must match
+  the talk menu's own). `lines.short` (can't afford it), `lines.leave` (getting up when you walk in).
+- `people.<id>`: `gate: { f, r, trust, lore }` (close enough to be told), `ask` (your question once you are), `about` (the
+  choice afterwards), `tell` (what they say), `idle`, `mood`, `again: { <ending>|_: [lines] }` (a new chapter's first
+  line), `stages: [...]`, `endings: [...]`.
+  - A stage: `need: { pts, days (number: days since the last stage, or weekdays), hours, flag, calendar, end, ... }`,
+    `drift`, `say` / `known` (the line they add when you talk; `known` once you know), `ask` (said in the "About…" menu),
+    `inner` (you, seeing them), `mutter` (a bubble), `goes: [[from, to, placeId|'home', act, mins, { days, force }]]`,
+    `prop` (one or a list), `rumour`, `flag`, `note: { to: 'helper', text, f, trust }`, `scene: { at: [placeIds], hours,
+    with: [ids], beats: [[who|'a'|'b'|'inner', line] | ['do', 'emote'|'leave'|pair kind, who, k]], choose: { title, text,
+    options: [help-or-hinder] }, need, seen: { arcId: effect } }`, `help` / `hinder: [{ id, t, say, me, time, cost, pts |
+    hurt, weight, f, r, trust, rep, mem, drunk, flag, arcs: { id: { pts, help, hurt, flag, end, advance } }, give, inner,
+    mood, once, need: { money, met, friend: [id, n], skill, here, home, hours, cond } }]`. The last stage is `end: true`.
+  - An ending: `{ id, if: { help, hurt, lessHurt, flag, unless, end: { arcId: [endings] }, notEnd, rel, chance }, early,
+    open (true or a stage to pick up at, next season), rumour, after: [lines], inner, rel: [[a, b, f, r]], opinions: { who:
+    { about: line } }, home: { scene, bed }, goes, prop, drop: [propIds], arcs, flags, note, give, rep, mem }`. The last
+    ending without `early` has no `if`.
+  - A prop: `{ id, scene, near: furniture id or name | door: sceneId (outdoors) | tile: [x, y] | place, dx, dy, on, lift,
+    zb, kind: hull|boat|plans|tins|papers|letter|sign|canvas|paintings|cake|jar|records|chest|rail|tray|trophy|suitcase|pig|
+    diary|key|vase, c, c2, cs, label, w, h, size, n, until (stage it goes at), proper, name, look }`.
+- `dilemmas: [{ id, who: [a, b, c], how: 'talk'|'scene', kind, at: [placeIds], when: { arc: [id, lo, hi], known, f, r,
+  trust, hours, days, season, weather, flag, unless, took, notTook, chose: [dilemmaId, optionId] }, phone, mood, open (talk),
+  beats, title, text, poses (scene), options: [{ id, t, say: [line | [who, line]], who, mood, trust: { a: n }, f: { a: n },
+  rel: [[x, y, f, r]] ('me' is you), rep, mem: [[who, kind]], memOther, arcs, flags, cost, rumour, emote, inner,
+  later: [{ days: n | [lo, hi], kind: note|invite|greet|tell|sit|avoid|rumour, who, text, what (plan id), hour, for (days),
+  cool, rel, arcs, if }] }] }]`.
+- `circles.<id>`: `{ n, people, roles, words: { dim: { pos, neg } } }` (how that circle says it). `rep`: `dims: { dim: { pos,
+  neg, noDegree, weight } }`, `degree`, `lines: { lead, none, circle }`, `start: { castId: { dim: v } }` (the name they
+  arrive with when you play them), `memory: { memoryKind: { dim: d } }`, `drink`, `blackout`, `nightSwim`, `gossip`,
+  `breakup`, `setPiece`, `greetChance`, `greetUnder`, `greet: { _|circle: { 'dim+'|'dim-': [lines] } }`, `talk: { 'dim±':
+  [rumour] }`, `invite: { 'dim±': { what: [plan ids], circles, text } }`. `trust: { memoryKind: n }`. `memory: { kind: [lines] }`
+  (merged into `lines.memory`; {when} {place} {other}).
+<!-- ==== /ARCS ==== -->

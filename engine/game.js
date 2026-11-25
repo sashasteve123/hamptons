@@ -42,6 +42,7 @@ import { makeHooks } from './core/hooks.js'; // HOOKS
 import { makeEase } from './ui/ease.js'; // EASE
 import { makeVoice } from './sim/voice.js'; import { makeRegard } from './sim/regard.js'; import { makeCrowds } from './sim/crowds.js'; // MINDS
 import { makeOutings } from './sim/outings.js'; import { makeMoods } from './sim/moods.js'; // LIVES
+import { makeArcs } from './sim/arcs.js'; import { makeArcsUI } from './ui/arcs.js'; // ARCS
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -1031,6 +1032,11 @@ export async function startGame(world, mount) {
   // seated, leave as it gets late and keep out of each other and the furniture (sim/crowds.js as G.crowds). Data world.minds.
   if (world.minds) { G.voice = makeVoice(G); G.regard = makeRegard(G); G.crowds = makeCrowds(G); }
   // ==== /MINDS ====
+
+  // ==== ARCS ==== their own summers (goals in stages, ending one of a few ways), choices that come back days later, and how
+  // the town sees you (sim/arcs.js as G.arcs; ui/arcs.js draws what their summers leave about and the People panel's line)
+  if (world.arcs) { G.arcs = makeArcs(G); G.arcsUI = makeArcsUI(G); }
+  // ==== /ARCS ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);

@@ -942,3 +942,50 @@ frame, paused or not, which no hook does).
   shorten a sad or angry spell and are remembered (`kind_word`); the wrong cost a little (`wrong_word`). Saved as
   `state.moods` (episodes, what was asked, pruned) and `state.outings` (plans, the log of 40, feuds, mends, hearts).
 <!-- ==== /LIVES ==== -->
+<!-- ==== ARCS ==== -->
+## Their own summers, choices that come back, a reputation (`sim/arcs.js` as `G.arcs`, `ui/arcs.js` as `G.arcsUI`; data `world.arcs`)
+
+- **Their own summers.** Each of the cast wants something this season (the wish in the last chapter of their story), in
+  three to five stages. A stage comes when its `need` is met: points (a little most days by themselves, `pace.drift`; more
+  when you help, fewer when you get in the way), days since the last stage, and any condition (a weekday and hours, a flag,
+  another arc's ending, a set piece that has happened). Only one stage a day. Skipped hours are lived day by day (up to a
+  week). Whoever you play has their own summer paused. You see it only in the world: the line they add when you talk
+  (once a stage, again a day later), what you notice when they're near (the inner voice, soft-gated by `G.calm`), a word
+  under their breath, where they go (`G.wants.force` once a day in an hour range), things that appear (`props`: drawn by
+  ui/arcs.js on or by a piece of furniture, by a building's door outdoors, or on a tile; looked at with E, or from the
+  menu of the piece they sit on), scenes you come upon (`G.drama.stage`, where you are, with a choice that helps or
+  hinders; people walking in from elsewhere are dressed for the place), and a rumour the overheard talk can pick up.
+- **Learning it** (no list, ever): once you're close (`gate`: friendship, or romance, and trust above a floor), the talk
+  menu has their own question ("You've got sawdust in your hair, Theo."); they tell you, and from then on a second choice
+  ("About the catboat…") offers the help or the hindrance their stage allows (time, money from your purse to theirs,
+  an introduction to someone you've met, a drink, a word). It is remembered (`helped`, `tempted`, `lent`), moves
+  feelings, trust and the town's view of you.
+- **Endings**: the first whose `if` holds (help, hurt, flags, other endings), `early` ones as soon as they hold. An ending
+  sets `arc_<id>_<ending>`, leaves its rumour, feelings (`rel`), their opinions of each other (written into
+  `world.lore.people[x].opinions`, kept in `state.arcs.op`, so "What do you think of…" says it), a home moved (`home`, kept
+  in `state.arcs.home`), a new habit (`goes`), a prop, a note or a gift for whoever helped, and the line they say about it
+  afterwards (twice at most). An ending holds for the season; `open` ones start a new chapter when the season turns
+  (`open: n` picks up at stage n: a hull still on its trestles).
+- **Choices that matter** (`dilemmas`): presented in the world, when their conditions hold (an arc's stage, closeness,
+  trust, the hour, what you chose before), at most two a day: `talk` (they bring it up when you next talk: a `talk` hook
+  claim, before the town's news) or `scene` (you come upon it, staged near you; if you didn't watch it, it can come again,
+  three times at most). Each option moves trust (`state.arcs.tr`) and feelings at once, is remembered in their words
+  (`G.memory`: `secret`, `told`, `covered`, `honest`, `took_credit`, `gave_credit`, `warned`, `snooped`, `sided_with`...),
+  can nudge an arc, and queues what comes back days later (`state.arcs.q`): a note, an invitation (a real plan), a line
+  when you next meet (`greet` / `tell`), someone who comes to sit with you (on arrival, or comes to find you at your table),
+  someone who gets up and leaves when you walk in (`avoid`; also anyone whose trust in you has fallen far), a rumour. The
+  step-in choices (drama.js) and the town's memories feed the same trust and reputation through the `remembered` hook.
+- **A reputation** (per person you play, per circle: `world.arcs.circles`, e.g. the old families, the locals, the Summer
+  Set): `kind, wild, glam, heart, reliable, gossip, generous, snob`, moving slowly (diminishing as they grow) with what you
+  do: the memory kinds (`rep.memory`), drink and blackouts, the sea at night, a rumour you start (Gossip…), a break-up,
+  being at a set piece, help and hindrance, the dilemmas. Whoever saw it counts fully; every other circle hears a third.
+  Shown only in words: a hello from someone who doesn't know you well (`greet` filter), invitations from people who've
+  heard (`rep.invite`, every day and a half or so), a rumour when the word for you grows stronger (overheard talk picks it
+  up), and at the top of People → Everyone you know ("The town thinks you're kind and a little wild", then each circle
+  where it differs). Never a number.
+- Hooks: `talk` (claim, priority 5: a dilemma first), `talkMenu` (12: their line, the question, "About…"), `greet` (filter,
+  −5), `remembered` (emit), `tick`, `draw` (props), `act` (25) and `hint` (35) near a prop, `menu` (−5: a prop on a piece).
+  Saved: `state.arcs = { a, d, tr, rep, q, g, av, sit, k, op, home }`, all created when first needed (old saves load with
+  none). `G.arcs.debug` (`state`, `advance`, `help`, `finish`, `tell`, `dilemma`, `choose`, `later`, `scene`, `why`, `pass`,
+  `invite`) for tests; play-test `node tools/tests/arcs.mjs [port]`.
+<!-- ==== /ARCS ==== -->
