@@ -41,6 +41,7 @@ export default {
       { t: 'An afternoon at home, the house ticking in the heat, nothing that can\'t wait.', h: [12.5, 18], at: 'home', se: ['summer'] },
       { t: 'Early evening. The light softening, the house going quiet around you.', h: [17.5, 20.5], at: 'home' },
       { t: '{day} afternoon at {place}. The whole weekend is still ahead.', h: [12, 17.5], d: ['Friday', 'Saturday'], not: ['party', 'home'] },
+      { t: 'Monday at {place}, and the whole week still ahead of you.', h: [12, 18.5], d: ['Monday'], not: ['party', 'home'] },
       { t: 'The afternoon is long and gold and it smells of sun cream.', h: [12, 18], at: 'out', wx: ['clear', 'heat'], se: ['summer'] },
       { t: 'Salt on your skin, sun in your eyes, nowhere you have to be.', h: [11, 18], at: ['beach', 'water'], wx: ['clear', 'heat'] },
       { t: 'An afternoon indoors, the blinds half down, the heat waiting outside the door.', h: [12.5, 17.5], at: 'in', wx: ['heat'], se: ['summer'] },

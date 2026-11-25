@@ -22,8 +22,8 @@ async function playThrough(until, max = 90) { for (let i = 0; i < max; i++) { if
   if (did) console.log('    ·', did.slice(0, 60)); else if (process.env.DBG) console.log('    ..', await ev(() => { const G = __game, L = G.romance.live(), s = G.dining?.session?.(); return JSON.stringify({ L: L && { how: L.how, sat: L.sat, talked: L.talked, over: L.over }, s: s && s.phase, me: G.me().pose, sit: G.me().sitting, path: G.me().path?.length, mv: G.me().moving, block: G.ui.blocking(), here: G.here() }); })); await wait(did ? 700 : 1200); } return false; }
 
 if (!process.env.ROOMS) {
-// ---- 1. Lola, a Friday afternoon: the first thought ----
-await ev(() => { const G = __game; G.setSeason('summer'); G.jumpTo(15); G.switchTo('lola'); }); await wait(4000); await innerLog('taking over Lola at 3 pm');
+// ---- 1. Lola, a Friday afternoon (a new game starts on a Monday: on to the Friday): the first thought ----
+await ev(() => { const G = __game; G.setSeason('summer'); G.jumpTo(15); while (G.clock.weekday() !== 'fri') G.skip(1440); G.switchTo('lola'); }); await wait(4000); await innerLog('taking over Lola at 3 pm');
 // ---- 2. Grant's note, accepted; the car at a quarter to eight ----
 const got = await ev(() => { const G = __game, gr = G.people.grant; for (let i = 0; i < 60; i++) { const n = G.romance.loveNote(gr); if (n?.invite && n.invite.what === 'dinner') return n; } return null; });
 await ev(n => { const G = __game; G.notes.deliver(G.me().id, { from: 'grant', kind: 'invite', mood: 'love', text: n.text + '\n— G.H.', invite: n.invite }); }, got);

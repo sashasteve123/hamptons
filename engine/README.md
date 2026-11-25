@@ -193,7 +193,10 @@ hydrant. `tools/preview/outdoor.js` takes `&grid=1` to number the tiles when pla
 
 ## The summer's drama (`sim/drama.js`, data `world.drama`)
 
-What pulls you through a season: an **opening** (a short letterboxed scene for a new game and a note for tonight);
+What pulls you through a season: an **opening** (a short letterboxed scene for a new game and a note for tonight, which can carry a
+real plan: `note.plan`; a new game starts at `world.calendar.startDay`/`startHour` and keeps it as `state.born`, and on that first
+day the post waits for the opening and then comes one at a time, `drama.postWaits()`; a NIGHTS card whose day came before the game began
+is sent that first day, before its night's invitation, `G.nights.cardFirst(id)`; old saves have no `born` and are untouched);
 a **calendar** of set pieces (each becomes that night's party, with an invitation the morning before, a dress code,
 and beats during it: a toast, a line, the fireworks; a beat over an hour and a half gone when you arrive is skipped, and
 `arriveLate` with `lateAt` gives a set piece that starts in daylight its after-dark arrival lines); **vignettes**, scenes between other people that you stumble on

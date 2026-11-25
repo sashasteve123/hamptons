@@ -55,17 +55,33 @@ export function makeDrama(G) {
     const go = e => { if (e?.type === 'keydown' && /^(Shift|Control|Alt|Meta)/.test(e.key || '')) return; off(); G.endMoment(); };
     const off = () => { removeEventListener('keydown', go, true); removeEventListener('pointerdown', go, true); };
     setTimeout(() => { if (!G.momentView()) return; addEventListener('keydown', go, true); addEventListener('pointerdown', go, true); setTimeout(off, hold); }, 400);
-    if (O.note) setTimeout(() => G.notes.deliver(m.id, { from: O.note.from || null, kind: O.note.invite ? 'invite' : 'note', text: fill(O.note.text, v), anon: !O.note.from }), hold + 1500);
+    postAfter = now() + hold + 4000; // the day's other post waits until the opening and its note are done
+    if (O.note && O.note.from !== m.id) setTimeout(() => G.notes.deliver(m.id, { from: O.note.from || null, kind: O.note.invite ? 'invite' : 'note', text: fill(O.note.text, v), anon: !O.note.from, invite: planOf(O.note, m) }), hold + 1500);
   }
+  // the opening's invitation can be a real plan ({ what, hour, day?, place?, act? }: a plan kind at that hour): say yes and it's in
+  // your diary, and they come; if the hour has already gone (the opening replayed late), it stays a note
+  function planOf(n, m) { const pn = n.plan, who = P(n.from); if (!pn || !who) return undefined; const k = G.planKind?.(pn.what), at = clock.at(clock.day() + (pn.day || 0), pn.hour), place = pn.place || k?.place;
+    if (!k || !place || at < clock.time + 15) return undefined; return { text: fill(pn.text || k.n || '', { name: m.short }), place, at, what: pn.what, act: pn.act || k.act, state: 'open', tag: G.planTag?.(who, m, k) }; }
+  // a new game's first day: the post (invitations, cards, unsigned notes) waits for the opening, then comes one at a time
+  // (`world.drama.postGap` game minutes apart), so the first afternoon isn't a pile of envelopes. Only games begun with `born`.
+  let postAfter = 0;
+  const firstDay = () => state.born != null && clock.dayIndex() === Math.floor(state.born / 1440);
+  function postWaits() { if (!firstDay()) return false;
+    if ((D.opening && !S().opened) || now() < postAfter || G.momentView()) return true;
+    const last = G.notes?.box?.()?.[0]; return !!last && clock.time - last.at < (D.postGap ?? 20); }
+  // an invitation due now and not yet sent: the morning before (or that morning, for a day-one party)
+  const keyOf = e => `${clock.season()}:${e.id}:${Math.floor(clock.dayIndex() / clock.seasonLength)}`;
+  const inviteDue = (e, d = seasonDay(), h = clock.hour()) => !!e.invite && (!e.season || e.season === clock.season()) && !S().sent[keyOf(e)] && e.invite.from !== me()?.id
+    && ((d === e.day - 1 && h >= (e.invite.hour || 9)) || (d === e.day && h < (e.from || 19)));
 
   // ---- the calendar: invitations, beats, being there ----
   function calendar() {
     const m = me(), se = clock.season(), d = seasonDay(), h = clock.hour();
     for (const e of D.calendar || []) {
       if (e.season && e.season !== se) continue;
-      const key = `${se}:${e.id}:${Math.floor(clock.dayIndex() / clock.seasonLength)}`;
-      // the invitation: the morning before (or that morning, for a day-one party)
-      if (e.invite && !S().sent[key] && ((d === e.day - 1 && h >= (e.invite.hour || 9)) || (d === e.day && h < (e.from || 19)))) { S().sent[key] = 1;
+      const key = keyOf(e);
+      // the invitation (a new game's first day: one at a time, a night's missed card first)
+      if (inviteDue(e, d, h) && !postWaits() && !G.nights?.cardFirst?.(e.id)) { S().sent[key] = 1;
         G.notes.deliver(m.id, { from: e.invite.from || null, kind: 'invite', text: fill(e.invite.text, { name: m.short }), anon: !e.invite.from, event: e.id }); }
       const late = h < 6, dd = late ? (d === 1 ? 7 : d - 1) : d, hh = late ? h + 24 : h; // a party that runs past midnight is still that night's
       if (dd !== e.day || hh < (e.from || 19) || hh > (e.to || 27)) continue;
@@ -201,7 +217,8 @@ export function makeDrama(G) {
   function whispers() {
     const m = me(), d = seasonDay(), h = clock.hour();
     for (const [i, w] of (D.whispers || []).entries()) { const k = `w${i}:${Math.floor(clock.dayIndex() / clock.seasonLength)}`; if (S().sent[k] || (w.season && w.season !== clock.season()) || d !== w.day || h < (w.hour || 10) || !flagsOk(w)) continue;
-      if (w.to && ![].concat(w.to).includes(m.id)) continue; S().sent[k] = 1; G.notes.deliver(m.id, { from: w.from || null, kind: 'note', text: fill(w.text, { name: m.short }), anon: !w.from }); if (w.sets) state.flags[w.sets] = 1; }
+      if ((w.to && ![].concat(w.to).includes(m.id)) || postWaits() || (firstDay() && (D.calendar || []).some(e => inviteDue(e)))) continue; // a new game's first day: the unsigned note after the invitations
+      S().sent[k] = 1; G.notes.deliver(m.id, { from: w.from || null, kind: 'note', text: fill(w.text, { name: m.short }), anon: !w.from }); if (w.sets) state.flags[w.sets] = 1; }
   }
 
   // ---- dress codes: arriving somewhere, what you're wearing is noticed ----
@@ -240,5 +257,6 @@ export function makeDrama(G) {
     opening, dressCode,
     tick(dt) { if (!me()?.playing) return; vignettes(); if ((tickT += dt) < 1) return; tickT = 0; calendar(); whispers(); ambitions(); generated(); if (Math.random() < .002) prune(); },
     live: () => live, stage, stepIn, fits, shelter, // TOWN
+    postWaits, // a new game's first afternoon: the post comes one at a time (NIGHTS asks too)
   };
 }

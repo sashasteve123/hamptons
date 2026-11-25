@@ -42,7 +42,7 @@ const scr = (p, who) => p.evaluate(id => { const G = __game, q = G.people[id], v
   await shot(p, 'd-toast');
   await p.waitForTimeout(9000); console.log('shown, in order:', await p.evaluate(() => window.__seen.join(' > '))); console.log('lately:', await p.evaluate(() => __game.ui.notices().slice(0, 6).map(n => `${n.t}${n.times > 1 ? ' ×' + n.times : ''}${n.seen ? '' : ' (chip)'}${n.dropped ? ' (stale)' : ''}${n.merged ? ' (merged)' : ''}`).join(' | ')));
   // money: an invitation that costs more than you have
-  await p.evaluate(() => { const G = __game; G.me().money = 40; G.ui.openDiary(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const G = __game; for (const n of G.notes.box()) if (n.invite?.state === 'open' && n.invite.what !== 'drinks') n.invite.state = 'no'; /* the opening's walk (free) aside: Celeste's drinks first */ G.me().money = 40; G.ui.openDiary(); }); await p.waitForTimeout(500);
   await p.click('[data-yes]'); await p.waitForTimeout(500);
   console.log('afford:', await p.$eval('.dlg', e => e.textContent.replace(/\s+/g, ' ')));
   await shot(p, 'd-afford');
