@@ -29,6 +29,6 @@ await p.keyboard.press('KeyI'); await p.waitForTimeout(300); await p.click('.inv
 console.log('after put away held=', await p.evaluate(() => JSON.stringify(__game.me().held || null)), 'bag:', await p.evaluate(() => __game.bag().map(x => x.name).join(', ')));
 await p.keyboard.press('Escape');
 // an NPC eats it: bring a hungry housemate and wait
-console.log(await p.evaluate(() => { const G = __game, me = G.me(), pl = G.inventory.plates()[0]; if (!pl) return 'no plate'; pl.at -= 30; const q = Object.values(G.people).find(x => x !== me && !x.extra && x.def && x.def.home); G.place(q, pl.scene, pl.ap[0], pl.ap[1] + 2); q.food = 20; q.hold = null; q.follow = null; return 'brought ' + q.id; }));
+console.log(await p.evaluate(() => { const G = __game, me = G.me(), pl = G.inventory.plates()[0]; if (!pl) return 'no plate'; pl.at -= 30; const q = Object.values(G.people).find(x => x !== me && !x.extra && x.def && x.def.home && !/work|sleep|train/.test(G.routineNow(x).act)); /* someone free (a new game starts on a Monday, when Celeste is at the atelier) */ G.place(q, pl.scene, pl.ap[0], pl.ap[1] + 2); q.food = 20; q.hold = null; q.follow = null; return 'brought ' + q.id; }));
 for (let i = 0; i < 12; i++) { await p.waitForTimeout(1000); const n = await p.evaluate(() => __game.inventory.plates().length); if (!n) { console.log('eaten after', i + 1, 's'); break; } }
 console.log(errs.length ? 'ERRORS ' + errs.join('\n') : 'no errors'); await b.close();

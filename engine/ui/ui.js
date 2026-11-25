@@ -2,6 +2,9 @@
 // at a time (the rest wait in the "new" chip), and four places: People, Things, Journal and the Map (plus the Menu). Built as plain DOM over the
 // canvas so text stays crisp and every control is a real button (keyboard and touch alike).
 import { esc, el, fill, pick } from '../core/util.js';
+import { DAY_NAMES } from '../core/time.js';
+// where a new game begins, in words ("a Monday at the start of summer"): the world's own, else the weekday and season
+const startWords = w => w.calendar?.label || `a ${DAY_NAMES[((w.calendar?.startDay || 1) - 1) % 7]} in ${w.calendar?.startSeason || 'summer'}`;
 
 export const CSS = `
 :root{--ink:#4a3434;--ink2:#8a7270;--paper:#fcf6ec;--paper2:#f5ebdc;--card:#fffaf2;--line:#e4d1b2;--line2:#efe2cc;--gold:#c9a05a;--rose:#c46e80;--sea:#3d8fae;--stage:#17121a;--warm:#d4895e;
@@ -533,7 +536,7 @@ export function makeUI(G, root) {
 
   function openMenu() {
     const body = div('list');
-    const items = [...(G.build && G.atHome() ? [['Redecorate', () => { ui.close(); G.build.open(); }]] : []), ...(G.hostMenuItem?.() || []), ['I\'m stuck', () => { ui.close(); G.unstick(); }], ['Saves', () => G.saves?.open()], ['Full screen', () => { ui.close(); ui.fullscreen(); }], ['Settings', openSettings], ['Cheats', openCheats], ['Debug', () => G.debug?.open()], ['How to play', openHelp], ['Save now', () => { G.saveNow(); ui.toast('Saved', '', { pri: 0 }); ui.close(); }], ['Start a new game', () => { ui.close(); ui.choose('Start again?', 'Back to a Friday afternoon in early summer. This replaces your saved game.', [{ t: 'Start again', f: () => G.newGame() }, { t: 'Keep playing', f: () => {} }]); }]];
+    const items = [...(G.build && G.atHome() ? [['Redecorate', () => { ui.close(); G.build.open(); }]] : []), ...(G.hostMenuItem?.() || []), ['I\'m stuck', () => { ui.close(); G.unstick(); }], ['Saves', () => G.saves?.open()], ['Full screen', () => { ui.close(); ui.fullscreen(); }], ['Settings', openSettings], ['Cheats', openCheats], ['Debug', () => G.debug?.open()], ['How to play', openHelp], ['Save now', () => { G.saveNow(); ui.toast('Saved', '', { pri: 0 }); ui.close(); }], ['Start a new game', () => { ui.close(); ui.choose('Start again?', `Back to ${startWords(G.world)}. This replaces your saved game.`, [{ t: 'Start again', f: () => G.newGame() }, { t: 'Keep playing', f: () => {} }]); }]];
     for (const [t, f] of items) { const b = el('button', 'row', `<b>${t}</b><span>›</span>`); b.type = 'button'; b.addEventListener('click', f); body.appendChild(b); }
     panel('Menu', '', body);
   }
@@ -615,7 +618,7 @@ export function makeUI(G, root) {
   ui.look = (title, text, acts = []) => box({ who: title, color: 'var(--gold)', text, choices: [...acts.map(a => ({ t: a.t, f: () => { ui.close(); a.f(); } })), { t: acts.length ? 'Leave it' : 'Put it back', f: () => ui.close() }] }); // a closer look at a thing, and what you could do with it
   ui.title = (onStart) => {
     root.classList.add('prestart');
-    const d = el('div', 'title', `<h1>${esc(G.world.title)}</h1><p>${esc(G.world.subtitle)}</p><button class="btn primary" data-s type="button">${G.hasSave ? 'Continue' : 'Begin: a Friday in early summer'}</button>${G.hasSave ? '<button class="btn" data-n type="button">Start again</button>' : ''}<p style="font-size:16px;opacity:.8;margin-top:14px">Arrows or tap to walk · E to talk and use · M map · C cast</p>`);
+    const d = el('div', 'title', `<h1>${esc(G.world.title)}</h1><p>${esc(G.world.subtitle)}</p><button class="btn primary" data-s type="button">${G.hasSave ? 'Continue' : `Begin: ${esc(startWords(G.world))}`}</button>${G.hasSave ? '<button class="btn" data-n type="button">Start again</button>' : ''}<p style="font-size:16px;opacity:.8;margin-top:14px">Arrows or tap to walk · E to talk and use · M map · C cast</p>`);
     layer.appendChild(d); d.querySelector('[data-s]').focus(); d.querySelector('[data-s]').addEventListener('click', () => { closeLayer(); root.classList.remove('prestart'); onStart(false); }); d.querySelector('[data-n]')?.addEventListener('click', () => { closeLayer(); onStart(true); });
   };
   ui.openCast = openCast; ui.openPeople = openPeople; ui.openThings = openThings; ui.openJournal = openNotes; ui.openNotices = openNotices; ui.openMap = openMap; ui.openDiary = () => openNotes('plans'); ui.openNotes = openNotes; ui.openCheats = openCheats; ui.openHelp = openHelp;

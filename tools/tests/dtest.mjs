@@ -4,7 +4,7 @@ const b = await chromium.launch(); const p = await b.newPage({ viewport: { width
 const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1])); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 await p.goto('http://127.0.0.1:8765/dist/hamptons/#debug'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-s]');
 await p.waitForTimeout(4500); await p.screenshot({ path: S + 'opening.png' });
-await p.waitForTimeout(24000); console.log('notes after opening:', await p.evaluate(() => __game.notes.box().map(n => (n.from || 'unsigned') + ': ' + n.text.slice(0, 60)).join(' | ')));
+await p.waitForTimeout(24000); console.log('notes after opening (a new game: the Monday of the summer week; the rest of the post comes one at a time):', await p.evaluate(() => __game.clock.weekdayName() + ' ' + __game.clock.clockStr() + ' · ' + __game.notes.box().map(n => (n.from || 'unsigned') + (n.invite ? ' [' + n.invite.what + ' ' + __game.when(n.invite.at) + ']' : '') + ': ' + n.text.slice(0, 60)).join(' | ')));
 // switching to someone else must not throw
 await p.evaluate(() => __game.switchTo?.('celeste')); await p.waitForTimeout(1500); await p.evaluate(() => __game.switchTo?.('alix')); await p.waitForTimeout(1500);
 // a vignette: the first indoor one whose hours fit, staged with Alix in the room
