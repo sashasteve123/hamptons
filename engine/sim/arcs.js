@@ -130,7 +130,7 @@ export function makeArcs(G) {
 
   // a day goes by in their life: a little closer by themselves, and a stage when it's due
   function passive(id, a, D, d = day()) { const st = D.stages[a.st + 1]; if (!st) return; const k = 'p' + d; if (a.did[k]) return; a.did[k] = 1; for (const x of Object.keys(a.did)) if (/^p\d+$/.test(x) && +x.slice(1) < day() - 8) delete a.did[x];
-    if (Math.random() < (st.drift ?? D.drift ?? PACE.drift)) a.pts++; }
+    const dr = st.drift ?? D.drift ?? PACE.drift; a.pts += Math.floor(dr) + (Math.random() < dr % 1 ? 1 : 0); } // drift: points a day on their own (1.4: one, and sometimes two)
   function advance(id, force, d = day()) {
     const a = arc(id), D = ARCS[id]; if (!a || a.end) return false; const st = D.stages[a.st + 1]; if (!st) return false; const n = st.need || {};
     if (!force && (d - a.day < (typeof n.days === 'number' ? n.days : n.wait ?? 1) || a.pts < (n.pts ?? 2) || !cond(n, { a }))) return false;

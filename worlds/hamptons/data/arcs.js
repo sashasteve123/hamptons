@@ -13,7 +13,8 @@
 const P = (id, o) => ({ id, ...o }); // a prop
 
 export default {
-  pace: { pass: 30, drift: .55, scenesPerDay: 2, sceneGap: 90, dilemmaGap: 150, dilemmasPerDay: 2, laterNoteGap: 120, inviteEvery: 1.6 },
+  pace: { pass: 30, drift: 1.4, // an untouched summer ends in about a week (a season); helped, in four or five days
+    scenesPerDay: 2, sceneGap: 90, dilemmaGap: 150, dilemmasPerDay: 2, laterNoteGap: 120, inviteEvery: 1.6 },
   words: { ask: 'You seem miles away lately.', about: 'About that…', back: 'Back', look: 'Look at {thing}', chat: 'Chat', menuAfter: 'Ask about their life' },
   lines: {
     short: ["Not today. You haven't got it, and I'd never take it if you had.", 'Keep it. Really. I mean it.'],
@@ -447,13 +448,13 @@ export default {
     // ---------------------------------------------------------------- Alix: to do one thing for Celeste, planned, on time
     alix: {
       gate: { f: 35, r: 40 }, ask: 'Alix, you keep starting sentences and not finishing them.', about: 'About Celeste…', mood: 'smile',
-      tell: ['I never said goodbye to Celeste. When I went away to school. I just went. She spent two years being queen without me, and I let her.',
+      tell: ['When I went away to school I didn\'t even call. Two years. Celeste held up the whole East End on her own, and I let her.',
         'I want to do one thing for her. Properly. Planned. All the way through, on time. Do you know how hard that is for me? I\'m being serious. Look at my face.'],
       idle: ['I\'m planning. Me. It\'s terrifying. I love it.'],
       stages: [
-        { say: ['I started a letter to Celeste. "C." And then nothing. It\'s a very good C.', 'Celeste opens my curtains an inch an hour on bad days. I\'ve never done anything an inch an hour in my life.'],
+        { say: ['I started a list. Things Celeste likes. It says "C." And then nothing. It\'s a very good C.', 'Celeste opens my curtains an inch an hour on bad days. I\'ve never done anything an inch an hour in my life.'],
           inner: ['Alix, barefoot, chewing the end of a pen she has clearly borrowed from someone and will never give back.'],
-          prop: P('alix_letter', { scene: 'hart_upstairs', near: 'alix_vanity', on: true, kind: 'letter', name: 'A letter, barely begun', look: 'A sheet of the Harts\' old letterpaper on the vanity, under a diamond earring. "C — about school. About not saying —" and then a long line where the pen went off the edge, as if somebody had called her name.' }) },
+          prop: P('alix_list', { scene: 'hart_upstairs', near: 'alix_vanity', on: true, kind: 'letter', name: 'A list, barely begun', look: 'The back of an old Linden Hill dance card, under a diamond earring: "Things C likes:" and then nothing but a very careful drawing of a teacup.' }) },
         { need: { pts: 2 }, say: ['I\'m making a plan. Me. I bought a notebook. I lost the notebook. I bought another notebook.', 'What does Celeste like? Don\'t say pearls. I know pearls.'],
           inner: ['There\'s a list written on the back of her hand in eyeliner. The first word is "tray".'],
           help: [{ id: 'likes', t: '"Earl Grey, lemon. White peonies. Toast in triangles."', pts: 2, f: 4, say: ['Triangles. Of course triangles. You\'re a genius. Write it on my other hand.'] },
@@ -467,9 +468,9 @@ export default {
       ],
       endings: [
         { id: 'not_yet', early: true, if: { hurt: 3 }, open: true, rumour: 'Alix Hart was at Saint till four again, and Celeste waited up',
-          after: ['The letter\'s still on the vanity. "C." I\'ll finish it. I will. The C is perfect.'] },
+          after: ['The list\'s still on the vanity. "C." I\'ll finish it. I will. The C is perfect.'] },
         { id: 'the_tray', if: { help: 2 }, rumour: 'Alix Hart was up at seven carrying a breakfast tray up the Hart stairs, and nobody believes it', mem: 'helped', rep: { reliable: 3, kind: 2 },
-          rel: [['celeste', 'alix', 10, 0], ['alix', 'celeste', 6, 0]], arcs: { celeste: { pts: 2, help: 1 } }, drop: ['alix_letter', 'alix_peonies'],
+          rel: [['celeste', 'alix', 10, 0], ['alix', 'celeste', 6, 0]], arcs: { celeste: { pts: 2, help: 1 } }, drop: ['alix_list', 'alix_peonies'],
           prop: P('alix_tray', { scene: 'hart_upstairs', near: 'celeste_vanity', on: true, kind: 'tray', c: '#f8f0f4', name: 'A breakfast tray, finished', look: 'A breakfast tray on Celeste\'s vanity: crusts of toast cut in triangles, a cup with a lemon slice in the bottom, a white peony in a toothglass. Nothing has been tidied away yet. It has been left there on purpose, like a trophy.' }),
           after: ['I did it. Seven o\'clock. Tray, toast in triangles, the curtains an inch at a time. I said sorry for school. She cried into the toast. Then she told me how I should have cut it.', 'I was on time. Write that down somewhere. Not in Celeste\'s diary, she\'d faint.'],
           opinions: { celeste: { alix: 'Alix brought me breakfast at seven o\'clock in the morning. She\'d cut the toast in triangles. She said sorry for something that happened years ago. I\'ve forgiven her for everything, again, which is very inconvenient.' } } },
