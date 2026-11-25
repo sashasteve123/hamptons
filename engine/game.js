@@ -62,7 +62,8 @@ export async function startGame(world, mount) {
   const G = { world, hasSave: !!saved };
   // HOOKS: one feature extends another through named events, never by wrapping its functions (core/hooks.js; README "Hooks")
   const hooks = G.hooks = makeHooks(); G.on = hooks.on;
-  const fresh = () => ({ time: (world.calendar.startDay - 1) * 1440 + world.calendar.startHour * 60, cur: world.start.who, people: {}, bags: {}, found: [], settings: { dayMinutes: 30, blackouts: 'ask', bloom: true }, cheats: {}, weather: 'clear', flags: {} });
+  const t0 = (world.calendar.startDay - 1) * 1440 + world.calendar.startHour * 60; // a new game begins here; `born` keeps it (old saves have none)
+  const fresh = () => ({ time: t0, born: t0, cur:world.start.who, people: {}, bags: {}, found: [], settings: { dayMinutes: 30, blackouts: 'ask', bloom: true }, cheats: {}, weather: 'clear', flags: {} });
   let state = G.state = saved || fresh();
   const clock = G.clock = makeClock(state, world.calendar);
   G.places = Object.fromEntries(world.places.map(p => [p.id, p]));

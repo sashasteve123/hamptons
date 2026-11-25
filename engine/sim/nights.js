@@ -146,10 +146,15 @@ export function makeNights(G) {
   // THE BUILD-UP: a card days ahead, who's going with whom, talk, "go together?", what to wear
   // =====================================================================================================================
   function upcoming(maxDays) { const out = [], d0 = dayIdx(); for (let k = 0; k <= maxDays; k++) for (const e of cal) if (isDay(e, d0 + k)) out.push({ e, n: NT[e.id], d: d0 + k, key: keyOf(e, d0 + k), inDays: k }); return out; }
+  // a card whose day came before the game began (a new game starts the day before the night): it comes on the first day,
+  // before the night's own invitation (drama.js waits for it: `cardFirst`). Old saves have no `born`, and never miss one.
+  const bornDay = () => (state.born == null ? null : Math.floor(state.born / 1440));
+  const missed = u => { const b = bornDay(); return b != null && dayIdx() === b && !!u.n.ahead && u.inDays >= 1 && u.inDays < u.n.ahead.days && u.d - u.n.ahead.days < b; };
+  const cardFirst = id => upcoming(3).some(u => u.e.id === id && missed(u) && !S().sent['ahead:' + u.key]);
   function buildUp() {
     const s = S(), m = me(), h = clock.hour(); if (!m) return;
     for (const u of upcoming(3)) { const { e, n, key, inDays } = u;
-      if (n.ahead && inDays === n.ahead.days && h >= 10 && !s.sent['ahead:' + key]) { s.sent['ahead:' + key] = 1; G.notes?.deliver(m.id, { from: n.ahead.from || null, kind: 'note', text: fill(n.ahead.text, vars0()), anon: !n.ahead.from }); }
+      if (n.ahead && (inDays === n.ahead.days || missed(u)) && h >= 10 && !s.sent['ahead:' + key] && !G.drama?.postWaits?.()) { s.sent['ahead:' + key] = 1; G.notes?.deliver(m.id, { from: n.ahead.from || null, kind: 'note', text: fill(n.ahead.text, vars0()), anon: !n.ahead.from }); }
       if (inDays <= 2 && inDays >= 1 && h >= 9 && !s.sent['pairs:' + key] && n.buzz?.pairs) { s.sent['pairs:' + key] = 1; // who's going with whom, as gossip
         for (const g of (n.guests || []).filter(g => g.with?.length && g.at != null).slice(0, 4)) { const a = P(g.id), b = P(g.with[0]); if (!a || !b) continue; const knows = (world.characters || []).map(c => c.id).filter(id => id !== a.id && id !== b.id && strHash(id + key) % 3 === 0);
           G.social.rumour(fill(pick(n.buzz.pairs), { a: a.short, b: b.short, night: n.name }), [a.id, b.id], knows); } }
@@ -465,7 +470,7 @@ export function makeNights(G) {
     const ph = phaseOf(L); if (!ph || !['pews', 'stage'].includes(ph.zone) || roster(L).has(p.id) || /work/.test(g0.act || '')) return;
     const t = slot(L, ph.zone, p.id); if (!t) return; p.goal = { ...g0, x: t[0], y: t[1], pose: t[2] || 'stand', face: t[3] || g0.face, act: 'chat' }; p.nightSlot = L.key + ':' + ph.zone; }, { name: 'nights:crowd' });
 
-  return { live, near, upcoming, label: o => { try { return claim(o, true) || null; } catch (e) { return null; } }, menu: () => { const L = live(); if (L) menu(L); }, act, noticed, results, spotsTaken, roster, ui: U,
+  return { live, near, upcoming, cardFirst, label: o => { try { return claim(o, true) || null; } catch (e) { return null; } }, menu: () => { const L = live(); if (L) menu(L); }, act, noticed, results, spotsTaken, roster, ui: U,
     goWith: p => { const u = upcoming(0).find(x => !x.n.day) || upcoming(0)[0]; if (u && p) S().go[u.key] = p.id; }, // FRIENDS: got ready together, and going together
     // where you're going is the night's place (GLAM: an outdoor place's dress code only applies there)
     dest: (e, dest) => !G.scene(G.places[e.place]?.scene)?.outdoor || !dest?.place || dest.place.id === e.place,
