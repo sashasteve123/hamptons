@@ -98,7 +98,7 @@ export default {
   jokes: [
     { id: 'sofa_man', at: 'fourth', coin: 'Somebody has dragged a sofa onto the beach and is asleep on it in a flag. {who} names him "the President". You will never, ever recover.', line: ['How\'s the President? Still asleep on his sofa?', 'I saw a sofa today and thought of you. Of him. Of the President.'] },
     { id: 'divot', at: 'divots', coin: 'A divot turns out to be not a divot. {who} has to hold onto you for a full minute.', line: ['Mind the divots.', 'Was it a divot? We\'ll never know. We know.'] },
-    { id: 'syllables', at: 'lunch', coin: 'The waiter calls you both "ladies" in four syllables. {who} says it back to him exactly, deadpan, and he never recovers.', line: ['La-a-di-es.', 'Shall we, la-a-di-es?'] },
+    { id: 'syllables', at: 'lunch', both: 'f', coin: 'The waiter calls you both "ladies" in four syllables. {who} says it back to him exactly, deadpan, and he never recovers.', line: ['La-a-di-es.', 'Shall we, la-a-di-es?'] },
     { id: 'frog', at: 'nightIn', coin: '{who} catches sight of {them}self in the mask and says, with great dignity, "I am a frog of good family."', line: ['A frog of good family says hello.', 'Ribbit. Of good family.'] },
     { id: 'seal', at: 'dawn', coin: 'The seal looks at you both as if you were tourists. {who} decides he\'s called Bernard and he disapproves.', line: ['Bernard sends his regards. Coldly.', 'Have you seen Bernard? He\'s still disappointed in us.'] },
     { id: 'red', at: 'ready', coin: '"Red is a decision," {who} says, very seriously, and you both laugh until the lipstick has to be done again.', line: ['Red is a decision.', 'Are we making a decision tonight? A red one?'] },

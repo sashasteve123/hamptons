@@ -78,6 +78,15 @@ export const CSS = `
 .dlg .choices button:focus{background:rgba(201,160,90,.13)}
 .dlg .choices button:focus::before{opacity:1}
 .dlg .choices button.quiet{color:var(--ink2);font-style:italic}
+/* ==== TALK ==== the main talk menu's few first, More… with the rest in groups, and the tone of what you say */
+.dlg .choices button.tog{color:var(--ink2);font-style:italic}.dlg .choices button.tog::after{content:' ▾';font-style:normal;font-size:12px;opacity:.7}.dlg .box.open .choices button.tog::after{content:' ▴'}
+.dlg .rest{display:none;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:4px 14px;margin:6px 0 2px;padding-top:7px;border-top:1px solid var(--line)}.dlg .box.open .rest{display:grid}
+.dlg .rest .grp{display:flex;flex-direction:column;min-width:0}.dlg .rest small{font:600 11px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);padding:2px 8px 1px 20px}
+.dlg .rest button{all:unset;box-sizing:border-box;position:relative;display:block;padding:3px 8px 3px 20px;border-radius:10px;font:500 16px/1.28 var(--f-body);color:var(--ink);cursor:pointer;transition:background .18s}
+.dlg .rest button::before{content:'';position:absolute;left:7px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--gold);opacity:0;transition:opacity .18s}.dlg .rest button:focus{background:rgba(201,160,90,.13)}.dlg .rest button:focus::before{opacity:1}
+.dlg .tone{display:inline-block;font:italic 600 11px/1 var(--f-display);letter-spacing:.04em;text-transform:lowercase;padding:3px 8px 3px;margin:0 8px 0 0;border-radius:999px;vertical-align:2px;border:1px solid currentColor;opacity:.85}
+.dlg .tone.t-warm{color:#b4683e}.dlg .tone.t-tease{color:#a0487a}.dlg .tone.t-honest{color:#4d7a6a}.dlg .tone.t-cool{color:#56708f}
+/* ==== /TALK ==== */
 .dlg .more{all:unset;display:inline-block;font:italic 15px var(--f-body);color:var(--ink2);cursor:pointer;padding:2px 8px;border-radius:8px}.dlg .more:focus-visible{background:rgba(201,160,90,.13)}
 @keyframes bob{50%{transform:translateY(2px)}}
 .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(180deg,#fdf8f0,#f9f0e3);border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px;scrollbar-width:thin;scrollbar-color:#e0ccaa transparent}
@@ -290,18 +299,25 @@ export function makeUI(G, root) {
   const tidy = t => { t = t.replace(/^"([^"]*)"$/, '$1'); return t.charAt(0).toUpperCase() + t.slice(1); }; // a whole line in quotes is just speech here
   function box({ who, color, heart, text, choices, pic, mood, more, onMore }) {
     closeLayer();
-    dlg.innerHTML = `<div class="box" style="--who:${color || 'var(--ink)'}">${who ? `<span class="who">${esc(who)}</span>` : ''}${heart ? `<span class="heart">${heart}</span>` : ''}${pic ? '<div class="pic"></div>' : ''}<div class="txt"><p>${esc(text ? tidy(text) : '…')}</p>${more ? '<button class="more" type="button">▾ more</button>' : `<div class="choices${choices.length > 5 ? ' two' : ''}">${choices.map((c, k) => `<button type="button" data-k="${k}"${QUIET.test(c.t) ? ' class="quiet"' : ''}>${esc(c.t)}</button>`).join('')}</div>`}</div></div>`;
+    // ==== TALK ==== a choice may carry a tone (a small chip before your words); choices marked `_more` (a group's name) wait
+    // behind the `_toggle` choice ("More…") in groups, in the same box (sim/converse.js shapes the main talk menu)
+    const btn = (c, k) => `<button type="button" data-k="${k}"${QUIET.test(c.t) ? ' class="quiet"' : c._toggle ? ' class="tog" aria-expanded="false"' : ''}>${c.tone ? `<i class="tone t-${esc(c.tone)}">${esc(G.world.converse?.tones?.[c.tone] || c.tone)}</i>` : ''}${esc(c.t)}</button>`;
+    const shown = choices.filter(c => !c._more), groups = []; choices.forEach((c, k) => { if (!c._more && c._more !== '') return; let g = groups.find(x => x.n === c._more); if (!g) groups.push(g = { n: c._more, h: [] }); g.h.push(btn(c, k)); });
+    if (choices.some(c => c._more != null)) { const pre = choices.map((c, k) => (c._more == null ? btn(c, k) : '')).join(''); choices._html = `<div class="choices">${pre}</div><div class="rest">${groups.map(g => `<div class="grp">${g.n ? `<small>${esc(g.n)}</small>` : ''}${g.h.join('')}</div>`).join('')}</div>`; }
+    // ==== /TALK ====
+    dlg.innerHTML = `<div class="box" style="--who:${color || 'var(--ink)'}">${who ? `<span class="who">${esc(who)}</span>` : ''}${heart ? `<span class="heart">${heart}</span>` : ''}${pic ? '<div class="pic"></div>' : ''}<div class="txt"><p>${esc(text ? tidy(text) : '…')}</p>${more ? '<button class="more" type="button">▾ more</button>' : choices._html || `<div class="choices${shown.length > 5 ? ' two' : ''}${choices.some(c => c.tone) ? ' tones' : ''}">${choices.map(btn).join('')}</div>`}</div></div>`;
     if (pic) portraitInto(dlg.querySelector('.pic'), pic, mood || 'neutral');
     dlg.classList.remove('off');
     const bs = [...dlg.querySelectorAll('[data-k]')];
-    bs.forEach(b => b.addEventListener('click', () => choices[+b.dataset.k].f()));
+    bs.forEach(b => b.addEventListener('click', () => { const c = choices[+b.dataset.k]; if (c._toggle) { const open = dlg.querySelector('.box').classList.toggle('open'); b.setAttribute('aria-expanded', open); G.sound?.ui?.('open'); if (open) dlg.querySelector('.rest button')?.focus({ preventScroll: true }); return; } c.f(); })); // TALK: More… opens the rest in place
     bs.forEach(b => b.addEventListener('pointerenter', () => b.focus({ preventScroll: true }))); // one highlight: the mouse and the keys share it
-    bs.forEach((b, k) => b.addEventListener('keydown', e => { const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); bs[(k + d + bs.length) % bs.length].focus({ preventScroll: true }); } }));
+    bs.forEach(b => b.addEventListener('keydown', e => { const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); const vs = bs.filter(x => x.offsetParent), k = vs.indexOf(b); vs[(k + d + vs.length) % vs.length]?.focus({ preventScroll: true }); } })); // TALK: only the choices you can see
     if (more) { const m = dlg.querySelector('.more'); dlg.querySelector('.box').addEventListener('click', onMore); m.focus({ preventScroll: true }); }
     else bs[0]?.focus({ preventScroll: true });
   }
   ui.converse = (npc, mood, lines, choices) => { // lines: their words, or [1, your words] / [0, theirs] for a back-and-forth
     if (G.hooks) { const c = { npc, mood, lines, choices }; G.hooks.emit('talkMenu', c); ({ mood, lines, choices } = c); } // HOOKS: a recipe to ask for (LOOPS), then charm (SKILLS)
+    if (G.converse) choices = G.converse.shape(npc, choices); // TALK: the few that fit first, the rest under More… (sim/converse.js)
     const me = G.me(), heart = G.social.header ? G.social.header(npc, me) : '';
     let i = 0; const ls = lines.filter(l => Array.isArray(l) ? l[1] : l);
     const show = () => { const l = ls[i], mine = Array.isArray(l) && l[0] === 1, text = Array.isArray(l) ? l[1] : l;
@@ -314,6 +330,8 @@ export function makeUI(G, root) {
   };
   ui.choose = (title, text, options) => box({ who: title, text, choices: options.map(o => ({ t: o.t, f: () => { ui.close(); o.f(); } })) }); // a quiet choice (the blackout, the end of a night)
   ui.kiss = (npc, then) => { ui.fade(() => {}, then, 500); };
+  // ==== TALK ==== 1 to 9 pick the choices you can see in the talk box, in order (More… counts as one)
+  addEventListener('keydown', e => { if (!/^(Digit|Numpad)[1-9]$/.test(e.code) || e.ctrlKey || e.metaKey || e.altKey || dlg.classList.contains('off') || e.target?.closest?.('input,textarea,select')) return; const vs = [...dlg.querySelectorAll('[data-k]')].filter(b => b.offsetParent), b = vs[+e.code.slice(-1) - 1]; if (b) { e.preventDefault(); e.stopPropagation(); b.click(); } });
 
   // ---- panels ----
   function panel(title, sub, body, wide) { if (!layer.firstChild) G.sound?.ui('open'); closeLayer(); dlg.classList.add('off'); const p = el('div', 'panel', `<button class="btn x" type="button" aria-label="Close">Close</button><h2>${esc(title)}</h2>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}`); if (wide) p.style.width = 'min(1100px,96vw)'; p.appendChild(body); layer.appendChild(p); p.querySelector('.x').addEventListener('click', ui.close); p.querySelector('.x').focus({ preventScroll: true }); return p; }

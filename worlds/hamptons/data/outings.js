@@ -91,7 +91,7 @@ export default {
     coffee: [["Too early for anything but coffee.", "Too early for coffee, frankly."], ["Is that your second croissant?", "Third. Don't count."]],
     pie: [["Nobody we know comes here.", "That's the whole point of the place."], ["Cherry or apple?", "Both. It's that kind of day."]],
     drinks: [["One martini.", "One. Absolutely one."], ["What are we drinking to?", "To getting through the week."]],
-    dinner: [["You look lovely tonight.", "I look exactly like I did at lunch."], ["Shall we have the oysters?", "We always have the oysters."]],
+    dinner: [["You look lovely tonight.", "I look exactly like I did all day. Nobody noticed."], ["Shall we have the oysters?", "We always have the oysters."]],
     saint: [["Dance with me.", "In a minute. Let them all get there first."], ["It's so loud!", "What?"]],
     supper: [["You're still here.", "Someone has to feed the people who come in after a party."], ["What is it?", "Eat first. Then ask."]],
     sail: [["Wind's perfect.", "You always say that."], ["Hand me the line?", "Which one? They're all line."]],

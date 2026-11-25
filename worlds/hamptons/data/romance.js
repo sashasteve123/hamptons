@@ -209,7 +209,7 @@ export default {
     areWe: { yes: ['Yes. I think we are.', 'Yes. Say it again.'], wait: ['Not yet. Ask me again after another evening like this.'], no: ['You\'re wonderful. I don\'t feel it that way. I\'m sorry.'] },
     goodnight: ['Goodnight. Thank you. Really.', 'I had a lovely time.'],
     after: 'Well. That changes things.',
-    jealous: { pang: 'I saw you with {w}. Have fun?', scene: ['I saw you. With {w}. Everyone did.', 'Was I a joke to you?'], mend: 'All right. All right. Come here.', end: 'Then we\'re done.' },
+    jealous: { pang: 'I saw you with {w}. Have fun?', scene: ['I saw you. With {w}. Everyone did.', 'Was I a joke to you?'], mend: 'All right. Come here, you.', end: 'Then we\'re done.' },
     notes: ['Thinking of you. That\'s all. That\'s everything.', 'I had the loveliest time. Again soon?', 'You\'re all I think about lately. Is that too much? It\'s too much.'],
     step: 'For you. No reason. Every reason.',
     remember: 'You said you loved {thing}. I listened.',

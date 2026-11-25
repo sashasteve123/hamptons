@@ -36,7 +36,7 @@ export default {
         { t: '"Honestly? I never liked {o}."', reply: ['Well. Now I feel worse. Thanks.', 'You could have said that a month ago.'] }],
     },
     hungover: {
-      ask: ['Rough night?', 'Sunglasses indoors. Brave.'],
+      ask: ['Rough night?', 'Sunglasses indoors. Bold.'],
       open: ['Don\'t. Please. Not so loud.', 'I\'m told I had a wonderful time.', 'There was champagne, and then there was more champagne.'],
       kind: [{ t: 'Fetch them a coffee and some water', reply: ['You\'re a saint. An actual saint.', 'You are my favourite person. Today. Possibly for ever.'] },
         { t: 'Speak very, very quietly', reply: ['Yes. Like that. Exactly like that.', 'Bless you.'] }],

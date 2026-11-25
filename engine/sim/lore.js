@@ -147,5 +147,7 @@ export function makeLore(G) {
       recall: () => { const s = S().mem; was = me()?.id; s.at = -1e9; s.n = 0; recall(true); }, // the moment's fit (hour, place, alone) still decides
     },
     opinion: (a, b) => D.people?.[a]?.opinions?.[b] || null,
+    // TALK (sim/converse.js): is a chapter due with them, and tell it now (a conversation that turned to their story)
+    due: npc => !!next(npc), tellNow: npc => { const d = next(npc); if (!d) return false; run(npc, () => {}, tell(npc, d)); return true; },
   };
 }

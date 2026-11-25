@@ -18,6 +18,8 @@ async function talkTo(id, f = 85, r = 0) {
     const R = G.social.rel(id, me.id), M = G.social.rel(me.id, id); R.f = Math.max(R.f, f); M.f = Math.max(M.f, f); R.r = Math.max(R.r, r); R.met = M.met = 1;
     G.town?.debug && (G.state.town ||= {}); G.social.talk(n); }, [id, f, r]);
   await p.waitForTimeout(250); await read(); // past the greeting
+  // a dilemma may come up first (ARCS): put it off ("Not now"), and the talk goes on; anything else (the town's news), the menu as Back gives it
+  await p.evaluate(id => { const G = __game, n = G.people[id], bs = [...document.querySelectorAll('.dlg [data-k]')]; const nn = bs.find(b => b.textContent === 'Not now'); if (nn) { nn.click(); return; } if (!bs.some(b => b.textContent === 'Chat')) G.ui.converse(n, 'smile', [n.name], G.social.menu(n)); }, id); await p.waitForTimeout(150); await read();
 }
 const nextOf = id => p.evaluate(id => __game.lore.debug.next(id), id);
 const heard = id => p.evaluate(id => __game.lore.debug.heard(id), id);
@@ -28,7 +30,7 @@ for (const id of tellers) log[id] = [];
 for (let day = 0; day < 8; day++) {
   for (const id of tellers) {
     await talkTo(id, 85, 50); const before = await heard(id), due = await nextOf(id);
-    if (!(await click('Ask about their life'))) { bad(id + ' no Ask choice'); continue; }
+    if (!(await click('Ask about their life'))) { bad(id + ' no Ask choice: ' + await p.evaluate(() => document.querySelector('.dlg').textContent.slice(0, 200))); continue; }
     await p.waitForTimeout(200); let said = await read();
     if (due && due.where && (await heard(id)) === before) { // they said where it's told best; ask again, anywhere
       log[id].push('(hint) ' + said.map(x => x.text).join(' / ')); await talkTo(id, 85, 50); await click('Ask about their life'); await p.waitForTimeout(200); said = await read(); }

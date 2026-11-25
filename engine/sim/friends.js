@@ -68,7 +68,7 @@ export function makeFriends(G) {
     U.best(npc, asked ? B.you : pick(B.say), pick(B.inner)); return true; }
 
   // ---- inside jokes: born on an evening, back days later ----
-  function coin(npc, at, quiet) { const m = me(), A = arcOf(m.id, npc.id), have = new Set((A.jokes || []).map(j => j.id)), J = (D.jokes || []).filter(j => (j.at === at || (at && j.at === 'any' && chance(.2))) && !have.has(j.id)); const j = pick(J); if (!j) return null;
+  function coin(npc, at, quiet) { const m = me(), A = arcOf(m.id, npc.id), have = new Set((A.jokes || []).map(j => j.id)), J = (D.jokes || []).filter(j => (j.at === at || (at && j.at === 'any' && chance(.2))) && !have.has(j.id) && (!j.both || [m, npc].every(p => (p.def.look?.sex || p.sex) === j.both))); /* TALK: a joke that names you both ("ladies") only fits if it's true */ const j = pick(J); if (!j) return null;
     (A.jokes ||= []).push({ id: j.id, t: mins(), n: 0 }); if (A.jokes.length > 6) A.jokes.shift(); if (!quiet) setTimeout(() => ui.inner(fill(j.coin, vars(npc)), { story: true }), 900); return j; }
   const jokeOf = id => (D.jokes || []).find(j => j.id === id);
   function jokeDue(npc) { const A = S().arc[pk(me().id, npc.id)]; if (!A?.jokes?.length) return null; const js = A.jokes.filter(j => mins() - j.t >= 1440 * .8 && (j.said || -1) !== day() && (j.n || 0) < 4); return js.length ? js[Math.floor(Math.random() * js.length)] : null; }

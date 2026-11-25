@@ -247,7 +247,9 @@ export function makeArcs(G) {
   // they bring it up when you talk to them
   function talkDilemma(npc, phone) { if (!canDil()) return false; const d = DIL.find(x => x.how === 'talk' && x.who[0] === npc.id && (!phone || x.phone) && dilReady(x, npc)); if (!d) return false;
     const v = dVars(d); dilDay.n++; lastDil = clock.time; S().d[d.id] = { c: null, t: Math.round(clock.time), by: me().id, open: 1 };
-    G.ui.converse(npc, d.mood || 'neutral', [].concat(d.open || []).map(t => (Array.isArray(t) ? [t[0], fillT(t[1], v)] : fillT(t, v))), d.options.map(o => ({ t: fillT(o.t, v), f: () => choose(d, o) })));
+    G.ui.converse(npc, d.mood || 'neutral', [].concat(d.open || []).map(t => (Array.isArray(t) ? [t[0], fillT(t[1], v)] : fillT(t, v))), d.options.map(o => ({ t: fillT(o.t, v), f: () => choose(d, o) })).concat(
+      // TALK: "Not now" (twice at most): it waits for another day, and the talk goes on (their story, the rest of the menu)
+      (S().k['dl:' + d.id] || 0) < 2 ? [{ t: W.notNow || 'Not now', f: () => { delete S().d[d.id]; S().k['dl:' + d.id] = (S().k['dl:' + d.id] || 0) + 1; G.ui.converse(npc, 'neutral', [one(A.lines?.notNow || 'Later, then.', v)], G.social.menu(npc)); } }] : []));
     return true; }
   const dVars = d => { const a = P(d.who[0]), b = P(d.who[1]); return { ...varsFor(a), a: a?.short || '', b: b?.short || '', c: P(d.who[2])?.short || '' }; };
   // you come upon it: staged where you are
@@ -344,7 +346,7 @@ export function makeArcs(G) {
     if (!main || G.state.callWith === npc.id) return; const id = npc.id, D = ARCS[id], a = D && arc(id); if (!a || a.end) return;
     let add = null; if (!known(id)) { if (gateMet(id, npc)) add = { t: fillT(D.ask || W.ask, varsFor(npc)), f: () => tellGoal(npc) }; }
     else if (optsFor(id, stageOf(id)).length) add = { t: fillT(D.about || W.about, varsFor(npc)), f: () => aboutMenu(npc) };
-    if (!add) return; const out = ch.slice(), i = out.findIndex(x => x.t === W.menuAfter); out.splice(i >= 0 ? i + 1 : 1, 0, add); c.choices = out; }, { priority: 12, name: 'arcs' });
+    if (!add) return; add._arc = 1; /* TALK: their summer, near the top of the menu */ const out = ch.slice(), i = out.findIndex(x => x.t === W.menuAfter); out.splice(i >= 0 ? i + 1 : 1, 0, add); c.choices = out; }, { priority: 12, name: 'arcs' });
   let acc = 0, slowN = 0, lastPass = null;
   // every half hour of game time; after a skip (a night's sleep, waiting, the cheats) the days in between are lived one by one
   function pass() { const s = S(), m = me(); if (!m) return; chapters(); const today = day(), from = Math.max(today - 7, s.k.ld ?? today);
@@ -374,5 +376,7 @@ export function makeArcs(G) {
     ready: () => DIL.filter(d => dilReady(d, P(d.who[0]))).map(d => d.id),
     why: id => { const d = DIL.find(x => x.id === id), cast = d.who.map(P); return { canDil: canDil(), canScene: canScene(), live: !!G.drama?.live?.(), block: G.ui.blocking(), calm: G.calm?.why?.('scene'), ready: dilReady(d), free: cast.map(p => p && free(p) && awake(p)), at: spotAt(d.at || []), here: G.notes?.hereAsPlace?.() }; },
   };
-  return { tick, props, repWords, repOf, repAdd, trust, addTrust, known, ended, stageOf, circleOf, debug, arc: id => S().a[id] || null };
+  return { tick, props, repWords, repOf, repAdd, trust, addTrust, known, ended, stageOf, circleOf, debug, arc: id => S().a[id] || null,
+    // TALK (sim/converse.js): a conversation that turns to their summer, when you know it and there is something you could do
+    aboutReady: npc => { const a = npc && S().a[npc.id], st = a && !a.end && ARCS[npc.id] && stageOf(npc.id); return !!(st && known(npc.id) && optsFor(npc.id, st).length); }, about: npc => aboutMenu(npc) };
 }

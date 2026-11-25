@@ -44,6 +44,7 @@ import { makeVoice } from './sim/voice.js'; import { makeRegard } from './sim/re
 import { makeOutings } from './sim/outings.js'; import { makeMoods } from './sim/moods.js'; // LIVES
 import { makeArcs } from './sim/arcs.js'; import { makeArcsUI } from './ui/arcs.js'; // ARCS
 import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim/friends.js'; // NIGHTS
+import { makeConverse } from './sim/converse.js'; // TALK
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -1043,6 +1044,11 @@ export async function startGame(world, mount) {
   // the town sees you (sim/arcs.js as G.arcs; ui/arcs.js draws what their summers leave about and the People panel's line)
   if (world.arcs) { G.arcs = makeArcs(G); G.arcsUI = makeArcsUI(G); }
   // ==== /ARCS ====
+
+  // ==== TALK ==== a shorter talk menu (the few that fit first, More… for the rest) and conversations that branch: they ask
+  // you things, you answer in a tone, and it is remembered (sim/converse.js as G.converse; data world.converse)
+  if (world.converse) G.converse = makeConverse(G);
+  // ==== /TALK ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);

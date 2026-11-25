@@ -86,8 +86,10 @@ needs as data; nothing in here may name a Hamptons place or person.
 words ("friends", "a crush", "rivals", "a secret affair ♥") plus a public tie from the relations data ("best
 friends since six", "the Summer Set"). Never the designer's `note`.
 
-Talking to someone opens one box: their greeting, which shifts with closeness, their mood that day
-(`lines.moods`), what they've heard about you lately and the gift they still have, then the menu:
+Talking to someone opens one box: their greeting, which shifts with closeness (talk again within the half hour and it is
+a short hello, `lines.greetAgain`), their mood that day (`lines.moods`, said once a day), what they've heard about you lately
+and the gift they still have, then the menu. The menu shows the three or four choices that fit this person and moment first,
+then **More…** with the rest in groups (TALK below); everything here is still there:
 - **Chat**: their own line, or a back-and-forth from `lines.topics`, chosen by place, hour, weather and how
   you stand.
 - **Ask about their life**, **Compliment them**.
@@ -101,7 +103,10 @@ Talking to someone opens one box: their greeting, which shifts with closeness, t
 - **Mention Sloane**, **Play as** (core cast), **Goodbye**.
 
 An affair noticed by someone in the room becomes a rumour, and the partner cools. People standing together
-talk to each other in back-and-forth bubbles drawn from the same topics.
+talk to each other in back-and-forth bubbles drawn from the same topics. `social.sensible(text, who, { places: false })`
+checks only the hour, weather, season and weekday (a venue's own words: no "Are you lunching?" at nine at night, no "on
+Saturday" on a Saturday, `lines.nature.sense.weekdays`). A note that signs itself ("— G.H.", "Yours, Charlie") keeps its
+own signature: `G.notes.deliver` drops the second one the sender's code adds.
 
 ## Needs, things, the kitchen, the map
 
@@ -783,7 +788,7 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (Drive there yourself): both add their way to `ui.goSheet` |
 | `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), SKILLS 10 (your guests), OUTINGS 8 (out with someone), MOODS 7 (an hour alone by the water, drifting over to someone) / build mode's seats |
 | `talk` | claim `(npc, phone)` | `G.social.talk` | TOWN (news or a question first) |
-| `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), OUTINGS 14 (what they did, or heard), MOODS 13 (their face wears the mood; "You seem far away"), LOOPS 10 (ask for a recipe, the fair), SKILLS (charm) |
+| `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), OUTINGS 14 (what they did, or heard), MOODS 13 (their face wears the mood; "You seem far away"), ARCS 12, NIGHTS 12, FRIENDS 11, LOOPS 10 (ask for a recipe, the fair), TALK 9 (Chat becomes a conversation now and then), SKILLS (charm); then `ui.converse` hands the whole list to `G.converse.shape` (TALK: the few first, More… for the rest). MOODS and OUTINGS add only to the main menu (`G.converse.isMain`) |
 | `hush` | claim `(a, b, withPlayer)` | `G.social.exchange` | TOWN (small talk waits for a scene) |
 | `menu` | filter `(items, o)` | `G.skillMenu` | COZY |
 | `blocking` / `back` | claim | `ui.blocking(skip)` / `ui.back` (Esc) | cook, build mode, fishing / fishing 40, People 30, build 20, cook 10 |
@@ -1060,3 +1065,45 @@ calendar id with an entry in `world.nights` becomes an event with a build-up and
 - Play-test: `nights.mjs` (scratch) goes to each night at its hour, dressed for it, does the things there, and runs a friendship
   from hello to best friends (screenshots `n-*`).
 <!-- ==== /NIGHTS ==== -->
+<!-- ==== TALK ==== -->
+## A shorter talk menu, and conversations with some back-and-forth (`sim/converse.js` as `G.converse`; data `world.converse`)
+
+- **The menu** (`shape(npc, choices)`, called by `ui.converse` after the `talkMenu` hook, so every feature's choices are in it
+  and a test's own hook still sees the whole list): a main talk menu (Chat and Goodbye, not the telephone's) shows at most four
+  choices first, scored for this person, their mood and the moment (`score`): a plan happening now ("Our …"), the talk that
+  mends a sulk, their mood ("You seem far away", MOODS), their summer's question or "About…" (ARCS, `_arc`), a drink at a bar
+  in the evening, a dance, a lore chapter that is due (`G.lore.due`), a flirt when you're seeing each other (a "Flirt…" added
+  here, straight to `G.romance.flirtMenu`), Friends… when they're hurt, Part ways when they follow you, Quarrel… with a rival;
+  Chat is always among them. Then **More…**, which opens the rest in place, in groups (Talk, Together, Romance, Friends,
+  Trouble, and Play as… on its own), in the quiet box. Which choice is which comes from `world.converse.menu.match` (patterns on
+  the labels) or a choice's own `_g`/`_k`. What was first stays first while you talk (`state.converse.top`: the same person,
+  the same room, within `pace.keepTop` game minutes); only something urgent (80+: a plan comes due, a mood shows) joins it,
+  and a choice that changes its name (Come along / Part ways) keeps its place. Keys 1 to 9 pick the choices you can see, in
+  order (`ui.js`, TALK block); arrows move between them. A choice may carry `tone` (a small chip before your words),
+  `_more` (its group, under More…) or `_toggle` (the More… itself).
+- **Conversations** (the `talkMenu` hook, priority 9: it wraps Chat after LORE has wrapped it): now and then (`pace.chance`, a
+  gap of `pace.gap` game minutes with the same person) Chat becomes a conversation. They ask you something: their own question
+  (`people.<id>.own`, once each), or a topic (`topics`: the season, your family (never kin), who you came with (named from who
+  follows you, or alone; not at home), what you make of someone you both know (in the room first), what you want, the sea),
+  in their words (`people.<id>.q`, or their role's, `roles`). You answer in a tone: warm, teasing, honest or cool, each your
+  own words; "Never mind" leaves it. How it lands (`land`): their natures (`likes`), how you stand (`stance`: a stranger, a
+  friend, close, a rival), drink and low mood, the question's own `likes`, and for "what do you make of…" what they think of
+  them (their defence, their doubt, relief, then their own opinion from LORE). Good, so-so or badly: their reply in their
+  voice (`people.<id>.react[tone]` = [landed, didn't]), feelings (`effects`; teasing that lands adds romance when there's
+  some, honesty that lands adds ARCS trust), an emote, the charm skill. A good answer may turn (`turn`): a flirt (if you're
+  close in that way and nobody else has them), a chapter of their story (`G.lore.tellNow`), their summer (`G.arcs.about`),
+  your inside joke (FRIENDS), or a second question; otherwise the menu comes back under their reply. A line that names the one
+  you're playing as if they weren't there ("Grant's shirts", said to Lola by Grant) is never offered.
+- **Remembered**: each answer with something to say back (`g`) is kept (`state.converse.ans['npc|me'][qid] = { k, t, g, top, cb }`,
+  fourteen at most a pair) and comes back after half a day, within three weeks, once (`back`, in their voice: "You said you
+  were a little afraid of the sea. I thought about it on my swim."), with four short replies of your own.
+- Saved: `state.converse = { ans, last, top }`, created when first needed (old saves have none). `G.converse.debug` (`ask(id,
+  topic)`, `back(id)`, `land(id, tone)`, `top(id)`, `reset()`) for tests; play-test `node tools/tests/talk.mjs` (six people in
+  six moments, branching talks, a callback, the keys, the telephone left alone, a phone-sized screen; shots `talk-*`).
+- **Slips** (`node tools/check-lines.mjs [world] [--all]`): the same line said by different people, a venue's words for each
+  hour it is open (and the engine now picks only the ones that fit the hour: `ui/venue.js` `sayAs`), a plan's lines at the
+  hour it ends, pools named for a part of the day naming another, a weekday where it could be today, placeholders that look
+  like typos, a hard-coded he/she beside a name placeholder, "man"/"girl"/"ladies" said to whoever you are, notes signed
+  twice. Errors exit 1. Runtime guards: a dress code's remark isn't made twice in a day (`drama.js`), a joke that names you
+  both ("ladies") only between two women (`friends.js` `both`).
+<!-- ==== /TALK ==== -->

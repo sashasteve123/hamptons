@@ -99,8 +99,8 @@ export default {
       ] },
     ],
     words: {
-      greet: ['Good afternoon. A table for {n}?', 'Welcome to the club. Are you lunching?'], best: ['The window table, as ever.'],
-      seat: ['The menu, and the iced tea, are on their way.'], order: ['Very good.', 'Of course.'], serve: ['Enjoy your lunch.'], bill: ['Shall I put it on the house account?'],
+      greet: ['Good morning. The terrace, or inside?', 'Good afternoon. A table for {n}?', 'Welcome to the club. Are you lunching?', 'Good evening. A table for {n}?', 'Welcome to the club. The dining room is quiet at this hour. Any table you like.'], best: ['The window table, as ever.'],
+      seat: ['The menu, and the iced tea, are on their way.'], order: ['Very good.', 'Of course.'], serve: ['Enjoy your lunch.', 'Enjoy.', 'There we are. Do enjoy it.'], bill: ['Shall I put it on the house account?'],
       closed: 'The club dining room is closed. The tennis presses lean in a row by the door.',
       tipYes: 'A grateful little nod.', tipNo: 'At the club, the staff are paid well. Still, they notice.', inner: ['Linen, silver, and the sound of tennis through the open windows.'],
     },
