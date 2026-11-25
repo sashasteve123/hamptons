@@ -1118,7 +1118,7 @@ comes), and works with mouse, keyboard and touch; on a phone (portrait) each gam
 - Hooks: `menu` (the court, the hoops, the bar cart, the dining table), `act` 11 (the dance floor), `talkMenu` 2 (dance with
   them), `tick` (the helm, the table, naming props), `blocking`, `back` 12, `diary`; the venue chip (`G.venueUI.providers`).
   Marked edits: audio (`sequencer` bars, `meter`, `E.pulse`, `sound.pulse`, `sound.style`), feel.js (`trimK`, `windShift`),
-  host.js (`seatOf`, `hostBonus`, `layout` returned), cook.js (the plate button, `serve(boost)`), ui/skills.js (`verdictRows`).
+  host.js (`seatOf`, `hostBonus`, `layout` returned; the near side of the table now sits on its chairs facing it, `up`, as people.js `seatFit` expects, instead of standing before them), cook.js (the plate button, `serve(boost)`), ui/skills.js (`verdictRows`).
 - Play-test: `node tools/tests/games.mjs [port] [outDir]` plays each game well and badly (simulated keys, pointer drags and
   taps) and hosts a dinner with a seating plan dragged by mouse, desktop and phone (screenshots `g-*`).
 <!-- ==== /GAMES ==== -->

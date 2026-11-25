@@ -5,11 +5,11 @@
 import { el, esc } from '../../core/util.js';
 
 const CSS = `
-.helm{position:absolute;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:6;width:206px;background:rgba(252,246,236,.9);border:1px solid rgba(201,160,90,.55);border-radius:18px;padding:8px 10px 9px;box-shadow:var(--soft);font:13px var(--f-body);color:var(--ink);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:gmIn .4s ease}
+.helm{position:absolute;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:6;width:228px;background:rgba(252,246,236,.9);border:1px solid rgba(201,160,90,.55);border-radius:18px;padding:8px 10px 9px;box-shadow:var(--soft);font:13px var(--f-body);color:var(--ink);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:gmIn .4s ease}
 .helm header{display:flex;align-items:center;justify-content:space-between;gap:6px}.helm header b{font:italic 600 14px var(--f-display)}.helm header button{all:unset;cursor:pointer;font:600 11px var(--f-display);color:var(--ink2);padding:2px 6px;border-radius:8px}.helm header button:hover{color:var(--ink);background:rgba(201,160,90,.15)}
 .helm .row{display:flex;align-items:center;gap:8px}.helm canvas{width:92px;height:92px;flex:0 0 auto}
 .helm .sheet{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}.helm .sheet small{font:italic 12px var(--f-body);color:var(--ink2)}
-.helm input[type=range]{width:100%;accent-color:#c9a05a;margin:2px 0}.helm .keys{display:flex;gap:4px}.helm .keys button{all:unset;cursor:pointer;font:600 11px var(--f-display);border:1px solid var(--line);border-radius:8px;padding:2px 7px;background:#fffdf8}
+.helm input[type=range]{width:100%;accent-color:#c9a05a;margin:2px 0}.helm .keys{display:flex;gap:4px}.helm .keys button{all:unset;white-space:nowrap;cursor:pointer;font:600 11px var(--f-display);border:1px solid var(--line);border-radius:8px;padding:2px 7px;background:#fffdf8}
 .helm .call{font:italic 13.5px/1.25 var(--f-body);color:#8a5a3a;min-height:17px;margin-top:4px}
 .helm .auto{all:unset;cursor:pointer;font:600 11.5px var(--f-display);color:var(--ink2);border-bottom:1px dotted var(--ink2);margin-top:3px;align-self:flex-start}
 .helm.fold .row,.helm.fold .call,.helm.fold .auto{display:none}
@@ -20,7 +20,7 @@ export function makeHelm(G, root) {
   const D = () => G.world.games?.helm || {};
   let box = null, last = 0, fold = false;
   function show(on) { if (!on) { box?.remove(); box = null; return; } if (box) return;
-    box = el('div', 'helm', `<header><b>The helm</b><button type="button" data-f>${fold ? 'Show' : 'Hide'}</button></header><div class="row"><canvas width="184" height="184"></canvas><div class="sheet"><small>The sheet</small><input type="range" min="0" max="100" value="50" aria-label="The sheet: in to out"><div class="keys"><button type="button" data-q>Q · in</button><button type="button" data-z>Z · out</button></div></div></div><div class="call"></div><button class="auto" type="button" data-a></button>`);
+    box = el('div', 'helm', `<header><b>The helm</b><button type="button" data-f>${fold ? 'Show' : 'Hide'}</button></header><div class="row"><canvas width="184" height="184"></canvas><div class="sheet"><small>The sheet</small><input type="range" min="0" max="100" value="50" aria-label="The sheet: in to out"><div class="keys"><button type="button" data-q>Q in</button><button type="button" data-z>Z out</button></div></div></div><div class="call"></div><button class="auto" type="button" data-a></button>`);
     if (fold) box.classList.add('fold'); root.appendChild(box);
     box.querySelector('[data-f]').addEventListener('click', e => { fold = !fold; box.classList.toggle('fold', fold); e.target.textContent = fold ? 'Show' : 'Hide'; });
     box.querySelector('input').addEventListener('input', e => G.games.helm.trim(e.target.value / 100));

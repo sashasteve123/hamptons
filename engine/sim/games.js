@@ -154,7 +154,7 @@ export function makeGames(G, U) {
     U?.helm?.update(H, B);
   }
   function call(k) { const L = HE.calls?.[k]; if (!L || !H) return; H.call = pick(L); H.callT = H.t + 4.5; G.sound?.ui?.(k === 'header' || k === 'lift' ? 'note' : 'click'); }
-  function helmEnd() { const h = H; H = null; shift = 0; shiftTo = 0; U?.helm?.show(false); if (!h || (h.manual < 20 && !h.race)) return;
+  function helmEnd() { const h = H; H = null; shift = 0; shiftTo = 0; U?.helm?.show(false); if (!h || (h.manual < 15 && !h.race)) return; // a sail trimmed by hand for a while, or a race
     const trimS = h.manual > 0 ? h.good / h.manual : .6, tackS = h.tacks ? h.goodTacks / h.tacks : .6, raceS = h.rank ? 1 - (h.rank - 1) / Math.max(1, (h.of || 4) - 1) : null, markS = h.marks ? h.tight / h.marks : .5;
     const s = raceS != null ? raceS * .45 + trimS * .25 + tackS * .15 + markS * .15 : trimS * .55 + tackS * .3 + (h.manual > 60 ? .15 : .05);
     const crew = (h.B?.crew || []).map(c => c.p).filter(p => p && p !== me())[0] || null, b = band(s);

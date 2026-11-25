@@ -8,14 +8,14 @@ import { PAL, ell, label, shade } from './frame.js';
 
 const CSS = `
 .tbl .tset{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin:2px 0 8px}.tbl .tset b{font:600 13px var(--f-display);color:var(--ink2);white-space:nowrap}
-.tbl .tset .chips{display:flex;flex-wrap:wrap;gap:4px}.tbl .tset .chip small{font:italic 11.5px var(--f-body);opacity:.75;margin-left:4px}
+.tbl .tset .chips{display:flex;flex-wrap:wrap;gap:4px;min-width:0}.tbl .tset .chip small{font:italic 11.5px var(--f-body);opacity:.75;margin-left:4px}
 .tbl .mid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;align-items:start}.tbl .side .names{margin-top:0}.tbl .tset .chip{padding:3px 10px;font-size:12.5px;min-height:0}
 @media (max-width:760px){.tbl .mid{grid-template-columns:1fr}.tbl .side{order:-1}}
 .tbl .names{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.tbl .nm{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:grab;font:600 13px var(--f-display);touch-action:none;user-select:none}
 .tbl .nm canvas{width:26px;height:26px;border-radius:50%;border:1px solid var(--line)}.tbl .nm.on{background:var(--ink);color:var(--paper)}.tbl .nm.sat{opacity:.45}.tbl .nm:focus-visible{outline:2px solid var(--gold)}
 .tbl .known{font:italic 14px/1.35 var(--f-body);color:var(--ink2);margin-top:6px;min-height:18px}.tbl .known span{display:inline-block;margin-right:12px}
 .tbl-ghost{position:fixed;z-index:99;pointer-events:none;transform:translate(-50%,-60%);font:600 13px var(--f-display);background:var(--ink);color:var(--paper);border-radius:999px;padding:4px 12px;box-shadow:var(--shadow)}
-@media (max-width:600px){.tbl .tset{grid-template-columns:1fr}.tbl .tset b{margin-top:4px}}
+@media (max-width:760px){.tbl .tset .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.tbl .tset .chips::-webkit-scrollbar{display:none}.tbl .tset .chip{white-space:nowrap}.tbl .tset b{font-size:12px}.tbl header small{font-size:13px}.tbl .nm{font-size:12px}.tbl .nm canvas{width:22px;height:22px}}
 `;
 const SYM = { love: ['♥', '#c46e80'], crush: ['♡', '#c46e80'], friends: ['✦', '#c9a05a'], rivals: ['✕', '#b8303a'], ex: ['~', '#8a6aa8'], family: ['❦', '#4f7f3f'] };
 const WORD = { love: 'together', crush: 'a crush', friends: 'friends', rivals: 'rivals', ex: 'they used to be together', family: 'family' };

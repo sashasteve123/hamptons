@@ -31,7 +31,7 @@ export default {
     help: 'Drag back from your ball to aim and set the strength, then let go. Or arrows to aim, hold Space for strength.',
     menu: { with: 'A game of croquet with {who}…', alone: 'Knock a ball through the hoops…' },
     calls: { hoop: ['Through!', 'Clean through the hoop.'], roquet: ['Roquet!', 'Click. Their ball.'], peg: ['The peg!'], short: ['Short.'], wide: ['Wide of it.'], theirs: ['They run a hoop.', 'Their ball rolls through.'] },
-    end: { lovely: 'Every hoop in order, and a roquet that will be talked about at tea.', good: 'A respectable afternoon on the lawn. The hoops were mostly where you aimed.', gentle: 'The balls had ideas of their own. It\'s croquet: that\'s rather the point.' },
+    end: { lovely: 'Every hoop in order and the peg with a click. Tea on the terrace has never tasted better.', good: 'A respectable afternoon on the lawn. The hoops were mostly where you aimed.', gentle: 'The balls had ideas of their own. It\'s croquet: that\'s rather the point.' },
   },
 
   // ---- dancing in time, to whatever is playing ----
