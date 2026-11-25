@@ -76,8 +76,8 @@ needs as data; nothing in here may name a Hamptons place or person.
   the front), the painting gives way to the drawn neck just under the jaw, and below the jaw nothing counts as short hair or
   mouth (painted collars and cravats are often labelled as either).
 - **Who's who** (`game.js` `whoNames`, setting `names`): the cast and people you've met are named across most of a room
-  (fainter further off), and everyone you know in a room is named for five seconds after you walk in; they keep their name
-  while they talk, so you can tell who is speaking. Strangers are named only right by you. Arriving indoors, the banner
+  (fainter further off), and everyone you know in a room is named for five seconds after you walk in; someone speaking carries their name
+  on their bubble instead (CALM SCREEN: names are small and soft far off). Strangers are named only right by you. Arriving indoors, the banner
   says who is here (`whoIsHere`).
 
 ## Social
@@ -804,7 +804,9 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `inner` / `innerShow` | filter `(text, item)` | `ui.inner` when a line is queued / when its turn comes ('' = drop it) | MINDS (notes the place and hour; drops what's stale, doesn't fit or was just thought) |
 | `greet` | filter `(greet, npc, { phone })` | `social.talk`, after ROMANCE's hurt hello | MINDS (still cool after being stood up, sorry, the first hello after an evening) |
 | `remembered` | emit `(npcId, kind, data)` | `G.memory.note` | MINDS (a date's verdict onto its evening, the inner voice's events), FRIENDS (a friend covers for you, takes your side; a close friend is hurt) |
-| `now` | emit `{ add, out, me }` | the Now card's `lines()` (ui/ease.js) | OUTINGS (someone you like is out with someone: Go) |
+| `now` | emit `{ add, out, me }` | the Now card's `lines()` (ui/ease.js) | OUTINGS (someone you like is out with someone: Go), CALM SCREEN (Let time pass · Wait, when you're settled) |
+| `leanIn` | filter `(true, live)` | drama.js `play()`, before a generated or staged scene takes the camera | CALM SCREEN (`false`: it plays in place, `live.quiet`) |
+| `bubble` | filter `(b, list)` | game.js `addBubble` (every speech bubble, `G.say` included); `false` drops it | CALM SCREEN (queued in a full room, shortened) |
 
 `talk` (claim) also has MINDS listening first (priority 50): it only notes when you last spoke to someone, and never claims.
 
@@ -825,7 +827,7 @@ frame, paused or not, which no hook does).
   something changes (each line keeps its element: no flicker; new ones fade in), rechecked every second, hidden at once
   during a conversation, a panel, a scene (`drama.live()`), a moment, build mode, driving or sailing. Folds to "Now · 3" (the
   header; `settings.nowFold`). When you last ate is noticed from food going up (`state.ease.ate`).
-- **Who's this**: rest the mouse on someone (a third of a second), or hold a finger on them (half a second), for a small
+- **Who's this**: rest the mouse on someone (a third of a second), or hold a finger on them (half a second: CALM SCREEN shows it with the long-press list), for a small
   card over their head: their name (what they do if you haven't met), where you stand in words (`G.relations.standing`, the
   People panel's words, never numbers), a public tie, what they're doing now (`G.wants.wants`), and your plan together. Only
   what you could know: no secrets, no designer's notes. A tap still walks over and talks; the tap that ends a long press is
@@ -856,6 +858,68 @@ frame, paused or not, which no hook does).
   id or its door, forty kept); the four you go to most (twice or more) top the Map's list, your own house as "Home".
 - Play-test: `node tools/tests/ease.mjs [port] [outDir]` (desktop 1280x800 and a phone 390x844).
 <!-- ==== /EASE ==== -->
+<!-- ==== CALM SCREEN ==== -->
+## A calmer screen, quieter nights, doing it from where you are, quick skips, a phone in one hand (`ui/calm-screen.js` as `G.calmScreen`)
+
+Joins through hooks (`tick`, `overlay`, `back`, `blocking`, `now`, and two new ones, `leanIn` and `bubble`) and a few marked
+lines: game.js (`G.thingAt`, `G.actionsFor`, `G.goUse`, the bubbles and names), ui.js (the top text, the chip), sim/drama.js
+(two lines in `play()`), core/input.js (the thumb stick, a double tap, the right button) and ui/ease.js (three lines).
+- **The HUD breathes.** Walking (half a second of it), the needs card and the Now card fade to a whisper (`.ui.walking`); a Now
+  card with something that matters on it (score 80+: a plan now, an invitation, a pressing need: `.now.urgent`) and a needs card
+  with a nudge in it stay clearer; stopped (most of a second), they come back. Hover brings one back at once.
+- **One text at the top at a time.** The place's banner now sits where the inner voice speaks (under the bar; a subtitle at the
+  bottom below 1100px, like the voice) and they take turns: a banner cuts a line short (a line from before you came in), a line
+  waits while the banner is up; a notice that isn't about people or plans (`pri` < 2) waits while either shows (eight seconds at
+  most); people and plans wait only for the banner (`ui.topBusy()`). The middle of the screen stays clear.
+- **The chip lets routine news go**: a routine notice (`pri` 0) no longer counts after 45 s, an ordinary one (`pri` 1) after four
+  game hours; both stay in Lately. Opening Lately marks everything seen, as before; notes stay until read.
+- **Names** (`whoNames`) are smaller (3.9 units for the cast, 3.6 for others, was 4.6) and shrink and fade with distance (to .82 of
+  that and .36 alpha); whoever is meeting you stays clear. Someone speaking has no label: a known speaker's name is on their bubble.
+- **Quieter crowded nights.** A generated or staged scene (`v.gen`: drama's own generated scenes, the town's, a party's, arcs'
+  scenes and dilemmas) takes the camera only when one of them is close to you (`G.calmScreen.close(p)`: dating, lovers, a romance
+  40+ either way, friendship 60+, a close or best friend (`G.friends.stage` ≥ 3), a date planned within twelve hours, someone whose
+  summer you know (`state.arcs.a[id].told`)). Otherwise it plays in place (`live.quiet`): bubbles only, a soft pulsing "…" over
+  them (at the edge of the screen, with a little arrow, when they're out of view), no step-in afterwards, and a `choose` beat only
+  if you're within five tiles. The written vignettes (the summer's story) still lean in. The Now card stays for a quiet scene.
+- **Bubbles never overlap** (game.js `speech`): a long line wraps wider (122 units) rather than taller; one that would sit on
+  another moves beside it, then above it (never under the top bar: `G.hudTop`, measured by calm-screen; never off the edge),
+  with its tail still pointing at the speaker; what matters is
+  placed first (scenes, someone talking to you), small talk after. In a full room (`bubble` hook) a new line waits for one to
+  finish (3 at once on a phone, 4 on a desktop; 2 and 3 with more than 8-10 people); small talk far off is let go; a scene's line
+  never waits behind small talk (the small talk ends); one person says one line at a time; lines are cut at a sentence (110
+  characters for small talk, 160 otherwise). Small talk makes way when the list is capped (it used to push out a scene's line).
+- **From where you are** (game.js, CALM SCREEN block): a tap on a chair, sofa, armchair, bench, lounger or daybed walks you there
+  and sits you (or lies you) down, no menu; a tap on a bed walks you there and offers its list (at night "Sleep till morning"
+  first); a tap on someone walks you over and talks, following them if they move (re-pathed every 0.45 s, talking within 26
+  units; someone out of reach but near is talked to from where you are); a finger gets 1.7x the room and the nearest person under
+  it wins. **Right-click** (mouse) or **hold a finger** (half a second) on anything for a small list of what it offers
+  (`G.actionsFor(o)`: the same list E gives, the acts, the `menu` hook's additions); each item walks you there first and then does it
+  (`G.goUse(o, then)`). On someone: their name, where you stand and what they're doing, Talk to, their page, Write to (a finger
+  also shows ease's who's-this card). On a way out of a room: where it leads. On bare ground: Walk here, Let time pass…. A
+  click or tap outside closes it and does nothing else; Esc too; on a phone it is a sheet from the bottom. The mouse lights what's
+  under it with a soft glow (a ring at a person's feet). A right-click never walks you (core/input.js ignores other buttons). E
+  still works.
+- **Quick skips** (tap the clock, T, or "Let time pass · Wait" on the Now card when you're settled): An hour; Until tonight (7:30pm,
+  before a quarter to seven); Until the night's do (a `world.nights` night, a calendar special, else the weekly party at 10pm:
+  stops early enough to walk there); Until a plan of yours (25 minutes plus the journey before it); Until morning at home from
+  eight at night (or when tired): you walk to your bed and sleep as the bed does; out late, Home to bed. You can wait at home or
+  seated; elsewhere the nearest free seat is found and you sit first (none: only Home to bed). Time runs fast under a soft veil
+  (the clock, a thin line for how far, Stop), about three and a half seconds whatever the length, 18 game minutes a frame at most,
+  so everything that ticks by the minute (needs, notes, plans, the town) does so as it would; seated, energy drains a little
+  slower; ten extra people decide each frame. It **stops early** for a dialog (the telephone, a knock, a scene asking you), a
+  moment or a scene that touches you, a note, news about people or plans (`pri` 2), someone you like (fondness 40) walking in, or
+  a plan coming due (40 minutes); a word in the inner voice says who or what. At the end the town settles behind a fade.
+  `G.calmScreen.options()`, `start(o)`, `stop()`, `running()` for tests.
+- **A phone** (`pointer: coarse`, and 640px or less): 40-44px targets (HUD buttons 40px with a taller touch area, the talk box's
+  choices, the Now card's rows, chips, rows, the hint pill); the name in the top-left pill hides below 400px so seven buttons fit;
+  every panel is a **sheet from the bottom** (a grabber at the top), and so are the long-press list and Let time pass. **Swipe
+  down** (from the top of its scroll) or **right** to close a panel, the talk box or a sheet; it follows the finger. A one-finger
+  drag on the world shows a **thumb stick** where it began and steers you (push far to run; `input.analog`); two fingers look
+  around (the old drag to look stays for a mouse). A double tap is one tap (on the world and on buttons). Safe areas are kept
+  (`env(safe-area-inset-*)` on the sheets, the banner and the veil).
+- Play-test: `node tools/tests/calmscreen.mjs [port] [outDir] [tag]` (desktop 1280x800, phones 390x844 and 430x932 with touch;
+  a crowded night; a skip that stops early for a plan and for a note; an old build gets the screenshots only).
+<!-- ==== /CALM SCREEN ==== -->
 <!-- ==== MINDS ==== -->
 ## Minds: a voice that fits, people who remember, people who notice, crowds that behave (`sim/voice.js` as `G.voice`, `sim/regard.js` as `G.regard`, `sim/crowds.js` as `G.crowds`; data `world.minds`)
 

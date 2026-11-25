@@ -249,16 +249,21 @@ export function makeUI(G, root) {
   // a need running low: a quiet line inside the needs card (no toast), until it's seen to
   let nnT; ui.needNote = text => { text = G.hooks ? G.hooks.filter('needNote', text) : text; if (!text) return; let n = $('.needs .nnote'); if (!n) { n = document.createElement('div'); n.className = 'nnote'; $('.needs').appendChild(n); } n.textContent = text; clearTimeout(nnT); nnT = setTimeout(() => n.remove(), 14000); };
   // the inner voice: one line at a time, in turn, never over people talking near you (it waits for their bubbles, a few seconds at most)
-  const innerQ = []; let innerOn = false, innerWait = false;
+  // CALM SCREEN: one text at the top at a time: a line waits while a place's banner is up (and the banner cuts a line short),
+  // and a notice that isn't about people or plans waits while either is showing
+  const innerQ = []; let innerOn = false, innerWait = false, innerT = 0, bannerOn = false;
   function innerNext() { if (innerOn || innerWait || !innerQ.length) return; const it = innerQ[0];
-    if (G.bubbling?.() && performance.now() - it.at < 6000) { innerWait = true; setTimeout(() => { innerWait = false; innerNext(); }, 250); return; }
+    if ((G.bubbling?.() && performance.now() - it.at < 6000) || (bannerOn && performance.now() - it.at < 9000)) { innerWait = true; setTimeout(() => { innerWait = false; innerNext(); }, 250); return; }
     innerQ.shift(); if (G.hooks && !G.hooks.filter('innerShow', it.text, it)) return innerNext(); /* HOOKS: MINDS drops a line gone stale in the queue (another place, another hour) */ innerOn = true; inner.textContent = it.text; inner.classList.remove('off');
     const ms = Math.min(7200, 2800 + it.text.length * 38) * (innerQ.length ? .8 : 1);
-    setTimeout(() => { inner.classList.add('off'); setTimeout(() => { innerOn = false; innerNext(); }, 500); }, ms); }
+    innerT = setTimeout(innerEnd, ms); }
+  const innerEnd = () => { clearTimeout(innerT); inner.classList.add('off'); setTimeout(() => { innerOn = false; innerNext(); toastNext(); }, 500); };
   ui.inner = (text, o) => { if (!text) return; text = String(text); const it = { ...o, text, at: performance.now() }; if (G.hooks) text = it.text = G.hooks.filter('inner', text, it); /* HOOKS: MINDS (sim/voice.js) notes the place and hour, and may say no */ if (!text) return; if (innerQ.some(q => q.text === text) || (innerOn && inner.textContent === text)) return;
     innerQ.push(it); if (innerQ.length > 5) innerQ.shift(); innerNext(); };
   ui.innerBusy = () => innerOn || innerQ.length > 0;
-  let bannerT; ui.banner = (t, s) => { banner.innerHTML = `${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}`; banner.classList.remove('off'); clearTimeout(bannerT); bannerT = setTimeout(() => banner.classList.add('off'), s ? 3800 : 2600); };
+  let bannerT; ui.banner = (t, s) => { if (innerOn && !inner.classList.contains('off')) innerEnd(); bannerOn = true; banner.innerHTML = `${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}`; banner.classList.remove('off'); clearTimeout(bannerT);
+    bannerT = setTimeout(() => { banner.classList.add('off'); bannerT = setTimeout(() => { bannerOn = false; innerNext(); toastNext(); }, 700); }, s ? 3800 : 2600); };
+  ui.topBusy = () => bannerOn || innerOn; // CALM SCREEN
   // notices: one at a time, each shown briefly; a few wait their turn, and anything that never got its turn (or a note not
   // yet read) waits in the little chip under the buttons ("3 new"), which opens the list
   const log = [], tq = []; let tOn = null;
@@ -272,6 +277,7 @@ export function makeUI(G, root) {
   let tShown = 0;
   const cut = () => { if (!tOn || tOn._cut) return; tOn._cut = 1; clearTimeout(tOn._t); const d = tOn; d._t = setTimeout(() => { d.classList.add('out'); d._t = setTimeout(() => { d.remove(); if (tOn === d) tOn = null; ui.badge(); setTimeout(toastNext, 200); }, 420); }, Math.max(0, 900 - (performance.now() - tShown))); };
   function toastNext() { if (tOn || tWait || !tq.length) return; if (G.momentView?.() && !tq[0].now) { tWait = true; setTimeout(() => { tWait = false; toastNext(); }, 600); return; } // not over a moment (the camera leaning in)
+    if (!tq[0].now && (bannerOn || (innerOn && tq[0].pri < 2)) && performance.now() - tq[0].ms < 8000) { tWait = true; setTimeout(() => { tWait = false; toastNext(); }, 400); return; } // CALM SCREEN: one text at the top at a time (people and plans wait only for the banner)
     let n = tq.shift(); while (n && n.stale?.()) { n.dropped = true; n.seen = true; n = tq.shift(); } if (!n) { ui.badge(); return; } // gone stale while it waited: in Lately, never shown
     if (n.pri === 0 && tq.length) { setTimeout(toastNext, 0); ui.badge(); return; } // routine, and something else is waiting: the chip has it
     n.seen = true;
@@ -528,7 +534,9 @@ export function makeUI(G, root) {
   // the camera leaning in: black bars top and bottom
   ui.letterbox = on => { let L = $('.letterbox'); if (!L) { L = document.createElement('div'); L.className = 'letterbox'; L.innerHTML = '<i></i><i></i>'; root.prepend(L); } /* under the HUD and every panel */ L.classList.toggle('on', !!on); };
   // the chip: notices you never saw, and notes not yet read
-  ui.badge = () => { const n = (G.notes?.unread() || 0) + log.filter(x => !x.seen && !x.note && !tq.includes(x)).length; // (those still waiting their turn will be shown)
+  ui.badge = () => { const nowMs = performance.now(), gt = G.clock?.time ?? 0;
+    for (const x of log) if (!x.seen && !x.note && !tq.includes(x) && ((x.pri === 0 && nowMs - x.ms > 45000) || (x.pri === 1 && gt - x.at > 240))) { x.seen = true; x.faded = true; } // CALM SCREEN: routine news fades from the chip (it stays in Lately)
+    const n = (G.notes?.unread() || 0) + log.filter(x => !x.seen && !x.note && !tq.includes(x)).length; // (those still waiting their turn will be shown)
     if (chip._n === n) return; chip._n = n; chip.hidden = !n; chip.textContent = `${n} new`; chip.title = 'Notes and news you haven\'t seen yet'; };
   // the list behind the chip: notes waiting to be read, then everything lately, newest first
   function openNotices() {
@@ -587,8 +595,8 @@ export function makeUI(G, root) {
   function openCheats(tab) { G.cheats?.open(tab); } // CHEATS: the panel lives in engine/ui/cheats.js
   function openHelp() {
     const body = div(''); body.innerHTML = `<p><span class="kbd">←↑↓→</span> or <span class="kbd">WASD</span> walk, <span class="kbd">Shift</span> run. Or tap where you want to go.</p>
-      <p><span class="kbd">E</span> or <span class="kbd">Space</span> talk or use what's in front of you. Tap a person or a thing to walk over and use it. Rest the mouse on someone, or hold a finger on them, to see who they are.</p>
-      <p><span class="kbd">M</span> map · <span class="kbd">K</span> people (or <span class="kbd">C</span>) · <span class="kbd">I</span> things: your bag and pastimes (or <span class="kbd">O</span>) · <span class="kbd">N</span> journal: notes, diary, skills · <span class="kbd">T</span> let time pass · <span class="kbd">H</span> go home · <span class="kbd">P</span> pause · <span class="kbd">F</span> full screen · <span class="kbd">U</span> unstuck · drag to look around (<span class="kbd">R</span> back to you) · <span class="kbd">?</span> help · <span class="kbd">Esc</span> back · <span class="kbd">\`</span> cheats · <span class="kbd">Shift</span>+<span class="kbd">\`</span> debug</p>
+      <p><span class="kbd">E</span> or <span class="kbd">Space</span> talk or use what's in front of you. Tap a person or a thing to walk over and use it; tap a seat to sit down. Right-click anything, or hold a finger on it, for everything it offers. Rest the mouse on someone to see who they are. Tap the clock to let time pass.</p>
+      <p><span class="kbd">M</span> map · <span class="kbd">K</span> people (or <span class="kbd">C</span>) · <span class="kbd">I</span> things: your bag and pastimes (or <span class="kbd">O</span>) · <span class="kbd">N</span> journal: notes, diary, skills · <span class="kbd">T</span> let time pass · <span class="kbd">H</span> go home · <span class="kbd">P</span> pause · <span class="kbd">F</span> full screen · <span class="kbd">U</span> unstuck · drag to look around (two fingers on a phone, where one finger steers; <span class="kbd">R</span> back to you) · <span class="kbd">?</span> help · <span class="kbd">Esc</span> back · <span class="kbd">\`</span> cheats · <span class="kbd">Shift</span>+<span class="kbd">\`</span> debug</p>
       <p>Every home is open. Try someone's closet, sit at their vanity, put on a record, lie on the bed. Things in a room sometimes catch the light: look closer. Nothing is written down for you; you remember, the way a reader does.</p>
       <p>Four places hold everything: <b>People</b> (everyone you know, the web between them, and Play as… to step into someone else's life), <b>Things</b> (your bag and your pastimes), the <b>Journal</b> (notes, your diary, your ambition and skills) and the <b>Map</b>. News you missed waits in the little chip under the buttons. The small <b>Now</b> card under your needs says what's worth doing next, with a Go.</p>
       <p>People keep their own days. Notes and invitations find you wherever you are; to telephone someone, find a telephone indoors. Plans go in your diary. Drink and the night gets looser; the morning after, it's quieter.</p>`;

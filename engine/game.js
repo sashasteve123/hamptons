@@ -40,6 +40,7 @@ import { makeCalm } from './sim/calm.js'; // CALM
 import { makeLore } from './sim/lore.js'; // LORE
 import { makeHooks } from './core/hooks.js'; // HOOKS
 import { makeEase } from './ui/ease.js'; // EASE
+import { makeCalmScreen } from './ui/calm-screen.js'; // CALM SCREEN
 import { makeVoice } from './sim/voice.js'; import { makeRegard } from './sim/regard.js'; import { makeCrowds } from './sim/crowds.js'; // MINDS
 import { makeOutings } from './sim/outings.js'; import { makeMoods } from './sim/moods.js'; // LIVES
 import { makeArcs } from './sim/arcs.js'; import { makeArcsUI } from './ui/arcs.js'; // ARCS
@@ -498,13 +499,13 @@ export async function startGame(world, mount) {
     const t = o.t, u = o.use, h = clock.hour(), night = h >= 20 || h < 6, venue = venueAt(me), go = () => use(plain), opt = (tt, f) => ({ t: tt, f });
     const sofa = ['sofa', 'chaise', 'hammock'].includes(t), Lw = world.lines.use || {}, say = k => pick(Lw[k] || ['…']);
     switch (u) {
-      case 'bed': return [
+      case 'bed': return (L => (night || me.energy < 25 ? [L[2], ...L.filter((x, i) => i !== 2)] : L))([ // CALM SCREEN: at night, sleep is the first thing a bed offers
         opt('Nap for an hour', () => rest(60, m => { bump0(m, 'energy', 35); bump0(m, 'food', -4); }, say('nap'))),
         opt('Nap for two hours', () => rest(120, m => { bump0(m, 'energy', 60); bump0(m, 'food', -8); }, say('nap'))),
         opt('Sleep till morning', () => night || me.energy < 25 ? sleepUntilMorning(me, o.f?.id) : ui.inner(say('tooEarly'))),
         opt('Read in bed', () => rest(45, m => { bump0(m, 'mood', 6); bump0(m, 'energy', 5); }, say('readInBed'))),
         opt('Lie awake and think', () => rest(20, m => bump0(m, 'mood', 2), pick(me.def.voice?.inner?.wake || Lw.think || ['The ceiling has a crack shaped like a question.']))),
-        ...(currentOutfit(me)?.for?.includes('sleep') ? [] : [opt('Change into night things', () => { dress(me, 'sleep', clock.season()); me.dressedByPlayer = true; pcache.clear(); ui.inner(say('nightThings')); })])];
+        ...(currentOutfit(me)?.for?.includes('sleep') ? [] : [opt('Change into night things', () => { dress(me, 'sleep', clock.season()); me.dressedByPlayer = true; pcache.clear(); ui.inner(say('nightThings')); })])]);
       case 'vanity': return [opt('Do your makeup', go),
         opt('Blow-dry your hair', () => rest(15, m => { bump0(m, 'fresh', 10); bump0(m, 'polish', 12); bump0(m, 'mood', 3); m.wet = false; pcache.clear(); }, say('blowdry'))),
         opt('A spritz of perfume', () => { bump0(me, 'fresh', 8); bump0(me, 'polish', 6); bump0(me, 'mood', 4); ui.inner(say('perfume')); })];
@@ -638,18 +639,40 @@ export async function startGame(world, mount) {
     if (k === 'back') { if (!ui.back()) ui.openHelp(); return; }
     if (ui.blocking() && k !== 'back') return;
     if (k === 'pause') { ui.togglePause(); return; } if (k === 'fullscreen') { ui.fullscreen(); return; } if (G.paused) return; if (k === 'act') G.act(); if (k === 'map') ui.openMap(); if (k === 'cast') ui.openCast(); if (k === 'diary') ui.openNotes(); if (k === 'help') ui.openHelp(); if (k === 'unstick') G.unstick(); if (k === 'home') G.goHomeAsk(); if (k === 'cheats') ui.openCheats();
-    if (k === 'wait') { ui.fade(() => { G.skip(60); }, () => ui.toast('An hour passes', clock.clockStr())); }
+    if (k === 'wait') { if (G.calmScreen) G.calmScreen.skips(); /* CALM SCREEN: let time pass: an hour, until tonight, the party, morning */ else ui.fade(() => { G.skip(60); }, () => ui.toast('An hour passes', clock.clockStr())); }
   });
   input.on('move', () => { const me = G.me(); if (me?.sitting || (me && ['sleep', 'lie', 'sit'].includes(me.pose))) { me.sitting = false; me.pose = 'stand'; G.unstick(me, true); } tapTarget = null; if (me) me.path = null; });
-  input.on('tap', (p) => {
+  input.on('tap', (p, e) => {
     if (ui.blocking() || !G.me()) return; const me = G.me();
     if (me.sitting || ['sleep', 'lie', 'sit'].includes(me.pose)) { me.sitting = false; me.pose = 'stand'; G.unstick(me, true); }
-    const hit = interactables().filter(o => o.rect ? (p.x >= o.rect[0] - 4 && p.x <= o.rect[0] + o.rect[2] + 4 && p.y >= o.rect[1] - 30 && p.y <= o.rect[1] + o.rect[3] + 4) : (Math.abs(p.x - o.x) < 9 && p.y > o.y - 40 && p.y < o.y + 4)).sort((a, b) => (b.isPerson ? 1 : 0) - (a.isPerson ? 1 : 0))[0];
-    const sc = scenes[me.scene]; let tx = tileOf(p.x), ty = tileOf(p.y);
-    if (hit) { tapTarget = hit; tx = tileOf(hit.x); ty = tileOf(hit.y + (hit.door ? 0 : 4)); if (hit.door) { tx = hit.door.x; ty = hit.door.y; } }
-    const path = findPath(sc, tileOf(me.x), tileOf(me.y - 4), tx, ty, { toSolid: !!hit });
-    me.path = path ? path.slice(1) : null; if (hit && (!path || path.length <= 2)) { const d = hit.isPerson ? dist(hit.x, hit.y, me.x, me.y) : 0; if (d < 30) use(hit); }
+    let hit = thingAt(p, e?.pointerType === 'touch'); // CALM SCREEN: a finger is given a little more room, and the person nearest it wins
+    if (hit && seatLike(hit)) hit = { ...hit, direct: true }; // CALM SCREEN: a tap on a seat sits you in it (the long press, or E, offers the rest)
+    if (hit) return goUse(hit);
+    const sc = scenes[me.scene], path = findPath(sc, tileOf(me.x), tileOf(me.y - 4), tileOf(p.x), tileOf(p.y), { toSolid: false });
+    tapTarget = null; me.path = path ? path.slice(1) : null;
   });
+  // ==== CALM SCREEN: do it from where you are (engine/ui/calm-screen.js). What's under a finger or the mouse (G.thingAt),
+  // everything a thing offers (G.actionsFor, for the long press and right-click), and walking over to do it (G.goUse: a
+  // person who moves is followed, and talked to once you're beside them; a thing is used, or `then` is done, on arrival) ====
+  function thingAt(p, touch) { if (!p || !G.me()) return null; const k = touch ? 1.7 : 1, me = G.me();
+    const L = interactables().filter(o => o.rect ? (p.x >= o.rect[0] - 4 * k && p.x <= o.rect[0] + o.rect[2] + 4 * k && p.y >= o.rect[1] - 30 && p.y <= o.rect[1] + o.rect[3] + 4 * k) : (Math.abs(p.x - o.x) < 9 * k && p.y > o.y - 40 && p.y < o.y + 4 * k));
+    const dd = o => o.isPerson ? Math.abs(p.x - o.x) + Math.abs(p.y - (o.y - 18)) * .5 : o.rect ? Math.hypot(p.x - (o.rect[0] + o.rect[2] / 2), p.y - (o.rect[1] + o.rect[3] / 2)) * .6 + 20 : 30;
+    return L.filter(o => !(o.isPerson && o.p === me)).sort((a, b) => (b.isPerson ? 1 : 0) - (a.isPerson ? 1 : 0) || dd(a) - dd(b))[0] || null; }
+  const seatLike = o => !o.isPerson && !o.door && !o.secret && (o.use === 'sit' || o.use === 'lie');
+  function goUse(o, then) { const me = G.me(); if (!me || !o) return; if (me.sitting || ['sleep', 'lie', 'sit'].includes(me.pose)) { me.sitting = false; me.pose = 'stand'; G.unstick(me, true); }
+    const sc = scenes[me.scene], q = o.isPerson ? o.p : null; let tx = tileOf(q ? q.x : o.x), ty = tileOf(q ? q.y : o.y + (o.door ? 0 : 4)); if (o.door) { tx = o.door.x; ty = o.door.y; }
+    const path = findPath(sc, tileOf(me.x), tileOf(me.y - 4), tx, ty, { toSolid: true }), d = q ? dist(q.x, q.y, me.x, me.y) : 0;
+    tapTarget = then ? { ...o, then } : o; me.path = path ? path.slice(1) : null;
+    if (q ? d < 30 || (!path && d < 64) : !path || path.length <= 2) { me.path = null; reach(); } // (a thing out of reach is looked at from where you are, as before)
+    else if (!path) tapTarget = null; }
+  function reach() { const t = tapTarget; tapTarget = null; if (!t) return; G.me().path = null; if (t.then) t.then(); else use(t); }
+  G.thingAt = thingAt; G.goUse = goUse; G.thingsHere = () => interactables(); G.sleepTillMorning = then => sleepUntilMorning(G.me(), null, then); G.goingTo = () => tapTarget;
+  G.actionsFor = o => { const me = G.me(); if (!o || !me || o.isPerson) return null;
+    const title = o.door ? (o.door.name || 'A door') : o.name ? cap(o.name.replace(/^An? /, '')) : NAMES[o.t] ? cap(NAMES[o.t].replace(/^An? /, '')) : cap(String(o.t || 'something').replace(/_/g, ' '));
+    if (o.door || !o.use || (o.secret && !['closet', 'vanity', 'music', 'bed', 'write'].includes(o.use))) return { title, sub: '', items: [{ t: useLabel0(o, me), f: () => use(o) }, ...(o.use || o.door || o.secret ? [] : actsFor(o).map(a => ({ t: a.t, f: () => doAct(o, a) })))] };
+    const plain = { ...o, direct: true, obj: { ...o.obj, f: { ...o.obj.f, acts: null } } }, menu = useMenu(o, me, plain), extra = (o.obj.f?.acts || ACTS[o.t] || []).map(a => ({ t: a.t, f: () => doAct(o, a) }));
+    return { title, sub: o.desc || '', items: skillMenu(o, [...(menu || [{ t: useLabel0(plain, me), f: () => use(plain) }]), ...extra]) }; };
+  // ==== /CALM SCREEN ====
   input.on('hover', () => ui.tip()); // no hover cards: a thing tells you about itself when you click it
 
   // ---- the player's body ----
@@ -658,7 +681,10 @@ export async function startGame(world, mount) {
   function moveOn(dt) {
     const me = G.me(); if (!me || ui.blocking() || me.sitting) { if (me) me.moving = false; return; }
     const sc = scenes[me.scene]; let [dx, dy] = input.dir();
-    if (!dx && !dy && me.path && me.path.length) { const [nx, ny] = me.path[0], gx = centre(nx), gy = centre(ny) + 4; const ddx = gx - me.x, ddy = gy - me.y, d = Math.hypot(ddx, ddy); if (d < 2) { me.path.shift(); if (!me.path.length && tapTarget) { const t = tapTarget; tapTarget = null; use(t); } return; } dx = ddx / d; dy = ddy / d; }
+    if (!dx && !dy && tapTarget?.isPerson) { const q = tapTarget.p, d = dist(q.x, q.y, me.x, me.y); // CALM SCREEN: walking over to someone who moves: follow them, talk once you're beside them
+      if (q.scene !== me.scene) { tapTarget = null; me.path = null; } else if (d < 26 || (d < 40 && !me.path?.length)) { reach(); return; }
+      else if (performance.now() - (tapTarget._rp || 0) > 450) { tapTarget._rp = performance.now(); const end = me.path?.at(-1); if (!end || dist(centre(end[0]), centre(end[1]) + 4, q.x, q.y) > 14) { const path = findPath(sc, tileOf(me.x), tileOf(me.y - 4), tileOf(q.x), tileOf(q.y), { toSolid: true }); if (path) me.path = path.slice(1); else if (!me.path?.length) tapTarget = null; } } }
+    if (!dx && !dy && me.path && me.path.length) { const [nx, ny] = me.path[0], gx = centre(nx), gy = centre(ny) + 4; const ddx = gx - me.x, ddy = gy - me.y, d = Math.hypot(ddx, ddy); if (d < 2) { me.path.shift(); if (!me.path.length && tapTarget && !(tapTarget.isPerson && dist(tapTarget.p.x, tapTarget.p.y, me.x, me.y) > 40)) reach(); return; } dx = ddx / d; dy = ddy / d; }
     if (!dx && !dy) { me.moving = false; me.step = 0; return; }
     if (dx && dy && !me.path) { const m = Math.hypot(dx, dy); dx /= m; dy /= m; }
     const tipsy = me.drunk > 45 ? Math.sin(performance.now() / 300) * (me.drunk - 45) / 120 : 0;
@@ -704,10 +730,10 @@ export async function startGame(world, mount) {
     // little lines between people in the same room
     if (chance(dt * .35) && me && !ui.blocking() && !ui.innerBusy?.()) { const here = G.peopleHere().filter(p => p !== me && !p.moving && dist(p.x, p.y, me.x, me.y) < 240 && !bubble.some(b => b.p === p || b.pair?.includes(p)));
       for (let k = 0; k < 6 && here.length; k++) { const a = pick(here), b = here.find(q => q !== a && dist(q.x, q.y, a.x, a.y) < 60);
-        if (b) { const ex = social.exchange(a, b, false); if (ex.length) { const [w, t] = ex[0]; bubble.push({ p: w ? b : a, text: t, t: performance.now(), next: ex.slice(1), pair: [a, b] }); a.face = b.x > a.x ? 'right' : 'left'; b.face = a.x > b.x ? 'right' : 'left'; break; } }
-        else if (a.def.voice?.chat?.length && chance(.3)) { bubble.push({ p: a, text: social.line(a, 'chat', { name: me.short, me: a.short }) || pick(a.def.voice.chat), t: performance.now() }); break; } }
-      while (bubble.length > 3) bubble.shift(); }
-    for (let i = bubble.length - 1; i >= 0; i--) { const b = bubble[i], dur = Math.min(5.5, 2 + b.text.length * .045); if ((performance.now() - b.t) / 1000 > dur) { bubble.splice(i, 1); if (b.next?.length) { const [w, t] = b.next[0]; bubble.push({ p: w ? b.pair[1] : b.pair[0], text: t, t: performance.now(), next: b.next.slice(1), pair: b.pair }); } } }
+        if (b) { const ex = social.exchange(a, b, false); if (ex.length) { const [w, t] = ex[0]; addBubble({ p: w ? b : a, text: t, t: performance.now(), next: ex.slice(1), pair: [a, b], small: true }); a.face = b.x > a.x ? 'right' : 'left'; b.face = a.x > b.x ? 'right' : 'left'; break; } }
+        else if (a.def.voice?.chat?.length && chance(.3)) { addBubble({ p: a, text: social.line(a, 'chat', { name: me.short, me: a.short }) || pick(a.def.voice.chat), t: performance.now(), small: true }); break; } }
+      while (bubble.length > 3 && bubble.some(b => b.small)) bubble.splice(bubble.findIndex(b => b.small), 1); } // CALM SCREEN: small talk makes way; what a scene or someone greeting you says is never pushed out
+    for (let i = bubble.length - 1; i >= 0; i--) { const b = bubble[i], dur = bubbleDur(b); if ((performance.now() - b.t) / 1000 > dur) { bubble.splice(i, 1); if (b.next?.length) { const [w, t] = b.next[0]; addBubble({ p: w ? b.pair[1] : b.pair[0], text: t, t: performance.now(), next: b.next.slice(1), pair: b.pair, small: b.small }); } } }
     wx.tick(minutes); // WILD: the weather (engine/render/weather.js)
     if ((saveT += dt) > 20) { saveT = 0; save(); }
   }
@@ -717,23 +743,41 @@ export async function startGame(world, mount) {
     const me = G.me(); whoNames(ctx, sc);
     // the name of a house when you're near its door
     if (sc.outdoor) for (const d of sc.doors) { if (dist(centre(d.x), centre(d.y), me.x, me.y) > 70) continue; const hh = G.isHouse(G.outdoor.objects.find(o => o.kind === 'building' && o.b.id === d.building)?.b) ? G.household(d.to) : null; textPill(ctx, hh ? hh.title : d.name, centre(d.x), d.y * TS - 52, .95); }
-    // speech bubbles
-    placed.length = 0; if (!ui.blocking()) for (const b of bubble) { const age = (performance.now() - b.t) / 1000, dur = Math.min(5.5, 2 + b.text.length * .045); if (age > dur || b.p.scene !== me.scene) continue; speech(ctx, b.text, b.p.x, b.p.y - 44, Math.min(1, (dur - age) * 2, age * 5)); }
+    // speech bubbles (CALM SCREEN: what matters first, so it gets the best place; a bubble waiting its turn isn't drawn yet)
+    placed.length = 0; if (!ui.blocking()) { const now = performance.now(), on = bubble.filter(b => { const age = (now - b.t) / 1000; return age >= 0 && age <= bubbleDur(b) && b.p.scene === me.scene; }).sort((a, b) => (a.small ? 1 : 0) - (b.small ? 1 : 0) || a.t - b.t);
+      for (const b of on) { const age = (now - b.t) / 1000, dur = bubbleDur(b), q = b.p, known = !q.extra && (q.def.core || social.rel(me.id, q.id).met || social.rel(q.id, me.id).met);
+        speech(ctx, b.text, q.x, q.y - (q.pose === 'sit' ? 37 : q.pose === 'lie' || q.pose === 'swim' || q.pose === 'sleep' ? 14 : 44), Math.min(1, (dur - age) * 2, age * 5), known ? q.short : null, q.def.color); } }
     // what you can use
     if (target && !ui.blocking()) { const y = target.isPerson ? target.y - 46 : (target.rect ? target.rect[1] - 8 : target.y - 20) + Math.sin(time / 260) * 1.2; ctx.fillStyle = 'rgba(255,250,240,.95)'; ctx.beginPath(); ctx.moveTo(target.x - 3, y - 4); ctx.lineTo(target.x + 3, y - 4); ctx.lineTo(target.x, y); ctx.fill(); }
   }, { name: 'game' }); // names, door pills, speech bubbles, the marker over what you can use
   G.on('overlay', (ctx, time, sc) => build.overlay(ctx, time, sc), { name: 'build' }); // build mode: the selection and the ghost
 
   const placed = [];
-  function speech(ctx, t, x, y, a = 1) { // a speech bubble that wraps to a few lines instead of cutting the words off
-    ctx.save(); ctx.globalAlpha = a; ctx.font = `italic 6px ${world.fonts.body}`; const words = t.split(' '), L = []; let ln = '';
-    for (const w of words) { const tt = ln ? ln + ' ' + w : w; if (ctx.measureText(tt).width > 92 && ln) { L.push(ln); ln = w; } else ln = tt; } if (ln) L.push(ln);
-    const w = Math.max(...L.map(l => ctx.measureText(l).width)) + 9, h = L.length * 7 + 4; let top = y - h + 2;
-    for (let k = 0; k < 6; k++) { const hit = placed.find(r => x - w / 2 < r.x1 && x + w / 2 > r.x0 && top < r.y1 && top + h > r.y0); if (!hit) break; top = hit.y0 - h - 2; } // never on top of another bubble: stack above it
-    placed.push({ x0: x - w / 2, x1: x + w / 2, y0: top, y1: top + h + 3 });
-    ctx.fillStyle = 'rgba(251,245,236,.93)'; ctx.beginPath(); ctx.roundRect(x - w / 2, top, w, h, 4.5); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 2.5, top + h); ctx.lineTo(x + 2.5, top + h); ctx.lineTo(x, top + h + 3); ctx.fill();
-    ctx.fillStyle = '#3b2a2e'; ctx.textAlign = 'center'; L.forEach((l, i) => ctx.fillText(l, x, top + 6.4 + i * 7)); ctx.restore();
+  // ==== CALM SCREEN: bubbles that never overlap. A long line wraps wider rather than taller; a bubble that would sit on another
+  // moves beside it, then above it (on screen, under the top bar); a known speaker's name is on their bubble ====
+  const bubbleDur = b => b.dur ?? Math.min(5.5, 2 + b.text.length * .045);
+  const addBubble = b => { b = hooks.filter('bubble', b, bubble); if (b) bubble.push(b); }; // HOOKS: CALM SCREEN queues them in a crowd and shortens the longest
+  function speech(ctx, t, x, y, a = 1, who, col) {
+    ctx.save(); ctx.globalAlpha = a; const F = `italic 6px ${world.fonts.body}`; ctx.font = F;
+    const wrap = W => { const L = []; let ln = ''; for (const w of t.split(' ')) { const tt = ln ? ln + ' ' + w : w; if (ctx.measureText(tt).width > W && ln) { L.push(ln); ln = w; } else ln = tt; } if (ln) L.push(ln); return L; };
+    let L = wrap(92); if (L.length > 3) L = wrap(122);
+    let nw = 0; if (who) { ctx.font = `600 4.2px ${world.fonts.display}`; nw = ctx.measureText(who).width + 2; ctx.font = F; }
+    const w = Math.max(nw, ...L.map(l => ctx.measureText(l).width)) + 9, hd = who ? 4.8 : 0, h = L.length * 7 + 4 + hd;
+    const overlap = (bx, top) => placed.find(r => bx - w / 2 < r.x1 && bx + w / 2 > r.x0 && top < r.y1 && top + h + 3 > r.y0);
+    const z = view.zoom || 1, vx0 = view.cam.x + w / 2 + 3, vx1 = view.cam.x + view.VW / z - w / 2 - 3, inX = v => (vx1 > vx0 ? clamp(v, vx0, vx1) : v); // on screen, never cut off at the edge
+    const top0 = view.cam.y + (G.hudTop ?? 14) + 2; // (under the HUD's top bar, which CALM SCREEN measures)
+    let bx = inX(x), top = Math.max(top0, y - h + 2); const hit0 = overlap(bx, top);
+    if (hit0) { const c = [[inX(hit0.x1 + w / 2 + 2), top], [inX(hit0.x0 - w / 2 - 2), top], [inX(x - w * .56), top - 4], [inX(x + w * .56), top - 4]].find(([cx, ct]) => Math.abs(cx - x) < w / 2 + 34 && !overlap(cx, ct)); if (c) [bx, top] = c; // beside it
+      else for (let k = 0; k < 6; k++) { const hit = overlap(bx, top); if (!hit || hit.y0 - h - 3 < top0) break; top = hit.y0 - h - 3; } } // or above it, never under the bar
+    if (overlap(bx, top)) { let t2 = y + 50; for (let k = 0; k < 6; k++) { const hit = overlap(bx, t2); if (!hit) break; t2 = hit.y1 + 1; } if (!overlap(bx, t2)) top = t2; } // no room above: under their feet
+    placed.push({ x0: bx - w / 2, x1: bx + w / 2, y0: top, y1: top + h + 3 });
+    const tx = clamp(x, bx - w / 2 + 5, bx + w / 2 - 5), far = y - (top + h) > 6, under = top > y; // the tail points at whoever is speaking
+    ctx.fillStyle = 'rgba(251,245,236,.94)'; ctx.beginPath(); ctx.roundRect(bx - w / 2, top, w, h, 4.5); ctx.fill(); ctx.beginPath();
+    if (under) { ctx.moveTo(tx - 2.5, top); ctx.lineTo(tx + 2.5, top); ctx.lineTo(tx, top - 3); } else { ctx.moveTo(tx - 2.5, top + h); ctx.lineTo(tx + 2.5, top + h); ctx.lineTo(far ? x : tx, far ? Math.min(y, top + h + 9) : top + h + 3); } ctx.fill();
+    if (who) { ctx.font = `600 4.2px ${world.fonts.display}`; ctx.fillStyle = col || '#8a7270'; ctx.textAlign = 'left'; ctx.fillText(who, bx - w / 2 + 4.5, top + 5); ctx.font = F; }
+    ctx.fillStyle = '#3b2a2e'; ctx.textAlign = 'center'; L.forEach((l, i) => ctx.fillText(l, bx, top + 6.4 + hd + i * 7)); ctx.restore();
   }
+  // ==== /CALM SCREEN ====
   // ==== WHO'S WHO: the cast wear a gold ring with a little diamond, people you can talk to a faint cream one,
   // passers-by nothing; names float over whoever's near (the cast gold-edged, the rest plain, strangers by what
   // they are: "a lifeguard"). Settings → People: names off / near / always, rings on or off.
@@ -757,13 +801,15 @@ export async function startGame(world, mount) {
     const taken = []; // labels already placed this frame: a label that would overlap one steps up above it
     for (const { p, d, met, date } of shown) {
       const core = !!p.def.core, name = (date ? '♥ ' : '') + (core || met ? p.short : (world.roleNames?.[p.def.role] || 'someone'));
-      if (!core && !met && bubble.some(b => b.p === p)) continue; // a stranger speaking: the bubble is enough (someone you know keeps their name, so you can tell who is talking)
-      const a = date ? 1 : mode === 'near' ? (core || met ? (fresh ? 1 : clamp(1 - (d - 110) / 160, .55, 1)) : Math.min(1, (90 - d) / 30, (44 - d) / 10 + (target === p ? 1 : 0))) : .9; let y = p.y - (p.pose === 'sit' ? 38 : p.pose === 'lie' ? 16 : 45);
-      ctx.save(); ctx.globalAlpha = a; ctx.font = `${core ? '600 ' : met ? '' : 'italic '}4.6px ${core ? world.fonts.display : world.fonts.body}`; const w = ctx.measureText(name).width + (core ? 8 : 5.5);
-      for (let k = 0; k < 6; k++) { const hit = taken.find(r => Math.abs(r.x - p.x) < (r.w + w) / 2 + 1 && Math.abs(r.y - y) < 7.6); if (!hit) break; y = hit.y - 7.8; } taken.push({ x: p.x, y, w });
-      ctx.fillStyle = core ? 'rgba(40,28,32,.78)' : 'rgba(251,245,236,.82)'; ctx.beginPath(); ctx.roundRect(p.x - w / 2, y - 5, w, 6.8, 3.4); ctx.fill();
-      if (core) { ctx.strokeStyle = 'rgba(232,194,106,.95)'; ctx.lineWidth = .5; ctx.stroke(); }
-      ctx.fillStyle = core ? '#f6e2b0' : met ? '#3b2a2e' : 'rgba(59,42,46,.75)'; ctx.textAlign = 'center'; ctx.fillText(name, p.x, y + .3); ctx.restore(); } }
+      if (bubble.some(b => b.p === p && now >= b.t)) continue; // CALM SCREEN: someone speaking: their bubble carries their name (a stranger's, just the words)
+      // CALM SCREEN: smaller than before, and smaller and softer the further off they are (the one you're meeting stays clear)
+      const s = (core ? 3.9 : 3.6) * (date || d < 90 ? 1 : clamp(1 - (d - 90) / 650, .82, 1)), u = s / 4.6;
+      const a = date ? 1 : mode === 'near' ? (core || met ? (fresh ? clamp(1 - (d - 150) / 260, .62, 1) : clamp(1 - (d - 70) / 170, .36, .95)) : Math.min(.9, (90 - d) / 30, (44 - d) / 10 + (target === p ? 1 : 0))) : clamp(1 - (d - 120) / 300, .5, .9); let y = p.y - (p.pose === 'sit' ? 37 : p.pose === 'lie' ? 15 : 44);
+      ctx.save(); ctx.globalAlpha = a; ctx.font = `${core ? '600 ' : met ? '' : 'italic '}${s.toFixed(2)}px ${core ? world.fonts.display : world.fonts.body}`; const w = ctx.measureText(name).width + (core ? 8 : 5.5) * u;
+      for (let k = 0; k < 6; k++) { const hit = taken.find(r => Math.abs(r.x - p.x) < (r.w + w) / 2 + 1 && Math.abs(r.y - y) < 7.6 * u); if (!hit) break; y = hit.y - 7.8 * u; } taken.push({ x: p.x, y, w });
+      ctx.fillStyle = core ? 'rgba(40,28,32,.72)' : 'rgba(251,245,236,.8)'; ctx.beginPath(); ctx.roundRect(p.x - w / 2, y - 5 * u, w, 6.8 * u, 3.4 * u); ctx.fill();
+      if (core) { ctx.strokeStyle = 'rgba(232,194,106,.9)'; ctx.lineWidth = .45; ctx.stroke(); }
+      ctx.fillStyle = core ? '#f6e2b0' : met ? '#3b2a2e' : 'rgba(59,42,46,.75)'; ctx.textAlign = 'center'; ctx.fillText(name, p.x, y + .3 * u); ctx.restore(); } }
   // ==== /WHO'S WHO ====
   function textPill(ctx, t, x, y, a = 1, italic) {
     ctx.save(); ctx.globalAlpha = a; ctx.font = `${italic ? 'italic ' : ''}6px ${italic ? world.fonts.body : world.fonts.display}`; const w = ctx.measureText(t).width + 8;
@@ -798,9 +844,10 @@ export async function startGame(world, mount) {
     look.x -= dx / k; look.y -= dy / k; const sc = scenes[G.me()?.scene], lim = sc ? Math.max(sc.w, sc.h) * TS : 2000; look.x = clamp(look.x, -lim, lim); look.y = clamp(look.y, -lim, lim); canvas.style.cursor = 'grabbing'; });
   input.on('dragend', () => { canvas.style.cursor = ''; });
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.target.closest?.('input,textarea,select') && !G.build?.active?.()) { look.x = look.y = 0; } }); // R: back to you
-  G.say = (p, text) => { if (p && text) bubble.push({ p, text, t: performance.now() }); };
+  G.say = (p, text) => { if (p && text) addBubble({ p, text, t: performance.now() }); };
+  G.bubbles = () => bubble; G.bubbleBoxes = () => placed; // CALM SCREEN: for the play-tests (what is said, and where it was drawn)
   // CALM: someone near you is talking (the inner voice waits for them)
-  G.bubbling = () => { const me = G.me(), t = performance.now(); return !!me && bubble.some(b => b.p.scene === me.scene && (t - b.t) / 1000 < Math.min(5.5, 2 + b.text.length * .045) && dist(b.p.x, b.p.y, me.x, me.y) < 260); };
+  G.bubbling = () => { const me = G.me(), t = performance.now(); return !!me && bubble.some(b => b.p.scene === me.scene && (t - b.t) / 1000 < bubbleDur(b) && t >= b.t - 1500 && dist(b.p.x, b.p.y, me.x, me.y) < 260); };
   function turnToTalk(list) { const me = G.me();
     for (const p of list) { p.chatting = false; if (p === me || p.moving || (p.pose && p.pose !== 'stand')) continue; let best = null, bd = 30;
       if (p.glance && p.glance.until > performance.now()) { const g = p.glance, s = g.away ? -1 : 1, dx = (g.x - p.x) * s, dy = (g.y - p.y) * s; p.face = Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); continue; } // MINDS: they turn to you as you come in (or away)
@@ -1028,6 +1075,7 @@ export async function startGame(world, mount) {
   // ==== EASE ==== getting about with less friction (ui/ease.js as G.ease): the Now card, who someone is (hover or hold),
   // money sense (who pays), one sheet for every "go there" (ui.goSheet), the route dotted on the ground, your usual places
   G.input = input; G.ease = makeEase(G, ui, uiRoot); ui.goSheet = G.ease.goSheet;
+  G.calmScreen = makeCalmScreen(G, ui, uiRoot); // CALM SCREEN: the HUD breathes, one text at a time, quiet crowds, do it from where you are, quick skips, a phone in one hand (ui/calm-screen.js)
   // ==== /EASE ====
 
   // ==== MINDS ==== an inner voice that fits the hour, the place and what just happened (sim/voice.js as G.voice); people who
