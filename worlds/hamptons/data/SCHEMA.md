@@ -311,7 +311,7 @@ The towels, umbrellas and loungers on Main Beach, as a list shared by `map.js` (
 
 A year is 28 days (four seasons of 7; `day` 1..7 is Monday..Sunday); everything here repeats by season, for ever.
  NIGHTS: `data/nights.js` gives a set piece its own play (see "nights.js" below); the Benefit (`auction`) and the polo (`polo`, an afternoon) are calendar entries too.
-- `opening`: `{ lines, byWho: { castId: [lines] }, note: { from, invite, text } }`, a new game's first scene.
+- `opening`: `{ lines, byWho: { castId: [lines] }, note: { from, invite, plan: { what, hour, day?, place?, act? }, text } }`, a new game's first scene. A new game starts at `world.calendar` (`startDay` 1 = Monday, `startHour`; `label` is how the title screen says it): the Hamptons start on the Monday of the summer week, so the first summer has every set piece. `note.plan` makes the note a real invitation (a plan kind at that hour today: say yes and it's in the diary, and they come). On a new game's first day the post (invitations, cards, whispers) waits for the opening and then comes one at a time, `postGap` (20) game minutes apart.
 - `calendar`: set pieces `{ id, season, day, place, from, to, name, dress, invite: { from, hour, text }, arrive, beats: [{ at, kind: 'toast'|'line'|'fireworks', who, text, inner, rumour, ms }] }`. Each becomes that night's party; the host is brought to their own toast; a night that runs past midnight is still that night's.
 - `vignettes`: scenes between other people `{ id, who: [a, b], at: placeId | scene + tile, hours, days, season, fromDay, after, unless, sets, repeat, beats: [[speaker|'inner', line]], inner, rumour, rel }`. The two walk to the spot (in through the door, or from out of sight outdoors; outdoors only within 15 tiles of you). You've seen it (`saw_<id>`) if you were within 10 tiles at any beat; within 8 the camera leans in. `repeat: days` brings a scene back.
 - `whispers`: unsigned notes `{ season, day, hour, text, to, after, sets }`. They point; they never solve.
@@ -655,7 +655,7 @@ set piece as before; the Benefit (`auction`, Tuesday) and the polo (`polo`, Thur
   the fireworks, the sea), `ball`; the calendar id if missing), `name` (how people say it: "the polo"), `day: true` (a daytime set piece: not the night's party once it's over), `near`
   `[x, y, r]` (tiles: outdoors, where you must be for it to be "there", for its lines and its dress code), `early` (the hour
   things start before the calendar's `from`: the picnic spots at five).
-- `ahead: { days, from, text }` (a card days before), `wear: { want, text }` (the afternoon's thought at home),
+- `ahead: { days, from, text }` (a card days before; a new game that begins inside those days gets it on its first day, before the night's own invitation), `wear: { want, text }` (the afternoon's thought at home),
   `buzz: { lines, pairs }` (what people say in the days before; `pairs` gossip with `{a} {b} {night}`).
 - `zones: { name: [[x, y, pose?, face?] | spotId] }`, `phases: [{ from, to, zone, act, all? }]` (an all-hands zone: `pews`,
   `field`, `stage`, `dance`, `docks`, `water`, `tent`, or `all: true`; others mean "your own zone").
