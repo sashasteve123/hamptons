@@ -291,7 +291,7 @@ export function makeArcs(G) {
       s.q.splice(s.q.indexOf(L), 1); }
     for (const t of [s.g, s.av]) for (const id in t) for (const pid in t[id]) if (typeof t[id][pid] === 'number' && t[id][pid] < clock.time) delete t[id][pid];
     for (const id in s.sit) for (const pid in s.sit[id]) if (s.sit[id][pid].until < clock.time) delete s.sit[id][pid]; }
-  function deliverLater(p, L, text) { const m = me(); if (L.kind === 'invite') { const inv = inviteFor(p, L.what, L.place, L.hour, text); if (inv) { G.notes.deliver(m.id, { from: p.id, kind: 'invite', text: `${inv.text}\n— ${p.short}`, invite: inv, mood: 'hello' }); return; } }
+  function deliverLater(p, L, text) { const m = me(); if (L.kind === 'invite') { const inv = inviteFor(p, L.what, L.place, L.hour, text); if (inv) { G.notes.deliver(m.id, { from: p.id, kind: 'invite', text: `${inv.text}\n— ${p.short || p.def?.short || String(p.def?.name || "").split(" ")[0]}`, invite: inv, mood: 'hello' }); return; } }
     G.notes.deliver(m.id, { from: p.id, kind: 'note', mood: L.mood || 'hello', text: `${text}\n— ${p.short}` }); }
   // an invitation from someone: a plan kind (world.plans), a place, an hour (today if there's time, else tomorrow)
   function inviteFor(p, what, place, hour, text) { const m = me(), k = (G.planKinds?.() || []).find(x => x.id === what) || (G.planKinds?.() || []).find(x => x.place === place); if (!k) return null;
@@ -319,7 +319,7 @@ export function makeArcs(G) {
     const opts = []; for (const p of cands) { const c = circleOf(p); if (!c) continue; for (const [key, I] of Object.entries(RP.invite)) { const d = key.slice(0, -1), sign = key.at(-1) === '+' ? 1 : -1, v = r.c[c][d] * sign; if (v >= 25 && (!I.circles || I.circles.includes(c))) opts.push({ p, I, w: v }); } }
     s.k.ri = clock.time; if (!opts.length || Math.random() > .6) return; opts.sort((a, b) => b.w - a.w); const o = opts[Math.floor(Math.random() * Math.min(3, opts.length))];
     if (G.calm && !G.calm.free('note')) { s.k.ri -= 1440 * .8; return; } const inv = inviteFor(o.p, pick([].concat(o.I.what)), null, null, fillT(pick(o.I.text), varsFor(o.p)));
-    if (inv) G.notes.deliver(m.id, { from: o.p.id, kind: 'invite', text: `${inv.text}\n— ${o.p.short}`, invite: inv, mood: 'hello' }); }
+    if (inv) G.notes.deliver(m.id, { from: o.p.id, kind: 'invite', text: `${inv.text}\n— ${o.p.short || o.p.def?.short || String(o.p.def?.name || "").split(" ")[0]}`, invite: inv, mood: 'hello' }); }
   // what you do that nobody writes down: the drink, the sea at night, rumours you start, hearts you break
   let nightKey = '', partners = null;
   function watch() { const m = me(), s = S(); if (!m) return; const h = clock.hour(), nk = m.id + ':' + (day() - (h < 6 ? 1 : 0));
