@@ -526,7 +526,11 @@ function shadeHex(h, f) { const [r, g, b] = hexToRgb(h); return '#' + [r, g, b].
 const MOODED = new Set(['happy', 'sad', 'hungover', 'angry', 'love']);
 function moodFace(g, lm, mood, glow) {
   const { mouth, ey, cx } = lm, m = mouth || { x: cx, y: ey + 50 }, e2 = [...(lm.eyes || [])].sort((a, b) => a.x - b.x);
-  const eyes = e2.length === 2 && e2[1].x - e2[0].x > 34 && e2[1].x - e2[0].x < 80 && Math.abs(e2[1].y - e2[0].y) < 8 ? e2 : [{ s: -1, x: cx - 27, y: ey }, { s: 1, x: cx + 27, y: ey }]; // (a face turned or half hidden: where the eyes would be)
+  // the painted faces share one geometry (eyes about 24 either side of the middle, at 200): an eye found far from where an eye
+  // would be (a dark lock of hair, a brow, a hat) is put back where it belongs, from the other eye if that one is right
+  const okEye = e => e && Math.abs(Math.abs(e.x - cx) - 24) < 9 && Math.abs(e.y - 200) < 11;
+  const L0 = e2.find(e => e.x < cx), R0 = e2.find(e => e.x > cx), yy = okEye(L0) ? L0.y : okEye(R0) ? R0.y : 200;
+  const eyes = [okEye(L0) ? { ...L0, s: -1 } : { s: -1, x: cx - 24, y: yy }, okEye(R0) ? { ...R0, s: 1 } : { s: 1, x: cx + 24, y: yy }];
   const blob = (x, y, rx, ry, c, op = 'source-over') => { const R = g.createRadialGradient(x, y, 0, x, y, rx); R.addColorStop(0, c); R.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.save(); g.globalCompositeOperation = op; g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = R; g.fillRect(x - rx, y - rx, rx * 2, rx * 2); g.restore(); };
   const corners = (dy, a = .55, w = 1.3) => { g.save(); g.lineCap = 'round'; g.strokeStyle = `rgba(130,58,62,${a})`; g.lineWidth = w; g.filter = 'blur(.5px)';
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(m.x + s * 6.5, m.y + .6); g.quadraticCurveTo(m.x + s * 9.4, m.y + .4 + dy * .4, m.x + s * 11, m.y + dy); g.stroke(); } g.restore(); };
@@ -547,9 +551,23 @@ function moodFace(g, lm, mood, glow) {
     for (const s of [-1, 1]) blob(cx + s * 30, ey + 20, 16, 8, 'rgba(230,90,90,.22)', 'multiply'); }
   else if (mood === 'hungover') {
     blob(cx, ey + 20, 70, 60, 'rgba(205,220,200,.16)', 'multiply');
-    g.save(); for (const e of eyes) { const G2 = g.createLinearGradient(0, e.y - 9, 0, e.y + 9); G2.addColorStop(0, 'rgba(30,24,30,.94)'); G2.addColorStop(1, 'rgba(70,54,60,.9)'); g.fillStyle = G2; g.beginPath(); g.ellipse(e.x + e.s * 1.5, e.y, 13, 9.5, 0, 0, 7); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(e.x + e.s * 1.5 - 5, e.y - 4, 4.5, 1.6, -.4, 0, 7); g.fill(); }
-    const [l, r] = eyes.length === 2 ? [...eyes].sort((a, b) => a.x - b.x) : [null, null]; if (l) { g.strokeStyle = 'rgba(30,24,30,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(l.x + 11, l.y - 3); g.quadraticCurveTo(cx, l.y - 6, r.x - 11, r.y - 3); g.stroke(); } g.restore(); corners(1.4, .3); }
+    // big glamorous sunglasses, Jackie O's: soft tortoiseshell frames, rounded-square lenses a little wider at the top,
+    // dark at the brow and warmer below, a sheen across each; wide enough to cover the inner ends of the brows
+    const W2 = 17, T = 14, B = 15, lens = (x, y, s, i) => { const ix = x - s * W2, ox = x + s * W2, r = 11; g.beginPath(); // the inner edge sits square, the outer corner sweeps up a touch
+      g.moveTo(ix, y - T + 2); g.quadraticCurveTo(ix, y - T, ix + s * r * .6, y - T); g.lineTo(ox - s * r, y - T - 1.2); g.quadraticCurveTo(ox + s * 1.2, y - T - 1.2, ox + s * .6, y - T + r);
+      g.lineTo(ox - s * .6, y + B - r); g.quadraticCurveTo(ox - s * 1, y + B, ox - s * r, y + B); g.lineTo(ix + s * r, y + B); g.quadraticCurveTo(ix, y + B, ix, y + B - r); g.closePath(); };
+    const ly = (eyes[0].y + eyes[1].y) / 2 + 1, at = eyes.map(e => [e.x + e.s * 1.5, ly]);
+    g.save(); g.filter = 'blur(1.2px)'; g.fillStyle = 'rgba(40,24,20,.3)'; for (const [x, y] of at) { g.beginPath(); g.ellipse(x, y + B + 2, W2, 3, 0, 0, 7); g.fill(); } g.restore(); // a soft shadow on the cheeks
+    g.save();
+    for (const [i, [x, y]] of at.entries()) { const s = eyes[i].s;
+      lens(x, y, s, i); const LG = g.createLinearGradient(0, y - T, 0, y + B); LG.addColorStop(0, 'rgba(22,14,12,.97)'); LG.addColorStop(.55, 'rgba(46,28,22,.93)'); LG.addColorStop(1, 'rgba(96,60,42,.86)'); g.fillStyle = LG; g.fill();
+      g.save(); lens(x, y, s, i); g.clip(); g.fillStyle = 'rgba(255,246,236,.42)'; g.beginPath(); g.moveTo(x - 12, y - T); g.lineTo(x - 5, y - T); g.lineTo(x - 15, y + B); g.lineTo(x - 22, y + B); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,246,236,.18)'; g.beginPath(); g.moveTo(x - 2, y - T); g.lineTo(x + 1, y - T); g.lineTo(x - 8, y + B); g.lineTo(x - 11, y + B); g.closePath(); g.fill(); g.restore();
+      lens(x, y, s, i); g.lineWidth = 2.6; g.strokeStyle = '#4a2a18'; g.stroke(); // the frame, tortoiseshell
+      g.lineWidth = 1; g.strokeStyle = 'rgba(196,130,70,.75)'; g.setLineDash([2.2, 3.4, 1.2, 2.6]); g.lineDashOffset = i * 3; lens(x, y, s, i); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = 'rgba(255,230,200,.35)'; g.lineWidth = .7; g.beginPath(); g.moveTo(x - s * W2 + s * 3, y - T - .4); g.lineTo(x + s * W2 - s * 6, y - T - 1.4); g.stroke(); } // light along the top of the frame
+    { const [[x0, y0], [x1]] = at, i0 = x0 + W2, i1 = x1 - W2; g.strokeStyle = '#4a2a18'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(i0, y0 - T + 4); g.quadraticCurveTo((i0 + i1) / 2, y0 - T + 1, i1, y0 - T + 4); g.stroke(); } // the bridge
+    g.restore(); corners(1.4, .3); }
 }
 // A portrait: our hazy backdrop, the restyled sitter, Alix's glow. Size in CSS pixels x scale.
 export function composePortrait(face, opts = {}) {
@@ -574,6 +592,6 @@ export function composePortrait(face, opts = {}) {
   g.restore();
   if (opts.glow) { g.save(); g.globalCompositeOperation = 'screen'; const R = g.createRadialGradient(50, 44, 22, 50, 44, 60); R.addColorStop(0, 'rgba(255,226,160,0)'); R.addColorStop(.35, 'rgba(255,222,150,.28)'); R.addColorStop(1, 'rgba(255,222,150,0)'); g.fillStyle = R; g.fillRect(0, 0, PW, PH); g.restore(); sparkle(g, 50, 46, 18, 22); }
   if (opts.mood === 'drunk') { g.fillStyle = 'rgba(255,160,170,.1)'; g.fillRect(0, 0, PW, PH); }
-  finish(g);
+  finish(g); if (face._lm) c._lm = face._lm; // (where the eyes and the mouth are: tools)
   return c;
 }

@@ -51,7 +51,10 @@ needs as data; nothing in here may name a Hamptons place or person.
   you as a short lap just under the hips (10u deep), the knees, the shins shorter than life straight down into the shade under
   the seat (a dark wedge between and behind them), the feet close under the knees, the hands forward on the lap: lower and
   squarer than standing, so it reads as seated at a glance. On the ground the legs go out in front, knees a little up.
-  `people.js` `seatFit` puts the anchor where the floor under the seat really is: facing you on a chair, sofa, armchair,
+  `people.js` `seatFit` puts the hips on the seat as furniture.js draws it (`SEAT_TOP`, a sofa's from its depth); on a sofa,
+  an armchair or a chaise (`DEEP`) they sink in a little and, from the front, the shins are drawn at half length (`seatShin`:
+  the cell cut at the knees), so the lap is on the cushions, the feet just before the base and the arms and back frame them.
+  The anchor goes where the floor under the seat really is: facing you on a chair, sofa, armchair,
   bench or stool, `SEAT_FLOOR` above the piece's front edge (the spot is the tile in front of it), centred on narrow pieces
   (`SEAT_CX`: a chair or a stool is drawn from its tile's left edge); turned away on a chair that faces up, the hips on its
   seat. At a dining table the far side sits *behind* it, facing you: sorted just after the table (`fit.z`, `p._seatZ`, read
@@ -936,7 +939,8 @@ frame, paused or not, which no hook does).
   a rare emote. What they do (the `decide` claim, priority 7): heartbroken (or sometimes sad) goes to sit alone for an hour at
   the spot of `alone` furthest from anyone, facing the water; avoiding someone leaves the room when they come in
   (`G.wants.force` home, `avoidGap`); in love drifts over to stand by them. Portraits wear it: `G.portrait(p, mood)` with
-  'happy', 'sad', 'hungover', 'angry', 'love' (restyle.js `moodFace`, from the eyes and mouth `beauty()` found; Alix's glow
+  'happy', 'sad', 'hungover' (big tortoiseshell Jackie O sunglasses over the eyes), 'angry', 'love' (restyle.js `moodFace`, from
+  the eyes and mouth `beauty()` found, an eye found where no eye could be put back where the painted faces have them; Alix's glow
   kept); the talk box uses it. **Kind words**: a mood adds "You seem far away" (`talk.<mood>.ask`) to the talk menu once a day;
   their answer (their `voices` first), then two kind replies and a wrong one: the kind lift their mood, warm them to you,
   shorten a sad or angry spell and are remembered (`kind_word`); the wrong cost a little (`wrong_word`). Saved as

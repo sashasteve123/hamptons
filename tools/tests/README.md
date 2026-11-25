@@ -13,7 +13,7 @@ Serve the repo root first (`python3 -m http.server 8765` from the repo root, or 
 - `lives`: their own lives: fast-forwards a few days and logs what the cast did without you (plans, rows, making up, a kiss,
   feelings before and after, what the town can overhear, rumours, what they said), walks in on some of it (screenshots), the
   Now card, moods in a room (sunglasses, head down, arms folded, glances), someone avoiding someone, and the kind words
-  (`node tools/tests/lives.mjs [days]`). `moodsheet`: each mood standing, in profile, seated and as a portrait. `seatsheet`:
+  (`node tools/tests/lives.mjs [days]`). `moodsheet`: each mood standing, in profile, seated and as a portrait; `moodfaces`: every core face (and a few more) calm and in a mood, side by side (`node tools/tests/moodfaces.mjs tag hungover core`). `seatsheet`:
   seated people in real rooms drawn as the game draws them (chairs, a sofa, Café Lila, Ondine's tables), bigger. `seatscan`: every place's sit spot and every venue seat, and what it sits on (prints any on the bare floor).
 - `walk`, `figures`, `sit`, `sitzoom`, `faces`: contact sheets of people: the walk cycle, any outfit walking, standing, holding or seated, seated figures (`sitzoom`: big, standing for comparison, seated front/side/back on a chair and on the ground), portraits.
 - `prof`, `levels`, `gov`, `walkfps`, `pathcmp`, `cpubench`: performance tools (profiles, quality levels, the governor, frame pacing while walking, A* check; `cpubench`: the main thread's CPU per frame at the busy spots and venues, and the longest task after arriving, robust on a shared machine).
