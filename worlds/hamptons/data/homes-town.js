@@ -9,13 +9,14 @@ import { F, Wd } from './homes-core.js';
 // ---------------------------------------------------------------- core homes
 const balletCottage = { // rose wallpaper, a sagging iron bed; across the hall, a cell with a barre; Madame Belova next door
   id: 'ballet_cottage', name: 'The ballet cottage', floor: 'pine', cap: '#3a3234', wall: { paper: 'floral', c: '#f6ece8', c2: '#e88aa8' }, curtain: '#fbf2f0',
-  ...plan({ w: 25, h: 17, rooms: [
+  ...plan({ w: 29, h: 17, rooms: [
     { name: "Isla's room", owner: 'isla', x: 1, y: 2, w: 9, h: 6, wall: { paper: 'floral', c: '#f8ece8', c2: '#d86a8a' }, curtain: '#f8e0e6' },
     { name: "Tatiana's room", owner: 'tatiana', x: 11, y: 2, w: 8, h: 6, floor: 'oak', wall: { paper: 'panel', c: '#f2efe9', panelC: '#f8f6f2' }, curtain: '#ffffff' },
     { name: "Madame Belova's room", owner: 'irina', x: 20, y: 2, w: 4, h: 6, floor: 'carpet', wall: { paper: 'toile', c: '#f2e8e4', c2: '#a86a7a' }, curtain: '#e8d0d4' },
     { name: 'The parlour', x: 1, y: 10, w: 13, h: 6, wall: { paper: 'stripe', c: '#f4ece4', c2: '#e2b8c4' } },
-    { name: 'The kitchen', x: 15, y: 10, w: 9, h: 6, floor: 'terracotta', wall: { paper: 'tile', c: '#f4f2ea' }, curtain: '#f2d6dc' } ],
-    doorsV: [[5, 8], [13, 8], [21, 8]], doors: [[14, 13]], windows: [[3, 1], [6, 1], [15, 1], [22, 1]], exits: { A: [[6, 16]] } }),
+    { name: 'The kitchen', x: 15, y: 10, w: 9, h: 6, floor: 'terracotta', wall: { paper: 'tile', c: '#f4f2ea' }, curtain: '#f2d6dc' },
+    { name: 'The bathroom', x: 25, y: 10, w: 3, h: 6, floor: 'checker', wall: { paper: 'floral', c: '#f6ece8', c2: '#e8a8b8' }, curtain: '#fbf2f0' } ],
+    doorsV: [[5, 8], [13, 8], [21, 8]], doors: [[14, 13], [24, 11]], windows: [[3, 1], [6, 1], [15, 1], [22, 1], [27, 8]], exits: { A: [[6, 16]] } }),
   floorColor: { carpet: '#d8bcbc' },
   furniture: [
     // Isla's room: paint, records, ribbons, clothes on the floor, a flea-market chandelier, an ankle she is meant to be resting
@@ -103,8 +104,16 @@ const balletCottage = { // rose wallpaper, a sagging iron bed; across the hall, 
     F('flower_buckets', 20, 15, 3, 1, { kinds: ['peonies', 'roses', 'peonies'], name: 'Bouquets in buckets', desc: 'From the stage door, for Tatiana. There are no vases left in the house.',
       acts: [{ t: 'Take a stem for your hair', polish: 4, mood: 2, say: ['A white peony behind one ear. She will never miss one; she has never counted them.'] }] }),
     F('plant', 15, 15, 1, 1, { kind: 'palm' }),
+    // the bathroom off the kitchen: rose tiles, a roll-top bath, three people's things on one shelf
+    F('shelves', 25, 10, 1, 1, { goods: 'linens', wood: 'white', name: 'One shelf, three people', desc: 'Isla\'s half: paint-stained towels and a pot of rose salve. Tatiana\'s half: Epsom salts, a foot file, tape. Madame\'s: a single bar of Russian soap, wrapped.' }),
+    F('basin', 26, 10, 1, 1, { things: ['glass', 'lipstick'], name: 'The basin', desc: 'Two toothbrushes in a jam jar and one in a glass of its own, set apart. Red lipstick on the rim of the jar, which narrows it down.' }),
+    F('towel', 27, 10, 1, 1, { c: '#e8a8b8' }),
+    F('rug', 26, 12, 2, 1, { c: '#f6ece8', c2: '#d86a8a', pattern: 'stripe' }), F('plant', 25, 13, 1, 1, { kind: 'fern', pot: '#e8a8b8' }),
+    F('tub', 26, 14, 2, 1, { towel: '#f6f2ea', taps: 'brass', name: 'A roll-top bath', desc: 'Iron, painted pink on the outside by somebody\'s grandmother. Feet up on the rim after a day on pointe is the best ten minutes in the house.',
+      acts: [{ t: 'Soak your feet', time: 20, energy: 6, mood: 3, wet: true, say: ['Hot water, Epsom salts, feet that are not even yours to ache aching anyway. Through the wall the kettle starts. Somebody is making tea the Russian way.'] }] }),
+    F('toilet', 25, 15, 1, 1),
   ],
-  decor: [Wd('sketches', 7, 2, { n: 6 }), Wd('icon', 11, 2), Wd('painting', 17, 2, { style: 'poster', bg: '#7a2a3a', h: 18, name: 'A Bolshoi poster', desc: 'Swan Lake, in Cyrillic. Her mother\'s name is fourth from the top, in small letters.' }), Wd('pointe_shoes', 16, 2),
+  decor: [Wd('sketches', 7, 2, { n: 6 }), Wd('icon', 11, 2), Wd('mirror', 26, 10), Wd('painting', 17, 2, { style: 'poster', bg: '#7a2a3a', h: 18, name: 'A Bolshoi poster', desc: 'Swan Lake, in Cyrillic. Her mother\'s name is fourth from the top, in small letters.' }), Wd('pointe_shoes', 16, 2),
     Wd('painting', 21, 2, { style: 'portrait', hair: '#1d1a1c', dress: '#f6f2ea', name: 'Irina at twenty', desc: 'Painted from a photograph by someone who loved her. She hung it where she can see it from the pillow.' }), Wd('painting', 2, 10, { colors: ['#e8d0d8', '#f2e8d0', '#7a9a7a'], h: 18 }),
     Wd('mirror', 6, 10), Wd('painting', 8, 10, { colors: ['#f2d6dc', '#7fb6d6', '#f6f2ea'], h: 18, name: 'A Degas print', desc: 'Dancers waiting in the wings, foxed with damp. Isla says it is the only honest ballet picture ever painted.' }), Wd('shelf', 16, 10, { things: ['coffee', 'flowers', 'coffee'] }), Wd('painting', 19, 10, { colors: ['#f2e8d0', '#e8a8b8', '#7a9a7a'], h: 18 }), Wd('icon', 20, 10)],
 };
@@ -118,7 +127,7 @@ const modelHouse = { // a glass box: white sofas, ring lights, clothes rails in 
     { name: 'The agency room', x: 23, y: 2, w: 7, h: 6, floor: 'oak', wall: { paper: 'plain', c: '#f2f0ec' } },
     { name: 'The living room studio', x: 1, y: 10, w: 21, h: 6, floor: 'herringbone', wall: { paper: 'glass', c: '#f4f4f2' } },
     { name: 'The kitchen', x: 23, y: 10, w: 7, h: 6, floor: 'marble', wall: { paper: 'tile', c: '#f8f6f4' } } ],
-    doorsV: [[5, 8], [11, 8], [18, 8], [26, 8]], doors: [[22, 13], [9, 3]], windows: [[3, 1], [12, 1], [17, 1], [20, 1], [25, 1], [28, 1]], exits: { A: [[8, 16], [9, 16]] } }),
+    doorsV: [[5, 8], [11, 8], [18, 8], [26, 8]], doors: [[22, 13], [9, 3]], windows: [[3, 1], [12, 1], [17, 1], [25, 1], [28, 1]], exits: { A: [[8, 16], [9, 16]] } }),
   floorColor: { carpet: '#f6dce6' },
   furniture: [
     // Coco's room: pink, loud, a Hollywood mirror, a ring light left on all night, shoe boxes in towers
@@ -211,8 +220,8 @@ const modelHouse = { // a glass box: white sofas, ring lights, clothes rails in 
       acts: [{ t: 'Look for food', say: ['Champagne, sheet masks, cucumber slices for eyes, a jar of olives, and a single yoghurt with COCO written on the lid in eyeliner.'] }, { t: 'Eat the yoghurt', once: true, mood: 3, say: ['Peach. Delicious. You will be hearing about this.'], after: ['The yoghurt is gone. A new note says: I KNOW.'] }] }),
     F('boxes', 29, 11, 1, 1, { name: 'Crates of launch-party champagne', desc: 'Left over from a fragrance launch. Nobody remembers the fragrance.' }),
     F('counter', 25, 12, 3, 1, { c: '#f6f6f4', top: '#ffffff', things: ['champagne', 'glass', 'icecream'], name: 'The island', desc: 'Champagne, ice cream, a scale nobody admits to using.' }),
-    F('stool', 25, 13, 1, 1, { c: '#f4b8cc' }), F('stool', 26, 13, 1, 1, { c: '#f4b8cc' }), F('stool', 27, 13, 1, 1, { c: '#f4b8cc' }),
-    F('table', 28, 14, 1, 1, { round: true, things: ['coffee', 'croissant'], name: 'Breakfast for one', desc: 'Black coffee and a croissant with one bite out of it. The rest is left on principle.' }), F('stool', 29, 14, 1, 1, { c: '#ffffff' }), F('plant', 23, 15, 1, 1, { kind: 'palm' }),
+    F('stool', 25, 13, 1, 1, { facing: 'up', c: '#f4b8cc' }), F('stool', 26, 13, 1, 1, { facing: 'up', c: '#f4b8cc' }), F('stool', 27, 13, 1, 1, { facing: 'up', c: '#f4b8cc' }),
+    F('table', 28, 14, 1, 1, { round: true, things: ['coffee', 'croissant'], name: 'Breakfast for one', desc: 'Black coffee and a croissant with one bite out of it. The rest is left on principle.' }), F('stool', 29, 14, 1, 1, { facing: 'left', c: '#ffffff' }), F('plant', 23, 15, 1, 1, { kind: 'palm' }),
   ],
   decor: [Wd('polaroids', 6, 2, { n: 6, name: 'Polaroids of Coco', desc: 'Coco from the left, Coco from the left again. Pinned behind them all, a girl of fourteen in braces, scowling.' }),
     Wd('polaroids', 16, 2, { n: 6, name: 'Polaroids of the sea', desc: 'Taped above the mattress: the sea at dawn, thirty times, never once the same.' }), Wd('painting', 19, 2, { style: 'poster', bg: '#c8784a', h: 18 }),
@@ -229,7 +238,7 @@ const callowayCottage = { // small and spotless, crosses on the walls, a window 
     { name: "Frank and Grace's room", owner: 'frank', x: 12, y: 2, w: 9, h: 5, floor: 'oak', wall: { paper: 'toile', c: '#f4f0e8', c2: '#8aa0b8' } },
     { name: 'The front room', x: 1, y: 9, w: 13, h: 5, wall: { paper: 'floral', c: '#f4f0e6', c2: '#9ab0c8' } },
     { name: 'The kitchen', x: 15, y: 9, w: 6, h: 5, floor: 'tile', wall: { paper: 'tile', c: '#eef2f4' }, curtain: '#f6e8d8' } ],
-    doorsV: [[4, 7], [9, 7], [13, 7]], doors: [[14, 11]], windows: [[2, 1], [5, 1], [9, 1], [15, 1], [18, 1]], exits: { A: [[8, 14]] } }),
+    doorsV: [[4, 7], [9, 7], [13, 7]], doors: [[14, 11]], windows: [[2, 1], [5, 1], [9, 1], [15, 1]], exits: { A: [[8, 14]] } }),
   furniture: [
     // Remy's room: narrow, neat, medals, a quilt her mother made, a window that opens without a sound, a suitcase from the attic
     F('bed', 1, 2, 1, 3, { id: 'remy_bed', owner: 'remy', frame: 'iron', wood: 'white', c: '#ffffff', c2: '#9ab0d0', name: 'A narrow single bed', desc: 'A blue quilt her mother made, tucked tight. The sheets smell of salt; her mother says it is the laundry.' }),
@@ -307,7 +316,7 @@ const glassHouse = { // white, spare, expensive art he doesn't understand, one r
     { name: 'The marble bathroom', x: 18, y: 2, w: 5, h: 6, floor: 'marble', wall: { paper: 'tile', c: '#f4f2ee' } },
     { name: "His grandmother's room", owner: 'kamala', x: 24, y: 2, w: 7, h: 6, floor: 'carpet', wall: { paper: 'floral', c: '#f4ecdc', c2: '#c87a3a' }, curtain: '#e8c070' },
     { name: 'The great room', x: 1, y: 10, w: 30, h: 6, floor: 'marble', wall: { paper: 'plain', c: '#f8f6f2' } } ],
-    doorsV: [[5, 8], [13, 8], [20, 8], [27, 8]], doors: [[17, 5]], windows: [[3, 1], [7, 1], [12, 1], [15, 1], [21, 1], [22, 1], [25, 1], [29, 1]], exits: { A: [[12, 16], [13, 16]] } }),
+    doorsV: [[5, 8], [13, 8], [20, 8], [27, 8]], doors: [[17, 5]], windows: [[3, 1], [8, 1], [12, 1], [16, 1], [21, 1], [22, 1], [25, 1], [26, 1]], exits: { A: [[12, 16], [13, 16]] } }),
   floorColor: { carpet: '#e8cc98' },
   furniture: [
     // Dev's room: black and white, records, a desk he actually works at, a drawer that sticks
@@ -381,7 +390,7 @@ const glassHouse = { // white, spare, expensive art he doesn't understand, one r
     // the gallery between the table and the kitchen: a bench to sit and not understand the painting from
     F('sculpture', 18, 10, 1, 1, { kind: 'abstract', c: '#f6f6f4', name: 'A white sculpture', desc: 'A white marble egg with a crack down one side, on purpose. It cost more than the Calloways\' house.' }),
     F('rug', 17, 12, 6, 3, { c: '#f6f2ea', c2: '#2a2a2e', pattern: 'stripe' }),
-    F('bench', 18, 13, 3, 1, { velvet: '#2a2a2e', wood: 'black', name: 'A gallery bench', desc: 'For sitting in front of the painting. Raj sits here with his tea and tries, every morning, for five minutes. Then he reads the paper.' }),
+    F('bench', 18, 13, 3, 1, { facing: 'up', velvet: '#2a2a2e', wood: 'black', name: 'A gallery bench', desc: 'For sitting in front of the painting. Raj sits here with his tea and tries, every morning, for five minutes. Then he reads the paper.' }),
     F('side_table', 21, 13, 1, 1, { lamp: true, wood: 'black' }), F('plant', 22, 10, 1, 1, { kind: 'palm', pot: '#2a2a2e' }), F('sculpture', 22, 15, 1, 1, { kind: 'bronze', c: '#2a2a2e' }),
     F('counter', 23, 10, 3, 1, { c: '#f6f6f4', top: '#ffffff', sink: true, things: ['flowers', 'coffee'] }),
     F('counter', 26, 10, 1, 1, { c: '#f6f6f4', top: '#ffffff', things: ['silver_box'], name: "Sunita's spice tin", desc: 'A round steel masala dabba: turmeric, mustard seed, cumin, chilli, cardamom. The only thing in this kitchen with a smell.',
@@ -389,7 +398,7 @@ const glassHouse = { // white, spare, expensive art he doesn't understand, one r
     F('stove', 28, 10, 2, 1, { c: '#f4f4f4', pot: true, name: 'The stove', desc: 'Eight burners and, on one of them, a dented pressure cooker the architect never planned for. It whistles three times for dal.' }),
     F('fridge', 30, 10, 1, 1, { c: '#f4f4f4' }),
     F('counter', 24, 12, 4, 1, { c: '#2a2a2e', top: '#f6f6f4', things: ['flowers', 'champagne', 'glass'], name: 'The island', desc: 'Calacatta marble. The caterers use it more than the family does.' }),
-    F('stool', 24, 13, 1, 1, { c: '#2a2a2e' }), F('stool', 25, 13, 1, 1, { c: '#2a2a2e' }), F('stool', 26, 13, 1, 1, { c: '#2a2a2e' }), F('stool', 27, 13, 1, 1, { c: '#2a2a2e' }),
+    F('stool', 24, 13, 1, 1, { facing: 'up', c: '#2a2a2e' }), F('stool', 25, 13, 1, 1, { facing: 'up', c: '#2a2a2e' }), F('stool', 26, 13, 1, 1, { facing: 'up', c: '#2a2a2e' }), F('stool', 27, 13, 1, 1, { facing: 'up', c: '#2a2a2e' }),
     F('plant', 30, 14, 1, 1, { kind: 'fiddle', pot: '#2a2a2e' }),
   ],
   decor: [Wd('painting', 2, 2, { style: 'abstract', colors: ['#c83a3a', '#1d1a1c', '#f2e8d0'], pw: 20, h: 18 }),
@@ -413,9 +422,9 @@ const devCabana = { // the pool cabana: records everywhere, sunglasses on every 
     F('nightstand', 3, 2, 1, 1, { wood: 'teak', things: ['ashtray', 'sunglasses', 'glass'], name: 'His nightstand', desc: 'An ashtray, last night\'s glass, and sunglasses, because he wakes up at four in the afternoon and the pool is very bright.' }),
     F('record_player', 4, 2, 2, 1, { id: 'max_records', player: '#1d1a1c', name: 'His turntable', desc: 'Records everywhere, out of their sleeves.',
       acts: [{ t: 'Play something for four in the morning', mood: 5, energy: -3, say: ['Al Green, very low, the pool light wobbling on the ceiling. It is the saddest happy song ever made, which is why he keeps it on top.'] }] }),
-    F('boxes', 6, 2, 1, 1, { name: 'Crates of records', desc: 'Soul, punk, a first pressing he bought with someone else\'s money.',
+    F('boxes', 8, 2, 1, 1, { name: 'Crates of records', desc: 'Soul, punk, a first pressing he bought with someone else\'s money.',
       acts: [{ t: 'Flip through the crates', say: ['Northern Soul, the Clash, a white label with nothing written on it, and a stack of his father\'s Sinatra that he swears he only keeps to annoy him.'] }] }),
-    F('rail', 7, 2, 2, 1, { id: 'max_closet', owner: 'max', clothes: ['#1d1a1c', '#c8a0c0', '#ffffff', '#6b5444', '#c8283a'], name: 'His rail', desc: 'Silk shirts in colours men do not usually survive, a velvet dinner jacket, and a gold lamé thing he calls "the emergency."' }),
+    F('rail', 6, 2, 2, 1, { id: 'max_closet', owner: 'max', clothes: ['#1d1a1c', '#c8a0c0', '#ffffff', '#6b5444', '#c8283a'], name: 'His rail', desc: 'Silk shirts in colours men do not usually survive, a velvet dinner jacket, and a gold lamé thing he calls "the emergency."' }),
     F('floor_lamp', 9, 2),
     F('towel', 9, 3, 1, 1, { c: '#9ac0d8', name: 'A towel from Dev', desc: 'Monogrammed DM, fresh every morning, left folded on the rail. Max has never once seen who brings it.' }),
     F('rug', 2, 5, 6, 2, { pattern: 'zebra', c: '#f2ece2', c2: '#1d1a1c' }), F('clutter', 3, 4, 5, 3, { n: 7, seed: 31, clothes: ['#1d1a1c', '#c8a0c0', '#e8e4dc', '#c8283a'], name: 'Everything on the floor', desc: 'One loafer, a silk shirt, a bow tie still tied, and sunglasses, sunglasses, sunglasses.',
@@ -441,15 +450,16 @@ const devCabana = { // the pool cabana: records everywhere, sunglasses on every 
 
 const villaSole = { // black velvet, a mirrored ceiling, a nightclub where the drawing room should be
   id: 'villa_sole', name: 'Villa Sole', floor: 'marble', cap: '#1e1a1e', wall: { paper: 'concrete', c: '#e8e2d8' }, curtain: '#1d1a1c',
-  ...plan({ w: 39, h: 18, rooms: [
+  ...plan({ w: 46, h: 18, rooms: [
     { name: "Jules's suite", owner: 'jules', x: 1, y: 2, w: 9, h: 6, floor: 'carpet', wall: { paper: 'velvet', c: '#2a2a2e', c2: '#1d1a1c' }, curtain: '#7a2a3a' },
     { name: "Jules's bath", owner: 'jules', x: 11, y: 2, w: 6, h: 6, floor: 'marble', wall: { paper: 'tile', c: '#2a2a2e' } },
     { name: 'The blue guest room', x: 18, y: 2, w: 7, h: 6, floor: 'oak', wall: { paper: 'stripe', c: '#e8ecf2', c2: '#8a9ab8' }, curtain: '#2a3a5a' },
     { name: 'The gold guest room', x: 26, y: 2, w: 6, h: 6, floor: 'oak', wall: { paper: 'stripe', c: '#f2ecdc', c2: '#c8a040' }, curtain: '#c8a040' },
     { name: 'The party room', x: 1, y: 10, w: 23, h: 7, floor: 'marble', wall: { paper: 'velvet', c: '#3a2a3a', c2: '#2a1e2a' }, party: true },
     { name: 'The guest bathroom', x: 33, y: 2, w: 5, h: 6, floor: 'marble', wall: { paper: 'tile', c: '#d8c898' } },
-    { name: 'The bar', x: 25, y: 10, w: 13, h: 7, floor: 'dark_wood', wall: { paper: 'velvet', c: '#5a3a2a', c2: '#3a2418' } } ],
-    doorsV: [[5, 8], [21, 8], [31, 8], [35, 8]], doors: [[24, 13], [10, 5], [32, 4]], windows: [[3, 1], [7, 1], [13, 1], [14, 1], [20, 1], [23, 1], [27, 1], [30, 1]], exits: { A: [[8, 17], [9, 17]] } }),
+    { name: 'The bar', x: 25, y: 10, w: 13, h: 7, floor: 'dark_wood', wall: { paper: 'velvet', c: '#5a3a2a', c2: '#3a2418' } },
+    { name: 'The kitchen', x: 39, y: 10, w: 6, h: 7, floor: 'marble', wall: { paper: 'tile', c: '#2a2a2e' }, curtain: '#1d1a1c' } ],
+    doorsV: [[5, 8], [21, 8], [31, 8], [35, 8]], doors: [[24, 13], [10, 5], [32, 4], [38, 11]], windows: [[3, 1], [7, 1], [13, 1], [14, 1], [20, 1], [23, 1], [27, 1], [30, 1], [42, 8]], exits: { A: [[8, 17], [9, 17]] } }),
   floorColor: { carpet: '#2a2228', marble: '#24201f' }, // black marble with gold veins in the party room
   furniture: [
     // Jules's suite: black and gold, a safe, a chaise for being looked at, cufflinks like secrets
@@ -543,11 +553,20 @@ const villaSole = { // black velvet, a mirrored ceiling, a nightclub where the d
     F('armchair', 33, 13, 1, 1, { facing: 'right', c: '#c8a040', cushion: '#1d1a1c' }), F('coffee_table', 34, 13, 2, 1, { c: '#1d1a1c', things: ['champagne', 'glass'] }), F('armchair', 36, 13, 1, 1, { facing: 'left', c: '#c8a040', cushion: '#1d1a1c' }),
     F('sofa', 33, 15, 4, 1, { facing: 'up', c: '#5a1a2a', cushions: ['#c8a040', '#1d1a1c'], name: 'A low velvet sofa', desc: 'Where people go to say things they will deny at breakfast.' }),
     F('floor_lamp', 37, 12), F('plant', 37, 16, 1, 1, { kind: 'palm', pot: '#1d1a1c' }),
+    // the kitchen behind the bar: black marble, a range nobody but the caterers lights, the champagne by the crate
+    F('counter', 39, 10, 3, 1, { c: '#1d1a1c', top: '#e8e2d8', sink: true, things: ['glass', 'lemons', 'flowers'], name: 'The caterers\' counter', desc: 'Gold taps, of course. A row of clean coupes, a bowl of lemons, and a tray of oysters waiting for a party that has not started yet.' }),
+    F('stove', 42, 10, 2, 1, { c: '#2a2a2e', name: 'The range', desc: 'Eight burners, Italian, and as far as anyone knows used only by caterers. Jules has never turned it on. He is not sure it is real.' }),
+    F('fridge', 44, 10, 1, 1, { c: '#2a2a2e', name: 'The fridge', desc: 'Champagne, caviar, limes, and a takeaway carton of lo mein from the city that nobody will admit to.',
+      acts: [{ t: 'Steal some caviar', mood: 3, say: ['A spoonful from a tin the size of a hubcap, eaten standing up at the open fridge in the light. The most Villa Sole thing you will ever do.'] }] }),
+    F('counter', 40, 13, 3, 1, { c: '#1d1a1c', top: '#c8a040', things: ['champagne', 'glass', 'glass'], name: 'The island', desc: 'Gold-veined marble, a tower of coupes for later, and a catering schedule in four colours, signed off by an assistant.' }),
+    F('shelves', 44, 13, 1, 1, { goods: 'pantry', tall: true, wood: 'black', name: 'The pantry', desc: 'Truffle oil, olives in six colours, cocktail onions, and nothing at all you could make a sandwich with.' }),
+    F('boxes', 39, 16, 1, 1, { name: 'Crates of champagne', desc: 'Delivered every Friday by a man who calls Jules "the client".' }), F('boxes', 40, 16, 1, 1, { colors: ['#1d1a1c', '#c8a040', '#2a2a2e'], name: 'More champagne' }),
+    F('flower_buckets', 42, 16, 2, 1, { kinds: ['roses', 'peonies'], name: 'Flowers for tonight', desc: 'Black roses, if you can believe it. They are dyed.' }), F('plant', 44, 16, 1, 1, { kind: 'palm', pot: '#1d1a1c' }),
     F('chandelier', 28, 15, 1, 1), F('pendant', 26, 12, 1, 1), F('pendant', 29, 12, 1, 1), F('plant', 25, 16, 1, 1, { kind: 'palm', pot: '#1d1a1c' }), F('floor_lamp', 31, 16),
   ],
   decor: [Wd('mirror', 2, 2), Wd('painting', 9, 2, { style: 'portrait', hair: '#e8c070', dress: '#ffffff', h: 18 }), Wd('painting', 21, 2, { style: 'abstract', colors: ['#2a3a5a', '#f2e8d0', '#c8a040'], h: 18 }),
     Wd('painting', 28, 2, { style: 'abstract', colors: ['#c8a040', '#1d1a1c', '#f2e8d0'], h: 18 }),
-    Wd('neon', 2, 10, { text: 'SOLE', c: '#ffd060' }), Wd('painting', 7, 10, { w: 3, style: 'abstract', colors: ['#ff4fa0', '#1d1a1c', '#ffd060'], pw: 28, ph: 16, h: 18, name: 'A pink painting', desc: 'Bought at auction, drunk, against advice. It is the only thing in the house he loves without irony.' }),
+    Wd('neon', 2, 10, { text: 'SOLE', c: '#ffd060' }), Wd('shelf', 40, 10, { things: ['glass', 'wine', 'glass'] }), Wd('menu', 43, 10, { name: 'The running order', desc: 'Tonight, typed: 10 pm oysters, 11 pm the tower, midnight the DJ, 1 am "Jules\'s toast (TBC)". It is always TBC.' }), Wd('painting', 7, 10, { w: 3, style: 'abstract', colors: ['#ff4fa0', '#1d1a1c', '#ffd060'], pw: 28, ph: 16, h: 18, name: 'A pink painting', desc: 'Bought at auction, drunk, against advice. It is the only thing in the house he loves without irony.' }),
     Wd('mirror', 20, 10), Wd('painting', 13, 10, { w: 3, style: 'abstract', colors: ['#c8a040', '#1d1a1c', '#ff4fa0'], pw: 30, ph: 14, h: 17, seed: 21 }), Wd('painting', 22, 10, { style: 'portrait', hair: '#1d1a1c', dress: '#c8283a', h: 18, name: 'A woman in red', desc: 'By a painter everyone has heard of. Jules says she is nobody in particular. She is insured as somebody very particular indeed.' }), Wd('bar_shelf', 25, 10, { w: 6 })],
 };
 
@@ -677,7 +696,7 @@ const lukeRoom = { // the room above the bookshop: paperbacks to the ceiling, a 
     F('closet', 9, 2, 2, 1, { id: 'luke_closet', owner: 'luke', clothes: ['#e8e4dc', '#1f2e52', '#6a7a8a'], name: 'His closet', desc: 'The one good suit, the one that isn\'t, and three shirts missing a button each. Nothing says poet like a missing button.' }),
     F('rug', 3, 5, 5, 2, { pattern: 'persian', c: '#8a9ab0', c2: '#3a4a6a' }), F('clutter', 4, 4, 4, 1, { n: 3, seed: 14, clothes: ['#f8f4e8', '#e8e4dc'], name: 'Drafts on the floor', desc: 'Paperbacks left face down, a glass, and seventeen drafts of the same poem. The eighteenth is worse, which is how you know it\'s done.',
       acts: [{ t: 'Smooth one out', say: ['"Barefoot on the Harts\' lawn, a slip of a dress, she —" and then a coffee ring where the rest of the line should be.'] }] }),
-    F('armchair', 4, 5, 1, 1, { c: '#8a6a5a', cushion: '#c8b8a0', name: 'An armchair with the stuffing showing', desc: 'Found on the kerb on Main Street. He says it has a better pedigree than half the people in this town.' }),
+    F('armchair', 4, 5, 1, 1, { facing: 'right', c: '#8a6a5a', cushion: '#c8b8a0', name: 'An armchair with the stuffing showing', desc: 'Found on the kerb on Main Street. He says it has a better pedigree than half the people in this town.' }),
     F('table', 5, 5, 1, 1, { round: true, wood: 'oak', things: ['coffee'], name: 'Terrible coffee', desc: 'It\'s terrible, but it\'s warm.',
       acts: [{ t: 'Have a cup with Luke', with: true, f: 4, mood: 2, time: 15, say: ['{who} pours you something terrible and warm and asks what you have been reading, and actually listens to the answer.'], alone: ['Cold, bitter, exactly as advertised. You drink it all anyway, which is the house style.'] }] }),
     F('radio', 7, 5, 1, 1, { name: 'A radio', desc: 'Jazz from a station in New London, when the weather allows.',
@@ -713,17 +732,17 @@ const hallowayHouse = { // grey, cold and perfect; Lola has filled the guest roo
     { name: 'The study', x: 25, y: 2, w: 4, h: 6, floor: 'dark_wood', wall: { paper: 'panel', c: '#3a4a4a', panelC: '#4a3a30' } },
     { name: 'The living room', x: 1, y: 10, w: 18, h: 5, floor: 'marble', wall: { paper: 'plain', c: '#ecebe8' } },
     { name: 'The dining room and kitchen', x: 20, y: 10, w: 9, h: 5, wall: { paper: 'plain', c: '#e8e8e6' } } ],
-    doorsV: [[5, 8], [18, 8], [25, 8]], doors: [[19, 12], [10, 4], [16, 6]], windows: [[3, 1], [8, 1], [14, 1], [20, 1], [22, 1], [27, 1]], exits: { A: [[7, 15], [8, 15]] } }),
+    doorsV: [[5, 8], [18, 8], [25, 8]], doors: [[19, 12], [10, 4], [16, 6]], windows: [[3, 1], [6, 1], [14, 1], [20, 1], [27, 1]], exits: { A: [[7, 15], [8, 15]] } }),
   floorColor: { carpet: '#ecd4cc' },
   furniture: [
     // Grant's suite: grey linen, identical shirts, nothing out of place, a chair turned to the dunes
     F('nightstand', 1, 2, 1, 1, { wood: 'black', things: ['clock'], name: 'His nightstand', desc: 'A clock. Nothing else. He says a nightstand with more than a clock on it is a nightstand with a problem.' }),
     F('bed', 2, 2, 3, 3, { id: 'grant_bed', owner: 'grant', frame: 'upholstered', head: '#8a8a8e', c: '#e8e8e6', c2: '#8a8a8e', name: "Grant's bed", desc: 'Grey linen, ironed on the bed by the housekeeper every morning. Slept on, never in.' }),
     F('nightstand', 5, 2, 1, 1, { wood: 'black', things: ['keys', 'glass'], name: 'The other nightstand', desc: 'The keys to a bulletproof Range Rover he has never needed. It reassures him.' }),
-    F('closet', 6, 2, 3, 1, { id: 'grant_closet', owner: 'grant', wood: 'black', clothes: ['#e8e8e6', '#e8e8e6', '#e8e8e6', '#e8e8e6', '#e8e8e6'], name: 'A walk-in closet', desc: 'Identical shirts, identical shirts, identical shirts.',
+    F('closet', 7, 2, 3, 1, { id: 'grant_closet', owner: 'grant', wood: 'black', clothes: ['#e8e8e6', '#e8e8e6', '#e8e8e6', '#e8e8e6', '#e8e8e6'], name: 'A walk-in closet', desc: 'Identical shirts, identical shirts, identical shirts.',
       acts: [{ t: 'Count the shirts', say: ['Thirty-one identical white shirts, and an empty hanger. You find the thirty-second later, on Lola\'s floor.'] }] }),
-    F('plant', 9, 2, 1, 1, { kind: 'fiddle', pot: '#2a2a2e' }), F('rug', 2, 5, 5, 2, { pattern: 'stripe', c: '#c9ccd2', c2: '#8a8a8e' }),
-    F('armchair', 1, 6, 1, 1, { facing: 'right', c: '#8a8a8e', cushion: '#e8e8e6', name: 'A chair turned to the window', desc: 'Turned to face the dunes. A pair of binoculars on the seat. For the birds, he says.',
+    F('plant', 1, 6, 1, 1, { kind: 'fiddle', pot: '#2a2a2e' }), F('rug', 2, 5, 5, 2, { pattern: 'stripe', c: '#c9ccd2', c2: '#8a8a8e' }),
+    F('armchair', 6, 2, 1, 1, { facing: 'up', c: '#8a8a8e', cushion: '#e8e8e6', name: 'A chair turned to the window', desc: 'Turned to face the dunes. A pair of binoculars on the seat. For the birds, he says.',
       acts: [{ t: 'Look through the binoculars', say: ['Dune grass, a snow fence, the sea. Only sand. Only a view. Only sand.'] }] }),
     F('sculpture', 9, 5, 1, 1, { kind: 'bust', c: '#e8e8e6', name: 'A marble head', desc: 'Roman, bought with the house, like everything else in it. Including, Lola says, her.' }),
     F('floor_lamp', 1, 7), F('chaise', 6, 6, 2, 1, { c: '#8a8a8e', name: 'A grey chaise', desc: 'Where he takes calls from London at four in the morning, sitting bolt upright on a piece of furniture designed for lying down.' }),
@@ -802,53 +821,70 @@ const hallowayHouse = { // grey, cold and perfect; Lola has filled the guest roo
 
 const dotsDiner = { // red vinyl booths, neon, pie, a jukebox, a waitress who never asks questions; a cot in the back
   id: 'dots_diner', name: "Dot's Diner", floor: 'linoleum', cap: '#2a2a2e', wall: { paper: 'tile', c: '#f4f0e8' }, curtain: '#c8283a',
-  ...plan({ w: 24, h: 12, rooms: [
+  ...plan({ w: 28, h: 12, rooms: [
     { name: "Dot's Diner", x: 1, y: 2, w: 13, h: 9 },
-    { name: 'The shower room', x: 20, y: 7, w: 3, h: 4, floor: 'checker', wall: { paper: 'tile', c: '#f2dcd8' } },
-    { name: 'The back room', x: 15, y: 2, w: 4, h: 9, floor: 'pine', wall: { paper: 'floral', c: '#f2e8dc', c2: '#c8283a' }, spare: true } ],
-    doors: [[14, 8], [19, 8]], windows: [[2, 1], [6, 1], [16, 1], [21, 5]], exits: { A: [[7, 11]] } }),
+    { name: "Dot's room", owner: 'dot', x: 15, y: 2, w: 4, h: 4, floor: 'pine', wall: { paper: 'floral', c: '#f2e8dc', c2: '#c8283a' }, curtain: '#c8283a' },
+    { name: "Bonnie's room", owner: 'bonnie', x: 20, y: 2, w: 3, h: 4, floor: 'pine', wall: { paper: 'stripe', c: '#f8eef0', c2: '#f2c6d2' }, curtain: '#f2c6d2' },
+    { name: 'The back hall', x: 15, y: 8, w: 8, h: 3, floor: 'linoleum', wall: { paper: 'tile', c: '#f2e8dc' }, spare: true },
+    { name: 'The washroom', x: 24, y: 7, w: 3, h: 4, floor: 'checker', wall: { paper: 'tile', c: '#f2dcd8' } } ],
+    doorsV: [[16, 6], [21, 6]], doors: [[14, 9], [23, 9]], windows: [[2, 1], [5, 1], [17, 1], [21, 1], [26, 5]], exits: { A: [[7, 11]] } }),
   furniture: [
-    F('counter', 1, 2, 7, 1, { id: 'dots_counter', c: '#c8283a', top: '#e8e8e8', things: ['coffee', 'icecream', 'coffee', 'croissant'], shelf: true, name: 'The counter', desc: 'Chrome, red vinyl stools, a pie under a glass dome. Coffee that never runs out.',
-      acts: [{ t: 'Ask Dot a question', say: ['She refills your cup and says nothing at all. It is the kindest answer you have had all week.', 'Dot looks at you over her glasses for a long moment, then slides a slice of pie across. "On the house." That is the answer.'] }] }),
-    F('counter', 8, 2, 1, 1, { c: '#c8283a', top: '#e8e8e8', things: ['icecream'], name: "Bonnie's ice-cream station", desc: 'Two scoops, a flake, and a cone that never drips. Almost never.',
-      acts: [{ t: 'Ask for extra sprinkles', mood: 3, say: ['Bonnie gives you extra without a word. Everyone\'s sadder in July, she says; sprinkles are the least she can do.'] }] }),
-    F('pastry_case', 9, 2, 3, 1, { c: '#c8283a', name: 'Pie', desc: 'Cherry, blueberry, Key lime, and a coconut cream that sells out by noon.',
-      acts: [{ t: 'Order the coconut cream', day: true, mood: 4, energy: 3, say: ['The last slice, by some miracle. It tastes like being nine years old and forgiven for something.'], night: ['Sold out since noon. It always is. Dot gives you cherry and tells you it\'s better. It isn\'t, quite.'] }] }),
+    // the line along the back wall: the griddle, the coffee, the pie fridge; Dot works the aisle between it and the counter
+    F('stove', 1, 2, 2, 1, { c: '#c9ccd2', pot: true, name: 'The griddle', desc: 'Forty years of bacon seasoning on a slab of steel. Eggs any way, pancakes, a cheeseburger that has ended several diets.',
+      acts: [{ t: 'Ask for eggs, any way', mood: 3, energy: 4, say: ['Over easy, without being asked how. Dot slides the plate along the counter and it stops exactly in front of you.'] }] }),
+    F('counter', 3, 2, 3, 1, { c: '#c8283a', top: '#e8e8e8', sink: true, things: ['coffee', 'coffee', 'croissant'], name: 'The coffee station', desc: 'Two glass pots, one always full, one always nearly. The third is somewhere in the sink.' }),
+    F('fridge', 6, 2, 1, 1, { c: '#e8f0ec', notes: true, name: 'The pie fridge', desc: 'Tomorrow\'s pies, a jug of cream, and a note in Dot\'s hand: BONNIE — NO.' }),
+    F('counter', 7, 2, 2, 1, { c: '#c8283a', top: '#e8e8e8', things: ['icecream', 'glass'], name: 'The soda fountain', desc: 'Chrome taps for cola and root beer, a tub of sprinkles, and the scoop Bonnie will not let anyone else touch.' }),
+    F('shelves', 9, 2, 1, 1, { goods: 'pantry', wood: 'white', name: 'Plates and cups', desc: 'Thick white china with a red stripe, chipped in the same places for thirty years, and a stack of to-go cups nobody uses.' }),
     F('jukebox', 12, 2, 1, 1, { id: 'dots_jukebox', name: 'The jukebox', desc: 'Patsy Cline, the Ronettes, and one Springsteen song that someone plays at two in the morning, every night, for reasons of their own.',
       acts: [{ t: 'Play B-17', mood: 3, say: ['Patsy Cline, "Crazy." Behind the counter, Dot sings the harmony under her breath without looking up.'] }] }),
-    F('fridge', 13, 2, 1, 1, { c: '#e8f0ec', notes: true, name: 'The pie fridge', desc: 'Tomorrow\'s pies, a jug of cream, and a note in Dot\'s hand: BONNIE — NO.' }),
-    F('stool', 2, 4, 1, 1, { id: 'dots_stool_1', c: '#c8283a' }), F('stool', 4, 4, 1, 1, { id: 'dots_stool_2', c: '#c8283a' }), F('stool', 6, 4, 1, 1, { id: 'dots_stool_3', c: '#c8283a' }), F('stool', 8, 4, 1, 1, { c: '#c8283a' }),
-    F('stool', 10, 5, 1, 1, { c: '#c8283a' }), F('table', 11, 5, 1, 1, { round: true, c: '#e8e8e8', things: ['coffee', 'icecream'] }), F('stool', 12, 5, 1, 1, { c: '#c8283a' }),
-    F('telephone', 13, 5, 1, 1, { c: '#c8283a', name: 'A payphone', desc: 'A dime a call. The number is written on a hundred matchbooks.',
+    // the counter, with the stools pulled up to it
+    F('counter', 1, 4, 6, 1, { id: 'dots_counter', c: '#c8283a', top: '#e8e8e8', things: ['coffee', 'icecream', 'coffee', 'croissant'], name: 'The counter', desc: 'Chrome, red vinyl stools, a pie under a glass dome. Coffee that never runs out.',
+      acts: [{ t: 'Ask Dot a question', say: ['She refills your cup and says nothing at all. It is the kindest answer you have had all week.', 'Dot looks at you over her glasses for a long moment, then slides a slice of pie across. "On the house." That is the answer.'] }] }),
+    F('counter', 7, 4, 1, 1, { c: '#c8283a', top: '#e8e8e8', things: ['icecream'], name: "Bonnie's ice-cream station", desc: 'Two scoops, a flake, and a cone that never drips. Almost never.',
+      acts: [{ t: 'Ask for extra sprinkles', mood: 3, say: ['Bonnie gives you extra without a word. Everyone\'s sadder in July, she says; sprinkles are the least she can do.'] }] }),
+    F('pastry_case', 8, 4, 2, 1, { c: '#c8283a', name: 'Pie', desc: 'Cherry, blueberry, Key lime, and a coconut cream that sells out by noon.',
+      acts: [{ t: 'Order the coconut cream', day: true, mood: 4, energy: 3, say: ['The last slice, by some miracle. It tastes like being nine years old and forgiven for something.'], night: ['Sold out since noon. It always is. Dot gives you cherry and tells you it\'s better. It isn\'t, quite.'] }] }),
+    F('stool', 2, 5, 1, 1, { id: 'dots_stool_1', facing: 'up', c: '#c8283a' }), F('stool', 4, 5, 1, 1, { id: 'dots_stool_2', facing: 'up', c: '#c8283a' }), F('stool', 6, 5, 1, 1, { id: 'dots_stool_3', facing: 'up', c: '#c8283a' }), F('stool', 8, 5, 1, 1, { facing: 'up', c: '#c8283a' }),
+    F('stool', 10, 5, 1, 1, { facing: 'right', c: '#c8283a' }), F('table', 11, 5, 1, 1, { round: true, c: '#e8e8e8', things: ['coffee', 'icecream'] }), F('stool', 12, 5, 1, 1, { facing: 'left', c: '#c8283a' }),
+    F('telephone', 13, 2, 1, 1, { c: '#c8283a', name: 'A payphone', desc: 'A dime a call. The number is written on a hundred matchbooks.',
       acts: [{ t: 'Read the numbers on the wall', say: ['Scratched into the paint round the phone: taxis, a bail bondsman, "Tina call me", and one number gone over so many times in biro it has worn through to the plaster.'] }] }),
     F('booth', 1, 7, 3, 1, { id: 'dots_booth_1', things: ['coffee', 'icecream'], name: 'The window booth', desc: 'Where the lifeguards eat at six with their hair still wet.' }), F('booth', 5, 7, 3, 1, { id: 'dots_booth_2', things: ['croissant', 'coffee'] }),
     F('booth', 9, 7, 3, 1, { id: 'dots_booth_3', things: ['coffee', 'cigarettes'], name: 'The back booth', desc: 'The booth where nobody can see you from the door.',
       acts: [{ t: 'Carve your initials under the table', say: ['You find a space between a heart, a phone number and "LD 4 ever" and add yours. Dot will pretend not to know.'] }] }),
     F('booth', 1, 9, 3, 1, { things: ['icecream', 'coffee'] }), F('booth', 10, 9, 3, 1, { things: ['coffee', 'croissant'] }),
-    F('boxes', 13, 9, 1, 1, { colors: ['#e8dcc8', '#c8283a', '#f4f0e8'], name: 'Lost and found', desc: 'A shoebox behind the register marked DON\'T ASK.',
+    F('boxes', 13, 7, 1, 1, { colors: ['#e8dcc8', '#c8283a', '#f4f0e8'], name: 'Lost and found', desc: 'A shoebox behind the register marked DON\'T ASK.',
       acts: [{ t: 'Look through it', say: ['Forty pairs of sunglasses, a single pearl earring, a christening bracelet, a man\'s wedding ring and a set of keys on a lobster keyring. Dot does not ask. That is the rule.'] }] }),
     F('umbrella_stand', 6, 10, 1, 1, { name: 'Forgotten umbrellas', desc: 'Every umbrella anyone has ever left at Dot\'s, which on the East End is a great many. Help yourself; everyone does.' }),
     F('plant', 13, 10, 1, 1, { kind: 'palm', pot: '#c8283a' }), F('pendant', 2, 9, 1, 1), F('pendant', 6, 9, 1, 1), F('pendant', 10, 9, 1, 1), F('pendant', 4, 4, 1, 1), F('pendant', 8, 4, 1, 1),
-    // the back room: Dot's bed, the cot she keeps for anyone who needs it
-    F('cot', 15, 2, 2, 2, { id: 'dots_cot', spare: true, c: '#c8283a', name: 'A cot in the back', desc: 'Dot keeps it for anyone who needs it. No questions.' }),
-    F('bed', 17, 2, 2, 3, { id: 'dot_bed', alias: ['bonnie_bed'], frame: 'iron', c: '#f6f2ea', c2: '#c8283a', throw: '#f2e8dc', name: "Dot's bed", desc: 'A red quilt washed so often it has gone pink. Whoever is closing sleeps on the side nearest the door.' }),
-    F('radio', 15, 6, 1, 1, { name: 'A transistor radio', desc: 'The ball game, low, every night of the season.',
+    // Dot's room behind the diner: her bed, her chair, the books done at three in the morning
+    F('closet', 15, 2, 1, 1, { clothes: ['#c8283a', '#ffffff', '#7fa0c8'], name: 'The uniforms', desc: 'Three pink, three blue, and one good dress for funerals and the Fourth of July.' }),
+    F('nightstand', 16, 2, 1, 1, { things: ['clock', 'glass'], name: 'Her nightstand', desc: 'An alarm clock she has never once needed, and her reading glasses in a glass of water, which is not what the glass is for.' }),
+    F('bed', 17, 2, 2, 3, { id: 'dot_bed', owner: 'dot', frame: 'iron', c: '#f6f2ea', c2: '#c8283a', throw: '#f2e8dc', name: "Dot's bed", desc: 'A red quilt washed so often it has gone pink, and a mattress that has learned the shape of one tired woman.' }),
+    F('rug', 15, 3, 2, 2, { c: '#f2e8dc', c2: '#c8283a' }),
+    F('radio', 15, 3, 1, 1, { name: 'A transistor radio', desc: 'The ball game, low, every night of the season.',
       acts: [{ t: 'Find the ball game', mood: 2, say: ['The Mets, losing, very quietly. Dot says the losing is the best part. It keeps you humble.'] }] }),
-    F('rug', 15, 6, 4, 2, { c: '#f2e8dc', c2: '#c8283a' }),
-    F('table', 17, 6, 1, 1, { round: true, things: ['coffee', 'ashtray'], name: "Dot's table", desc: 'Where she does the books at three in the morning, a pot of coffee at her elbow and her shoes off.',
+    F('table', 15, 4, 1, 1, { round: true, things: ['coffee', 'ashtray'], name: "Dot's table", desc: 'Where she does the books at three in the morning, a pot of coffee at her elbow and her shoes off.',
       acts: [{ t: 'Pour a coffee and wait', time: 20, energy: 2, say: ['You pour one and wait, the way Dot does. Nobody comes. It is surprisingly restful.'] }] }),
-    F('armchair', 18, 6, 1, 1, { c: '#c8283a', cushion: '#f2e8dc', name: 'Her chair', desc: 'Red vinyl, split on one arm and mended with tape from the kitchen.' }),
-    F('closet', 17, 9, 2, 1, { clothes: ['#c8283a', '#ffffff', '#7fa0c8'], name: 'The uniforms', desc: 'Three pink, three blue, and one good dress for funerals and the Fourth of July.' }),
-    F('shelves', 15, 9, 2, 1, { goods: 'pantry', name: 'The stores', desc: 'Ketchup in bulk, coffee in bulk, sugar in bulk, and a whole shelf of pie tins.' }),
-    // the shower room off the back: pink tiles from 1961, a shower that takes a quarter turn and a prayer, the uniforms drip-drying
-    F('toilet', 20, 7, 1, 1), F('basin', 21, 7, 1, 1, { things: ['lipstick', 'glass'], name: 'The basin', desc: 'A coral lipstick worn to a slant, a cake of soap that smells of fryer oil whatever you do, and a hairnet hanging off the mirror like a little ghost.' }),
-    F('towel', 22, 7, 1, 1, { c: '#c8283a' }), F('rug', 20, 9, 1, 1, { c: '#f2e8dc', c2: '#c8283a' }), F('plant', 20, 10, 1, 1, { kind: 'fern', pot: '#c8283a' }),
-    F('tub', 21, 9, 2, 2, { kind: 'shower', tile: '#f0d4d0', taps: 'chrome', towel: '#7fa0c8', use: 'shower', name: 'The shower', desc: 'Pink tiles from 1961, a curtain with flamingos on it, and a pink uniform drip-drying over the rail for the morning shift.',
-      acts: [{ t: 'Wash off the night shift', time: 10, wet: true, fresh: 55, mood: 3, say: ['Coffee, bacon, cigarettes and somebody else\'s heartbreak, all down the drain. Through the wall, the jukebox starts Patsy Cline again. You hum along. Everyone does.'] }] }),
+    F('armchair', 15, 5, 1, 1, { facing: 'up', c: '#c8283a', cushion: '#f2e8dc', name: 'Her chair', desc: 'Red vinyl, split on one arm and mended with tape from the kitchen.' }),
+    // Bonnie's room, the old pantry: a single bed, sundresses on a rail, a jar of sprinkles for emergencies
+    F('rail', 20, 2, 1, 1, { clothes: ['#f2c6d2', '#ffffff', '#7fa0c8'], name: 'Her rail', desc: 'Two pink uniforms, a sundress for her day off, and a cardigan Dot knitted that she wears to bed.' }),
+    F('nightstand', 21, 2, 1, 1, { things: ['icecream', 'book'], lampC: '#f2c6d2', name: 'Her nightstand', desc: 'A jar of rainbow sprinkles, a library book about Paris, and a postcard of the Eiffel Tower used as a bookmark.' }),
+    F('bed', 22, 2, 1, 3, { id: 'bonnie_bed', owner: 'bonnie', frame: 'iron', wood: 'white', c: '#ffffff', c2: '#f2c6d2', throw: '#7fd2ff', name: "Bonnie's bed", desc: 'A single iron bed in what used to be the pantry. It still smells faintly of vanilla, which she says is the best thing about it.' }),
+    F('mirror_stand', 20, 4, 1, 1), F('plant', 20, 5, 1, 1, { kind: 'fern', pot: '#f2c6d2' }), F('rug', 21, 3, 1, 2, { c: '#f8eef0', c2: '#7fd2ff' }),
+    // the back hall: the stores, a cot for anyone who needs it, the washroom at the end
     F('boxes', 15, 10, 1, 1, { name: 'Napkins, straws, ketchup' }), F('boxes', 16, 10, 1, 1, { colors: ['#f2e4e4', '#c8283a', '#f4ecd8'], name: 'Christmas decorations', desc: 'Up the day after Thanksgiving, down the day after Valentine\'s. Dot is not a woman of half measures.' }),
+    F('shelves', 17, 10, 2, 1, { goods: 'pantry', name: 'The stores', desc: 'Ketchup in bulk, coffee in bulk, sugar in bulk, and a whole shelf of pie tins.' }),
+    F('cot', 19, 9, 2, 2, { id: 'dots_cot', spare: true, c: '#c8283a', name: 'A cot in the back', desc: 'Dot keeps it for anyone who needs it. No questions.' }),
+    F('boxes', 21, 10, 1, 1, { colors: ['#c8283a', '#f4f0e8', '#e8dcc8'], name: 'Pie tins', desc: 'Stacked to the light switch. Every one of them has been to a church supper and come back.' }),
+    // the washroom: pink tiles from 1961, a shower that takes a quarter turn and a prayer, the uniforms drip-drying
+    F('toilet', 24, 7, 1, 1), F('basin', 25, 7, 1, 1, { things: ['lipstick', 'glass'], name: 'The basin', desc: 'A coral lipstick worn to a slant, a cake of soap that smells of fryer oil whatever you do, and a hairnet hanging off the mirror like a little ghost.' }),
+    F('towel', 26, 7, 1, 1, { c: '#c8283a' }), F('rug', 24, 8, 1, 1, { c: '#f2e8dc', c2: '#c8283a' }), F('plant', 24, 10, 1, 1, { kind: 'fern', pot: '#c8283a' }),
+    F('tub', 25, 9, 2, 2, { kind: 'shower', tile: '#f0d4d0', taps: 'chrome', towel: '#7fa0c8', use: 'shower', name: 'The shower', desc: 'Pink tiles from 1961, a curtain with flamingos on it, and a pink uniform drip-drying over the rail for the morning shift.',
+      acts: [{ t: 'Wash off the night shift', time: 10, wet: true, fresh: 55, mood: 3, say: ['Coffee, bacon, cigarettes and somebody else\'s heartbreak, all down the drain. Through the wall, the jukebox starts Patsy Cline again. You hum along. Everyone does.'] }] }),
   ],
   decor: [Wd('neon', 4, 2, { text: "Dot's", c: '#ff4f6a' }), Wd('menu', 10, 2, { name: 'The menu board', desc: 'Eggs any way, pancakes, a cheeseburger, PIE, and at the bottom in Dot\'s own hand: "Crying: no charge."' }), Wd('neon', 7, 2, { text: 'PIE', c: '#7fd2ff' }), Wd('painting', 12, 2, { style: 'poster', bg: '#2a4a7a', h: 18 }),
-    Wd('polaroids', 17, 2, { n: 6, name: 'Polaroids of regulars', desc: 'Thirty years of faces at the counter, pinned up by Dot. Nobody is labelled. She knows every one.' }), Wd('cross', 18, 2)],
+    Wd('polaroids', 18, 2, { n: 6, name: 'Polaroids of regulars', desc: 'Thirty years of faces at the counter, pinned up by Dot. Nobody is labelled. She knows every one.' }), Wd('cross', 16, 2), Wd('polaroids', 20, 2, { n: 3, name: 'Photo-booth strips', desc: 'Bonnie and two girls from the motel, pulling faces at the Southampton fair. The last frame is just three blurs, laughing.' }), Wd('mirror', 25, 7)],
 };
 
 const saint = { // a deconsecrated whaling church: stained glass, pews, Dex in the DJ booth where the altar was
@@ -858,7 +894,7 @@ const saint = { // a deconsecrated whaling church: stained glass, pews, Dex in t
     { name: 'The bathroom', x: 1, y: 13, w: 5, h: 3, floor: 'tile', wall: { paper: 'tile', c: '#c8a0b4' } },
     { name: 'The narthex', x: 7, y: 13, w: 7, h: 3, floor: 'checker', wall: { paper: 'stone', c: '#6a6270' } },
     { name: 'The VIP room', x: 15, y: 13, w: 6, h: 3, floor: 'carpet', wall: { paper: 'velvet', c: '#5a2a4a' } } ],
-    doorsV: [[1, 11], [10, 11], [11, 11], [20, 11]], windows: [[3, 1], [7, 1], [14, 1], [18, 1]], exits: { A: [[10, 16], [11, 16]] } }),
+    doorsV: [[1, 11], [10, 11], [11, 11], [20, 11]], windows: [[2, 1], [6, 1], [15, 1], [19, 1]], exits: { A: [[10, 16], [11, 16]] } }),
   floorColor: { carpet: '#6a2a4a' },
   furniture: [
     // the nave: DJ at the altar, pews for sitting out, a dance floor under the chandelier
@@ -884,7 +920,7 @@ const saint = { // a deconsecrated whaling church: stained glass, pews, Dex in t
     // the bathroom, where secrets are traded
     F('basin', 2, 13, 2, 1, { c: '#c8a0b4', things: ['lipstick'], name: 'The bathroom mirror', desc: 'Where secrets are traded. The lock on the door doesn\'t work, which everyone knows.',
       acts: [{ t: 'Fix your lipstick and listen', polish: 2, say: ['Two girls at the other basin, mid-whisper: "...he told her he was in London..." They catch your eye in the mirror and switch to talking about shoes.'] }] }),
-    F('basin', 4, 13, 2, 1, { c: '#c8a0b4', things: ['perfume', 'lipstick'] }), F('chaise', 3, 15, 2, 1, { c: '#f2a8c0', name: 'A pink chaise', desc: 'Where somebody is always crying, and somebody else is always holding their hair.' }), F('plant', 5, 15, 1, 1, { kind: 'orchid' }),
+    F('basin', 4, 13, 2, 1, { c: '#c8a0b4', things: ['perfume', 'lipstick'] }), F('toilet', 4, 15, 1, 1), F('toilet', 5, 15, 1, 1), F('chaise', 2, 15, 2, 1, { c: '#f2a8c0', name: 'A pink chaise', desc: 'Where somebody is always crying, and somebody else is always holding their hair.' }), F('plant', 1, 15, 1, 1, { kind: 'orchid' }),
     // the narthex: the coat check and the line
     F('counter', 7, 13, 2, 1, { c: '#2a1a2a', top: '#3a2a3a', things: ['cigarettes', 'glass'], name: 'The coat check', desc: 'A girl with a ticket book and a very good memory.',
       acts: [{ t: 'Check your coat', say: ['She takes it, hands you ticket 113 and says, without looking up, "Left-hand pews are free. Don\'t sit by the hedge-fund one, he cries."'] }] }),
@@ -900,26 +936,32 @@ const saint = { // a deconsecrated whaling church: stained glass, pews, Dex in t
 
 const barnStudio = { // a converted barn: a wall of mirrors, two barres, a piano and a chandelier
   id: 'barn_studio', name: 'The Barn Studio', floor: 'pine', cap: '#2e2620', wall: { paper: 'boards', c: '#c8b090' }, curtain: '#f2ece2',
-  ...plan({ w: 16, h: 10, rooms: [{ name: 'The Barn Studio', x: 1, y: 2, w: 14, h: 7 }], windows: [[1, 1], [14, 1]], exits: { A: [[7, 9], [8, 9]] } }),
+  ...plan({ w: 20, h: 10, rooms: [{ name: 'The Barn Studio', x: 1, y: 2, w: 14, h: 7 }, { name: 'The changing room', x: 16, y: 2, w: 3, h: 7, floor: 'tile', wall: { paper: 'boards', c: '#e8dcc8' } }], doors: [[15, 5]], windows: [[1, 1], [14, 1], [18, 1]], exits: { A: [[7, 9], [8, 9]] } }),
   furniture: [F('barre', 1, 2, 6, 1, { id: 'barre_1', name: 'The long barre', desc: 'Worn pale in two places: where Isla stands and where Tatiana stands, exactly as far apart as the barre allows.' }),
     F('barre', 9, 2, 5, 1, { id: 'barre_2', name: 'The children\'s barre', desc: 'Lower, with small handprints in the varnish. The Saturday class hangs on to it like a ship\'s rail.' }),
     F('towel', 14, 2, 1, 1, { name: 'Towels', desc: 'For the faces, not the floors. Madame is very clear about this.' }),
     F('chandelier', 7, 7, 1, 1, { name: 'A chandelier in a barn', desc: 'From a ballroom in Newport, hung from a hay beam. Very Hamptons.' }),
     F('piano', 1, 6, 3, 2, { upright: true, id: 'studio_piano', things: ['flowers'], name: 'The studio piano', desc: 'An old upright painted barn red. The pedal squeaks on every grand jeté.',
       acts: [{ t: 'Play for the children\'s class', time: 15, mood: 3, say: ['Something bouncy in two-four. You can almost hear a very small girl in a pink cardigan fall over, get up and curtsy.'] }] }),
-    F('armchair', 4, 7, 1, 1, { c: '#a86a7a', name: 'The mothers\' chair', desc: 'Where the mothers sit, one at a time, by rota, and watch their daughters\' feet as if their lives depended on it.',
+    F('armchair', 4, 7, 1, 1, { facing: 'up', c: '#a86a7a', name: 'The mothers\' chair', desc: 'Where the mothers sit, one at a time, by rota, and watch their daughters\' feet as if their lives depended on it.',
       acts: [{ t: 'Sit with the mothers', say: ['You sit very straight and watch an imaginary daughter\'s turnout. It is, you discover, unbearable.'] }] }),
-    F('bench', 5, 7, 2, 1),
+    F('bench', 5, 7, 2, 1, { facing: 'up' }),
     F('boxes', 1, 8, 1, 1, { colors: ['#f2c8c8', '#f6efe4', '#e8d0d8'], name: 'Shoe boxes, every size', desc: 'Pink satin from a child\'s one to a woman\'s nine. Madame fits the children herself, pressing each toe and saying "Ah" in a tone that means nothing good.' }),
     F('record_player', 13, 8, 1, 1, { wood: 'pine', name: 'The class record player', desc: 'Scratched LPs of piano accompaniment, labelled PLIÉS, TENDUS, ADAGIO, GRAND ALLEGRO in felt pen.',
       acts: [{ t: 'Put on the adagio', mood: 3, say: ['A slow piano in three-four. Without deciding to, your arms go up into fifth.'] }] }),
-    F('bench', 12, 7, 2, 1), F('secret', 13, 6, 1, 1, { kind: 'ballet_bag', c: '#f2c8c8', name: 'A forgotten ballet bag' }),
+    F('bench', 12, 7, 2, 1, { facing: 'up' }), F('secret', 13, 6, 1, 1, { kind: 'ballet_bag', c: '#f2c8c8', name: 'A forgotten ballet bag' }),
     F('rail', 9, 8, 3, 1, { clothes: ['#f2c8c8', '#ffffff', '#f2c8c8', '#e8d0d8', '#1d1a1c'], name: 'Costumes for the recital', desc: 'Tulle in plastic, each skirt pinned with a name.',
       acts: [{ t: 'Read the names', say: ['LILY, MAISIE, POPPY, CHLOE, each pinned in pink. The smallest skirt says BEA (4) and has a bow on it nobody asked for.'] }] }),
     F('trunk', 14, 4, 1, 1, { c: '#8a5a3a', name: 'The lost-property trunk', desc: 'Everything left behind after class since the barn was a barn.',
       acts: [{ t: 'Lift the lid', say: ['Leg warmers, one ballet flat, hair nets, a hymn book, and a cardigan labelled in a mother\'s hand with the name of a girl who must be thirty by now.'] }] }),
-    F('coat_stand', 12, 8, 1, 1, { coats: ['#f2c8c8', '#1d1a1c'] }), F('plant', 14, 8, 1, 1, { kind: 'fern' }), F('plant', 14, 6, 1, 1, { kind: 'palm' })],
-  decor: [Wd('mirror', 3, 2), Wd('mirror', 4, 2), Wd('mirror', 5, 2), Wd('mirror', 6, 2), Wd('mirror', 7, 2, { name: 'A wall of mirrors', desc: 'Nine old mirrors from nine different houses, screwed to the boards. Each one flatters a different part of you, and none of them flatters your feet.' }), Wd('mirror', 8, 2), Wd('mirror', 9, 2), Wd('mirror', 10, 2), Wd('mirror', 11, 2), Wd('pointe_shoes', 13, 2), Wd('pointe_shoes', 2, 2)],
+    F('coat_stand', 12, 8, 1, 1, { coats: ['#f2c8c8', '#1d1a1c'] }), F('plant', 14, 8, 1, 1, { kind: 'fern' }), F('plant', 14, 6, 1, 1, { kind: 'palm' }),
+    // the changing room through the side door: a basin, pegs for coats and ballet bags, a loo for the Saturday class
+    F('basin', 16, 2, 1, 1, { things: ['brush', 'glass'], name: 'The basin', desc: 'Hairpins in a saucer, a can of hairspray strong enough to hold a bun through a hurricane, and a plaster for every size of blister.' }),
+    F('towel', 17, 2, 1, 1, { c: '#f2c8c8' }), F('shelves', 18, 2, 1, 1, { goods: 'linens', wood: 'pine', name: 'Cubbies', desc: 'A cubby for every girl in the Saturday class, each with a name in pink tape. One just says BEA (4).' }),
+    F('rail', 18, 4, 1, 1, { clothes: ['#1d1a1c', '#f2c8c8', '#1d1a1c'], name: 'Pegs', desc: 'Cardigans, leg warmers, and three ballet bags on one peg, as always.' }),
+    F('bench', 16, 7, 2, 1, { wood: 'pine', name: 'The changing bench', desc: 'Where pointe shoes come off at the end of class and everybody looks at everybody else\'s feet and says nothing.' }),
+    F('toilet', 18, 8, 1, 1), F('plant', 18, 6, 1, 1, { kind: 'fern' })],
+  decor: [Wd('mirror', 16, 2), Wd('mirror', 3, 2), Wd('mirror', 4, 2), Wd('mirror', 5, 2), Wd('mirror', 6, 2), Wd('mirror', 7, 2, { name: 'A wall of mirrors', desc: 'Nine old mirrors from nine different houses, screwed to the boards. Each one flatters a different part of you, and none of them flatters your feet.' }), Wd('mirror', 8, 2), Wd('mirror', 9, 2), Wd('mirror', 10, 2), Wd('mirror', 11, 2), Wd('pointe_shoes', 13, 2), Wd('pointe_shoes', 2, 2)],
 };
 
 export default [balletCottage, modelHouse, callowayCottage, glassHouse, devCabana, villaSole, ashbyCarriage, bookshop, lukeRoom, hallowayHouse, dotsDiner, saint, barnStudio];

@@ -39,7 +39,7 @@ export default [{
     // a mirror on a stand for the back of your head, a dress form in a silk cape
     F('mirror_stand', 4, 5, 1, 1, { name: 'The hand mirror stand', desc: 'For the back of your head, which you will only ever see here.' }),
     F('rug', 3, 4, 7, 3, { pattern: 'persian', c: '#f2dadc', c2: '#c87a8a' }),
-    F('chandelier', 6, 4, 2, 1),
+    F('chandelier', 6, 6, 1, 1),
     F('pendant', 2, 3, 1, 1, { c: GILT }), F('pendant', 10, 3, 1, 1, { c: GILT }),
     // by the door: the counter of little bottles, the velvet banquette, the magazines
     F('counter', 9, 7, 3, 1, { c: '#f4dce0', top: '#fbf4ea', things: ['perfume', 'lipstick', 'perfume', 'flowers', 'perfume'], name: 'The counter', desc: 'Lacquer the colour of a ballet slipper, a brass till, and a row of scents to try on your wrist on the way out.',
@@ -63,8 +63,8 @@ export default [{
       acts: [{ t: 'Take a shower', time: 10, wet: true, fresh: 55, mood: 2, say: ['The water is perfect, of course. Mireille would not have it otherwise.'] }] }),
   ],
   decor: [
-    Wd('neon', 3, 2, { w: 2, text: 'Coiffure', c: '#ff8aa8', name: 'A neon sign', desc: 'Pink script in the back wall\'s mirror, so from the chairs it reads backwards, which nobody minds.' }),
-    Wd('painting', 9, 2, { w: 2, colors: ['#f2d4da', '#fbf2ec', '#e8b4bc'], pw: 12, ph: 9, frame: GILT, name: 'A fashion plate', desc: 'A girl in a 1957 Balenciaga, her hair in a perfect French twist. Mireille points at it when a client asks for "something classic".' }),
+    Wd('neon', 5, 2, { text: 'Coiffure', c: '#ff8aa8', name: 'A neon sign', desc: 'Pink script in the back wall\'s mirror, so from the chairs it reads backwards, which nobody minds.' }),
+    Wd('painting', 8, 2, { colors: ['#f2d4da', '#fbf2ec', '#e8b4bc'], pw: 12, ph: 9, frame: GILT, name: 'A fashion plate', desc: 'A girl in a 1957 Balenciaga, her hair in a perfect French twist. Mireille points at it when a client asks for "something classic".' }),
     Wd('sconce', 1, 2), Wd('sconce', 12, 2), Wd('sconce', BX + 3, 2),
     Wd('polaroids', BX + 2, 2, { name: 'Paris', desc: 'The rue Cambon in the rain, and a girl with a broom in a salon doorway. It is her.' }),
   ],

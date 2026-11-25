@@ -1,6 +1,7 @@
 // Preview: any interior, photographed end to end (development only).
 //   dist/preview-room-<tag>.html?home=hart_house&hour=15        (all shots tiled to cover the whole home)
 //   &at=8,5;19,14                                               (or particular tiles to centre on)
+//   &grid=1 &cw=1400                                              (tile numbers over each shot; each shot drawn 1400px wide)
 import homes from '../../worlds/hamptons/data/homes.js';
 import palette from '../../worlds/hamptons/art/palette.js';
 import { buildInterior } from '../../engine/world/scene.js';
@@ -26,10 +27,15 @@ else {
   let shots = qs.get('at') ? qs.get('at').split(';').map(s => s.split(',').map(Number)) : [];
   if (!shots.length) { const sx = 20, sy = 10; for (let y = Math.min(6, sc.h / 2); y < sc.h + 4; y += sy) for (let x = Math.min(11, sc.w / 2); x < sc.w + 9; x += sx) shots.push([Math.min(x, sc.w - 6), Math.min(y, sc.h - 4)]); }
   for (const [x, y] of shots) {
-    const wrap = document.createElement('div'); const c = document.createElement('canvas'); c.style.width = '720px'; wrap.appendChild(c);
+    const wrap = document.createElement('div'); const c = document.createElement('canvas'); c.style.width = (qs.get('cw') || 720) + 'px'; wrap.appendChild(c);
     const cap = document.createElement('div'); cap.textContent = `centred on ${x},${y}`; wrap.appendChild(cap); document.body.appendChild(wrap);
     const view = makeView(c, { palette }); view.resize(1200, 675);
     view.draw(sc, { x: x * 16, y: y * 16 }, [], { season: 'summer', darkness: clock.darkness(), grade: clock.grade(), hour, weather: 'clear', drunk: 0, hangover: 0, day: 1, bloom: true }, 5000);
+    if (qs.get('grid')) { // &grid=1: tile numbers over the picture, for placing furniture
+      const g = c.getContext('2d'), k = c.width * view.zoom / view.VW, T = 16 * k; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.font = Math.round(T * .26) + 'px monospace'; g.lineWidth = 1;
+      for (let tx = 0; tx < sc.w; tx++) for (let ty = 0; ty < sc.h; ty++) { const px = (tx * 16 - view.cam.x) * k, py = (ty * 16 - view.cam.y) * k;
+        g.strokeStyle = 'rgba(0,255,255,.3)'; g.strokeRect(px, py, T, T); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(tx + ',' + ty, px + 3, py + T * .3 + 1); g.fillStyle = '#8ff'; g.fillText(tx + ',' + ty, px + 2, py + T * .3); }
+      g.restore(); }
   }
   document.title = 'ready';
 }
