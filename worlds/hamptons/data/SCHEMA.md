@@ -751,3 +751,31 @@ their `look.sex`), {said} what you said before; a capital ({X}, {Said}) for the 
   whoever you are, notes signed twice). `lines.nature.sense.weekdays`: "on Saturday" isn't said on a Saturday; `onlyAt` also
   takes "welcome back to". A venue's `words` are picked to fit the hour (give each hour it is open a greeting that fits).
 <!-- ==== /TALK ==== -->
+<!-- ==== TIDY ROOMS ==== -->
+## tidy.js (world.tidy): rooms that get messy, and putting things away
+The header of `tidy.js` documents every field (engine: `engine/sim/tidy.js`, drawn by `engine/render/mess.js`). In short:
+- `people.<castId>` (all sixteen): `tidy` (0 lives in drifts, 1 hospital corners), `drops` (what they leave about: kind →
+  weight), `lets` (friendship before they'd let you do their room; below zero: always), `takes` (friendship when you just
+  start while they watch), and their own words: `yes`, `no` (asked first), `caught` (you just start), `thanks` (done in
+  front of them), `noticed` (they come home to it; also their hello next time), `note` (written, after a day), `ritual`
+  (chatter while you fold, a friend who said yes), `again` (asked, once it's a habit), `pick` (one thing picked up in front
+  of them). Missing lines fall back to `react.messy | mid | neat` (by how tidy they are). `{name}` is you.
+- Everyone else: `base` + `roles[role]` + `traits[nature]` (lazy, party animals and night owls messier; workaholics, snobs,
+  early risers tidier). `drops.f` / `drops.m` may replace the engine's default kinds by sex.
+- `rate: { min, max, pow, shared, bath, guests }` (a day's mess), `events: { ready, drunk, hangover, party, breakup, fallout,
+  quarrel, moodLow, moodRate }` (bursts, scaled by 1 − tidiness).
+- `kinds.<kind>` (the painters in `render/mess.js`: dress, shirt, sweater, trousers, heels, loafers, bikini, towel, glasses,
+  ashtray, magazines, hairdryer, suitcase, bottle, records, papers, scarf): `name`, `desc` (its card), `goes` (closet, shoes,
+  bath, kitchen, shelf, vanity: where Put it away carries it, by `goes.<where>`: the pieces it goes into), `near` (the
+  pieces it is dropped by), `surface` (sometimes on a nightstand, side table, coffee table, desk), `vanity` (only on a
+  vanity), `from` (`'dress'`, `'top:shirt'`, `'shoes:heels'`: the owner's own wardrobe colours), `colors` (otherwise),
+  `sex`, `season`, `shared` (also in a sitting room), `bath` (also in a bathroom), `once` (one to a room), `mins`.
+- `staff: [{ scenes, days: 'all' | ['mon', …], at, skip: [room names], why, by }]`: a housekeeper's days; `guests: { sceneId:
+  rate }` (a hotel's rooms); `off: { scenes, rooms: ['scene#Room name'] }` (never messy, never tidied: Sloane's room).
+- `words` (the room's name card: spotless, tidy, lived in, a bit of a mess, a mess, a glorious mess), `lines` (the inner
+  voice: `away.<where>`, `pick`, `start`, `done`, `stopped`, `bed`, `bedDone`, `nothing`, `asleep`, `slept`, `comfort`),
+  `memory.tidied` (anyone's words for it, later), `rep.tidied` / `trust.tidied` (how the town takes it).
+- In a home's own data: the written clutter (`clutter`, `clothes_pile`, an open `suitcase`) is part of a room's mess: put
+  away, it comes back as the mess builds. An act marked `tidy: 'away'` (or `'pick'`) puts the piece away for real (Alix's
+  "Unpack it, finally", the red heels' "Carry them upstairs"). A bed's `messy` is only where it starts.
+<!-- ==== /TIDY ROOMS ==== -->

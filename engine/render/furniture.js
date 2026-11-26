@@ -822,8 +822,9 @@ export const ACTS = {
   surfboard: [{ t: 'Take it out on the water', day: true, fade: true, time: 120, mood: 14, energy: -20, hangover: 30, wet: true, say: ['Two hours past the break. Salt in your ears, nothing in your head. The best kind of quiet.', 'You catch three waves and lose the fourth spectacularly. Nobody saw. Probably.'], night: ['Not in the dark. Even you have rules.'] }],
   shopping_bags: [{ t: 'Look inside', say: ['Tissue paper, a silk something, a receipt you decide not to read.', 'Sandals, a scarf, a dress that looked different in the shop.'] }],
   leaning_art: [{ t: 'Peel back a corner of the paper', say: ['Gilt, a slice of painted sea, a signature you half recognise. You press the paper back down.'] }, { t: 'Turn the other one round', say: ['A girl in a white dress on a lawn, a hundred years ago. You turn her back to the wall, gently.'] }],
-  clutter: [{ t: 'Pick things up off the floor', time: 10, say: ['You fold three things and give up on the fourth.', 'A heel, a cardigan, a glass. You make a neat pile. It looks lonelier than the mess did.'] }],
-  clothes_pile: [{ t: 'Fold it', time: 10, say: ['Folded. It will be on the floor again by midnight.'] }],
+  // TIDY: `tidy` marks an act that puts the thing away for real (engine/sim/tidy.js: 'away' carries it where it goes, 'pick' picks it up)
+  clutter: [{ t: 'Pick it all up', tidy: 'away', time: 10, say: ['A heel, a cardigan, a glass: folded, hung, paired, put away. It looks lonelier than the mess did.', 'Everything off the floor and where it lives. The rug turns out to have a pattern.'] }],
+  clothes_pile: [{ t: 'Fold it', tidy: 'away', time: 10, say: ['Folded and put away. It will be on the floor again by midnight.'] }],
   suitcase: [{ t: 'Rummage through it', say: ['Swimsuits, a passport, a paperback, sand in the lining from some other summer.', 'Tissue paper and a pair of shoes still in their bag.'] }],
   trunk: [{ t: 'Lift the lid', say: ['Linen that smells of cedar, and a hatbox tied with ribbon.', 'Old programmes, a fan, a dance card with a name rubbed out.'] }],
   boxes: [{ t: 'Lift a lid', say: ['Tissue paper. Underneath, more tissue paper.'] }],
