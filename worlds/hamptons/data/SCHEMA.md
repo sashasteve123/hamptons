@@ -35,6 +35,9 @@ Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6
 | `friends.js` | Friendship with depth: stages, the things only friends do, inside jokes, covering for you, hurt and making up (FRIENDS) |
 | `games.js` | Things to actually play (tennis, croquet, dancing in time, a cocktail, the helm, plating), what the person with you says, and setting the table and seating your guests (GAMES) |
 | `converse.js` | The talk menu's few first and More…, and conversations that branch: their questions, your tone, how it lands, what they remember (TALK) |
+| `kin.js` | The families and the people back home: who belongs to whom, visits, family dinners at their own tables, letters and calls (some from away), what the families think of you (DEEP) |
+| `own.js` | A private life when you play someone: their diary's voice, their own secrets to keep or tell, money and worries, their day and what's expected (DEEP) |
+| `undercurrent.js` | Atmosphere and grief only: the memorial on the beach, the anniversary's quiet and its moment of silence, things almost said late at night (DEEP) |
 
 ## A core character (`characters/<id>.js`)
 
@@ -751,3 +754,64 @@ their `look.sex`), {said} what you said before; a capital ({X}, {Said}) for the 
   whoever you are, notes signed twice). `lines.nature.sense.weekdays`: "on Saturday" isn't said on a Saturday; `onlyAt` also
   takes "welcome back to". A venue's `words` are picked to fit the hour (give each hour it is open a greeting that fits).
 <!-- ==== /TALK ==== -->
+<!-- ==== DEEP ==== -->
+## kin.js (world.kin): the families, and the people back home
+
+Read by engine/sim/kin.js (`G.kin`). Since the Surge nobody new reaches the East End: families who visit are already here;
+anyone else is a letter (`away`).
+- `pace`: `letterGap` (days between letters to whoever you play), `approvalHour`, `romance` (the least romance a family's view
+  touches), `cool` / `warm` (a head's feeling for you that cools or warms it), `coolBy` / `warmBy` (a day). `words`, `mind`
+  (their card while they're with family: `lines.nature.mind.family`, merged).
+- `standing`: what a family sees in whoever you are, `{ castId or role: [tags] }` (old, new, local, artist, model, nobody).
+- `families: [{ id, name, members, children, heads }]`: `children` are the cast whose family it is (a dinner's `host`, whose romance
+  the `heads`' view touches). Sloane's family belong to the Vanderhaltes for kinship only (no visits, no dinners, no taste).
+- `people.<id>`: `taste` (tags ×4, the reputation's dimensions `kind wild glam heart reliable gossip generous snob` against what the
+  town says, `polish`, `sober`: how much drink counts against you, `base`) and `first: { warm, mild, cool }` (said on meeting you).
+- `intro`: `_` and `<castId>.<memberId>`: how a son or daughter introduces you (`{kin}`, `{name}`). `home`: your own family's
+  hello (`_`, `<memberId>._`, `<memberId>.<castId>`), used when a stranger's greeting would ask after "your mother".
+- `approval`: `cool` / `warm` and `<castId>.cool|warm`: the son or daughter saying what the family thinks of you (`{kin}`, `{them}`).
+- `visits: [{ id, who: [ids], host: castId, scene, where, when: [[weekday, from, to]], stay?, sleep?: [from, to], title, arrive, lines:
+  [[who|'host', words, [who, reply]?]], left: [a note if you were out] }]`.
+- `dinners: [{ id, name, short, where, scene, table?, days, at, until, family, host: [castIds], guests?, guestOdds? (in 10),
+  notOnAnniversary?, quorum?, invite?: { hour, f, r, text, by: { castId: text } }, sitText, take, stand, sitMine, takeMine,
+  beats: [[[who|'host'|'inner', words], ...], ...] (one set a week, in turn), step: { title, text, options }, as: { castId: { beats,
+  step } }, after?, missed?: { from, f, text: [] }, inner }]`. An option: `{ t, k: 'side'|'peace'|'quiet'|'keep'|'tell', f: { id|'host': n },
+  mem: { id: kind }, rep, trust, flag, mood, say: [who, words], inner, diary }`.
+- `away.<key>: { name, short, sign, color, title }`; `reply: [options]` for any letter from away. An option: `{ t, money?, mood?, f?, toast,
+  say, diary }`.
+- `letters.<castId>: [{ from: id | 'away:<key>', days?, season?, hour?, until?, text, call?: true | words, money?, mood?, replies? }]`.
+- `memory`: new memory kinds' words (`sat_in`), merged into `lines.memory`.
+
+## own.js (world.own): a private life when you play someone
+
+Read by engine/sim/own.js (`G.own`). Nothing here is a clue or the designer's hidden truth; secrets are each person's own, about
+themselves.
+- `words` (the Journal tab and the Now card), `react: { kind, sharp }` (a confidant's words by nature), `memory.confided`.
+- `diary`: the general voice: `open`, `saw: { love, friend, rival, family, met }` ({who}), `did.<kind>` (an event's words: kiss, date,
+  quarrel, dinner, dinner_missed, visit, met_family, letter, call, wrote_home, sent_home, allowance, rent, duty_done ({duty}), duty_missed,
+  told, kept, memorial, almost, silence, …), `place`, `home`, `party`, `swim`, `drunk`, `low`, `high`, `close`. People and feelings are
+  described; only events say what happened.
+- `people.<castId>` (all sixteen), `roles.<role>` for everyone else:
+  - `diary`: their own `open`, `about: { id: [lines] }`, `did`, `low`, `high`, `close`, `party`, `swim`, `drunk` (any left out fall back).
+  - `secrets: [{ id, tell ('Tell {who} about …'), need?, needR?, trust?: [ids], never?: [ids], say: [their words], react?: { id | kind |
+    sharp }, f?, r?, risk?, rumour?, diary?: { told }, asked?: { by: [ids], q, keep, tell, keepSay, afterKeep, tellSay, react, tellF,
+    keepF?, every?, hours?, diaryKeep } }]`.
+  - `money: { allowance?: { amt, day|days, hour, from: id | 'away:<key>', need?, text, toast?, sub? }, debt?: { amt, to, from: dutyId,
+    share, worry, clear }, send?: { day, hour, until, title, text, options: [{ t, amt, mood, say, diary }] }, rent?: { day, hour, amt, to,
+    paid, sub, owed, owedSub }, low?: { below, text } }`.
+  - `worry: [lines]` ({money}), `duties: [{ id, t, days, at, until, place | 'home', pay? | payRange?, must?, need?, with?, nudge, done,
+    missed, miss?: { from, f, text: [first, again], money? } }]` (hours before midnight), `ahead: { any, <weekday> }` (a morning thought),
+    `expect: [lines]`.
+
+## undercurrent.js (world.undercurrent): the absence, felt
+
+Read by engine/sim/undercurrent.js (`G.under`). Atmosphere and grief only: no new clue objects, no new facts, nobody seen leaving the
+flowers. Every Sloane-related line here is listed for the designer to check.
+- `anniversary: { season, day }`.
+- `memorial: { place, dx, dy, face, flowersAt, flowerDays, thinkEvery, sitMins, name, hint, ribbonColour, flowerColours, look, fresh,
+  wilted, winter, sit: { t, say }, shell, ribbon, leave, near }`.
+- `quiet: { hush (the share of small talk that waits), when: [{ hours, outdoor?, people?, lines }] }`.
+- `silence: { place, at, secs, face, r, start, end }`.
+- `almost: { gap, gapLively, annivGap, chance, drunk, near, lateFrom, lateTo, beat, theirOwn, notice, people: { castId: [[first, pullBack?]] } }`;
+  `after` (the inner voice, afterwards; {who}); `people.<castId>.memorial` (sitting with it).
+<!-- ==== /DEEP ==== -->

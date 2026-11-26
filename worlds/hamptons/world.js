@@ -35,6 +35,7 @@ import arcs from './data/arcs.js'; // ARCS: their own summers, choices that come
 import nights from './data/nights.js'; import friends from './data/friends.js'; // NIGHTS: big summer nights, best friends
 import games from './data/games.js'; // GAMES: things to actually play (tennis, croquet, dancing, cocktails, the helm, plating) and setting the table
 import converse from './data/converse.js'; // TALK: a shorter talk menu, and conversations that branch
+import kin from './data/kin.js'; import own from './data/own.js'; import undercurrent from './data/undercurrent.js'; // DEEP: families and the people back home, a private life when you play someone, the undercurrent
 
 export default {
   id: 'hamptons',
@@ -83,5 +84,6 @@ export default {
   games, // GAMES: things to actually play, and the table and seating for a party at home (data/games.js)
   converse, // TALK: the talk menu's few first and More…, their questions, your tone, what they remember (data/converse.js)
   arcs, // ARCS: each of the cast's own summer, dilemmas that come back days later, a reputation in words (data/arcs.js)
+  kin, own, undercurrent, // DEEP: families (visits, dinners, letters, opinions), private lives (a diary, secrets, money, duties), the anniversary's quiet (data/kin.js, data/own.js, data/undercurrent.js)
   characters, background, roles, relations, places, map, ambient, drama, homes, lines, events, shop, plans, where, catalogue, cooking: { shelves: SHELVES, ingredients: INGREDIENTS, made: MADE, recipes: RECIPES },
 };

@@ -1233,3 +1233,105 @@ comes), and works with mouse, keyboard and touch; on a phone (portrait) each gam
   twice. Errors exit 1. Runtime guards: a dress code's remark isn't made twice in a day (`drama.js`), a joke that names you
   both ("ladies") only between two women (`friends.js` `both`).
 <!-- ==== /TALK ==== -->
+<!-- ==== DEEP ==== -->
+## Families, private lives, the undercurrent (`sim/kin.js` as `G.kin`, `sim/own.js` as `G.own`, `sim/undercurrent.js` as `G.under`; data `world.kin`, `world.own`, `world.undercurrent`)
+
+**Families and the people back home** (`G.kin`). The families are world data (`families`: members, the sons and daughters
+in the cast, the heads whose opinion counts). Nobody new reaches a sealed world, so the families who visit are the ones
+already in it; everyone else is a letter.
+- **Visits** (`visits`: who, whom, which room, `when: [[weekday, from, to]]`, `stay` for a weekend in the spare bed): a
+  `decide` claim (priority 9) brings them in by the door and walks them round the house (a room, a window, a chair; a seat
+  by whoever they came to see), pulls the host home if they're free, and at night puts a staying guest in the spare bed.
+  If you're there: a line as they arrive (inner voice) and now and then a word between them (`lines`, soft-gated by
+  `G.calm` 'overheard'). If they came to see you and you were out: a note (`left`).
+- **Family dinners** (`dinners`: the scene, the table, weekdays and hours, `family`, `host` (the cast whose family it is),
+  this week's `guests` by a hash): the same `decide` claim seats everyone at the family's own dining table (the far side,
+  which faces the room, first; `seatsOf`). With most of the table seated (`quorum`, or 25 minutes in) and you in the room,
+  the dinner plays as a scene through `G.drama.stage` with the diners seated where they are: "Sit down with them" (or
+  "Take your place", if it's your family) puts you on a free chair, then the week's `beats` (spoken only by whoever is
+  there), then a moment to step in (`step`, or `as[<you>].step` when you are the son or daughter of the house): each
+  option moves feelings (`f`; `host` means the child of the house), memories, the town's view (`rep`), trust and a flag,
+  and adds a line or a thought. It is remembered (`sat_in`) and goes into your diary. Missing your own family's dinner is
+  noticed (`missed`: a note the same night, a little coolness). A friend whose family it is may ask you to sit in, by note,
+  the morning of (`invite`, once a day at most); the Diary and the Now card show the dinners you're asked to or expected
+  at, and the visits coming to you (`diary` and `now` hooks). `notOnAnniversary` keeps a family from sitting down on the
+  anniversary (`G.under.isAnniv()`).
+- **Meeting the family**: someone you know introduces you (`intro`, in their words) when you're near a member of their
+  family you haven't met; anyone who grew up with their children (a relations group that isn't kin) knows you already.
+  Either way, or at your first word with them (the `talk` hook, priority 47, never claims), they form an impression:
+  their `taste` (the tags `standing` gives you, the town's view of you by dimension, your polish, drink) sets their
+  feeling, and they say so (`first`: warm, mild, cool). A story's existing opinion (|f| ≥ 10) is kept as it is.
+- **What they think matters, a little**: each morning (`pace.approvalHour`), for anyone in the cast whose romance toward
+  you is 15+, each head of their family who has met you cools it (≤ −20: −1.5 a day) or warms it (≥ 30: +1); the son or
+  daughter says so the next time you talk (`approval`, theirs or the general lines, at most every few days).
+- **Your own family's hello**: a stranger's greeting that asks after "your mother" is swapped for the family's own (`home`)
+  when it's your own family talking (`greet` filter, −20).
+- **Letters and calls** (`letters[<you>]`, one every `pace.letterGap` days, in turn, by weekday, season and hour): from a
+  person, or from someone away (`from: 'away:<key>'`; `away[key]` is a name and a signature, not a person: `G.kin.sender(n)`
+  gives the Journal a name to show). `call` rings if you're home (`ui.ring`, `G.calm` 'call'); otherwise it's a telephone
+  message. A letter's own `replies` (or `reply` for any letter from away) are its answers in the Journal: a few lines,
+  money sent home, not yet (marked edits in ui.js: `sender(n)`, `G.kin.replyButtons`).
+- Saved in `state.kin = { met, ap, din, sent, post, left, miss, force, seen }` (old saves have none; keys carry their day and
+  are let go after a fortnight). `G.kin.debug` (`visit(id)`, `dinner(id)`, `letter(castId)`, `approve()`, `seats(id)`,
+  `diners(id)`, `play(id)`) for tests.
+
+**A private life when you play someone** (`G.own`). Everything is keyed by whoever you play (`world.own.people[id]`, or
+`roles[role]` for everyone else), and only happens while you play them.
+- **Their diary** (Journal → "{name}'s diary", a tab added through the new `journal` filter hook): what happens to them is
+  noted as it happens (who they talked to: the `talk` hook, priority 46, never claims; what was remembered: the
+  `remembered` hook; the features' own `G.own.note(kind, data)`: a family dinner and how it went, a visit, a letter, a call,
+  a duty kept or missed, money, something told or kept, the memorial, something almost said; where the day went, their
+  mood, drink, a swim, the party). The page is written in their voice from that (`compose`): an opener, up to three events
+  in order of weight (`order`), the person who mattered most in their own words (`about[id]`) or by how they stand (`saw`:
+  love, friend, rival, family, met), and how they felt (`low`, `high`, `drunk`, `close`). Lines about people and feelings
+  describe; only the events say what happened, so nothing is claimed that didn't. Today's page is written as you go; at
+  midnight it is kept (fourteen pages a person). The tab also shows what's on their mind (`worry`, their debt, money
+  running low), their purse, and what's expected today (their duties, the family's dinners and visits).
+- **Their own secrets**, theirs to keep or tell (`secrets`): nothing is listed anywhere. With someone close (`need`
+  friendship or `needR` romance, or `trust` names them; never anyone in `never`) the talk menu offers to tell them, in
+  their words ("Tell Harper about Simon"; under More…, or among the first late at night alone with a close friend). Telling:
+  their words (`say`), the confidant's reaction (`react[id]`, else `react.kind`/`sharp` by nature), feelings, trust
+  (`G.arcs.addTrust`), a memory (`confided`), a flag `own_told_<you>_<secret>`, and, by the confidant's nature (`risk`:
+  gossips more, the kind less), the secret may travel some hours later as an ordinary rumour (`rumour`). Some people ask
+  outright (`asked`: `by`, the question, keep or tell, each with its own words and feelings, at most every few days): the
+  question is added to their talk and the two answers come first.
+- **Money**: an `allowance` (a weekday, an amount, from a person or from away, with a note; `need`: only while they're fond
+  enough of you; a toast when it comes from nobody in particular), a `debt` paid down by a share of a duty's pay (`from`,
+  `share`), something sent home (`send`: a choice on its day, the amounts), `rent` (paid, or owed), `low` (a worry when the
+  purse runs low). The cheats' free money leaves it all alone.
+- **Their day**: `duties` with weekdays, hours and a place (or 'home'): a word in the inner voice beforehand (`nudge`, once,
+  soft-gated), a line on the Now card (Go; once there, Stay to the end through `G.calmScreen.start`); kept when you were
+  there for half of it (`need`): paid (`pay`, or `payRange` for a day's trading), a little warmth with whoever expects you
+  (`with`), the town's view of you as reliable; missed (`must`): a note from whoever noticed (`miss`, the first and second
+  time in its own words), a little coolness, reliability lost. A thought in the morning of what the day holds (`ahead`, once
+  a day), and what others expect of them (`expect`) on the Journal page.
+- Saved in `state.own = { d, diary, told, duty, warn, debt, paid, asked, q, since, said }`, all bounded. `G.own.debug`
+  (`page(id)`, `keep()`, `confide(npcId)`, `ask(npcId, secret, keep)`, `money()`, `leak()`, `duty()`, `debt()`) for tests.
+
+**The undercurrent** (`G.under`): atmosphere and grief only; it never explains or adds a fact.
+- **A memorial** (`memorial.place`): shells in a ring (one more each time someone adds one), a ribbon on a driftwood stake
+  moving in the wind, a photograph faded past reading, snow in winter, drawn through the `draw` hook. E or a tap
+  (`act` 27, `hint` 36) looks at it: sit with it a while (time passes; whoever you play has their own thought,
+  `people[id].memorial`), add a shell, straighten the ribbon, leave flowers from your bag. Walking up to it, a thought
+  (`near`, every few days at most).
+- **The anniversary** (`anniversary`: a season and a day; `isAnniv()` also covers the small hours after): flowers at the
+  memorial from before dawn (`flowersAt`; nobody is seen leaving them), wilting over `flowerDays`; small talk thins all day
+  (the `hush` claim, never with you); the inner voice notices the quiet once in each part of the day (`quiet.when`); and at
+  the evening's gathering a moment of silence nobody announces (`silence`: everyone near goes still and faces the sea, the
+  music stops through the `sound` filter, bubbles wait through the `bubble` filter, a line before and after).
+- **Things almost said** (`almost.people[id]`: pairs, the first half and the pull back; or their own lines at `almost.voice`, a path in their voice):
+  late at night or when someone near you has drunk enough, rarely (`gap` game minutes between any two; shorter on the
+  anniversary night), never during a scene, a dialog or the silence, never the same person twice running; sometimes the
+  inner voice notices how the room carries on afterwards (`after`).
+- Saved in `state.under = { last, lastWho, said, quiet, sil, vis, shells }`. `G.under.debug` (`almost()`, `silence()`,
+  `quiet()`, `reset()`) for tests.
+
+Hooks: `decide` KIN 9; `talk` KIN 47 and OWN 46 (never claim); `talkMenu` KIN 7 (the approval line), OWN 6 (confide, asked);
+`greet` KIN −20; `remembered` OWN; `tick` all three; `now` KIN and OWN; `diary` KIN; `journal` (new: a filter of tabs
+`[{ k, t, sub, draw(pane) }]`, in `ui.openNotes`) OWN; `draw`, `act` 27, `hint` 36, `hush` 3, `bubble` 2, `sound` 2 THE
+UNDERCURRENT. Marked edits: game.js (the three modules, a DEEP block), ui.js (the `journal` tabs; `sender(n)` for a letter
+from away, headed "A letter"; a letter's own answers), people.js `seatFit` (a diner whose goal is `far` sits at the far edge
+of a dining table from the floor behind it: a goal can't be inside the table).
+Play-test: `node tools/tests/deep.mjs [port] [outDir]` (a letter and a visit, four people a day each with their diary, the
+anniversary, a family dinner; screenshots `deep-*`).
+<!-- ==== /DEEP ==== -->

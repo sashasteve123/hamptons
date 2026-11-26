@@ -453,18 +453,20 @@ export function makeUI(G, root) {
   const ago = at => { const m = Math.max(0, Math.round(G.clock.time - at)); return m < 2 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const relWord = (p) => { const R = G.social.rel(p.id, G.me().id), Rm = G.social.rel(G.me().id, p.id); return R.dating ? 'together' : R.r >= 45 || Rm.r >= 45 ? 'something there' : R.f >= 50 ? 'close' : R.f >= 20 ? 'friendly' : R.f <= -30 ? 'at war' : R.f < 0 ? 'cool' : 'acquaintance'; };
   const ANON = { anon: true, id: null, short: 'Unsigned', name: 'Unsigned', def: { color: '#5a4a4e' } }; // a note nobody signed
+  const sender = n => G.people[n.from] || G.kin?.sender?.(n) || ANON; // DEEP: a letter from away has a name, not a person
   const thumb = (p, size = 40) => { const c = document.createElement('canvas'); c.width = c.height = size * 2; c.className = 'thumb'; const pc = p.core ? G.portrait(p, 'smile', 1) : null;
     const g = c.getContext('2d'); if (pc) g.drawImage(pc, pc.width * .2, pc.height * .1, pc.width * .6, pc.width * .6, 0, 0, size * 2, size * 2); else { g.fillStyle = p.def.color || '#c9b49a'; g.fillRect(0, 0, size * 2, size * 2); g.fillStyle = '#fff'; g.font = `600 ${size}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.short[0], size, size * 1.05); } return c; };
   function openNotes(tab = 'received', arg) {
     const N = G.notes, me = G.me(), body = div('notes');
-    const tabs = [['received', `Notes${N.unread() ? ` · ${N.unread()}` : ''}`], ['write', 'Write or call'], ['plans', 'Diary'], ...(G.ambition?.() ? [['dream', 'Ambition']] : []), ...(G.skillsPane ? [['skills', 'Skills']] : [])]; // SKILLS: the Skills tab
+    const more = G.hooks ? G.hooks.filter('journal', []) || [] : []; // DEEP: tabs of the features' own (the diary of whoever you play)
+    const tabs = [['received', `Notes${N.unread() ? ` · ${N.unread()}` : ''}`], ['write', 'Write or call'], ['plans', 'Diary'], ...(G.ambition?.() ? [['dream', 'Ambition']] : []), ...(G.skillsPane ? [['skills', 'Skills']] : []), ...more.map(x => [x.k, x.t])]; // SKILLS: the Skills tab
     body.innerHTML = `<div class="tabs">${tabs.map(([k, t]) => `<button class="chip${k === tab ? ' on' : ''}" data-tab="${k}" type="button">${t}</button>`).join('')}</div><div class="pane"></div>`;
     body.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => openNotes(b.dataset.tab)));
     const pane = body.querySelector('.pane');
     if (tab === 'received') {
       const list = N.visible();
       if (!list.length) pane.innerHTML = `<p class="sub">Nothing yet. Notes find you wherever you are: a waiter brings them to your table, the housekeeper leaves them on the hall stand.</p>`;
-      for (const n of list) { const p = G.people[n.from] || ANON; const b = el('button', 'msg' + (n.read ? '' : ' new'), `<span class="who"><b>${esc(p.short)}</b>${n.kind === 'invite' ? '<i class="tag">Invitation</i>' : ''}<small>${esc(ago(n.at))}</small></span><span class="first">${esc(n.text.split('\n')[0])}</span>`); b.type = 'button'; b.prepend(thumb(p, 22)); b.addEventListener('click', () => openNote(n)); pane.appendChild(b); }
+      for (const n of list) { const p = sender(n); /* DEEP */ const b = el('button', 'msg' + (n.read ? '' : ' new'), `<span class="who"><b>${esc(p.short)}</b>${n.kind === 'invite' ? '<i class="tag">Invitation</i>' : ''}<small>${esc(ago(n.at))}</small></span><span class="first">${esc(n.text.split('\n')[0])}</span>`); b.type = 'button'; b.prepend(thumb(p, 22)); b.addEventListener('click', () => openNote(n)); pane.appendChild(b); }
       panel('Journal', 'Cards, invitations and messages left for you.', body, true);
     } else if (tab === 'write') {
       const people = Object.values(G.people).filter(p => p !== me && (G.social.rel(me.id, p.id).met || G.social.rel(p.id, me.id).met));
@@ -478,6 +480,7 @@ export function makeUI(G, root) {
       draw(''); const inp = pane.querySelector('input'); inp.addEventListener('keydown', e => e.stopPropagation()); inp.addEventListener('input', () => draw(inp.value.trim().toLowerCase()));
       panel('Journal', 'Write or call: choose someone. A note always arrives; a call needs a telephone.', body, true);
     } else if (tab === 'skills' && G.skillsPane) { G.skillsPane(pane); panel('Journal', `What ${G.me().short} is good at. Skills grow by doing.`, body, true); // SKILLS
+    } else if (more.some(x => x.k === tab)) { const x = more.find(y => y.k === tab); x.draw(pane, arg); panel('Journal', x.sub || '', body, true); // DEEP: a tab of a feature's own
     } else if (tab === 'dream') { // what they want this year, and how far along they are
       const A = G.ambition(), done = A.steps.filter(s => s.done).length;
       pane.innerHTML = `<div class="dream"><h3>${esc(A.dream)}</h3>${A.why ? `<p class="sub">${esc(A.why)}</p>` : ''}<div class="bar"><u style="width:${Math.round(done / A.steps.length * 100)}%"></u></div><ol>${A.steps.map((s, i) => `<li class="${s.done ? 'done' : i === done ? 'next' : ''}"><span>${esc(s.text)}</span>${!s.done && i === done && s.hint ? `<small>${esc(s.hint)}</small>` : ''}</li>`).join('')}</ol></div>`;
@@ -506,13 +509,14 @@ export function makeUI(G, root) {
     }
   }
   function openNote(n) {
-    n.read = true; ui.badge(); const p = G.people[n.from] || ANON, body = div('notes'), inv = n.invite;
-    body.innerHTML = `<div class="card ${n.mood || ''}"><div class="from">${n.kind === 'invite' ? 'An invitation' : n.phone ? 'A telephone message' : 'A note'} · ${esc(ago(n.at))}</div><p>${esc(n.text).replace(/\n/g, '<br>')}</p></div><div class="acts"></div>`;
+    n.read = true; ui.badge(); const p = sender(n) /* DEEP */, body = div('notes'), inv = n.invite;
+    body.innerHTML = `<div class="card ${n.mood || ''}"><div class="from">${n.kind === 'invite' ? 'An invitation' : n.phone ? 'A telephone message' : n.away ? 'A letter' /* DEEP */ : 'A note'} ·${esc(ago(n.at))}</div><p>${esc(n.text).replace(/\n/g, '<br>')}</p></div><div class="acts"></div>`;
     const acts = body.querySelector('.acts'), btn = (t, f, primary) => { const b = el('button', 'btn' + (primary ? ' primary' : ''), esc(t)); b.type = 'button'; b.addEventListener('click', f); acts.appendChild(b); };
     if (inv?.state === 'open') { btn('I\'ll be there', () => { if (G.ease) return G.ease.acceptInvite(n, () => openNotes()); G.notes.answer(n, true); openNotes(); }, true); // EASE: can you afford it?
       btn('Not this time', () => { G.notes.answer(n, false); openNotes(); }); { const k = G.planKind?.(inv.what); if (k?.price && !p.anon) acts.appendChild(el('span', 'sub', `About ${esc(G.price(k.price))}. ${esc(p.short)} asked you, and means to pay.`)); } }
     else if (inv) acts.appendChild(el('span', 'sub', inv.state === 'yes' ? 'You said yes. It\'s in your diary.' : 'You declined.'));
-    if (!p.anon) { btn('Write back', () => openContact(p)); if (G.notes.canCall()) btn(`Call ${p.short}`, () => { closeLayer(); G.notes.call(p); }); }
+    const away = n.kin && G.kin ? G.kin.replyButtons(n, btn, () => openNotes()) : false; // DEEP: a letter from home, answered its own way (a letter from away has nobody to telephone)
+    if (!p.anon && !away && !p.away) { btn('Write back', () => openContact(p)); if (G.notes.canCall()) btn(`Call ${p.short}`, () => { closeLayer(); G.notes.call(p); }); }
     btn('All notes', () => openNotes());
     panel(p.anon ? 'Unsigned' : `From ${p.name}`, p.anon ? 'No name. No one saw who left it.' : '', body);
   }
@@ -530,7 +534,7 @@ export function makeUI(G, root) {
     panel(`To ${p.short}`, 'What will you say?', body);
   }
   // a note arrives: a small toast and the badge; a telephone rings if you're at home
-  ui.noteArrived = n => { const p = G.people[n.from]; G.sound?.ui('note'); ui.toast(!p ? (n.kind === 'invite' ? 'An invitation' : 'A note, unsigned') : n.kind === 'invite' ? `An invitation from ${p.short}` : `A note from ${p.short}`, 'In your journal (N).', { pri: 2 }); if (log[0]) log[0].note = n; ui.badge(); };
+  ui.noteArrived = n => { const p = G.people[n.from] || G.kin?.sender?.(n); /* DEEP */ G.sound?.ui('note'); ui.toast(!p ? (n.kind === 'invite' ? 'An invitation' : 'A note, unsigned') : n.kind === 'invite' ? `An invitation from ${p.short}` : `A note from ${p.short}`, 'In your journal (N).', { pri: 2 }); if (log[0]) log[0].note = n; ui.badge(); };
   // the camera leaning in: black bars top and bottom
   ui.letterbox = on => { let L = $('.letterbox'); if (!L) { L = document.createElement('div'); L.className = 'letterbox'; L.innerHTML = '<i></i><i></i>'; root.prepend(L); } /* under the HUD and every panel */ L.classList.toggle('on', !!on); };
   // the chip: notices you never saw, and notes not yet read
@@ -542,7 +546,7 @@ export function makeUI(G, root) {
   function openNotices() {
     const body = div('lately'), unread = (G.notes?.visible() || []).filter(n => !n.read);
     let html = '';
-    if (unread.length) html += `<h3>Waiting for you</h3>${unread.map((n, k) => { const p = G.people[n.from] || ANON; return `<button class="row" type="button" data-n="${k}"><span><b>${esc(n.kind === 'invite' ? 'An invitation' : n.phone ? 'A telephone message' : 'A note')} · ${esc(p.short)}</b><br><small>${esc(n.text.split('\n')[0].slice(0, 80))}</small></span><small>${esc(ago(n.at))}</small></button>`; }).join('')}`;
+    if (unread.length) html += `<h3>Waiting for you</h3>${unread.map((n, k) => { const p = sender(n); /* DEEP */ return `<button class="row" type="button" data-n="${k}"><span><b>${esc(n.kind === 'invite' ? 'An invitation' : n.phone ? 'A telephone message' : 'A note')} · ${esc(p.short)}</b><br><small>${esc(n.text.split('\n')[0].slice(0, 80))}</small></span><small>${esc(ago(n.at))}</small></button>`; }).join('')}`;
     const L = log.filter(x => !x.note);
     html += `<h3>Notices</h3>${L.length ? L.map(x => `<div class="it${x.seen ? '' : ' new'}"><span><b>${esc(x.t)}</b>${x.times > 1 ? ` <small>×${x.times}</small>` : ''}${x.s ? `<i>${esc(x.s)}</i>` : ''}</span><small>${esc(ago(x.at))}</small></div>`).join('') : '<p class="sub">Nothing lately. A quiet day.</p>'}`;
     html += `<p style="margin:14px 0 0"><button class="btn" type="button" data-j>The journal</button></p>`;
