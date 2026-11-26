@@ -165,7 +165,7 @@ export default {
       yes: ['It\'s fine, honestly. But if you want to put the records back, they go by year.'],
       no: ['Please, sit. I\'ll get it. I\'d feel strange.'],
       caught: ['You don\'t have to do that. Max is the one who needs it. ...Thank you, though.'],
-      thanks: ['That\'s kind. Really. My grandmother would have liked you.'],
+      thanks: ['That\'s kind. Really. My grandmother would approve of you.'],
       noticed: ['Someone put my records back by year. Only one person I know would know to do that.'],
       note: ['The records are back in order. I think it was you. Thank you. It\'s the first time this summer the house felt like mine. — Dev'],
       pick: ['Thanks. Max\'s, probably.'] },
