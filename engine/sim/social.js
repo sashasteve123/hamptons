@@ -14,6 +14,10 @@ export function makeSocial(G) {
     for (const p of world.relations.pairs || []) { const R = rel(p.a, p.b); R.f = p.f ?? R.f; R.r = p.r ?? R.r; R.met = 1; if (!p.oneWay) { const S = rel(p.b, p.a); S.f = p.f ?? S.f; S.met = 1; if (p.r && p.r >= 50 && !p.oneWay) S.r = Math.max(S.r, p.r * .6); } }
     state.relSeeded = 1;
   }
+  // couples the world starts with (pairs' `with`: dating | lovers | engaged), both ways, kissed: set once per pair, old saves too,
+  // and never again after (a breakup stays a breakup)
+  state.relWith ||= {};
+  for (const p of world.relations.pairs || []) if (p.with && !state.relWith[p.a + '|' + p.b]) { state.relWith[p.a + '|' + p.b] = 1; for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) { const Q = rel(x, y); Q[p.with] = 1; Q.kissed = 1; Q.met = 1; } }
   const bump = (a, b, df, dr = 0) => { const R = rel(a, b), S = rel(b, a); R.f = clamp(R.f + df, -100, 100); S.f = clamp(S.f + df * .8, -100, 100); R.r = clamp(R.r + dr, 0, 100); S.r = clamp(S.r + dr * .9, 0, 100); R.met = S.met = 1; };
   const voice = p => p.def.voice || {}, L = world.lines;
   // their own words for the moment, only ones that make sense here and now (sensible, below); a chat now and then
