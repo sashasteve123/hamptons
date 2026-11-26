@@ -47,6 +47,7 @@ import { makeArcs } from './sim/arcs.js'; import { makeArcsUI } from './ui/arcs.
 import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim/friends.js'; // NIGHTS
 import { makeGames } from './sim/games.js'; import { makeGamesUI } from './ui/games.js'; // GAMES
 import { makeConverse } from './sim/converse.js'; // TALK
+import { makeTidy } from './sim/tidy.js'; // TIDY
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -1107,6 +1108,10 @@ export async function startGame(world, mount) {
   // you things, you answer in a tone, and it is remembered (sim/converse.js as G.converse; data world.converse)
   if (world.converse) G.converse = makeConverse(G);
   // ==== /TALK ====
+  // ==== TIDY ==== rooms that get messy from the lives lived in them, and putting things away (sim/tidy.js as G.tidy, render/mess.js;
+  // data world.tidy). Joins through hooks: menu, act, hint, greet, tick, rebuilt; a long press on bare floor (ui/calm-screen.js)
+  if (world.tidy) G.tidy = makeTidy(G);
+  // ==== /TIDY ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);

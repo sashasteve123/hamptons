@@ -487,6 +487,8 @@ the old Cast panel, and C and your own portrait in the HUD open it).
   put them out per room (`state.cozy.set['scene#room'] = { on, until }`, pruned when it lapses).
 - **Cozy acts** ride on `G.skillMenu` (they are added to whatever a piece already offers; the tea replaces the kitchen's
   own "Put the kettle on" and adds a cup in your hands: `held.k = 'tea'`).
+- **Tidy or not** (TIDY ROOMS, below): rooms collect real things lying about from the lives lived in them (written clutter
+  included), beds are unmade by whoever sleeps in them; a spotless room is a little comfort and a made bed a better night.
 - **Comfort**: sitting or lying indoors near a lit lamp, fire or candles in the evening (a fire at any hour), or holding
   tea: Joy +~4/hour, a little rest; the needs card glows (`.needs.cozy`); one line per kind per evening (`state.cozy.said`).
 - **Needs**: a `needNote` hook: kinder words from `world.cozy.needs`, each need at most once per `needsEvery`
@@ -781,10 +783,10 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 
 | hook | how | run by | handlers, in order |
 |---|---|---|---|
-| `act` | claim | `G.act` (E), before the thing in front of you | FEEL 20 (car, boat, sea, storm), SKILLS 10 (your party's menu, a dance) |
+| `act` | claim | `G.act` (E), before the thing in front of you | FEEL 20 (car, boat, sea, storm), SKILLS 10 (your party's menu, a dance), TIDY 4 (Tidy the room… with nothing in front of you, in a room that could do with it) |
 | `use` | claim `(o)` | `use(o)` in game.js | VENUES (tables, seats, rails, shelves) |
-| `hint` | filter `(text, { key, orig })` | `ui.hint` | LOOPS 30 and VENUES 20 (a thing's own word), SKILLS 10 (Your party…, Dance), FEEL −10 (last: the car or the boat) |
-| `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, OUTINGS, MOODS, FEEL, LOOPS, LORE, EASE (when you last ate, your usual places) |
+| `hint` | filter `(text, { key, orig })` | `ui.hint` | LOOPS 30 and VENUES 20 (a thing's own word), SKILLS 10 (Your party…, Dance), FEEL −10 (last: the car or the boat); TIDY 35 (Put it away, over a thing lying about) |
+| `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, OUTINGS, MOODS, FEEL, LOOPS, LORE, EASE (when you last ate, your usual places), TIDY |
 | `draw` | filter `(list, sc, state, time)` | `view.items` at the start of `view.draw` | FEEL 10 (boats, cars, people aboard), VENUES (plates, glasses, trays) |
 | `overlay` | emit `(ctx, time, sc)` | `view.overlay` | SKILLS 10 (string lights), EASE 5 (your route, dotted), the game (names, door pills, bubbles, the marker), build mode, CHEATS (secrets' glow), FEEL, debug −10 |
 | `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (where the car was left), CHEATS 10 (instant travel) |
@@ -793,16 +795,16 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `talk` | claim `(npc, phone)` | `G.social.talk` | TOWN (news or a question first) |
 | `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), OUTINGS 14 (what they did, or heard), MOODS 13 (their face wears the mood; "You seem far away"), ARCS 12, NIGHTS 12, FRIENDS 11, LOOPS 10 (ask for a recipe, the fair), TALK 9 (Chat becomes a conversation now and then), SKILLS (charm); then `ui.converse` hands the whole list to `G.converse.shape` (TALK: the few first, More… for the rest). MOODS and OUTINGS add only to the main menu (`G.converse.isMain`) |
 | `hush` | claim `(a, b, withPlayer)` | `G.social.exchange` | TOWN (small talk waits for a scene) |
-| `menu` | filter `(items, o)` | `G.skillMenu` | COZY |
+| `menu` | filter `(items, o)` | `G.skillMenu` | COZY, TIDY −5 (a thing lying about: Put it away, Pick it up, its own acts marked `tidy` done for real; a bed: Make the bed; a bed or a closet: Tidy the room…) |
 | `blocking` / `back` | claim | `ui.blocking(skip)` / `ui.back` (Esc) | cook, build mode, fishing / fishing 40, People 30, build 20, cook 10 |
 | `sound` | filter `(state)` | `sound.update` | FEEL 10, SKILLS (your party's music) |
 | `diary` | emit `(pane)` | the Journal's diary | SKILLS, VENUES, LOOPS |
-| `hud`, `close`, `rebuilt` | emit | `ui.hud`, `G.onClose`, `G.rebuildScene` | WILD (forecast) / ROMANCE / COZY, LOOPS |
+| `hud`, `close`, `rebuilt` | emit | `ui.hud`, `G.onClose`, `G.rebuildScene` | WILD (forecast) / ROMANCE / COZY, LOOPS (and TIDY: the things lying about, where the pieces now are) |
 | `needNote`, `hours` | filter | `ui.needNote`, `G.venueHours` | COZY ('' = not now) / FEEL (shut for a hurricane) |
 | `noteKinds`, `write` | filter / claim | `G.notes.kinds`, `G.notes.write` | ROMANCE (a love letter, something sent) |
 | `danceHere`, `move` / `moved` | claim / emit | `G.danceHere`, the player's movement | SKILLS (clubs at night) / FEEL (the car or the boat moves you) |
 | `inner` / `innerShow` | filter `(text, item)` | `ui.inner` when a line is queued / when its turn comes ('' = drop it) | MINDS (notes the place and hour; drops what's stale, doesn't fit or was just thought) |
-| `greet` | filter `(greet, npc, { phone })` | `social.talk`, after ROMANCE's hurt hello | MINDS (still cool after being stood up, sorry, the first hello after an evening) |
+| `greet` | filter `(greet, npc, { phone })` | `social.talk`, after ROMANCE's hurt hello | MINDS (still cool after being stood up, sorry, the first hello after an evening); TIDY −20 (they came home to the room you tidied) |
 | `remembered` | emit `(npcId, kind, data)` | `G.memory.note` | MINDS (a date's verdict onto its evening, the inner voice's events), FRIENDS (a friend covers for you, takes your side; a close friend is hurt) |
 | `now` | emit `{ add, out, me }` | the Now card's `lines()` (ui/ease.js) | OUTINGS (someone you like is out with someone: Go), CALM SCREEN (Let time pass · Wait, when you're settled) |
 | `leanIn` | filter `(true, live)` | drama.js `play()`, before a generated or staged scene takes the camera | CALM SCREEN (`false`: it plays in place, `live.quiet`) |
@@ -1233,3 +1235,57 @@ comes), and works with mouse, keyboard and touch; on a phone (portrait) each gam
   twice. Errors exit 1. Runtime guards: a dress code's remark isn't made twice in a day (`drama.js`), a joke that names you
   both ("ladies") only between two women (`friends.js` `both`).
 <!-- ==== /TALK ==== -->
+<!-- ==== TIDY ROOMS ==== -->
+## Rooms that get messy, and putting things away (`sim/tidy.js` as `G.tidy`, `render/mess.js`; data `world.tidy`)
+
+- **A mess level per room** (0..100, `state.tidy.r['scene#room']`, created the first time a room is needed, so old saves
+  start each room at a level that fits whoever lives there). Rooms of homes (a bedroom, a sitting room, a bathroom) and a
+  hotel's guest rooms (`world.tidy.guests`); never a shop or a venue (`off.scenes`) or a room nobody touches (`off.rooms`).
+  It grows with whoever sleeps there: `rate.min + rate.max × (1 − tidiness)^pow` a day (×`moodRate` in a low mood); a
+  sitting room gets `shared` of the household's, a bathroom `bath`. **Tidiness** is `world.tidy.people[id].tidy`, or the
+  role and natures (`base`, `roles`, `traits`). **Bursts** (× 1 − tidiness·0.85): getting ready to go out (an outfit for
+  the night put on at home in the evening, yours too), a night's drinking (`peak` > 45, home late), a hangover, a party at
+  home (six awake in a house at night), a breakup, a falling-out, a quarrel (`G.lives.on`). Each morning a neat resident
+  tidies after themselves (`v × (1 − tidiness)`) and beds are made by those who make them (tidiness ≥ .55) and left
+  unmade by the rest; on a housekeeper's day (`staff`) every room of the house goes back to nothing, beds made, but the
+  rooms they don't go into (Lola locks hers) and one where somebody is asleep or you are standing. None of this happens in
+  a house while you're in it to see things vanish (the morning waits till you leave, or two in the afternoon).
+- **Shown as real things**: a room holds `cap` things at 100 (its free floor ÷ 3, 3-12), less its own written clutter
+  (`clutter`, `clothes_pile`, an open `suitcase`: a heap counts 3). Each new thing is a kind its people leave about
+  (`people[id].drops`, else by sex: `drops.f`/`drops.m`; a sitting room only `shared` kinds, a bathroom only `bath`), in
+  their own colours (`from`: a wardrobe layer, e.g. Lola's dresses are her dresses), placed by the pieces it would be dropped
+  by (`near`) on free floor (walkable, not furnished, not a doorway or exit or beside one, not a standing spot, not under the
+  room's own heap while it's there), or on a surface (`surface`: glasses and an ashtray on a nightstand, side table, coffee
+  table, desk; `vanity`: the hairdryer). Saved with its tile, nudge and colour, so it stays put. Each is an ordinary scene
+  object (`kind: 'furniture'`, `t: 'clutter_mess'`, `flat`, `use: 'tidy'`, a 1×1 or ¾ footprint) whose sprite is painted
+  once by `render/mess.js` `paintMess(kind, colour, seed)` (dress, shirt, sweater, trousers, heels, loafers, bikini, towel,
+  glasses, ashtray, magazines, hairdryer, suitcase, bottle, records, papers, scarf) and copied like any furniture: **no cost
+  per frame**, and nothing changes in the scene unless the level or a thing does (`sync` only on a change). The room's own
+  clutter, put away, leaves `sc.objects` (kept aside) and comes back one piece at a time as the level passes 30, 44, 58…;
+  a bed's sheets follow `r.bed[key]` (unmade: the `messy` drift, no tray; made: turned down, quilted).
+- **Putting away** (all through hooks): a thing's menu (`menu`) offers **Put it away** (picked up, then carried where it goes:
+  `goes` → `world.tidy.goes`: the closet or rail, the shoes to the closet, a towel to the bathroom, glasses to the kitchen if
+  the house has one on this floor, a shelf, the vanity; a line from `lines.away`) and **Pick it up**; acts marked `tidy`
+  (`render/furniture.js` ACTS for `clutter`/`clothes_pile`, a home's own like "Carry them upstairs") do it for real.
+  **Tidy the room…** (on a thing, a bed, a closet; E with nothing in front of you; a long press or right-click on bare floor:
+  `G.tidy.here(pt)`) and **Make the bed**. Tidying is 20-40 game minutes by how much there is (the clock catches up with
+  the walking): you walk from thing to thing, each vanishing as you reach it (three or four of them; the rest behind a soft
+  fade), the bed last. A key or a tap elsewhere stops it where it is.
+- **Someone else's room**: if they're there and awake, "Ask them first" (yes if friendship ≥ `lets`; a friend who has let
+  you twice says `again`), "Just start" (`caught`; friendship by `takes`) or leave it; a yes is a little **ritual**: they
+  talk while you fold (`ritual` lines, every five seconds or so), closer by 3-5. Out (or asleep): when they next come home
+  they notice (`noticed`, in a bubble if you're there), else it's their hello next time you talk (`greet` hook), else after
+  a day a note (`note`), if they like you. Friendship +2 (romance +1 when it's there), remembered as `tidied`
+  (`world.lines.memory.tidied`), and the town's view (`world.arcs.rep.memory.tidied`: kind, reliable; trust). One thing
+  picked up isn't noticed. Every line is theirs (`people[id]`: yes, no, caught, thanks, noticed, note, ritual, again, pick),
+  else `react.messy|mid|neat`.
+- **It matters, gently**: settled (sitting or lying) in a spotless room, Joy warms a little (and a line, once a day); waking
+  after a night in a made bed in a tidy room, Joy +5 and a line; you slept in it, so it's unmade now. The room's name card
+  (the banner, walking into a room of a home) says `words` once a room a day, only when it's spotless or a mess. No meters,
+  no nudges.
+- Saved: `state.tidy = { r: { 'scene#room': { v, t, it: [{ id, k, x, y | on, dx, jx, jy, c, s }], away: [key], bed: { key: 0|1 }, g } },
+  n: { npc: pending notice }, ev: { person: { o, r, dr, hg } }, rit, st, said, md }`. `G.tidy` (`room(sid, name)`, `set(sid,
+  name, v)`, `burst(id, n, kinds)`, `tidy(sid, name)`, `items(sid)`, `tidyOf(p)`, `job()`) for tests. Play-test
+  `node tools/tests/tidy.mjs [port] [outDir]` (a few days in Alix's and Lola's rooms, things picked up, the room tidied and
+  the bed made, Lola coming home to it and her hello, asking her first, Celeste's slow mess, the housekeeper; a phone).
+<!-- ==== /TIDY ROOMS ==== -->
