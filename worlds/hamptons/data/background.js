@@ -258,7 +258,7 @@ export default [
   lines: [
    "I was supposed to be watching her. Everyone's reminded me. I'd like to be left alone with the pool.",
    "The leaves in the pool are mine. Don't clean them.",
-   "Simon found her shoes on the sand that morning. Everybody asked him where. Nobody ever asked him how. I did, once. He went for a very long swim."
+   "Simon found her shoes on the sand that morning. Everybody asked him where. Nobody ever asked him how. I did, once. He got up and left the table."
   ]
  },
  {
