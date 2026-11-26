@@ -312,6 +312,52 @@ longer the wait; heat bleaches the light and shimmers over the road and the sand
 blows sand off the beach, raises whitecaps, heels the boats; fog comes in off the sea in long drifting banks; snow settles
 patchy and then white (wheel ruts on the roads) and melts away over the next days; frost on cold clear mornings.
 
+<!-- ==== WATER / SKY ==== -->
+## Water that glows, and the sky over it (`render/water.js`, `render/sky.js`; data `world.weather.sky`)
+
+A top-down view shows almost no sky, so the sky is shown where it lands. `sky.frame(state, wx, time)` (once a frame) works out
+the sky's colour in three bands (far, middle, near: a pale sheen by day; peach and lilac at dawn; gold, coral and mauve in the
+golden hour; ember, magenta and violet at dusk; ink at night; greyed by cloud, slate in a storm, milk in fog, ice-pale in
+winter), where the low sun lies (west in the evening, east at dawn), the moon (its phase from the day of the season:
+`sky.moon.full`, `cycle`), how many stars show, and lightning far out (`WX.farFlash`).
+- **Where the water is**: a mask per 256-unit chunk, marching squares over a 2-unit grid of the ground as the painter sees it
+  (`_typeAt`, and the shoreline's own smooth field, `sampleDist`, exported from ground.js), traced into closed outlines,
+  thinned, as a `Path2D` (pools inside their coping; in winter ponds are ice and pools covered). Built once per scene and season
+  in resumable steps (~1.5 ms a frame; what is in view at once on arriving or a jump); the visible chunks' outlines are joined
+  into one path, kept while the same chunks are in view. Filling or clipping by it costs what its pixels cost: no offscreen
+  pictures, no full-screen passes. Objects that could ever be mirrored, and props standing in the water, are indexed once.
+- **Under everything that stands** (`water.under`, before `water()` and `amb.under`): the sky's bands on the water, far side
+  (away from the shore in view) to near; the warm hours deepen it (amber far off, violet close in), winter cools it to steel;
+  light dancing on open water by day; **reflections**: houses, lamp posts, props, boats (ambient's `refl` list and FEEL's boats)
+  and people at the water's edge, mirrored about their foot, in bands that waver and fade with depth, crossed by light ripple
+  lines (people and boats are drawn small into their own little canvases first, redrawn every 2nd-3rd frame); the **swash** on
+  the sand: the wave's edge runs up in a curling white line (a shadow under its lip, lace behind it), slides back, leaves the
+  sand dark and wet and a line of foam at the top of its run, and the wet sand holds the sky (the shoreline as lines with
+  normals from the smooth field, so it's one unbroken edge; the old wash of ellipses is gone); a lap of light along quays,
+  docks, ponds and the edges of pools; caustics on pool floors (a tileable net, two layers drifting).
+- **After the light** (`water.over`, so they glow and the grade doesn't muddy them): the golden hour/dawn/dusk glow on the water
+  and the sun's path (its glare at the far side, soft bands toward you, glitter); stars over the sea; the moon's path and the
+  moon itself in its phase, broken into slices by the ripples; lamps and lit windows laid down the water in wavering warm
+  streaks; the lighthouse beam lying on the water with glitter in it; lightning (near: the whole sea; far: the sea's side);
+  pools lit from below at night. The points of light leave boats and moored launches be (small holes in the clip).
+- **Sky** (`render/sky.js`): the storm front's shadow is the light pass's cloud fill made a gradient (`cloudStyle`): a dark wall
+  on the sea's side of the sky as a storm comes (`wx.near`, the two hours before), the front sweeping over (`wx.stormIn`), the
+  back edge passing (`wx.stormOut`), the dark going away (`wx.away`); distant lightning glows in the clouds on that edge and
+  the moon's light silvers the haze (`sky.haze`, inside the haze's small picture: free); fog is thicker far off and on the water
+  and lit rose-gold at dawn (`sky.fog`, inside the fog's small picture); indoors, each window shows the sky of the hour
+  (gold, ink with a star, milk in fog), rain beading and running down the glass, snow, the lightning (`sky.windows`).
+- **Weather** (render/weather.js SKY): `WX.now` adds `near, away, far, stormIn, stormOut`; `far` spells (data) and a storm's
+  approach and departure flicker on the horizon with a far, low roll of thunder (`WX.farFrame`, `sound.thunder(delay, near)`);
+  spells can carry `se: [seasons]`; dawn sea fog on some fair and hot days; `G.setWeather(kind, i, inHours)` can schedule a
+  storm to come; `'far'` is a weather the cheats/tests can set. The lighthouse beam (`ambient.js` WATER: `BEAM`, `beamAngle`) is
+  a soft cone and a core, a shaft in fog, the lamp flaring as it turns toward you.
+- **SMOOTH**: the governor trims it: level 1 no soft-light; 2 fewer, coarser reflections, no lace or wet-sand sheen, sparser
+  streaks; 3 no reflections, no dancing light, no laps: the sky is a plain fill. Measured (headless, CPU per frame, the main
+  thread): ~+0.5 to +1.5 ms at Auto (level 3 there), ~+3 to +5 ms at Best. `globalThis.__waterOff = { sky, clip, reflect, foam,
+  over }` switches parts off to measure them. Tests and debug: `G.sky.moon()`, `G.sky.moonTo(p)`, `G.sky.farFlash(k, hold)`;
+  `node tools/tests/scenic-water.mjs [port] [outDir] [tag] [names]` photographs it all (an old build gets the shots too).
+<!-- ==== /WATER / SKY ==== -->
+
 ## Wild animals (`render/wildlife.js`, data `world.wildlife`)
 
 To watch, never to keep. Each kind has its places (areas in tiles, a stretch of shore, the rocks, the trees, stations by back

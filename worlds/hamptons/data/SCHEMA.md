@@ -357,6 +357,13 @@ A year is 28 days (four seasons of 7; `day` 1..7 is Monday..Sunday); everything 
 ## weather.js
 `days`: per season, `[kind of day, weight]`. `shapes`: what each kind of day does, as spells `{ k: rain|storm|fog|snow|heat|wind,
 from: [h0, h1], len: [hours], i: [intensity], n: [count], p: chance, at: 'dusk' }`. `words.fair`: the forecast for a fair day.
+(SKY) A spell can also be `k: 'far'` (lightning far out over the sea: flashes on the horizon, thunder a long way off, no rain)
+and can carry `se: [seasons]` (only in those seasons). New spells go at the END of a shape's list, so the days already in
+the calendar keep their weather. `words.fogdawn` (a fog spell starting between 2 and 7 am and gone by noon: "Sea fog at
+dawn…", then the fair words) and `words.far`. `sky`: `moon: { full: day of the season it is full (1-based), cycle: days
+from full to full (default: the season's length) }`, `storms: { from: 'south' | 'north' | 'east' | 'west' }` (the side of the
+screen the open sea lies on: storms come in from it, distant lightning flickers there), `water: { sky, reflect, glitter }`
+(0..1 multipliers for the sky on the water, the reflections, the sun's glitter).
 
 ## wildlife.js
 `scene`, `species: [{ kind, areas | shore | points | rocks | trees | paddock | crossing, n, herd, when, seasons, weather, ground }]`
