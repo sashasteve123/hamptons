@@ -24,7 +24,7 @@ export default {
       ['^Chat$', 'talk', 'chat'], ['^Ask about their life$', 'talk', 'life'], ['^Compliment', 'talk', 'compliment'], ['^Gossip', 'talk', 'gossip'],
       ['^Mention Sloane$', 'talk', 'sloane'], ['recipe', 'talk', 'recipe'],
       ['^Our ', 'together', 'plan'], ['^Make a plan', 'together', 'plan_make'], ['^Come along|^Part ways', 'together', 'follow'], ['^Buy them a drink', 'together', 'drink'],
-      ['^Ask them to dance', 'together', 'dance'], ['^Give a gift', 'together', 'gift'], ['together\\?$', 'together', 'night'],
+      ['^Ask them to dance', 'together', 'dance'], ['^Dance in time with', 'together', 'dance_game'], ['^Give a gift', 'together', 'gift'], ['together\\?$', 'together', 'night'],
       ['^Talk about .*…$', 'romance', 'mend'], ['^Romance', 'romance', 'romance'], ['^Flirt', 'romance', 'flirt'],
       ['^Friends', 'friends', 'friends'], ['^Quarrel', 'trouble', 'quarrel'], ['^Play as', 'you', 'play'],
     ],

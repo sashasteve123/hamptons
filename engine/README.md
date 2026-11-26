@@ -1154,7 +1154,7 @@ comes), and works with mouse, keyboard and touch; on a phone (portrait) each gam
   Your tennis widens the window; theirs makes them steadier; a shot past them is a winner. Skip plays a set the old way.
 - **Croquet** (a `croquet` prop, named by `data.props`): from above; drag back from your ball to aim and set the strength
   (or arrows and hold Space), run the hoops in order, a roquet earns another stroke, they play their own ball between yours.
-- **Dancing in time** (E on any dance floor offers "Dance in time…" or "Just dance"; the talk menu there "Dance with {who}…";
+- **Dancing in time** (E on any dance floor just dances, no game; E again while dancing offers "Keep dancing", "Dance in time…" (the game) or "Stop dancing"; in the talk menu there "Ask them to dance" dances together (no game, no fade: you both dance where everyone can see) and "Dance in time with {who}…" (More → Together) is the game;
   your own party keeps its menu first): steps drift in from four sides and reach the ring on the beat; arrows or tapping that
   side. The beat is the music's own: `sound.pulse()` (music.js's sequencer records the bars it plans, `STYLES[s].meter`,
   `E.pulse()` the loudest style's bar now) on the page's clock, or the style's tempo (`dance.bpm`) when the sound is off.

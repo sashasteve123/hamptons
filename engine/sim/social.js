@@ -248,7 +248,10 @@ export function makeSocial(G) {
   function doDance(npc) {
     const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, ok = R.f > -10 && npc.mood > 25;
     if (!ok) { again(npc, 'neutral', [say(L.danceNo, vars) || 'Not now.']); return; }
-    G.ui.fade(() => { state.time += 20; bump(npc.id, me.id, 3, adult(npc) ? 4 : 0); me.mood = clamp(me.mood + 6, 0, 100); }, () => again(npc, 'flirt', [say(L.dance, vars) + scandal(npc, 'dancing close')]));
+    // a yes: you dance together, there and then, where everyone can see (no fade, no game; the game is 'Dance in time with…')
+    bump(npc.id, me.id, 3, adult(npc) ? 4 : 0); me.mood = clamp(me.mood + 6, 0, 100); G.danceNow?.(); me.pose = 'dance'; me.sitting = false;
+    if (!npc.playing) { npc.pose = 'dance'; npc.sitting = false; G.pair?.(me, npc, 'dance', 8000); G.romance?.seen?.(npc, 'dance'); }
+    again(npc, 'flirt', [say(L.dance, vars) + scandal(npc, 'dancing close')]);
   }
   function doFollow(npc) {
     const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short };

@@ -38,7 +38,7 @@ export default {
   dance: {
     title: 'Dancing', secs: 30, skill: 'dancing', also: { fitness: .8 }, mins: 20, rep: { glam: .5 },
     help: 'As a step reaches the ring, press its arrow (or tap that side of the floor). Keep the beat; it forgives.',
-    menu: { play: 'Dance in time…', quick: 'Just dance', with: 'Dance with {who}…', title: 'The dance floor', text: 'The music is {style}. Dance properly, or just let it happen?' },
+    menu: { play: 'Dance in time…', keep: 'Keep dancing', stop: 'Stop dancing', withGame: 'Dance in time with {who}…', title: 'The dance floor', text: 'The music is {style}. Keep letting it happen, or dance properly, in time?' },
     styles: { house: 'house, warm and deep', disco: 'disco, all strings and octave bass', balearic: 'Balearic, a sunset in a song', waltz: 'a waltz', jazz: 'jazz, low', ballad: 'an old ballad', piano: 'piano' },
     bpm: { house: 120, disco: 116, balearic: 107, waltz: 144, jazz: 112, ballad: 90 },
     calls: { perfect: ['On the beat.', 'Yes.', 'Lovely.'], good: ['Nearly.', 'Good.'], miss: ['Lost it… found it.', 'Off a beat.'], streak: ['The floor opens up around you.', 'They\'re watching now.'] },

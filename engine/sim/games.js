@@ -93,21 +93,27 @@ export function makeGames(G, U) {
     after: (s, b) => { const r = ctx.recipe || U.lastRecipe?.(); const strength = Math.round((r?.strength || 12) * (.8 + s * .3)); if (ctx.partner && !ctx.partner.playing) { const p = ctx.partner; p.drunk = clamp((p.drunk || 0) + strength * .8, 0, 100); p.peak = Math.max(p.peak || 0, p.drunk); }
       if (!ctx.work) G.drinkThis?.({ name: (r?.n || 'a cocktail').replace(/^an? /i, w => w.toLowerCase()), strength }); if (G.host?.live?.()?.host === m.id) G.host.noteDrinks?.(sk('mixology')); } }); }
 
-  // ---- the dance floor: E there offers to dance in time; talking to someone there, to dance with them ----
+  // ---- the dance floor: E there just dances (no game); E again while dancing offers the game. Talking to someone there:
+  // "Ask them to dance" (social.js) just dances with them, and "Dance in time with {who}…" is the game ----
   const idleHere = () => { const t = G.targetNow?.(); return !t || t.decor || t.obj?.overhead; };
   function danceMenu(partner) { const m = me(), w = D.dance?.menu || {}, style = G.sound?.style?.() || null, sw = D.dance?.styles?.[style] || 'playing';
     G.ui.choose(w.title || 'The floor', fill(w.text || 'Dance?', { style: sw }), [
-      { t: partner ? fill(w.with || 'Dance with {who}…', { who: partner.short }) : w.play || 'Dance in time…', f: () => dance(partner) },
-      { t: w.quick || 'Just dance', f: () => G.danceNow?.() }, { t: 'Not now', f: () => {} }]); }
+      { t: w.keep || 'Keep dancing', f: () => {} },
+      { t: partner ? fill(w.withGame || 'Dance in time with {who}…', { who: partner.short }) : w.play || 'Dance in time…', f: () => dance(partner) },
+      { t: w.stop || 'Stop dancing', f: () => { m.pose = 'stand'; } }]); }
+  // just dance, with someone if you like: no game
+  function danceWith(npc) { const m = me(); if (!m) return; G.danceNow?.(); m.pose = 'dance'; m.sitting = false;
+    if (npc && !npc.playing && npc.pose !== 'sleep') { npc.pose = 'dance'; npc.sitting = false; G.pair?.(m, npc, 'dance', 7000); G.romance?.seen?.(npc, 'dance'); G.social?.bump?.(npc.id, m.id, 1.5); } }
   function dance(partner) { const m = me(), style = G.sound?.style?.() || null, hostEv = G.host?.live?.(), partyHere = !!G.partyPlace?.() && G.places[G.partyPlace()]?.scene === m.scene;
     const mood = G.scene(m.scene)?.outdoor ? 'garden' : hostEv?.host === m.id && G.host.atVenue(hostEv) ? 'home' : partyHere ? 'party' : 'club';
     return play('dance', { partner: partner || company(4 * TS, 1).find(p => p.pose === 'dance' || p.follow === m.id) || null, style, mood, quick: () => G.danceNow?.(),
       after: (s) => { m.pose = 'dance'; m.sitting = false; if (partner && !partner.playing) { partner.pose = 'dance'; G.pair?.(m, partner, 'dance', 6000); G.romance?.seen?.(partner, 'dance'); } if (s >= .72) G.host?.noteMoment?.('dance', 8); } }); }
   G.on('act', () => { const m = me(); if (!m || !D.dance || !idleHere() || m.pose === 'swim' || m.sitting || G.feel?.sailing?.() || G.feel?.driving?.()) return false;
     const ev = G.host?.live?.(); if (ev && ev.host === m.id && G.host.atVenue(ev)) return false; // your own party: its menu first
-    if (!G.danceHere?.()) return false; danceMenu(null); return true; }, { priority: 11, name: 'games:dance' });
+    if (!G.danceHere?.()) return false; if (m.pose === 'dance') danceMenu(null); else danceWith(null); return true; }, { priority: 11, name: 'games:dance' });
+  G.on('hint', text => { const m = me(); return !text && D.dance && m?.pose === 'dance' && !m.moving && !G.ui.blocking() && G.danceHere?.() ? (D.dance.menu?.play || 'Dance in time…') : text; }, { priority: 9, name: 'games:dance-hint' }); // dancing already: E for the game
   G.on('talkMenu', c => { const npc = c.npc, m = me(); if (!npc || npc.extra || !D.dance || !G.danceHere?.() || npc.pose === 'sleep' || npc.scene !== m?.scene || dist(npc.x, npc.y, m.x, m.y) > 6 * TS) return; // face to face, not down the line
-    (c.choices ||= []).splice(Math.max(0, c.choices.length - 1), 0, { t: fill(D.dance.menu?.with || 'Dance with {who}…', { who: npc.short }), f: () => { G.ui.close(); dance(npc); } }); }, { priority: 2, name: 'games:dance' });
+    (c.choices ||= []).splice(Math.max(0, c.choices.length - 1), 0, { t: fill(D.dance.menu?.withGame || 'Dance in time with {who}…', { who: npc.short }), f: () => { G.ui.close(); dance(npc); } }); }, { priority: 2, name: 'games:dance' });
 
   // ---- work: behind the bar, in the kitchen ----
   const jobGame = () => { const s = G.work?.current?.(); return s && D.work?.[s.id] ? { s, id: D.work[s.id] } : null; };
