@@ -966,7 +966,7 @@ export async function startGame(world, mount) {
         if (dr) { o.dress = dr; o.paint = se => paintFurniture(F, se); o._sp = null; }
         const there = thingsAt(F), cozyThing = there.find(th => C.descs?.[th.t]);
         if (cozyThing && !o.use && !o.desc && !o.name && C.names?.[f.t]) { o.name = C.names[f.t]; o.desc = C.descs[cozyThing.t]; } // something to do here now: it can be looked at
-        for (const th of there) { const tips = CANDLE_TIPS[th.t]; if (!tips) continue; const x = o.x + th.x, y = o.y + th.y, cluster = th.t === 'candles';
+        for (const th of there) { const tips = CANDLE_TIPS[th.t]; if (!tips) continue; const x = o.x + th.x, y = o.y + th.y, cluster = th.t === 'candles' || th.t === 'candelabra'; /* ROOMLIGHT: a candelabra's three flames too */
           sc.lights.push({ x, y: y - (cluster ? 5 : 7), r: cluster ? 30 : 22, c: [255, 186, 112], kind: 'candle', cozy: true, of: o, room: sc.roomAt?.[f.y]?.[f.x] ?? -1, off: true, flames: cluster ? tips.map(([dx, dy]) => [x + dx, y + dy]) : null }); } } }
     for (const h of world.homes) dressScene(G.scene(h.id));
     G.on('rebuilt', sc => dressScene(sc), { name: 'cozy' }); // build mode: the same touches, where the pieces now are

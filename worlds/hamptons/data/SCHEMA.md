@@ -751,3 +751,36 @@ their `look.sex`), {said} what you said before; a capital ({X}, {Said}) for the 
   whoever you are, notes signed twice). `lines.nature.sense.weekdays`: "on Saturday" isn't said on a Saturday; `onlyAt` also
   takes "welcome back to". A venue's `words` are picked to fit the hour (give each hour it is open a greeting that fits).
 <!-- ==== /TALK ==== -->
+<!-- ==== BLOOM ==== -->
+## bloom.js (world.bloom): a summer that blooms, and light in the rooms
+
+Read by `engine/render/bloom.js` (outdoors) and nothing else; positions in tiles on the outdoor map (`scene`). Nothing here is
+saved: it is all worked out from the date, the hour and the weather, so old saves load as they were.
+- The gardens grow by themselves, from the props already on the map: `hydrangea` (green-white buds on the summer Monday,
+  full heads in their `color` by the Sunday; little lime buds through spring), `roses` (climbers reach up their trellis
+  through spring and early summer; buds, then open; hips in autumn), `flowerbed` (tulips in spring, the border filling out
+  through summer, chrysanthemums in autumn), the farm `stand` with `goods: 'produce'` (filling through the week; corn and
+  peaches out front, then sunflowers; pumpkins in autumn; shut in winter). A heat wave wilts them. No data needed.
+- `lawns: [{ pts: [[x, y]...], days: ['mon', 'thu'], dir: 'h'|'v', band: tiles, on: ['lawn'] }]`: mown in stripes from 9:30
+  on its days, growing out over three days; only the ground of type `on` (default `lawn`) inside the outline is striped. A
+  heat wave browns the same lawns.
+- `litter: { autumn: [tree kinds], spring: [tree kinds] }`: leaves pile up under those trees through the autumn week;
+  petals lie under these in the second half of spring (and their blossom on the tree comes and goes through the spring week).
+- `laundry: [{ at: [x, y], w, days, hours: [from, to], items: [[kind, colour]] }]`: a washing line (kinds `sheet`, `shirt`,
+  `towel`, `dress`) out on its days by day, taken in when it rains and in winter; it lifts and snaps with the wind.
+  Hammocks (the `hammock` prop) sway by themselves, harder in a blow, gently with someone in them.
+- `horizon: { sails: { n, band }, out, ferry: { path: [[x, y], [x, y]], hours, every, run }, gulls: { n } }`:
+  small sails crossing far out (a far layer kept to the bottom of the view where it is open sea, `out` tiles from land; `band`: where in the view, as fractions of its height), the ferry going back and forth on its timetable, specks of gulls.
+- `dress: { calendarId: { from: hour, items: [...] } }`: the town dressed for a night of `world.drama.calendar` on its day,
+  from `from` until half an hour after it ends. Items: `bunting` (`pts: [[x, y, height]]`, `style: 'signal'` for code flags,
+  `colors`, `posts`), `lanterns` (`strings: [[[x, y], [x, y]]]`, `colors`, `n`; lit after dark), `flags` (`at: [[x, y, h]]`:
+  little flags on poles; `style: 'pennant'` with two `colors` for long swallowtailed pennants on tall poles), `fans` (half-fan bunting on façades: `at: [[x, y, height, radius]]`), `tent` (a marquee prop in the
+  club's colours: `at` as the tent's own x, y, `w`, `d`, `c`), `carpet` (a red carpet and rope: `at`, `w`, `d`, `searchlights`),
+  `hurricanes` and `pumpkins` (`at`: lit after dark).
+
+**Light in the rooms** (`engine/render/roomlight.js`) needs no data either: the sun comes in at each window (`W` in a
+home's layout, on a wall with the room in front of it), lamps (anything whose furniture has a `light` of kind `lamp`, a
+side table with `lamp`, nightstands, wall `sconce` decor) come on at dusk, `candles: true` on a restaurant's
+`dining_table` is lit for dinner, and at home `livedIn` sets a candelabra on most dining tables (lit by COZY);
+`candelabra: true` on a `dining_table` puts one there by hand.
+<!-- ==== /BLOOM ==== -->

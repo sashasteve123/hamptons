@@ -167,7 +167,7 @@ Journal (N): Notes, Write or call, Diary, Ambition, Skills.
 ## Look
 
 Ground is painted in cached 16x16-tile chunks; everything is depth-sorted by baseline. Light: colour
-grade layers per hour and season, darkness, lamps/candles/fires, window beams, lit windows and neon at
+grade layers per hour and season, darkness, lamps/candles/fires, sunlight through the windows (see "Light in the rooms"), lit windows and neon at
 night; then a bloom and haze pass, a soft-light warmth and a vignette. Drunk sway and ghosting,
 hangover pallor. The look is golden and cinematic: `clock.golden()` (0..1 in the hour before sunset) drives a
 warm wash and soft sun shafts from the west; nights are a deep blue (whites go slate) and only the brights
@@ -1233,3 +1233,59 @@ comes), and works with mouse, keyboard and touch; on a phone (portrait) each gam
   twice. Errors exit 1. Runtime guards: a dress code's remark isn't made twice in a day (`drama.js`), a joke that names you
   both ("ladies") only between two women (`friends.js` `both`).
 <!-- ==== /TALK ==== -->
+<!-- ==== BLOOM ==== -->
+## Light in the rooms, and a summer that blooms (`render/roomlight.js`, `render/bloom.js`; data `world.bloom`)
+
+**Light in the rooms** (`makeRoomLight`, used by `view.js` `light()`; no data):
+- **The sun through the windows**: each window in a room's top wall (from the layout's `W` tiles, not from the lights list)
+  lays a patch of sunlight on the floor with its four panes in it, and a faint shaft through the air with dust turning in it
+  (`RL.motes`). The patch follows the sun across the day (`SUN` by season): from the east in the morning (leaning west), short
+  and pale under the window at noon, long and honeyed toward the golden hour (`clock.golden()`), gone at night; cloud, fog and
+  rain thin it, winter's is weaker. Clipped to the window's own room. On clear nights a faint cool trace of moonlight.
+- **Lamps at dusk** (`RL.lamp(L)` 0..1): every lamp (kind `lamp`: table, floor, console, dresser, pendant, sconce; and
+  chandeliers) is off by day and comes on at its own minute about sunset (spread over an hour, as people go round the house),
+  a little lower after one in the morning; on a grey, wet or foggy afternoon most come on early and the room dims like an early
+  dusk (`RL.dim()`, treated as that much night indoors). `RL.color(L)`: each lamp's colour warms toward amber as the evening
+  deepens. Each throws a pool on the floor, its shade glows; pendants and chandeliers light the floor beneath; wall `sconce`
+  decor gets a light of its own (a wash up and down the wall, and a pool in the night mask). `always` lights are untouched.
+- **Flames that breathe** (`flick(t, seed, kind)`): candles and fires flicker with a few unrelated waves and the odd gutter,
+  not a sine; a fire throws a pulsing wash on the floor before the hearth and up the chimney breast (live). Restaurant tables
+  with `candles: true` are lit for dinner (`L.venue`); at home `livedIn` puts a silver candelabra on most dining tables
+  (`furniture.js` `candelabra`, `CANDLE_TIPS.candelabra`, three live flames), lit by COZY with the other candles.
+- **Sheers that stir** (`RL.items`): at a window that is open today (fair weather, spring to autumn, by day) a breath lifts
+  the sheer into the room every so often and the drapes belly in with it, more when the wind is up; depth-sorted (people and
+  furniture in front of it hide it).
+- **Cost**: the steady light of what's in view (sun patches, shafts, lamp pools, sconce washes) is drawn into one small
+  picture (1 world unit a pixel, ¾ at quality level 2+) and rebuilt only when its key changes (every 2.5 game minutes while
+  the sun is up, or as a lamp switches); it is added into the glow layer (a third of the resolution, `lighter`), which indoors
+  is always used. Only fires, flames, curtains and motes are drawn live. Motes and moonlight are off at level 2+.
+
+**A summer that blooms** (`makeBloom(world)`, layered like `ambient.js`: `under`, `items`, `over`, `glow`):
+- **Gardens through the week**: a cheap check twice a second; when the day (or a heat wave) changes, every `hydrangea`,
+  `roses`, `flowerbed` and produce `stand` gets
+  `p.grow = { k, wilt, se }` (k: 0 on the season's first day .. 1 on its last, a little different for each plant) and is
+  repainted once when it changes (in spring the blossom trees too, `bloom.litter.spring` kinds: budding, in full flower
+  mid-week, thinning as the petals fall; `props.js` BLOOM block: `growHydrangea`, `growRoses`, `growBed`, `growStand`): hydrangeas
+  from green buds to full heads in their colour, roses climbing and opening (hips in autumn), tulips in spring, the border
+  filling in summer, chrysanthemums in autumn, the farm stand filling (corn, peaches, sunflowers; pumpkins; shut in winter);
+  a heat wave (`wx.heat`) wilts them. Old pictures without `grow` (previews) draw as before.
+- **Lawns** (`bloom.lawns`): stripes after the mowing on their days, growing out over three; a heat wave's straw. Each lawn is
+  painted once (half resolution, only its `lawn` tiles) and lies in the view's ground layer (`bloom.lawns(sc, state, wx)` gives
+  the layer a `sig` for its key and a `draw` for the strips it paints): it costs nothing a frame, the layer is redrawn when a
+  lawn's state steps (six steps as the stripes grow out, four as the heat comes on).
+- **Under the trees**: leaves piling up through the autumn week, petals late in spring (`bloom.litter`; shared pictures, laid in
+  the ground layer with the lawns).
+- **In the breeze**: hammocks (`p.live`: the prop draws its posts, the cloth swings live with `wx.wind`, gently with someone in
+  it); laundry lines on their days (sheets, shirts, towels, a dress) lifting and snapping as hard as the wind blows, taken in
+  for rain.
+- **The far sea** (`bloom.horizon`): small sails crossing far out (on water only, coloured jibs, heeled by the wind), the
+  island ferry back and forth on its timetable with cars on deck and lit windows at dusk, specks of gulls.
+- **The town dressed for its nights** (`bloom.dress[calendarId]`, from `world.drama.calendar`): signal flags and bunting at
+  the regatta, the club's colours on the polo tent with pennants, flags and half-fans for the Fourth, white lanterns and
+  hurricane lamps for the White Party, a red carpet and searchlights for the Benefit and New Year's Eve, lanterns at the club,
+  jack-o'-lanterns at Halloween; up from `from` on its day until half an hour after it ends (past midnight too).
+- Play-test: `scenic-bloom.mjs` (`PORT=… OUT=dir node tools/tests/scenic-bloom.mjs [names] [hero]`): rooms at four hours,
+  firelight, a rainy afternoon, sheers in a breeze; gardens at the start and end of the summer week and in each season, a heat
+  wave, a mown lawn, the hammock and laundry in wind and calm, the horizon and the ferry, each night's dressing; `hero` adds a
+  few at deviceScaleFactor 2. Run it before and after a change into two folders.
+<!-- ==== /BLOOM ==== -->
