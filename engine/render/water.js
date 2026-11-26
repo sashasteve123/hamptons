@@ -175,11 +175,10 @@ export function makeWater(world, sky) {
       ctx.save();
       const OFF = globalThis.__waterOff || {}; /* debug: switch parts off to measure them */
       if (F.ice) { ctx.fillStyle = grad(.8); ctx.fill(F.ice); if (s.day > .1) { ctx.fillStyle = `rgba(255,255,255,${(.8 * s.day).toFixed(3)})`; for (let i = 0; i < 26; i++) { const n = Math.floor(t * .8 + hash(i, 2, 61) * 5), x = cx + hash(i, n, 62) * VW, y = cy + hash(n, i, 63) * VH, a = Math.sin((t * .8 + hash(i, 2, 61) * 5 - n) * Math.PI); if (!isIce(sc, x, y)) continue; ctx.globalAlpha = a; ctx.fillRect(x - 1.2, y - .2, 2.4, .4); ctx.fillRect(x - .2, y - 1.2, .4, 2.4); } ctx.globalAlpha = 1; } } // ice light
-      if (F.path && L >= 3) { if (!OFF.sky) { ctx.fillStyle = grad(kSky * (1 - .55 * s.warm)); ctx.fill(F.path); } } // SMOOTH: the least: the sky alone, a plain fill
+      if (F.path && L >= 3) { if (!OFF.sky) { ctx.fillStyle = grad(kSky * (1 - .88 * s.warm)); ctx.fill(F.path); } } // SMOOTH: the least: the sky alone, a plain fill
       else if (F.path && !OFF.clip) { ctx.clip(F.path); const R4 = [bb[0] - 1, bb[1] - 1, bb[2] - bb[0] + 2, bb[3] - bb[1] + 2]; // SMOOTH: one clip for all of it (the outline is rasterised once)
-        if (!OFF.sky) { ctx.fillStyle = grad(kSky * (1 - .55 * s.warm)); ctx.fillRect(R4[0], R4[1], R4[2], R4[3]);
-          if (s.warm > .05 && L < 2) { const G = ctx.createLinearGradient(0, F.farY, 0, F.nearY); G.addColorStop(0, rgba([255, 200, 150], .5 * s.warm * kSky)); G.addColorStop(1, rgba([196, 162, 214], .5 * s.warm * kSky)); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = G; ctx.fillRect(R4[0], R4[1], R4[2], R4[3]); ctx.globalCompositeOperation = 'source-over'; }
-          if (winter) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(170,186,206,.5)'; ctx.fillRect(R4[0], R4[1], R4[2], R4[3]); ctx.globalCompositeOperation = 'source-over'; } } // the warm hours deepen the water: amber far off, violet close in; winter's sea is cold, steel-grey
+        if (!OFF.sky) { ctx.fillStyle = grad(kSky * (1 - .88 * s.warm)); ctx.fillRect(R4[0], R4[1], R4[2], R4[3]);
+          if (winter) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(170,186,206,.5)'; ctx.fillRect(R4[0], R4[1], R4[2], R4[3]); ctx.globalCompositeOperation = 'source-over'; } } // winter's sea is cold, steel-grey (the warm hours keep the water's own colour: their light is laid on after)
         // 3. light dancing on open water by day
         if (s.day > .05 && L < 3) dance(ctx, sc, s, cx, cy, VW, VH, t, L, kGlit);
         // 4. reflections
@@ -200,10 +199,11 @@ export function makeWater(world, sky) {
       if (!(night > .12 || s.flash > .01 || s.far > .01 || s.warm > .03) && !beams.length) return;
       const R4 = [F.bb[0] - 1, F.bb[1] - 1, F.bb[2] - F.bb[0] + 2, F.bb[3] - F.bb[1] + 2]; if (R4[2] <= 0 || R4[3] <= 0) return; // the water's own part of the frame
       ctx.save(); ctx.clip(F.path);
-      if (s.warm > .03 && L < 3) { const b = s.bands, G = ctx.createLinearGradient(0, F.farY, 0, F.nearY); G.addColorStop(0, rgba(mixc(b[0], [255, 176, 96], .4), .46 * s.warm * kSky)); G.addColorStop(.45, rgba(b[1], .2 * s.warm * kSky)); G.addColorStop(1, rgba(b[2], 0)); // the golden hour, dawn and dusk: the water glows with the sky, after the light (so the grade doesn't muddy it)
-        const C = ctx.createLinearGradient(0, F.farY, 0, F.nearY), w = s.warm * kSky, dusk = clamp((s.hour - s.set + .2) / 1.2, 0, 1); C.addColorStop(0, rgba(mixc([255, 150, 60], [255, 104, 70], dusk), .8 * w)); C.addColorStop(1, rgba(mixc([255, 120, 150], [190, 90, 190], dusk), .6 * w));
-        if (L < 2) { ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = C; ctx.fillRect(R4[0], R4[1], R4[2], R4[3]); } // colour: the sunset in the water
-        ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = G; ctx.fillRect(R4[0], R4[1], R4[2], R4[3]); } // light: it glows
+      // the golden hour, dawn and dusk (after the light, so the grade doesn't muddy it): the water keeps its own blue-green and the
+      // sunset is laid on it as light, added: gold and apricot far out, rosy coral in the far bands, nothing near the shore
+      if (s.warm > .03) { const w = s.warm * kSky, dusk = clamp((s.hour - s.set + .2) / 1.2, 0, 1), far = mixc([255, 134, 86], [255, 108, 120], dusk), rose = mixc([255, 128, 128], [196, 110, 200], dusk);
+        const G = ctx.createLinearGradient(0, F.farY, 0, F.nearY); G.addColorStop(0, rgba(far, .24 * w)); G.addColorStop(.25, rgba(mixc(far, rose, .5), .18 * w)); G.addColorStop(.7, rgba(rose, .05 * w)); G.addColorStop(1, rgba(rose, 0));
+        ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = G; ctx.fillRect(R4[0], R4[1], R4[2], R4[3]); } // light: added, so the blue-green stays under it
       const sun = s.sun && s.sun.k > .02, bm = beams.filter(o => Math.abs(o.x - (cx + VW / 2)) < 900 && Math.abs(o.y - (cy + VH / 2)) < 700), ba = night * (1 - (wx.fog || 0) * .4);
       if (sun) sunPath(ctx, s, F, cx, cy, VW, VH, t, L, kGlit, true); // the low sun's path: a warm band toward it...
       ctx.globalCompositeOperation = 'lighter';
@@ -232,11 +232,10 @@ export function makeWater(world, sky) {
   // to the near shore, wider and softer, as a sun path does
   function sunPath(g, s, F, cx, cy, VW, VH, t, L, kG, bands) { // bands: the soft light (true), or the glitter on it (false)
     const S = s.sun, west = S.x < .5, down = F.farY > F.nearY, sx = cx + (west ? .1 : .9) * VW, sy = F.farY + (down ? 10 : -10), ex = cx + (west ? .62 : .38) * VW, ey = F.nearY;
-    const dx = ex - sx, dy = ey - sy, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, c = S.c, k = S.k * kG;
-    g.save(); g.globalCompositeOperation = 'screen'; if (bands) {
-    if (L < 3) { const hot = g.createRadialGradient(sx, sy, 0, sx, sy, 240); hot.addColorStop(0, rgba(c, .75 * k)); hot.addColorStop(.3, rgba(c, .3 * k)); hot.addColorStop(1, rgba(c, 0)); g.fillStyle = hot; g.fillRect(sx - 240, sy - 240, 480, 480); } // the sun's own glare on the water
-    const G = (a) => { const Gr = g.createLinearGradient(sx, sy, ex, ey); Gr.addColorStop(0, rgba(c, a)); Gr.addColorStop(.5, rgba(c, a * .6)); Gr.addColorStop(1, rgba(c, a * .25)); return Gr; };
-    if (L < 2) for (const [w0, w1, a] of [[22, 120, .16], [10, 62, .2], [3, 22, .24]]) { g.fillStyle = G(a * k); g.beginPath(); g.moveTo(sx + nx * w0, sy + ny * w0); g.lineTo(ex + nx * w1, ey + ny * w1); g.lineTo(ex - nx * w1, ey - ny * w1); g.lineTo(sx - nx * w0, sy - ny * w0); g.closePath(); g.fill(); } g.restore(); return; }
+    const dx = ex - sx, dy = ey - sy, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, k = S.k * kG; let c = S.c;
+    g.save(); g.globalCompositeOperation = 'lighter'; if (bands) { c = [255, 112, 44]; // added as a saturated gold, so the blue-green stays under it
+    if (L < 3) { const hot = g.createRadialGradient(sx, sy, 0, sx, sy, 240); hot.addColorStop(0, rgba(c, .24 * k)); hot.addColorStop(.3, rgba(c, .11 * k)); hot.addColorStop(1, rgba(c, 0)); g.fillStyle = hot; g.fillRect(sx - 240, sy - 240, 480, 480); } // the sun's own glare on the water
+    g.restore(); return; }
     g.globalCompositeOperation = 'lighter'; const n = Math.round([220, 190, 110, 70][L] * Math.min(1, k * 1.6)), hi = new Path2D(), lo = new Path2D();
     for (let i = 0; i < n; i++) { const r = t * (1.6 + hash(i, 1, 71) * 1.4) + hash(i, 2, 71) * 7, m = Math.floor(r), ph = r - m, u = hash(i, m, 72), v = hash(i, m, 73) * 2 - 1, w = 8 + u * 58;
       const x = sx + dx * u + nx * v * Math.abs(v) * w, y = sy + dy * u + ny * v * Math.abs(v) * w, a = Math.sin(ph * Math.PI), sz = (.9 + hash(i, m, 74) * 2.4) * (.5 + u * .7);
@@ -260,7 +259,7 @@ export function makeWater(world, sky) {
         if (H > 10 && sp.w > 4) for (const fx of [.2, .5, .8]) { const dd = below(sc, o.x + sp.ox + sp.w * fx, o.y + 2, far, winter); if (dd != null && (d == null || dd < d)) d = dd; }
         r = o._rw = { k: key, d, H }; }
       if (r.d == null) continue; const sp = objectSprite(o, se); if (o.x + sp.ox > cx + VW || o.x + sp.ox + sp.w < cx) continue;
-      C.push({ d2: Math.hypot(o.x - mx, o.y - my) + (o.kind === 'building' ? 60 : 0), src: sp.c, ps: sp.c.width / sp.w, X0: o.x + sp.ox, Y0: o.y + sp.oy, w: sp.w, h: sp.h, yb: o.y, d: r.d, len: Math.min(sp.h, o.kind === 'building' ? 110 : 80), seed: o.x * .37, b: o.kind === 'building' ? band * 1.6 : band }); }
+      C.push({ d2: Math.hypot(o.x - mx, o.y - my) + (o.kind === 'building' ? 60 : 0), src: sp.c, ps: sp.c.width / sp.w, X0: o.x + sp.ox, Y0: o.y + sp.oy, w: sp.w, h: sp.h, yb: o.y, d: r.d, len: Math.min(sp.h, o.kind === 'building' ? 110 : 80), seed: o.x * .37, b: o.kind === 'building' ? band * 1.6 : band, k: o.kind === 'building' ? .55 : 1 }); }
     const dyn = [];
     for (const o of items) { if (!o.drawPerson || o.x == null || o.y == null || o.x < cx - 40 || o.x > cx + VW + 40 || o.y < cy - 10 || o.y > cy + VH + 6) continue; if (o.z < -1e4 || o.z > 1e6) continue;
       const d = below(sc, o.x, o.y + 1, 44, winter); if (d == null || (d < 4 && !o.feel)) continue; // someone in the water isn't reflected; a boat is
@@ -276,7 +275,7 @@ export function makeWater(world, sky) {
     const streak = new Path2D(); let ns2 = 0;
     for (let i = 0; i < C.length; i++) { const c = C[i]; if (!c.sx && c.sx !== 0) { if (ns2 >= ns) continue; ns2++; }
       const K = Math.ceil(c.len / c.b); for (let k = Math.floor(c.d / c.b); k < K; k++) { const top = Math.max(c.Y0, c.yb - (k + 1) * c.b), bot = Math.min(c.yb, c.yb - k * c.b); if (bot <= top) continue;
-        const a = a0 * Math.pow(1 - k * c.b / c.len, 1.25); if (a < .02) break; const dx = Math.sin(t * 2.1 + k * 1.3 + c.seed) * wob * (.15 + k * .22);
+        const a = a0 * (c.k || 1) * Math.pow(1 - k * c.b / c.len, 1.25); /* a pale house front mirrored more faintly, so the water stays blue */ if (a < .02) break; const dx = Math.sin(t * 2.1 + k * 1.3 + c.seed) * wob * (.15 + k * .22);
         g.setTransform(kk, 0, 0, -kk, kk * (dx - cx), kk * (2 * c.yb - cy)); g.globalAlpha = a; g.drawImage(c.src, (c.sx || 0), (c.sy || 0) + (top - c.Y0) * c.ps, c.w * c.ps, (bot - top) * c.ps, c.X0, top, c.w, bot - top); }
       const y0 = c.yb + Math.max(c.d, 2), span = Math.max(4, c.len - c.d); for (let q = 0; q < 3; q++) { const y = y0 + ((t * (3 + q) + q * 9.7 + c.seed) % span); streak.rect(c.X0 + c.w * .2 - 2, y, c.w * .6 + 4, .42); } }
     g.setTransform(kk, 0, 0, kk, -cx * kk, -cy * kk); g.globalAlpha = 1; g.fillStyle = `rgba(226,242,250,${(.22 * (1 - s.night)).toFixed(3)})`; g.fill(streak); }

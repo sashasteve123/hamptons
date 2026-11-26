@@ -2,10 +2,11 @@
 // fog, a storm (and lightning far out over the sea), the lighthouse at night, indoors in the rain; desktop 1280x800,
 // and a few hero shots at deviceScaleFactor 2. Run it on an old build for the "before" pictures (the new calls are
 // optional). Prints "no errors" or the console errors.
-//   node tools/tests/scenic-water.mjs [port] [outDir] [tag] [only,names]
+//   [QUALITY=best|smooth] node tools/tests/scenic-water.mjs [port] [outDir] [tag] [only,names]
 import { createRequire } from 'module'; const { chromium } = createRequire('/home/user/three-cities/tools/')('playwright');
 import { mkdirSync } from 'fs';
 const PORT = process.argv[2] || 8765, OUT = process.argv[3] || '/tmp/claude-0/-home-user/6baf35b6-edd4-5081-b216-fd84a6495f4c/scratchpad/scenic', TAG = process.argv[4] || 'after';
+const QUAL = process.env.QUALITY || 'best'; // best (level 0) or smooth (level 3, what Auto settles at on a slow machine)
 const ONLY = process.argv[5] ? process.argv[5].split(',') : null;
 mkdirSync(OUT, { recursive: true });
 // [name, season, hour, weather [kind, intensity] | null, [scene, x, y] | 'home', extra js (G is __game) | null, hero (dsf 2)]
@@ -33,7 +34,7 @@ async function page(dsf) { const p = await b.newPage({ viewport: { width: 1280, 
   p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1])); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(`http://127.0.0.1:${PORT}/dist/hamptons/#debug`); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(3500); await p.evaluate(() => __game.endMoment?.()); return p; }
 async function shoot(p, [name, se, h, w, at, extra], file) {
-  await p.evaluate(([se, h, w, at]) => { const G = __game; G.state.settings.quality = 'best'; G.setSeason(se); G.jumpTo(h); G.place(G.me(), ...at); G.setWeather(w[0], w[1], w[2]); G.endMoment?.(); }, [se, h, w, at]);
+  await p.evaluate(([se, h, w, at, Q]) => { const G = __game; G.state.settings.quality = Q; G.setSeason(se); G.jumpTo(h); G.place(G.me(), ...at); G.setWeather(w[0], w[1], w[2]); G.endMoment?.(); }, [se, h, w, at, QUAL]);
   await p.waitForTimeout(2600); await p.evaluate(() => __game.endMoment?.()); if (extra) await p.evaluate(x => (0, eval)(x.replace(/\bG\b/g, '__game')), extra); await p.waitForTimeout(900);
   await p.screenshot({ path: file }); await p.evaluate(() => { __game.wx.flash(0, 0); __game.sky?.farFlash?.(0, 0); __game.sky?.moonTo?.(null); });
   const info = await p.evaluate(() => { const G = __game, w = G.weatherNow; return `${G.clock?.clockStr?.() || ''} ${G.state.weather} q${G.view.quality.level}${G.sky?.moon ? ' moon ' + G.sky.moon().phase.toFixed(2) : ''}${w?.near ? ' near ' + w.near.toFixed(2) : ''}`; });

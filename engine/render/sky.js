@@ -26,7 +26,7 @@ const B = {
   night: [[86, 100, 158, .4], [44, 54, 106, .3], [18, 22, 58, .24]],
   cloud: [[184, 190, 200, .34], [156, 166, 178, .2], [124, 134, 148, .12]],
   storm: [[96, 110, 116, .48], [72, 86, 96, .36], [48, 58, 68, .28]],
-  fog: [[230, 232, 236, .52], [218, 222, 228, .38], [204, 210, 218, .22]],
+  fog: [[230, 232, 236, .32], [218, 222, 228, .22], [204, 210, 218, .12]],
   ice: [[222, 234, 246, .4], [196, 214, 234, .24], [170, 196, 224, .12]],
 };
 const mix4 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
@@ -98,7 +98,7 @@ export function makeSky(world) {
       const k = wx.fog || 0; if (k < .02 || !f) return;
       const G = fg.createLinearGradient(0, cy, 0, cy + VH * .55); G.addColorStop(0, `rgba(228,232,238,${(.5 * k).toFixed(3)})`); G.addColorStop(1, 'rgba(228,232,238,0)'); fg.fillStyle = G; fg.fillRect(cx, cy, VW, VH * .55); // distance softens
       for (const [x0, x1] of [[cx, cx + VW * .2], [cx + VW, cx + VW * .8]]) { const S = fg.createLinearGradient(x0, 0, x1, 0); S.addColorStop(0, `rgba(228,232,238,${(.28 * k).toFixed(3)})`); S.addColorStop(1, 'rgba(228,232,238,0)'); fg.fillStyle = S; fg.fillRect(Math.min(x0, x1), cy, VW * .2, VH); }
-      if (water) { fg.fillStyle = `rgba(232,236,240,${(.34 * k).toFixed(3)})`; fg.fill(water); } // sea fog lies on the water
+      if (water) { fg.fillStyle = `rgba(232,236,240,${(.18 * k).toFixed(3)})`; fg.fill(water); } // sea fog lies on the water (lightly: the sea's own blue shows through)
       const dawn = f.dawn * (1 - f.night * .7); if (dawn > .05) { fg.globalCompositeOperation = 'source-atop'; fg.fillStyle = `rgba(255,198,176,${(.38 * dawn).toFixed(3)})`; fg.fillRect(cx, cy, VW, VH); fg.globalCompositeOperation = 'source-over'; } // lit rose-gold from within
     },
     // ---- a room's windows: the sky of the hour through the glass (gold in the golden hour, ink and a star at night, milk in
