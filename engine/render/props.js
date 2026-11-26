@@ -66,7 +66,7 @@ function drawTree(g, o, se) {
     return;
   }
   canopy(g, 0, cy, rx, ry, cols, seed);
-  if (T.blossom && se === 'spring') for (let i = 0; i < 70; i++) { const a = hash(i, seed, 9) * 7, d = Math.sqrt(hash(i, seed, 10)); g.fillStyle = ['#ffd9e6', '#ffffff', '#f7b7cf'][i % 3]; g.fillRect(Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 1.4, 1.4); }
+  if (T.blossom && se === 'spring') for (let i = 0, n = o.grow ? Math.round(18 + 92 * Math.sin(Math.PI * Math.min(1, o.grow.k * 1.1))) : 70; i < n; i++) /* BLOOM: buds, then the full blossom mid-week, thinning as the petals fall */ { const a = hash(i, seed, 9) * 7, d = Math.sqrt(hash(i, seed, 10)); g.fillStyle = ['#ffd9e6', '#ffffff', '#f7b7cf'][i % 3]; g.fillRect(Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 1.4, 1.4); }
   if (o.kind === 'apple' && (se === 'summer' || se === 'autumn')) for (let i = 0; i < 14; i++) { const a = hash(i, seed, 11) * 7, d = Math.sqrt(hash(i, seed, 12)) * .8; fillEll(g, Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, 1.3, 1.3, '#d0342c'); }
 }
 
@@ -76,20 +76,53 @@ function drawHydrangea(g, o, se) {
   const s = o.scale || 1, rx = 9 * s, ry = 7 * s, seed = o.seed || 3;
   shadow(g, 3, 1, rx * 1.1, 3.2, .26);
   const leaf = se === 'winter' ? ['#7a6a52', '#8a7a60', '#9a8a70', '#b0a080'] : ['#2f6a34', '#3f7f3c', '#56974a', '#76b25e'];
-  canopy(g, 0, -ry, rx, ry, leaf, seed, 12);
+  canopy(g, 0, -ry, rx, ry * (o.grow?.wilt ? .86 : 1), leaf, seed, 12);
   if (se === 'winter') return;
+  if (o.grow && (se === 'summer' || se === 'spring')) { growHydrangea(g, o, se, o.grow, rx, ry, s, seed); return; } // BLOOM: through the week (render/bloom.js)
   const B = se === 'autumn' ? ['#a8786a', '#b88e7c', '#c9a490', '#8e6a62'] : se === 'spring' ? null : BLOOM[o.color || 'blue'];
   if (!B) return;
   for (let i = 0; i < 7; i++) { const a = hash(i, seed, 1) * 7, d = Math.sqrt(hash(i, seed, 2)) * .75, x = Math.cos(a) * rx * d, y = -ry + Math.sin(a) * ry * d - 1.5, r = 3.2 * s;
     fillEll(g, x + .6, y + .6, r, r * .9, shade(B[0], .8)); fillEll(g, x, y, r, r * .9, B[0]);
     for (let k = 0; k < 9; k++) { g.fillStyle = B[1 + (k % 3)]; g.fillRect(x - r * .7 + hash(i, k, 3) * r * 1.3, y - r * .7 + hash(k, i, 4) * r * 1.2, 1.1, 1.1); } }
 }
+// ==== BLOOM ==== garden plants through the season's week: o.grow = { k: 0 (the first day) .. 1 (the last), wilt } (render/bloom.js)
+const BUDS = ['#b8d088', '#cfe0a0', '#e2ecc0', '#a8c47a'];
+function growHydrangea(g, o, se, G, rx, ry, s, seed) { // spring: little lime buds swelling; summer: green-white heads that open and turn their colour by the week's end
+  const k = G.k, B = BLOOM[o.color || 'blue'], turn = se === 'spring' ? 0 : clamp((k - .12) / .6, 0, 1), n = se === 'spring' ? Math.round(2 + k * 4) : 5 + Math.round(k * 3), size = se === 'spring' ? .32 + k * .3 : .66 + k * .42, drop = G.wilt ? 1.8 : 0;
+  for (let i = 0; i < n; i++) { const a = hash(i, seed, 1) * 7, d = Math.sqrt(hash(i, seed, 2)) * .75, x = Math.cos(a) * rx * d, y = -ry + Math.sin(a) * ry * d - 1.5 + drop * (.6 + hash(i, seed, 5) * .4), r = 3.2 * s * size;
+    const c = j => { const m = mix(BUDS[j], B[j], turn); return G.wilt ? mix(m, '#d8cfb0', .32) : m; };
+    fillEll(g, x + .6, y + .6, r, r * .9, shade(c(0), .8)); fillEll(g, x, y, r, r * (G.wilt ? .78 : .9), c(0));
+    for (let j = 0; j < Math.round(4 + 7 * size); j++) { g.fillStyle = c(1 + (j % 3)); g.fillRect(x - r * .7 + hash(i, j, 3) * r * 1.3, y - r * .7 + hash(j, i, 4) * r * 1.2, 1.1, 1.1); } } }
+function growRoses(g, o, se, G, B, seed, s, h) { // the climbers reach up the trellis through spring into summer; buds first, then the roses open; hips in autumn
+  const k = G.k, up = se === 'spring' ? .25 + k * .45 : se === 'summer' ? .7 + k * .3 : 1, leaf = se === 'autumn' ? ['#5e6a30', '#7a7a38', '#a08a48', '#b89a58'] : ['#2e5e30', '#3d7438', '#518c48', '#6aa65a'];
+  const top = o.climb ? Math.max(2, Math.round(5 * up)) : 1; if (o.climb) for (let i = 0; i < top; i++) canopy(g, (hash(i, seed, 1) - .5) * 10, -4 - i * 5, 6, 4, leaf, seed + i, 6); else canopy(g, 0, -5 * s, 8 * s * (.8 + up * .2), 5.5 * s * (.8 + up * .2), leaf, seed, 10);
+  const reach = o.climb ? -4 - (top - 1) * 5 - 3 : -9 * s, n = o.climb ? 26 : 9, open = se === 'summer' ? clamp(k * 1.25 - .05, .15, 1) : se === 'autumn' ? .25 * (1 - k) : 0, buds = se === 'spring' ? k * .5 : se === 'summer' ? (1 - open) * .8 : 0;
+  for (let i = 0; i < n; i++) { const x = (hash(i, seed, 2) - .5) * (o.climb ? 14 : 13) * s, y = -2 + hash(i, seed, 3) * (reach + 2), r = hash(i, seed, 6);
+    if (r < open) { const c0 = G.wilt ? mix(B[0], '#d8c0b0', .3) : B[0]; fillEll(g, x, y + (G.wilt ? .6 : 0), 1.6, 1.4, c0); fillEll(g, x - .3, y - .3, .9, .8, B[1 + (i % 2)]); }
+    else if (r < open + buds) { fillEll(g, x, y, .7, .9, shade(B[0], .75)); fillEll(g, x, y + .6, .5, .4, '#4a7a3a'); }
+    else if (se === 'autumn' && r > .7) fillEll(g, x, y, .8, .8, '#d0582a'); } } // rose hips
+function growBed(g, o, se, G, W, D, seed, cols, n) { // spring tulips coming up; summer's mixed border filling out; chrysanthemums in autumn
+  const k = G.k, spring = se === 'spring', autumn = se === 'autumn', C = spring ? ['#e8506a', '#f6d26a', '#ffffff', '#f4a0b8', '#c86ad8'] : autumn ? ['#c8642a', '#e8b04a', '#8a2a3a', '#f0d8a0'] : cols;
+  const m = Math.round(n * (spring ? .25 + .55 * k : autumn ? .6 - .25 * k : .45 + .45 * k));
+  for (let i = 0; i < m; i++) { const x = -W / 2 + 2 + hash(i, seed, 3) * (W - 4), y = -D + 1 + hash(i, seed, 4) * (D - 4), c = G.wilt ? mix(C[i % C.length], '#c8b890', .3) : C[i % C.length];
+    if (spring) { g.fillStyle = '#4a8a3a'; g.fillRect(x - .15, y - 2.4, .3, 2.2); fillEll(g, x, y - 2.8, .9, 1.25, c); fillEll(g, x - .25, y - 3.1, .3, .5, shade(c, 1.25)); }
+    else if (autumn) { fillEll(g, x, y - 1.4, 1.5, 1.3, c); for (let j = 0; j < 3; j++) { g.fillStyle = shade(c, 1.2); g.fillRect(x - 1 + hash(i, j, 7) * 2, y - 2.4 + hash(j, i, 8) * 1.6, .5, .5); } }
+    else { fillEll(g, x, y - 1.6 + (G.wilt ? .5 : 0), 1.7, G.wilt ? 1.2 : 1.5, c); fillEll(g, x - .4, y - 2, .8, .7, shade(c, 1.2)); } } }
+function growStand(g, o, se, G, W) { // the farm stand: the week's harvest coming in (a few greens on Monday, overflowing by Sunday); pumpkins in autumn; shut in winter
+  const k = G.k, fill = se === 'winter' ? 0 : se === 'spring' ? .25 + k * .35 : .3 + k * .7, cols = se === 'spring' ? ['#d8342c', '#6aa040', '#8ac050', '#f4a0b8'] : se === 'autumn' ? ['#d0342c', '#e8842e', '#c8a03a', '#8a3a2a', '#6aa040'] : ['#d8342c', '#e8a03a', '#6aa040', '#f0d050', '#8a3a7a', '#f0b080'];
+  if (!fill) { g.fillStyle = '#8a6a4a'; for (let y = -20; y < -11; y += 2.3) g.fillRect(-W / 2 + 3, y, W - 6, 1.9); g.fillStyle = '#f6efe2'; g.fillRect(-7, -17.6, 14, 4); g.fillStyle = '#5a4a40'; g.font = 'italic 2.6px Georgia, serif'; g.textAlign = 'center'; g.fillText('closed till spring', 0, -14.8); return; }
+  const n = Math.round(4 + 14 * fill); for (let i = 0; i < n; i++) { const x = -W / 2 + 5 + (i % 9) * (W - 10) / 8 + (i >= 9 ? 2 : 0), y = -12 - (i % 2) - (i >= 9 ? 2.2 : 0); fillEll(g, x, y, 2, 1.6, cols[(i * 7 + 3) % cols.length]); fillEll(g, x - .5, y - .5, .7, .5, 'rgba(255,255,255,.35)'); }
+  if (se === 'summer' && k > .45) for (const [dx, c] of [[-W / 2 + 5, '#f0d050'], [W / 2 - 14, '#f0b080']]) { g.fillStyle = '#a8845e'; g.fillRect(dx - 3.5, -5, 7, 5); for (let j = 0; j < 6; j++) fillEll(g, dx - 2.4 + (j % 3) * 2.4, -5.4 - Math.floor(j / 3) * 1.2, 1.3, 1, c); } // crates out front: corn, peaches
+  if (se === 'summer' && k > .75) { const x = W / 2 - 4; g.fillStyle = '#7a8a9a'; g.fillRect(x - 2, -4, 4, 4); for (let j = 0; j < 3; j++) { g.strokeStyle = '#4a7a3a'; g.lineWidth = .5; g.beginPath(); g.moveTo(x - 1 + j, -4); g.lineTo(x - 2 + j * 2, -12 - j); g.stroke(); fillEll(g, x - 2 + j * 2, -12.5 - j, 2, 2, '#f2c030'); fillEll(g, x - 2 + j * 2, -12.5 - j, .9, .9, '#6a4020'); } } // a bucket of sunflowers
+  if (se === 'autumn') for (let j = 0; j < 3 + Math.round(k * 4); j++) { const x = -W / 2 + 3 + j * 5.2, r = 2 + hash(j, 2, 9); fillEll(g, x, -r, r * 1.2, r, j % 3 ? '#e8842e' : '#d8742a'); g.fillStyle = '#5a6a2a'; g.fillRect(x - .3, -r * 2 - .6, .6, 1); } }
+// ==== /BLOOM ====
 function drawRoses(g, o, se) { // a rose bush, or roses climbing a trellis when o.climb
   const s = o.scale || 1, seed = o.seed || 5, c = o.color || 'pink', B = { pink: ['#e8708e', '#f4a0b4', '#ffc8d4'], red: ['#b8202e', '#d8394a', '#f06070'], white: ['#f6f0e6', '#ffffff', '#efe2d0'], peach: ['#f0a07a', '#f8c0a0', '#ffdcc4'] }[c];
   const h = o.climb ? 26 : 9;
   shadow(g, 3, 1, 8 * s, 2.8, .24);
   if (o.climb) { g.strokeStyle = '#f4efe6'; g.lineWidth = 1; for (let x = -6; x <= 6; x += 4) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, -h); g.stroke(); } for (let y = -4; y > -h; y -= 5) { g.beginPath(); g.moveTo(-7, y); g.lineTo(7, y); g.stroke(); } }
   const leaf = se === 'winter' ? ['#6a5a48', '#7a6a58', '#8a7a68', '#9a8a78'] : ['#2e5e30', '#3d7438', '#518c48', '#6aa65a'];
+  if (o.grow && se !== 'winter') { growRoses(g, o, se, o.grow, B, seed, s, h); return; } // BLOOM
   if (o.climb) for (let i = 0; i < 5; i++) canopy(g, (hash(i, seed, 1) - .5) * 10, -4 - i * 5, 6, 4, leaf, seed + i, 6);
   else canopy(g, 0, -5 * s, 8 * s, 5.5 * s, leaf, seed, 10);
   if (se === 'winter' || se === 'spring' && !o.climb) return;
@@ -103,6 +136,7 @@ function drawPeonyBed(g, o, se) { // a flower border: o.w x o.d tiles of mixed g
   const cols = o.colors || ['#f4a0b8', '#ffffff', '#e86a90', '#f6d2dc', '#b8a0e0'];
   const n = Math.floor(W * D / 10);
   for (let i = 0; i < n; i++) { const x = -W / 2 + 2 + hash(i, seed, 1) * (W - 4), y = -D + 2 + hash(i, seed, 2) * (D - 4); fillEll(g, x + .5, y + .6, 2.2, 1.8, '#3d7438'); }
+  if (o.grow) { growBed(g, o, se, o.grow, W, D, seed, cols, n); return; } // BLOOM
   if (se === 'autumn') return;
   for (let i = 0; i < n * .8; i++) { const x = -W / 2 + 2 + hash(i, seed, 3) * (W - 4), y = -D + 1 + hash(i, seed, 4) * (D - 4), c = cols[i % cols.length]; fillEll(g, x, y - 1.6, 1.7, 1.5, c); fillEll(g, x - .4, y - 2, .8, .7, shade(c, 1.2)); }
 }
@@ -239,7 +273,8 @@ function drawStand(g, o, se) { // ice cream / farm stand: striped awning kiosk w
   g.fillStyle = '#f4ede0'; g.fillRect(-W / 2, -22, W, 22); g.fillStyle = '#e4d8c4'; g.fillRect(-W / 2, -9, W, 9); g.fillStyle = shade('#f4ede0', .85); for (let x = -W / 2; x < W / 2; x += 4) g.fillRect(x, -9, .6, 9);
   g.fillStyle = '#5a4a40'; g.fillRect(-W / 2 + 3, -20, W - 6, 9);
   if (o.goods === 'ice_cream') for (let i = 0; i < 6; i++) fillEll(g, -W / 2 + 6 + i * (W - 12) / 5, -14, 2.4, 1.8, ['#f7c6d6', '#fff2d8', '#8a5a3a', '#c6e8c0', '#f8e08a', '#e8506a'][i]);
-  if (o.goods === 'produce') for (let i = 0; i < 10; i++) fillEll(g, -W / 2 + 5 + i * (W - 10) / 9, -12 - (i % 2), 2, 1.6, ['#d8342c', '#e8a03a', '#6aa040', '#f0d050', '#8a3a7a'][i % 5]);
+  if (o.goods === 'produce' && o.grow) growStand(g, o, se, o.grow, W); // BLOOM: the week's harvest
+  else if (o.goods === 'produce') for (let i = 0; i < 10; i++) fillEll(g, -W / 2 + 5 + i * (W - 10) / 9, -12 - (i % 2), 2, 1.6, ['#d8342c', '#e8a03a', '#6aa040', '#f0d050', '#8a3a7a'][i % 5]);
   for (let i = 0; i < W / 4; i++) { g.fillStyle = i % 2 ? c1 : c2; g.beginPath(); g.moveTo(-W / 2 - 2 + i * 4, -30); g.lineTo(-W / 2 + 2 + i * 4, -30); g.lineTo(-W / 2 + 2.5 + i * 4, -22); g.quadraticCurveTo(-W / 2 + .5 + i * 4, -20.5, -W / 2 - 1.5 + i * 4, -22); g.fill(); }
   g.fillStyle = shade(c1, .8); g.fillRect(-W / 2 - 2, -31, W + 4, 1.5);
   if (o.label) { g.fillStyle = '#fff7ee'; rrect(g, -W * .35, -38, W * .7, 7, 2); g.fill(); g.fillStyle = shade(c1, .7); g.font = 'italic 4.6px Georgia, serif'; g.textAlign = 'center'; g.fillText(o.label, 0, -33); }
@@ -264,7 +299,7 @@ function drawStringLights(g, o) { // between two posts, o.w tiles apart
 }
 function drawPergola(g, o, se) { const W = (o.w || 4) * 16, D = (o.d || 2) * 16; shadow(g, W / 2 + 4, 2, W / 2 + 4, D / 3, .2); g.fillStyle = '#f2ede2'; [[0, 0], [W - 2, 0], [0, -D + 6], [W - 2, -D + 6]].forEach(([x, y]) => g.fillRect(x, y - 30, 2.4, 30)); for (let x = -2; x < W + 2; x += 4) g.fillRect(x, -32 - D * .5, 1.4, D * .5 + 2); g.fillRect(-3, -33, W + 6, 2); g.fillRect(-3, -33 - D * .5, W + 6, 2);
   if (se !== 'winter') { const leaf = ['#3d7438', '#518c48', '#6aa65a', '#8cc070']; for (let i = 0; i < W / 3; i++) canopy(g, hash(i, 1, 1) * W, -32 - hash(i, 2, 1) * D * .5, 4, 3, leaf, i, 4); if (se === 'spring' || se === 'summer') for (let i = 0; i < W / 2; i++) { const x = hash(i, 3, 1) * W, y = -30 - hash(i, 4, 1) * D * .4; g.fillStyle = '#b8a0e0'; for (let k = 0; k < 4; k++) g.fillRect(x + (k % 2) * .6, y + k * 1.4, 1, 1.2); } } }
-function drawHammock(g, o) { g.fillStyle = '#6a5040'; g.fillRect(-16, -18, 2, 18); g.fillRect(14, -18, 2, 18); g.strokeStyle = '#f2e8d6'; g.lineWidth = 1; g.beginPath(); g.moveTo(-14, -16); g.quadraticCurveTo(0, -4, 14, -16); g.stroke(); g.fillStyle = '#f2e8d6'; g.beginPath(); g.moveTo(-11, -13); g.quadraticCurveTo(0, -2, 11, -13); g.quadraticCurveTo(0, -6, -11, -13); g.fill(); g.fillStyle = 'rgba(200,80,90,.6)'; for (let x = -9; x < 10; x += 3) g.fillRect(x, -10 + Math.abs(x) * .25, 1, 2); }
+function drawHammock(g, o) { g.fillStyle = '#6a5040'; g.fillRect(-16, -18, 2, 18); g.fillRect(14, -18, 2, 18); if (o.live) return; /* BLOOM: the cloth is drawn live, swaying (render/bloom.js) */ g.strokeStyle = '#f2e8d6'; g.lineWidth = 1; g.beginPath(); g.moveTo(-14, -16); g.quadraticCurveTo(0, -4, 14, -16); g.stroke(); g.fillStyle = '#f2e8d6'; g.beginPath(); g.moveTo(-11, -13); g.quadraticCurveTo(0, -2, 11, -13); g.quadraticCurveTo(0, -6, -11, -13); g.fill(); g.fillStyle = 'rgba(200,80,90,.6)'; for (let x = -9; x < 10; x += 3) g.fillRect(x, -10 + Math.abs(x) * .25, 1, 2); }
 function drawShower(g) { shadow(g, 3, 1, 6, 2, .2); g.fillStyle = '#c9b090'; g.fillRect(-6, -24, 12, 24); g.fillStyle = '#b89e7e'; for (let x = -6; x < 6; x += 2.4) g.fillRect(x, -24, .6, 24); g.fillStyle = '#c8c8c8'; g.fillRect(-1, -32, 1.2, 8); g.fillRect(-1, -32, 5, 1.2); fillEll(g, 4, -30.5, 1.8, .8, '#d8d8d8'); }
 function drawFirepit(g, o, se) { shadow(g, 2, 1, 9, 3, .2); fillEll(g, 0, -2, 8, 3.4, '#8a7a6a'); fillEll(g, 0, -2.4, 6, 2.4, '#3a2a24'); g.fillStyle = '#6a4a30'; g.fillRect(-4, -3.5, 8, 1.4); }
 function drawBuoy(g) { fillEll(g, 0, 0, 3, 1.2, 'rgba(20,40,60,.2)'); g.fillStyle = '#e8503a'; rrect(g, -2, -6, 4, 6, 1.5); g.fill(); g.fillStyle = '#fff'; g.fillRect(-2, -4, 4, 1.2); }

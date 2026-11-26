@@ -13,6 +13,9 @@ import { makeBlit, makeGroundLayer } from './blit.js';
 import { makeSky } from './sky.js'; // SKY: the sky over the water, the storm's front, the windows (render/sky.js)
 import { makeWater } from './water.js'; // WATER: the sky, reflections, sun and moon paths, foam, caustics on the water (render/water.js)
 let SKY = null, WATER = null; // SKY / WATER: this view's (one view a page)
+import { makeBloom } from './bloom.js'; // BLOOM
+import { makeRoomLight } from './roomlight.js'; // ROOMLIGHT: sun through the windows by the hour, lamps at dusk, flames that breathe, sheers that stir
+const RL = makeRoomLight();
 let LID = 0; // SMOOTH: a number for each scene the ground layer has drawn (a rebuilt scene is a new one)
 
 const CALM = { kind: 'clear', intensity: 0, rain: 0, wind: .2, wet: 0, snow: 0, snowing: 0, fog: 0, cloud: 0, heat: 0, frost: 0, washed: 0, storm: 0, front: 1 };
@@ -25,6 +28,7 @@ export function makeView(canvas, world) {
   const bloomC = document.createElement('canvas'), bg = bloomC.getContext('2d');
   const ambient = makeAmbient(world); // gulls, sails, surfers, kites, traffic, butterflies, fireflies
   const sky = SKY = view.sky = makeSky(world), waterFx = WATER = view.water = makeWater(world, sky); // SKY / WATER
+  const bloom = makeBloom(world); // BLOOM: a summer that blooms (render/bloom.js, data world.bloom)
   const blit = view.blit = makeBlit(), groundLayer = makeGroundLayer(); // SMOOTH: still pictures scaled to the screen once, then copied pixel for pixel (render/blit.js)
   // ---- smoothness: a governor watches how long frames really take. When they run slow it trims the costliest
   // passes first (the frame laid over itself, the heat shimmer), then refreshes the bloom less often, then draws at a
@@ -97,29 +101,35 @@ export function makeView(canvas, world) {
     // that comes into view drawn from the chunks; the chunks themselves only while the zoom is moving
     // (indoors the furniture's contact shadows lie in it too: they don't move unless the furniture does)
     let fsig = 0; if (sc.inside) for (const o of sc.objects) if (o.kind === 'furniture' && !o.hidden && !o.flat && !o.overhead) fsig += o.x * 7 + o.y * 13 + (o.f.w || 1) + (o.f.d || 1) * 3;
-    const gl = blit.stable() && groundLayer.draw(canvas.width, canvas.height, camX, camY, `${sc._lid ??= ++LID}|${se}|${kk}|${ctx.imageSmoothingQuality}|${fsig}`, (g, x, y, w, h) => {
+    const lw = bloom && sc.outdoor && !globalThis.__noBloom ? bloom.lawns(sc, state, wx) : null; // BLOOM: mown stripes and a heat wave's straw lie in the ground layer (free a frame)
+    const gl = blit.stable() && groundLayer.draw(canvas.width, canvas.height, camX, camY, `${sc._lid ??= ++LID}|${se}|${kk}|${ctx.imageSmoothingQuality}|${fsig}|${lw?.sig || ""}`, (g, x, y, w, h) => {
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = sc.inside ? '#241c22' : '#1c2a30'; g.fillRect(x, y, w, h);
       g.setTransform(kk, 0, 0, kk, -camX, -camY); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = ctx.imageSmoothingQuality;
       const X0 = (x + camX) / kk, Y0 = (y + camY) / kk, X1 = (x + w + camX) / kk, Y1 = (y + h + camY) / kk, S = CH * TS;
       for (let j = Math.max(0, Math.floor(Y0 / S)); j * S < Y1 && j * CH < sc.h; j++) for (let i = Math.max(0, Math.floor(X0 / S)); i * S < X1 && i * CH < sc.w; i++) { const ch = groundChunk(sc, i, j, P, se); g.drawImage(ch, i * S, j * S, ch.width / R, ch.height / R); }
-      if (sc.inside) for (const o of sc.objects) if (!o.hidden && o.x - 4 < X1 && o.x + (o.f?.w || 1) * TS + 4 > X0 && o.y - (o.f?.d || 1) * TS < Y1 && o.y + 6 > Y0) contactShadow(g, o); });
-    if (gl) { IT(); ctx.drawImage(gl, 0, 0); WT(); } else for (const [ch, X, Y] of vis) ctx.drawImage(ch, X, Y, ch.width / R, ch.height / R);
+      if (sc.inside) for (const o of sc.objects) if (!o.hidden && o.x - 4 < X1 && o.x + (o.f?.w || 1) * TS + 4 > X0 && o.y - (o.f?.d || 1) * TS < Y1 && o.y + 6 > Y0) contactShadow(g, o);
+      if (lw) lw.draw(g, X0, Y0, X1, Y1); });
+    if (gl) { IT(); ctx.drawImage(gl, 0, 0); WT(); } else { for (const [ch, X, Y] of vis) ctx.drawImage(ch, X, Y, ch.width / R, ch.height / R); if (lw) lw.draw(ctx, cx, cy, cx + VW, cy + VH); }
     if (state.player) { /* the ring just off screen, nearest first, painted ahead a few ms a frame: walking on never stalls on fresh ground */
       const ring = [], fx = (cx + VW / 2) / (CH * TS), fy = (cy + VH / 2) / (CH * TS);
       for (let j = r0 - 1; j <= r1 + 1; j++) for (let i = c0 - 1; i <= c1 + 1; i++) if (i >= 0 && j >= 0 && i * CH < sc.w && j * CH < sc.h && (i < c0 || i > c1 || j < r0 || j > r1)) ring.push([i, j, Math.hypot(i + .5 - fx, j + .5 - fy)]);
       ring.sort((a, b) => a[2] - b[2]); const moved = view._wc !== camX + ',' + camY; view._wc = camX + ',' + camY; /* SMOOTH: more while the camera moves, less while frames run long */ warmChunks(sc, ring, P, se, performance.now() + (moved ? (Q.level >= 2 ? 2 : 3.5) : 1.2) * (Q.ema > 20 ? .6 : 1)); }
     // 2. water in motion (WATER: the ambient frame and the depth list are made first: the water mirrors what stands by it)
     const amb = ambient ? ambient.frame(sc, state, time, people, cx, cy, VW, VH) : null;
+    const bl = bloom && sc.outdoor && !globalThis.__noBloom ? bloom.frame(sc, state, time, people, cx, cy, VW, VH, wx) : null; // BLOOM: gardens through the week, mown lawns, hammocks, laundry, the far sea, the town dressed for its nights
     const inView = (x, y, m = 90) => x > cx - m && x < cx + VW + m && y > cy - m * .6 && y < cy + VH + m * 1.6;
     const list = [];
     for (const o of sc.objects) { if (o.hidden) continue; const wide = o.f ? (o.f.w || 1) * TS : 0; // test the whole width of long things (runners, counters)
       if (!inView(o.x, o.y, o.kind === 'building' ? 500 : 110) && !(wide > TS && o.x < cx + VW + 110 && o.x + wide > cx - 110 && inView(cx + VW / 2, o.y, 110))) continue; list.push(o); }
     for (const p of people) if (inView(p.x, p.y)) list.push(p);
     if (amb) list.push(...amb.items);
+    if (bl) list.push(...bl.items);
+    RL.frame(sc, state, Q.level); if (sc.inside) RL.items(list, cx, cy, VW, VH, time / 1000); // ROOMLIGHT: sheers stirring at open windows
     list.sort((a, b) => a.z - b.z);
     if (sc.outdoor) { sky.frame(state, wx, time); waterFx.under(ctx, sc, state, time, cx, cy, VW, VH, wx, people, amb?.refl, Q, kk); } // WATER: sky, sun path, reflections, foam (render/water.js)
     if (sc.outdoor) water(ctx, sc, cx, cy, VW, VH, time, se, wx);
     if (amb) amb.under(ctx);
+    if (bl) bl.under(ctx);
     if (sc.outdoor) groundWeather(ctx, sc, cx, cy, VW, VH, time, wx, Math.min(1, state.darkness / .55));
     if (state.prints?.length) prints(ctx, state.prints, cx, cy, VW, VH, time);
     // 3. everything that stands, by depth
@@ -143,11 +153,13 @@ export function makeView(canvas, world) {
     if (amb?.shade?.length) { const blob = (g, [x, y, r, c0, c1]) => { const G = g.createRadialGradient(x, y, r * .2, x, y, r); G.addColorStop(0, c0); G.addColorStop(1, c1); g.fillStyle = G; g.fillRect(x - r, y - r, r * 2, r * 2); };
       if (amb.shade.length < 3) for (const b of amb.shade) blob(ctx, b); else softLayer(ctx, 8, 'source-over', g => { for (const b of amb.shade) blob(g, b); }); } // SMOOTH: cloud shadows, several at once laid on small
     if (amb) amb.over(ctx);
+    if (bl) bl.over(ctx);
     if (sc.outdoor) fogBanks(ctx, sc, cx, cy, VW, VH, time, wx);
     // 4. light
-    light(ctx, sc, state, time, cx, cy, VW, VH, wx);
+    light(ctx, sc, state, time, cx, cy, VW, VH, wx, bl?.soft); // (BLOOM: its lantern glows go in with the lamps', added up small)
     if (sc.outdoor) waterFx.over(ctx, sc, state, time, cx, cy, VW, VH, wx, Q); else if (sc.inside) sky.windows(ctx, sc, state, time, cx, cy, VW, VH); // WATER / SKY: what glows on the water at night; the sky and the rain through a room's windows
     if (amb) amb.glow(ctx);
+    if (bl) bl.glow(ctx); // BLOOM: lanterns and jack-o-lanterns lit after dark, searchlights
     if (sc.inside && view._room && !state.zoomOut) { const r = view._room, key = r.join(','); if (view._rk !== key) { view._rk = key; view._ra = 0; } view._ra = Math.min(1, view._ra + .05);
       const x0 = (r[0] - .15) * TS, y0 = (r[1] - 2.3) * TS, x1 = (r[0] + r[2] + .15) * TS, y1 = (r[1] + r[3] + .35) * TS, a = .86 * view._ra;
       ctx.save(); ctx.fillStyle = `rgba(14,8,14,${a})`; ctx.beginPath(); ctx.rect(cx - 40, cy - 40, VW + 80, VH + 80); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.fill('evenodd');
@@ -209,8 +221,8 @@ function flame(ctx, x, y, t, seed) { const k = Math.sin(t * 7.3 + seed) * .5 + M
   ctx.fillStyle = 'rgba(255,248,224,.95)'; ctx.beginPath(); ctx.ellipse(x + lean * .3, y - .2, .22, .45, 0, 0, 7); ctx.fill(); ctx.restore(); }
 let _mask = null;
 function view_mask(c) { if (!_mask) _mask = document.createElement('canvas'); const w = Math.ceil(c.width / 4), h = Math.ceil(c.height / 4); if (_mask.width !== w || _mask.height !== h) { _mask.width = w; _mask.height = h; } return _mask; } /* a quarter of the resolution: it's all soft gradients (SMOOTH) */
-function light(ctx, sc, state, time, cx, cy, VW, VH, wx) {
-  const d = state.darkness, night = Math.min(1, d / .55), t = time / 1000, inside = !!sc.inside;
+function light(ctx, sc, state, time, cx, cy, VW, VH, wx, extra) {
+  const d = state.darkness, t = time / 1000, inside = !!sc.inside, night = Math.max(Math.min(1, d / .55), inside ? RL.dim() : 0); // ROOMLIGHT: a dark wet afternoon dims a room like dusk
   ctx.save();
   // the colour of the hour (strong outside, softer through windows)
   for (const [op, rgb, a] of state.grade) { if (inside && rgb[2] > rgb[0]) continue; // indoors the night is lamplight, not blue
@@ -226,25 +238,25 @@ function light(ctx, sc, state, time, cx, cy, VW, VH, wx) {
     mg.fillStyle = `rgba(32,17,22,${.56 * night})`; /* rooms stay light at night: the lamps warm them rather than cut them out of the dark (a warm umber dark, not a cold one) */ mg.fillRect(cx, cy, VW, VH); mg.globalCompositeOperation = 'destination-out';
     for (const L of sc.lights) { if (L.kind === 'window' || L.off || (L.seasons && !L.seasons.includes(state.season))) continue; const r = L.r * (L.kind === 'fire' ? 1.9 : L.kind === 'candle' ? 1.7 : 1.85); /* lamps throw wide warm pools: the room reads lamplit, and nobody near one is lost in the dark */
       if (L.x < cx - r || L.x > cx + VW + r || L.y < cy - r || L.y > cy + VH + r) continue;
-      const fl = L.kind === 'fire' || L.kind === 'candle' ? .94 + Math.sin(t * 8 + L.x) * .06 : 1, G = mg.createRadialGradient(L.x, L.y + 10, 2, L.x, L.y + 10, r * fl);
-      G.addColorStop(0, 'rgba(0,0,0,.95)'); G.addColorStop(.45, 'rgba(0,0,0,.6)'); G.addColorStop(1, 'rgba(0,0,0,0)'); mg.fillStyle = G; mg.fillRect(L.x - r, L.y + 10 - r, r * 2, r * 2); }
+      const lk = RL.lamp(L); if (lk < .01) continue; /* ROOMLIGHT: a lamp not yet on cuts no pool; flames breathe */ const fl = L.kind === 'fire' || L.kind === 'candle' ? .97 + (RL.flick(L, t) - .9) * .5 : 1, G = mg.createRadialGradient(L.x, L.y + 10, 2, L.x, L.y + 10, r * fl * (.6 + lk * .4));
+      G.addColorStop(0, `rgba(0,0,0,${.95 * lk})`); G.addColorStop(.45, `rgba(0,0,0,${.6 * lk})`); G.addColorStop(1, 'rgba(0,0,0,0)'); mg.fillStyle = G; mg.fillRect(L.x - r, L.y + 10 - r, r * 2, r * 2); }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(k, 0, 0, k.width * 4, k.height * 4); ctx.restore();
     ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,168,90,${.48 * night})`; ctx.fillRect(cx, cy, VW, VH); // amber: lamplight in every corner
   }
-  // daylight through the windows: slanting beams with dust in them
-  if (inside && night < .9) { ctx.globalCompositeOperation = 'screen'; const day = 1 - night, h = state.hour, drift = (h - 13) * 2.6, gold = state.golden || 0, warm = h < 9 || gold > .3 ? '255,200,138' : gold > .05 ? '255,224,180' : '255,238,208';
-    for (const L of sc.lights) { if (L.kind !== 'window') continue; const w = L.window, a = .22 * day * (1 + gold * .6); /* late in the day the light pours in honeyed and long */ const G = ctx.createLinearGradient(0, w.Y + w.H, 0, w.Y + w.H + 66); G.addColorStop(0, `rgba(${warm},${a})`); G.addColorStop(1, `rgba(${warm},0)`); ctx.fillStyle = G; ctx.beginPath(); ctx.moveTo(w.X, w.Y + w.H + 5); ctx.lineTo(w.X + w.W, w.Y + w.H + 5); ctx.lineTo(w.X + w.W + 14 - drift, w.Y + w.H + 70); ctx.lineTo(w.X + 14 - drift, w.Y + w.H + 70); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = `rgba(255,250,232,${.6 * day})`; for (let i = 0; i < 3; i++) { const p = (t / 5 + i * .33) % 1; ctx.fillRect(w.X + 2 + hash(i, w.X | 0) * w.W + p * 8, w.Y + w.H + 8 + p * 50, .7, .7); } } }
+  // daylight through the windows: ROOMLIGHT draws it now (render/roomlight.js: patches on the floor that move with the sun)
   // lamps, candles, fires, lit windows at night, neon
   ctx.globalCompositeOperation = 'lighter';
   const glows = []; // SMOOTH: the soft glows are gathered, and when there are several they are added up small and laid on in one pass
+  if (inside) RL.glows(glows, cx, cy, VW, VH, t); // ROOMLIGHT: sun patches, lamp pools, sconce washes (one cached picture), firelight on the floor
+  if (extra) for (const f of extra) glows.push(f); // BLOOM: lanterns, hurricane lamps, jack-o-lanterns
   for (const L of sc.lights) {
     if (L.kind === 'window') { if (inside && night > .2) { /* a window at night is dark blue glass */ } continue; }
     if (L.off || (L.seasons && !L.seasons.includes(state.season))) continue;
     const x = L.x, y = L.y; if (x < cx - L.r || x > cx + VW + L.r || y < cy - L.r || y > cy + VH + L.r) continue;
-    const fl = L.kind === 'fire' ? .84 + Math.sin(t * 9 + x) * .08 + Math.sin(t * 23 + y) * .05 : L.kind === 'candle' ? .9 + Math.sin(t * 7 + x) * .05 + Math.sin(t * 17) * .03 : 1;
-    const base = (L.kind === 'fire' ? .3 : L.kind === 'candle' ? .18 : inside ? .1 + night * .06 : .34) * (L.always ? .6 + night * .6 : inside ? .3 + night * .45 : night * 1.1); // indoors the lamps warm, they don't bleach
-    glows.push(g => glow(g, x, y, L.r * (.96 + (fl - .9) * .5) * (inside ? 1 + night * .14 : 1.35), L.c.join(','), base * fl));
+    const lk = inside ? RL.lamp(L) : 1; if (lk < .01) continue; // ROOMLIGHT: indoors a lamp is off by day and comes on at dusk (earlier on a grey afternoon), its colour warming as the evening goes on
+    const fl = L.kind === 'fire' ? (inside ? RL.flick(L, t) - .04 : .84 + Math.sin(t * 9 + x) * .08 + Math.sin(t * 23 + y) * .05) : L.kind === 'candle' ? (inside ? RL.flick(L, t) : .9 + Math.sin(t * 7 + x) * .05 + Math.sin(t * 17) * .03) : 1;
+    const base = (L.kind === 'fire' ? .3 : L.kind === 'candle' ? .18 : inside ? .1 + night * .06 : .34) * (L.always ? .6 + night * .6 : inside ? (L.kind === 'lamp' ? (.42 + night * .4) * lk : .3 + night * .45) : night * 1.1); // indoors the lamps warm, they don't bleach
+    const lc = inside ? RL.color(L) : L.c.join(','); glows.push(g => glow(g, x, y, L.r * (.96 + (fl - .9) * .5) * (inside ? 1 + night * .14 : 1.35), lc, base * fl));
     if (L.flames) for (const [fx, fy] of L.flames) flame(ctx, fx, fy, t, fx); // candles someone lit: the little flames themselves
     if (!inside && L.kind === 'lamp' && night > .1) { // a pool of light on the ground beneath a street lamp
       glows.push(g => { g.save(); g.translate(x, y + 34); g.scale(1, .42); glow(g, 0, 0, 46, L.c.join(','), .3 * night); g.restore(); }); } /* lamplit: a warm pool to walk into */
@@ -260,7 +272,8 @@ function light(ctx, sc, state, time, cx, cy, VW, VH, wx) {
       glows.push(g => glow(g, X + gw.w / 2, Y + gw.h / 2, Math.max(gw.w, gw.h) * (gw.k === 'neon' ? 2.2 : 1.6), c, .2 * night * fl));
       if (gw.k === 'win' && Y > o.y - 30) glows.push(g => glow(g, X + gw.w / 2, o.y + 6, 14, c, .08 * night)); });
   }
-  if (glows.length > 3) softLayer(ctx, 3, 'lighter', g => { g.globalCompositeOperation = 'lighter'; for (const f of glows) f(g); }); else for (const f of glows) f(ctx);
+  if (glows.length > 3 || inside) softLayer(ctx, 3, 'lighter', g => { g.globalCompositeOperation = 'lighter'; for (const f of glows) f(g); }); else for (const f of glows) f(ctx);
+  if (inside) { ctx.globalCompositeOperation = 'source-over'; RL.motes(ctx, cx, cy, VW, VH, t); } // ROOMLIGHT: dust turning in the sun
   ctx.restore();
 }
 // SMOOTH: soft things (cloud shadows, lamp glows) drawn into a picture a fraction of the screen's size (1/div), then laid on

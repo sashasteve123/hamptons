@@ -33,8 +33,11 @@ import minds from './data/minds.js'; // MINDS
 import outings from './data/outings.js'; import moods from './data/moods.js'; // LIVES: the cast's own plans with each other; moods you can read
 import arcs from './data/arcs.js'; // ARCS: their own summers, choices that come back, the town's view of you
 import nights from './data/nights.js'; import friends from './data/friends.js'; // NIGHTS: big summer nights, best friends
+import bloom from './data/bloom.js'; // BLOOM: gardens through the week, mown lawns, laundry, the far sea, the town dressed for its nights
 import games from './data/games.js'; // GAMES: things to actually play (tennis, croquet, dancing, cocktails, the helm, plating) and setting the table
 import converse from './data/converse.js'; // TALK: a shorter talk menu, and conversations that branch
+import tidy from './data/tidy.js'; // TIDY: rooms that get messy, and putting things away
+import kin from './data/kin.js'; import own from './data/own.js'; import undercurrent from './data/undercurrent.js'; // DEEP: families and the people back home, a private life when you play someone, the undercurrent
 
 export default {
   id: 'hamptons',
@@ -77,11 +80,14 @@ export default {
   feel, // FEEL: the sea, a sailboat, a convertible with a radio, hurricane week (data/feel.js)
   lore, // LORE: what they tell you about their lives as you grow closer (data/lore.js, engine/sim/lore.js)
   hobbies, // LOOPS: the garden, shells and sea glass, fishing, the recipe box, the Summer Fair (data/hobbies.js)
+  bloom, // BLOOM (data/bloom.js, engine/render/bloom.js)
   nights, friends, // NIGHTS: the set pieces as events with a build-up and their own play; friendship stages and what friends do (data/nights.js, data/friends.js)
   minds, // MINDS: an inner voice that fits the moment, people who remember the evening and notice you, crowds (data/minds.js)
   outings, moods, // LIVES: the cast's own plans with each other (data/outings.js); moods that show, and kind words (data/moods.js)
   games, // GAMES: things to actually play, and the table and seating for a party at home (data/games.js)
   converse, // TALK: the talk menu's few first and More…, their questions, your tone, what they remember (data/converse.js)
+  tidy, // TIDY: how tidy everyone is, what they leave about, housekeepers, and what they say when you do their room (data/tidy.js)
   arcs, // ARCS: each of the cast's own summer, dilemmas that come back days later, a reputation in words (data/arcs.js)
+  kin, own, undercurrent, // DEEP: families (visits, dinners, letters, opinions), private lives (a diary, secrets, money, duties), the anniversary's quiet (data/kin.js, data/own.js, data/undercurrent.js)
   characters, background, roles, relations, places, map, ambient, drama, homes, lines, events, shop, plans, where, catalogue, cooking: { shelves: SHELVES, ingredients: INGREDIENTS, made: MADE, recipes: RECIPES },
 };

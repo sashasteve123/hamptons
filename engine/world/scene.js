@@ -255,7 +255,8 @@ function wallLayer(sc, home) {
       g.fillStyle = rgba(curtain, .92); g.beginPath(); g.moveTo(X, top - 3); g.lineTo(X + 4.5, top - 3); g.quadraticCurveTo(X + 3, top + 10, X + 4, top + 22); g.lineTo(X, top + 22); g.fill(); g.beginPath(); g.moveTo(X + TS, top - 3); g.lineTo(X + TS - 4.5, top - 3); g.quadraticCurveTo(X + TS - 3, top + 10, X + TS - 4, top + 22); g.lineTo(X + TS, top + 22); g.fill();
       g.fillStyle = shade(curtain, .85); g.fillRect(X - 1, top - 4, TS + 2, 1.4);
       g.fillStyle = '#efe9dd'; g.fillRect(X + 1, top + 20, TS - 2, 1.6);
-      sc.lights.push({ x: X + TS / 2, y: faceBottom + 6, r: 34, c: [255, 236, 200], kind: 'window', window: { X: X + 3, Y: top + 1, W: TS - 6, H: 18 } });
+      // once per window: walls repaint per chunk (and again on rebuilds), and the light list must not fill with copies
+      if (!sc.lights.some(L => L.kind === 'window' && L.window && L.window.X === X + 3 && L.window.Y === top + 1)) sc.lights.push({ x: X + TS / 2, y: faceBottom + 6, r: 34, c: [255, 236, 200], kind: 'window', window: { X: X + 3, Y: top + 1, W: TS - 6, H: 18 } });
     }
     // doorways cut into horizontal walls: a painted door frame on the face, a threshold on the floor
     for (const [x, y] of sc.doorway || []) {

@@ -232,6 +232,7 @@ function diningTable(g, o) {
   if (!cloth) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(1, -D + 4, W - 2, 1); legs(g, 1, W - 1, -2, 2, shade(c, .7), 2); } else fold(g, 0, -4, W, 4, cloth, .3);
   // a centrepiece and places set
   if (o.set !== false) { for (let x = 6; x < W - 4; x += 12) { fillEll(g, x, -D + 8, 2.2, 1, '#fbf8f2'); fillEll(g, x, -8, 2.2, 1, '#fbf8f2'); glass(g, x + 3, -D + 9); } flowersVase(g, W / 2, -D / 2 - 1, o.flowers || 'hydrangea', .8); if (o.candles) for (const dx of [-8, 8]) { g.fillStyle = '#d8d0c0'; g.fillRect(W / 2 + dx - .4, -D / 2 - 6, .8, 6); fillEll(g, W / 2 + dx, -D / 2 - 6.8, .4, .7, '#ffd890'); } }
+  if (o.candelabra && o.set !== false) for (const th of thingsAt(o)) candelabra(g, th.x, th.y); // ROOMLIGHT: silver candelabra down the table (lit at dusk: COZY)
   chairs(2, false);
 }
 function smallTable(g, o) { const W = o.w * TS, c = o.c || wood(o, 'white'); shadow(g, W / 2 + 2, -1, W / 2 + 2, 2, .2); if (o.round) { fillEll(g, W / 2, -10, W / 2 - 1, 3, shade(c, .85)); fillEll(g, W / 2, -10.6, W / 2 - 1, 3, c); g.fillStyle = shade(c, .7); g.fillRect(W / 2 - .6, -9, 1.2, 9); fillEll(g, W / 2, -.5, 3, 1, shade(c, .7)); } else { box(g, 1, -9, W - 2, 2, shade(c, 1.1), c, 5); legs(g, 2, W - 2, -7, 7, shade(c, .8), 2); } (o.things || []).forEach((t, i) => thing(g, t, 4 + i * ((W - 8) / Math.max(1, (o.things.length - 1))), o.round ? -12 : -14)); }
@@ -822,8 +823,9 @@ export const ACTS = {
   surfboard: [{ t: 'Take it out on the water', day: true, fade: true, time: 120, mood: 14, energy: -20, hangover: 30, wet: true, say: ['Two hours past the break. Salt in your ears, nothing in your head. The best kind of quiet.', 'You catch three waves and lose the fourth spectacularly. Nobody saw. Probably.'], night: ['Not in the dark. Even you have rules.'] }],
   shopping_bags: [{ t: 'Look inside', say: ['Tissue paper, a silk something, a receipt you decide not to read.', 'Sandals, a scarf, a dress that looked different in the shop.'] }],
   leaning_art: [{ t: 'Peel back a corner of the paper', say: ['Gilt, a slice of painted sea, a signature you half recognise. You press the paper back down.'] }, { t: 'Turn the other one round', say: ['A girl in a white dress on a lawn, a hundred years ago. You turn her back to the wall, gently.'] }],
-  clutter: [{ t: 'Pick things up off the floor', time: 10, say: ['You fold three things and give up on the fourth.', 'A heel, a cardigan, a glass. You make a neat pile. It looks lonelier than the mess did.'] }],
-  clothes_pile: [{ t: 'Fold it', time: 10, say: ['Folded. It will be on the floor again by midnight.'] }],
+  // TIDY: `tidy` marks an act that puts the thing away for real (engine/sim/tidy.js: 'away' carries it where it goes, 'pick' picks it up)
+  clutter: [{ t: 'Pick it all up', tidy: 'away', time: 10, say: ['A heel, a cardigan, a glass: folded, hung, paired, put away. It looks lonelier than the mess did.', 'Everything off the floor and where it lives. The rug turns out to have a pattern.'] }],
+  clothes_pile: [{ t: 'Fold it', tidy: 'away', time: 10, say: ['Folded and put away. It will be on the floor again by midnight.'] }],
   suitcase: [{ t: 'Rummage through it', say: ['Swimsuits, a passport, a paperback, sand in the lining from some other summer.', 'Tissue paper and a pair of shoes still in their bag.'] }],
   trunk: [{ t: 'Lift the lid', say: ['Linen that smells of cedar, and a hatbox tied with ribbon.', 'Old programmes, a fan, a dance card with a name rubbed out.'] }],
   boxes: [{ t: 'Lift a lid', say: ['Tissue paper. Underneath, more tissue paper.'] }],
@@ -903,7 +905,14 @@ function mug(g, x, y) { // a big mug of something hot, a spoon left in it
   fillEll(g, x + .2, y + .05, 1.4, .4, 'rgba(70,40,30,.16)'); g.fillStyle = hgradFill(g, x - 1.1, x + 1.1, '#e8b07a', '#b8784a'); g.fillRect(x - 1.1, y - 2.4, 2.2, 2.4); fillEll(g, x, y - 2.4, 1.1, .32, '#6a3a22');
   g.strokeStyle = '#b8784a'; g.lineWidth = .4; g.beginPath(); g.arc(x + 1.25, y - 1.3, .55, -1.3, 1.3); g.stroke(); g.fillStyle = '#c9ccd2'; g.save(); g.translate(x + .4, y - 2.5); g.rotate(.5); g.fillRect(-.1, -1.4, .2, 1.4); g.restore(); steam(g, x - .2, y - 2.8, 3); }
 // three church candles of different heights on a little plate; unlit here (the flames are drawn live when they're lit)
-export const CANDLE_TIPS = { candles: [[-1.75, -4.1], [0, -5.9], [1.75, -3.1]], candlestick: [[0, -7.4]], candle: [[0, -4.2]] };
+export const CANDLE_TIPS = { candles: [[-1.75, -4.1], [0, -5.9], [1.75, -3.1]], candlestick: [[0, -7.4]], candle: [[0, -4.2]], candelabra: [[-3.2, -9.6], [0, -11.3], [3.2, -9.6]] }; // ROOMLIGHT: candelabra
+// ROOMLIGHT: a silver candelabra, three arms, three tall candles
+function candelabra(g, x, y) {
+  fillEll(g, x + .4, y + .2, 2.6, .6, 'rgba(70,40,30,.18)'); fillEll(g, x, y - .2, 1.9, .55, '#a8aeb8'); fillEll(g, x, y - .35, 1.6, .42, '#e4e6ea');
+  g.fillStyle = hgradFill(g, x - .5, x + .5, '#f2f4f8', '#9aa0aa'); g.fillRect(x - .35, y - 6.4, .7, 6.1); fillEll(g, x, y - 3.2, .6, .35, '#d8dbe0');
+  g.strokeStyle = '#c9ccd2'; g.lineWidth = .45; g.beginPath(); g.moveTo(x - 3.2, y - 6.9); g.quadraticCurveTo(x - 3.3, y - 4.6, x, y - 5); g.quadraticCurveTo(x + 3.3, y - 4.6, x + 3.2, y - 6.9); g.stroke();
+  for (const [dx, top] of [[-3.2, -8.9], [0, -10.6], [3.2, -8.9]]) { fillEll(g, x + dx, y + top + 2.1, .75, .26, '#e8eaee'); g.fillStyle = hgradFill(g, x + dx - .35, x + dx + .35, '#fffaf0', '#e0d4c0'); g.fillRect(x + dx - .33, y + top, .66, 2.1);
+    g.fillStyle = '#3a2a24'; g.fillRect(x + dx - .06, y + top - .45, .12, .45); } }
 function candles(g, x, y) {
   fillEll(g, x + .3, y + .15, 3.4, .7, 'rgba(70,40,30,.16)'); fillEll(g, x, y - .2, 3.2, .7, '#c9ccd2'); fillEll(g, x, y - .35, 2.9, .55, '#e4e6ea');
   for (const [dx, h] of [[-1.75, 3.4], [0, 5.2], [1.75, 2.4]]) { const X = x + dx, top = y - .3 - h;
@@ -948,6 +957,8 @@ export function thingsAt(f) {
     case 'counter': return spread(f.things || ['coffee', 'flowers', 'croissant'], 4, W - 4, -17);
     case 'dresser': return (f.things || ['photo', 'earrings', 'perfume']).map((t, i) => ({ t, x: W - 4 - i * 4, y: -22 }));
     case 'fireplace': return spread(f.things || ['candle', 'clock', 'photo', 'candle'], 3, W - 3, -27.6).map(o => ({ ...o, t: o.t === 'candle' ? 'candlestick' : o.t }));
+    case 'dining_table': { const c = W / 2; if (f.candelabra) return (W >= 64 ? [c - 15, c + 15] : [c + 11]).map(x => ({ t: 'candelabra', x, y: -D / 2 - .4 })); // ROOMLIGHT: what's lit on a dining table
+      return f.candles ? [-8, 8].map(dx => ({ t: 'candlestick', x: c + dx, y: -D / 2 + .6 })) : []; }
     case 'console': { if (W <= 20) return []; const th = f.things || ['book', f.thing || 'perfume']; return th.map((t, i) => ({ t, x: W / 2 - (th.length - 2) * 4 + i * 5, y: -14 })); }
   }
   return [];
@@ -970,6 +981,7 @@ export function livedIn(f, rnd, P = {}) {
       if (th.includes('tray')) out.things = th.map(t => t === 'tray' ? extra : t); else if (th.length <= (wide ? 1 : 2) || (!wide && th.length === 3 && (f.w || 1) >= 3)) out.things = [...th, extra]; break; }
     case 'side_table': if (!f.lamp && !f.things && r() < .7) out.things = pick(P.side || [['teacup', 'book'], ['candles', 'book'], ['cut_flowers', 'book'], ['mug', 'open_book']]); break;
     case 'nightstand': if (!f.things && r() < .7) out.things = pick(P.night || [['books_stack'], ['teacup'], ['cut_flowers'], ['candles'], ['open_book']]); break;
+    case 'dining_table': if (!f.candles && !f.candelabra && f.set !== false && (f.w || 1) >= 3 && r() < (P.candelabra ?? .8)) out.candelabra = true; break; // ROOMLIGHT: candelabra for dinner
   }
   return Object.keys(out).length ? out : null;
 }

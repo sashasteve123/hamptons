@@ -58,7 +58,7 @@ const hart = { // DOWNSTAIRS: faded glory facing the sea. The ballroom, the hall
     F('plant', 12, 10, 1, 1, { kind: 'fern' }),
     F('champagne_bucket', 9, 9, 1, 1, { name: 'Champagne on ice', desc: 'The ice went to water hours ago. The bottle is upside down, which in this house means finished.' }),
     F('clutter', 9, 7, 1, 1, { walk: true, n: 2, seed: 6, shoes: true, clothes: ['#c8283a', '#c8283a'], name: 'Red heels, kicked off', desc: 'Satin, a size too small, abandoned mid-dance.',
-      acts: [{ t: 'Try them on', polish: 3, mood: 3, say: ['A size too small and worth every blister. You take three steps and feel tremendous.'] }, { t: 'Carry them upstairs', time: 5, say: ['You set them at the foot of the stairs, toes together, like an apology.'] }] }),
+      acts: [{ t: 'Try them on', polish: 3, mood: 3, say: ['A size too small and worth every blister. You take three steps and feel tremendous.'] }, { t: 'Carry them upstairs', tidy: 'away', time: 5, say: ['You set them at the foot of the stairs, toes together, like an apology.'] }] }),
     F('chandelier', 7, 6, 1, 1, { sheet: true, name: 'A chandelier in a dust sheet', desc: 'Bagged in linen since the last proper party. Nobody has had the heart to take the sheet off.',
       acts: [{ t: 'Tug at the dust sheet', say: ['Dust, a shiver of crystal, then the linen settles back. Not tonight.', 'The sheet moves as if the sea is breathing under it. You let it be.'] }] }),
     // the hall: chequered marble, the stairs going up, the telephone, a round table of hydrangeas, the coats
@@ -133,7 +133,7 @@ const hartUp = { // UPSTAIRS: Alix's ocean bedroom, the landing at the top of th
     F('clothes_pile', 12, 7, 1, 1, { clothes: ['#1d1a1c', '#efe3d2', '#c9617a'] }), F('clutter', 11, 3, 2, 1, { n: 3, seed: 9, shoes: true, clothes: ['#1d1a1c', '#c8283a'] }),
     F('record_player', 1, 9, 2, 1, { wood: 'white', desc: 'A little portable record player and a stack of her mother\'s Françoise Hardy.' }),
     F('suitcase', 3, 10, 1, 1, { open: true, c: '#e8d8c8', clothes: ['#f7f3ec', '#cfdcea', '#e8c8d0', '#1d1a1c'], name: 'A suitcase, half unpacked since June',
-      acts: [{ t: 'Unpack it, finally', time: 20, once: true, say: ['Swimsuits into the drawer, the passport into the nightstand, sand out of the lining. It feels like moving in.'], after: ['Somehow it is half full again.'] }] }),
+      acts: [{ t: 'Unpack it, finally', tidy: 'away', time: 20, once: true, say: ['Swimsuits into the drawer, the passport into the nightstand, sand out of the lining. It feels like moving in.'], after: ['Somehow it is half full again.'] }] }),
     F('shopping_bags', 13, 9, 1, 1, { bags: [['#fbf8f2', '#1d1a1c'], ['#f2c6d2', '#fbf8f2']], name: 'Shopping bags', desc: 'Two dresses she has already decided she won\'t keep.', acts: [{ t: 'Look inside', say: ['A white silk shirt and a dress the colour of a peach. The tags are still on both.'] }, { t: 'Try on the peach one', polish: 5, mood: 4, time: 10, say: ['It is perfect. That is exactly the problem with it.'] }] }),
     F('secret', 8, 9, 1, 1, { kind: 'floorboard', name: 'A floorboard', secret: { id: 'alix_polaroids', look: 'One board sits a fraction too high. Under it, Polaroids, face down: a party on the sand, too much flash, a bare shoulder, the dark behind the dunes. Nothing is written on the backs.' } }),
     F('plant', 13, 10, 1, 1, { kind: 'palm' }),
