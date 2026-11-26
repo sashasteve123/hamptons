@@ -197,7 +197,7 @@ export default {
     { scenes: ['glass_house'], days: ['mon', 'thu'], at: 11, by: 'A cleaner' },
   ],
   guests: { dune_club: 30 },
-  off: { scenes: ['motel', 'salon', 'saint', 'dots_diner', 'barn_studio', 'bookshop'], rooms: ["seawatch#Sloane's room"] },
+  off: { scenes: ['motel', 'salon', 'saint', 'dots_diner', 'barn_studio', 'bookshop'], rooms: ["seawatch#Sloane's room", "grand_dune_up#Sloane's room"] },
   words: ['spotless', 'tidy', '', 'a bit of a mess', 'a mess', 'a glorious mess'],
   lines: {
     away: {

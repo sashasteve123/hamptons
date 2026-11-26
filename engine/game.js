@@ -48,6 +48,7 @@ import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim
 import { makeGames } from './sim/games.js'; import { makeGamesUI } from './ui/games.js'; // GAMES
 import { makeConverse } from './sim/converse.js'; // TALK
 import { makeTidy } from './sim/tidy.js'; // TIDY
+import { makeKin } from './sim/kin.js'; import { makeOwn } from './sim/own.js'; import { makeUndercurrent } from './sim/undercurrent.js'; // DEEP
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -1112,6 +1113,14 @@ export async function startGame(world, mount) {
   // data world.tidy). Joins through hooks: menu, act, hint, greet, tick, rebuilt; a long press on bare floor (ui/calm-screen.js)
   if (world.tidy) G.tidy = makeTidy(G);
   // ==== /TIDY ====
+  // ==== DEEP ==== families and the people back home (sim/kin.js as G.kin: visits, family dinners, letters and calls, what
+  // the family thinks of you), a private life when you play someone (sim/own.js as G.own: their diary in the Journal, their own
+  // secrets to keep or tell, money and worries, their day and what's expected), and the undercurrent (sim/undercurrent.js as
+  // G.under: a memorial on the beach, the anniversary's quiet, things people almost say). All three join through hooks.
+  if (world.kin) G.kin = makeKin(G);
+  if (world.own) G.own = makeOwn(G);
+  if (world.undercurrent) G.under = makeUndercurrent(G);
+  // ==== /DEEP ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);
