@@ -54,6 +54,7 @@ const CSS = `
 .gl-row .sw i{flex:1}
 .gl-row span{flex:1 1 auto;min-width:0}.gl-row b{font:600 16px var(--f-display)}.gl-row small{display:block;color:var(--ink2);font-size:14.5px;line-height:1.2}
 .gl-row em{font:italic 13px var(--f-body);color:#a07a6a;white-space:nowrap}
+@media (max-width:720px){.gl-row small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gl-row.on small{-webkit-line-clamp:6}} /* WARDROBE: twenty to a closet: two lines each on a phone, all of it on the one chosen */
 .gl-row.off{opacity:.72}.gl-row.off:hover,.gl-row.off.on{opacity:1}.gl-list .gl-group{margin:12px 2px 2px}.gl-list .gl-group:first-child{margin-top:0}
 .gl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .gl-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line2);transition:border-color .2s,box-shadow .2s}
