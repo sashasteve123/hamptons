@@ -168,7 +168,7 @@ Journal (N): Notes, Write or call, Diary, Ambition, Skills.
 ## Look
 
 Ground is painted in cached 16x16-tile chunks; everything is depth-sorted by baseline. Light: colour
-grade layers per hour and season, darkness, lamps/candles/fires, window beams, lit windows and neon at
+grade layers per hour and season, darkness, lamps/candles/fires, sunlight through the windows (see "Light in the rooms"), lit windows and neon at
 night; then a bloom and haze pass, a soft-light warmth and a vignette. Drunk sway and ghosting,
 hangover pallor. The look is golden and cinematic: `clock.golden()` (0..1 in the hour before sunset) drives a
 warm wash and soft sun shafts from the west; nights are a deep blue (whites go slate) and only the brights
@@ -1338,3 +1338,161 @@ comes), and works with mouse, keyboard and touch; on a phone (portrait) each gam
   `node tools/tests/tidy.mjs [port] [outDir]` (a few days in Alix's and Lola's rooms, things picked up, the room tidied and
   the bed made, Lola coming home to it and her hello, asking her first, Celeste's slow mess, the housekeeper; a phone).
 <!-- ==== /TIDY ROOMS ==== -->
+<!-- ==== DEEP ==== -->
+## Families, private lives, the undercurrent (`sim/kin.js` as `G.kin`, `sim/own.js` as `G.own`, `sim/undercurrent.js` as `G.under`; data `world.kin`, `world.own`, `world.undercurrent`)
+
+**Families and the people back home** (`G.kin`). The families are world data (`families`: members, the sons and daughters
+in the cast, the heads whose opinion counts). Nobody new reaches a sealed world, so the families who visit are the ones
+already in it; everyone else is a letter.
+- **Visits** (`visits`: who, whom, which room, `when: [[weekday, from, to]]`, `stay` for a weekend in the spare bed): a
+  `decide` claim (priority 9) brings them in by the door and walks them round the house (a room, a window, a chair; a seat
+  by whoever they came to see), pulls the host home if they're free, and at night puts a staying guest in the spare bed.
+  If you're there: a line as they arrive (inner voice) and now and then a word between them (`lines`, soft-gated by
+  `G.calm` 'overheard'). If they came to see you and you were out: a note (`left`).
+- **Family dinners** (`dinners`: the scene, the table, weekdays and hours, `family`, `host` (the cast whose family it is),
+  this week's `guests` by a hash): the same `decide` claim seats everyone at the family's own dining table (the far side,
+  which faces the room, first; `seatsOf`). With most of the table seated (`quorum`, or 25 minutes in) and you in the room,
+  the dinner plays as a scene through `G.drama.stage` with the diners seated where they are: "Sit down with them" (or
+  "Take your place", if it's your family) puts you on a free chair, then the week's `beats` (spoken only by whoever is
+  there), then a moment to step in (`step`, or `as[<you>].step` when you are the son or daughter of the house): each
+  option moves feelings (`f`; `host` means the child of the house), memories, the town's view (`rep`), trust and a flag,
+  and adds a line or a thought. It is remembered (`sat_in`) and goes into your diary. Missing your own family's dinner is
+  noticed (`missed`: a note the same night, a little coolness). A friend whose family it is may ask you to sit in, by note,
+  the morning of (`invite`, once a day at most); the Diary and the Now card show the dinners you're asked to or expected
+  at, and the visits coming to you (`diary` and `now` hooks). `notOnAnniversary` keeps a family from sitting down on the
+  anniversary (`G.under.isAnniv()`).
+- **Meeting the family**: someone you know introduces you (`intro`, in their words) when you're near a member of their
+  family you haven't met; anyone who grew up with their children (a relations group that isn't kin) knows you already.
+  Either way, or at your first word with them (the `talk` hook, priority 47, never claims), they form an impression:
+  their `taste` (the tags `standing` gives you, the town's view of you by dimension, your polish, drink) sets their
+  feeling, and they say so (`first`: warm, mild, cool). A story's existing opinion (|f| ≥ 10) is kept as it is.
+- **What they think matters, a little**: each morning (`pace.approvalHour`), for anyone in the cast whose romance toward
+  you is 15+, each head of their family who has met you cools it (≤ −20: −1.5 a day) or warms it (≥ 30: +1); the son or
+  daughter says so the next time you talk (`approval`, theirs or the general lines, at most every few days).
+- **Your own family's hello**: a stranger's greeting that asks after "your mother" is swapped for the family's own (`home`)
+  when it's your own family talking (`greet` filter, −20).
+- **Letters and calls** (`letters[<you>]`, one every `pace.letterGap` days, in turn, by weekday, season and hour): from a
+  person, or from someone away (`from: 'away:<key>'`; `away[key]` is a name and a signature, not a person: `G.kin.sender(n)`
+  gives the Journal a name to show). `call` rings if you're home (`ui.ring`, `G.calm` 'call'); otherwise it's a telephone
+  message. A letter's own `replies` (or `reply` for any letter from away) are its answers in the Journal: a few lines,
+  money sent home, not yet (marked edits in ui.js: `sender(n)`, `G.kin.replyButtons`).
+- Saved in `state.kin = { met, ap, din, sent, post, left, miss, force, seen }` (old saves have none; keys carry their day and
+  are let go after a fortnight). `G.kin.debug` (`visit(id)`, `dinner(id)`, `letter(castId)`, `approve()`, `seats(id)`,
+  `diners(id)`, `play(id)`) for tests.
+
+**A private life when you play someone** (`G.own`). Everything is keyed by whoever you play (`world.own.people[id]`, or
+`roles[role]` for everyone else), and only happens while you play them.
+- **Their diary** (Journal → "{name}'s diary", a tab added through the new `journal` filter hook): what happens to them is
+  noted as it happens (who they talked to: the `talk` hook, priority 46, never claims; what was remembered: the
+  `remembered` hook; the features' own `G.own.note(kind, data)`: a family dinner and how it went, a visit, a letter, a call,
+  a duty kept or missed, money, something told or kept, the memorial, something almost said; where the day went, their
+  mood, drink, a swim, the party). The page is written in their voice from that (`compose`): an opener, up to three events
+  in order of weight (`order`), the person who mattered most in their own words (`about[id]`) or by how they stand (`saw`:
+  love, friend, rival, family, met), and how they felt (`low`, `high`, `drunk`, `close`). Lines about people and feelings
+  describe; only the events say what happened, so nothing is claimed that didn't. Today's page is written as you go; at
+  midnight it is kept (fourteen pages a person). The tab also shows what's on their mind (`worry`, their debt, money
+  running low), their purse, and what's expected today (their duties, the family's dinners and visits).
+- **Their own secrets**, theirs to keep or tell (`secrets`): nothing is listed anywhere. With someone close (`need`
+  friendship or `needR` romance, or `trust` names them; never anyone in `never`) the talk menu offers to tell them, in
+  their words ("Tell Harper about Simon"; under More…, or among the first late at night alone with a close friend). Telling:
+  their words (`say`), the confidant's reaction (`react[id]`, else `react.kind`/`sharp` by nature), feelings, trust
+  (`G.arcs.addTrust`), a memory (`confided`), a flag `own_told_<you>_<secret>`, and, by the confidant's nature (`risk`:
+  gossips more, the kind less), the secret may travel some hours later as an ordinary rumour (`rumour`). Some people ask
+  outright (`asked`: `by`, the question, keep or tell, each with its own words and feelings, at most every few days): the
+  question is added to their talk and the two answers come first.
+- **Money**: an `allowance` (a weekday, an amount, from a person or from away, with a note; `need`: only while they're fond
+  enough of you; a toast when it comes from nobody in particular), a `debt` paid down by a share of a duty's pay (`from`,
+  `share`), something sent home (`send`: a choice on its day, the amounts), `rent` (paid, or owed), `low` (a worry when the
+  purse runs low). The cheats' free money leaves it all alone.
+- **Their day**: `duties` with weekdays, hours and a place (or 'home'): a word in the inner voice beforehand (`nudge`, once,
+  soft-gated), a line on the Now card (Go; once there, Stay to the end through `G.calmScreen.start`); kept when you were
+  there for half of it (`need`): paid (`pay`, or `payRange` for a day's trading), a little warmth with whoever expects you
+  (`with`), the town's view of you as reliable; missed (`must`): a note from whoever noticed (`miss`, the first and second
+  time in its own words), a little coolness, reliability lost. A thought in the morning of what the day holds (`ahead`, once
+  a day), and what others expect of them (`expect`) on the Journal page.
+- Saved in `state.own = { d, diary, told, duty, warn, debt, paid, asked, q, since, said }`, all bounded. `G.own.debug`
+  (`page(id)`, `keep()`, `confide(npcId)`, `ask(npcId, secret, keep)`, `money()`, `leak()`, `duty()`, `debt()`) for tests.
+
+**The undercurrent** (`G.under`): atmosphere and grief only; it never explains or adds a fact.
+- **A memorial** (`memorial.place`): shells in a ring (one more each time someone adds one), a ribbon on a driftwood stake
+  moving in the wind, a photograph faded past reading, snow in winter, drawn through the `draw` hook. E or a tap
+  (`act` 27, `hint` 36) looks at it: sit with it a while (time passes; whoever you play has their own thought,
+  `people[id].memorial`), add a shell, straighten the ribbon, leave flowers from your bag. Walking up to it, a thought
+  (`near`, every few days at most).
+- **The anniversary** (`anniversary`: a season and a day; `isAnniv()` also covers the small hours after): flowers at the
+  memorial from before dawn (`flowersAt`; nobody is seen leaving them), wilting over `flowerDays`; small talk thins all day
+  (the `hush` claim, never with you); the inner voice notices the quiet once in each part of the day (`quiet.when`); and at
+  the evening's gathering a moment of silence nobody announces (`silence`: everyone near goes still and faces the sea, the
+  music stops through the `sound` filter, bubbles wait through the `bubble` filter, a line before and after).
+- **Things almost said** (`almost.people[id]`: pairs, the first half and the pull back; or their own lines at `almost.voice`, a path in their voice):
+  late at night or when someone near you has drunk enough, rarely (`gap` game minutes between any two; shorter on the
+  anniversary night), never during a scene, a dialog or the silence, never the same person twice running; sometimes the
+  inner voice notices how the room carries on afterwards (`after`).
+- Saved in `state.under = { last, lastWho, said, quiet, sil, vis, shells }`. `G.under.debug` (`almost()`, `silence()`,
+  `quiet()`, `reset()`) for tests.
+
+Hooks: `decide` KIN 9; `talk` KIN 47 and OWN 46 (never claim); `talkMenu` KIN 7 (the approval line), OWN 6 (confide, asked);
+`greet` KIN −20; `remembered` OWN; `tick` all three; `now` KIN and OWN; `diary` KIN; `journal` (new: a filter of tabs
+`[{ k, t, sub, draw(pane) }]`, in `ui.openNotes`) OWN; `draw`, `act` 27, `hint` 36, `hush` 3, `bubble` 2, `sound` 2 THE
+UNDERCURRENT. Marked edits: game.js (the three modules, a DEEP block), ui.js (the `journal` tabs; `sender(n)` for a letter
+from away, headed "A letter"; a letter's own answers), people.js `seatFit` (a diner whose goal is `far` sits at the far edge
+of a dining table from the floor behind it: a goal can't be inside the table).
+Play-test: `node tools/tests/deep.mjs [port] [outDir]` (a letter and a visit, four people a day each with their diary, the
+anniversary, a family dinner; screenshots `deep-*`).
+<!-- ==== /DEEP ==== -->
+<!-- ==== BLOOM ==== -->
+## Light in the rooms, and a summer that blooms (`render/roomlight.js`, `render/bloom.js`; data `world.bloom`)
+
+**Light in the rooms** (`makeRoomLight`, used by `view.js` `light()`; no data):
+- **The sun through the windows**: each window in a room's top wall (from the layout's `W` tiles, not from the lights list)
+  lays a patch of sunlight on the floor with its four panes in it, and a faint shaft through the air with dust turning in it
+  (`RL.motes`). The patch follows the sun across the day (`SUN` by season): from the east in the morning (leaning west), short
+  and pale under the window at noon, long and honeyed toward the golden hour (`clock.golden()`), gone at night; cloud, fog and
+  rain thin it, winter's is weaker. Clipped to the window's own room. On clear nights a faint cool trace of moonlight.
+- **Lamps at dusk** (`RL.lamp(L)` 0..1): every lamp (kind `lamp`: table, floor, console, dresser, pendant, sconce; and
+  chandeliers) is off by day and comes on at its own minute about sunset (spread over an hour, as people go round the house),
+  a little lower after one in the morning; on a grey, wet or foggy afternoon most come on early and the room dims like an early
+  dusk (`RL.dim()`, treated as that much night indoors). `RL.color(L)`: each lamp's colour warms toward amber as the evening
+  deepens. Each throws a pool on the floor, its shade glows; pendants and chandeliers light the floor beneath; wall `sconce`
+  decor gets a light of its own (a wash up and down the wall, and a pool in the night mask). `always` lights are untouched.
+- **Flames that breathe** (`flick(t, seed, kind)`): candles and fires flicker with a few unrelated waves and the odd gutter,
+  not a sine; a fire throws a pulsing wash on the floor before the hearth and up the chimney breast (live). Restaurant tables
+  with `candles: true` are lit for dinner (`L.venue`); at home `livedIn` puts a silver candelabra on most dining tables
+  (`furniture.js` `candelabra`, `CANDLE_TIPS.candelabra`, three live flames), lit by COZY with the other candles.
+- **Sheers that stir** (`RL.items`): at a window that is open today (fair weather, spring to autumn, by day) a breath lifts
+  the sheer into the room every so often and the drapes belly in with it, more when the wind is up; depth-sorted (people and
+  furniture in front of it hide it).
+- **Cost**: the steady light of what's in view (sun patches, shafts, lamp pools, sconce washes) is drawn into one small
+  picture (1 world unit a pixel, ¾ at quality level 2+) and rebuilt only when its key changes (every 2.5 game minutes while
+  the sun is up, or as a lamp switches); it is added into the glow layer (a third of the resolution, `lighter`), which indoors
+  is always used. Only fires, flames, curtains and motes are drawn live. Motes and moonlight are off at level 2+.
+
+**A summer that blooms** (`makeBloom(world)`, layered like `ambient.js`: `under`, `items`, `over`, `glow`):
+- **Gardens through the week**: a cheap check twice a second; when the day (or a heat wave) changes, every `hydrangea`,
+  `roses`, `flowerbed` and produce `stand` gets
+  `p.grow = { k, wilt, se }` (k: 0 on the season's first day .. 1 on its last, a little different for each plant) and is
+  repainted once when it changes (in spring the blossom trees too, `bloom.litter.spring` kinds: budding, in full flower
+  mid-week, thinning as the petals fall; `props.js` BLOOM block: `growHydrangea`, `growRoses`, `growBed`, `growStand`): hydrangeas
+  from green buds to full heads in their colour, roses climbing and opening (hips in autumn), tulips in spring, the border
+  filling in summer, chrysanthemums in autumn, the farm stand filling (corn, peaches, sunflowers; pumpkins; shut in winter);
+  a heat wave (`wx.heat`) wilts them. Old pictures without `grow` (previews) draw as before.
+- **Lawns** (`bloom.lawns`): stripes after the mowing on their days, growing out over three; a heat wave's straw. Each lawn is
+  painted once (half resolution, only its `lawn` tiles) and lies in the view's ground layer (`bloom.lawns(sc, state, wx)` gives
+  the layer a `sig` for its key and a `draw` for the strips it paints): it costs nothing a frame, the layer is redrawn when a
+  lawn's state steps (six steps as the stripes grow out, four as the heat comes on).
+- **Under the trees**: leaves piling up through the autumn week, petals late in spring (`bloom.litter`; shared pictures, laid in
+  the ground layer with the lawns).
+- **In the breeze**: hammocks (`p.live`: the prop draws its posts, the cloth swings live with `wx.wind`, gently with someone in
+  it); laundry lines on their days (sheets, shirts, towels, a dress) lifting and snapping as hard as the wind blows, taken in
+  for rain.
+- **The far sea** (`bloom.horizon`): small sails crossing far out (on water only, coloured jibs, heeled by the wind), the
+  island ferry back and forth on its timetable with cars on deck and lit windows at dusk, specks of gulls.
+- **The town dressed for its nights** (`bloom.dress[calendarId]`, from `world.drama.calendar`): signal flags and bunting at
+  the regatta, the club's colours on the polo tent with pennants, flags and half-fans for the Fourth, white lanterns and
+  hurricane lamps for the White Party, a red carpet and searchlights for the Benefit and New Year's Eve, lanterns at the club,
+  jack-o'-lanterns at Halloween; up from `from` on its day until half an hour after it ends (past midnight too).
+- Play-test: `scenic-bloom.mjs` (`PORT=… OUT=dir node tools/tests/scenic-bloom.mjs [names] [hero]`): rooms at four hours,
+  firelight, a rainy afternoon, sheers in a breeze; gardens at the start and end of the summer week and in each season, a heat
+  wave, a mown lawn, the hammock and laundry in wind and calm, the horizon and the ferry, each night's dressing; `hero` adds a
+  few at deviceScaleFactor 2. Run it before and after a change into two folders.
+<!-- ==== /BLOOM ==== -->

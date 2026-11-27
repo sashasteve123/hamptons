@@ -348,7 +348,7 @@ function seatFit(G, p, H) {
     if (o.kind === 'furniture') { const f = o.f; if (!f) continue; const w = f.w || 1, d = f.d || 1, inX = tx >= f.x && tx < f.x + w;
       if (!inX) continue;
       if (SURF_SEATS.has(o.t) && !side) { // at a dining table: behind it facing you, or on its near chairs with your back to the room
-        if (p.face === 'down' && ty >= f.y && ty < f.y + d) { const x = nearestChair(o, p.x); fit = { on: 1, dx: Math.abs(x - p.x) < 7 ? x - p.x : 0, dy: (o.y - d * TS + 11) - p.y, behind: o.y - d * TS + 3, z: o.y + .3 }; break; }
+        if (p.face === 'down' && ((ty >= f.y && ty < f.y + d) || (ty === f.y - 1 && p.goal?.far && !p.playing))) { /* DEEP: walked to the floor behind it (a goal can't be inside the table), seated at its far edge */ const x = nearestChair(o, p.x); fit = { on: 1, dx: Math.abs(x - p.x) < 7 ? x - p.x : 0, dy: (o.y - d * TS + 11) - p.y, behind: o.y - d * TS + 3, z: o.y + .3 }; break; }
         if (p.face === 'up' && ty === f.y + d) { const x = nearestChair(o, p.x); fit = { on: 1, dx: Math.abs(x - p.x) < 7 ? x - p.x : 0, dy: (o.y + 11) - p.y }; break; }
         continue; }
       if (o.t === 'bar' && f.stools !== false && p.face === 'up' && ty === f.y + d) { let x = p.x; for (let sx = 8; sx < w * TS - 4; sx += 14) if (Math.abs(o.x + sx - p.x) < Math.abs(x - p.x) || x === p.x) x = o.x + sx; // on one of the stools a bar draws along its front, facing it

@@ -35,6 +35,9 @@ Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6
 | `friends.js` | Friendship with depth: stages, the things only friends do, inside jokes, covering for you, hurt and making up (FRIENDS) |
 | `games.js` | Things to actually play (tennis, croquet, dancing in time, a cocktail, the helm, plating), what the person with you says, and setting the table and seating your guests (GAMES) |
 | `converse.js` | The talk menu's few first and More…, and conversations that branch: their questions, your tone, how it lands, what they remember (TALK) |
+| `kin.js` | The families and the people back home: who belongs to whom, visits, family dinners at their own tables, letters and calls (some from away), what the families think of you (DEEP) |
+| `own.js` | A private life when you play someone: their diary's voice, their own secrets to keep or tell, money and worries, their day and what's expected (DEEP) |
+| `undercurrent.js` | Atmosphere and grief only: the memorial on the beach, the anniversary's quiet and its moment of silence, things almost said late at night (DEEP) |
 
 ## A core character (`characters/<id>.js`)
 
@@ -318,6 +321,10 @@ carry the words.
 
 - `relations.js` groups and pairs may carry a short public `tie` ("best friends since six", "the Summer Set",
   "family"), shown beside the status when you talk. The `note` is for designers and never shown.
+- A pair may also carry `with: 'dating' | 'lovers' | 'engaged'`: a couple the world starts with (both ways, kissed), so the
+  People panel, talk and plans treat them as together (Grant and Lola; Charlie and Bianca). Set once per pair, old saves too.
+- `acquainted: [{ id, f, members }]`: people who have known each other for years (the cast; the old families). Every pair in a
+  list has met, at friendship at least `f`; a pair already set by `groups`/`pairs` is left alone. Applied once per `id`, old saves too.
 - `lines.js`: `moods` (one per person per day: `{ line, k }`, k scales how much a chat warms them; said once a day), `greetAgain`
   (talking again within the half hour; a character's own `voice.greet.again` first), `greetLove`,
   `greetDear`, `greetCold`, `heard` (`warm`/`cool`, with `{rumour}`), `thanks` (`{gift}`), `life`,
@@ -818,3 +825,97 @@ The header of `tidy.js` documents every field (engine: `engine/sim/tidy.js`, dra
   away, it comes back as the mess builds. An act marked `tidy: 'away'` (or `'pick'`) puts the piece away for real (Alix's
   "Unpack it, finally", the red heels' "Carry them upstairs"). A bed's `messy` is only where it starts.
 <!-- ==== /TIDY ROOMS ==== -->
+<!-- ==== DEEP ==== -->
+## kin.js (world.kin): the families, and the people back home
+
+Read by engine/sim/kin.js (`G.kin`). Since the Surge nobody new reaches the East End: families who visit are already here;
+anyone else is a letter (`away`).
+- `pace`: `letterGap` (days between letters to whoever you play), `approvalHour`, `romance` (the least romance a family's view
+  touches), `cool` / `warm` (a head's feeling for you that cools or warms it), `coolBy` / `warmBy` (a day). `words`, `mind`
+  (their card while they're with family: `lines.nature.mind.family`, merged).
+- `standing`: what a family sees in whoever you are, `{ castId or role: [tags] }` (old, new, local, artist, model, nobody).
+- `families: [{ id, name, members, children, heads }]`: `children` are the cast whose family it is (a dinner's `host`, whose romance
+  the `heads`' view touches). Sloane's family belong to the Vanderhaltes for kinship only (no visits, no dinners, no taste).
+- `people.<id>`: `taste` (tags ×4, the reputation's dimensions `kind wild glam heart reliable gossip generous snob` against what the
+  town says, `polish`, `sober`: how much drink counts against you, `base`) and `first: { warm, mild, cool }` (said on meeting you).
+- `intro`: `_` and `<castId>.<memberId>`: how a son or daughter introduces you (`{kin}`, `{name}`). `home`: your own family's
+  hello (`_`, `<memberId>._`, `<memberId>.<castId>`), used when a stranger's greeting would ask after "your mother".
+- `approval`: `cool` / `warm` and `<castId>.cool|warm`: the son or daughter saying what the family thinks of you (`{kin}`, `{them}`).
+- `visits: [{ id, who: [ids], host: castId, scene, where, when: [[weekday, from, to]], stay?, sleep?: [from, to], title, arrive, lines:
+  [[who|'host', words, [who, reply]?]], left: [a note if you were out] }]`.
+- `dinners: [{ id, name, short, where, scene, table?, days, at, until, family, host: [castIds], guests?, guestOdds? (in 10),
+  notOnAnniversary?, quorum?, invite?: { hour, f, r, text, by: { castId: text } }, sitText, take, stand, sitMine, takeMine,
+  beats: [[[who|'host'|'inner', words], ...], ...] (one set a week, in turn), step: { title, text, options }, as: { castId: { beats,
+  step } }, after?, missed?: { from, f, text: [] }, inner }]`. An option: `{ t, k: 'side'|'peace'|'quiet'|'keep'|'tell', f: { id|'host': n },
+  mem: { id: kind }, rep, trust, flag, mood, say: [who, words], inner, diary }`.
+- `away.<key>: { name, short, sign, color, title }`; `reply: [options]` for any letter from away. An option: `{ t, money?, mood?, f?, toast,
+  say, diary }`.
+- `letters.<castId>: [{ from: id | 'away:<key>', days?, season?, hour?, until?, text, call?: true | words, money?, mood?, replies? }]`.
+- `memory`: new memory kinds' words (`sat_in`), merged into `lines.memory`.
+
+## own.js (world.own): a private life when you play someone
+
+Read by engine/sim/own.js (`G.own`). Nothing here is a clue or the designer's hidden truth; secrets are each person's own, about
+themselves.
+- `words` (the Journal tab and the Now card), `react: { kind, sharp }` (a confidant's words by nature), `memory.confided`.
+- `diary`: the general voice: `open`, `saw: { love, friend, rival, family, met }` ({who}), `did.<kind>` (an event's words: kiss, date,
+  quarrel, dinner, dinner_missed, visit, met_family, letter, call, wrote_home, sent_home, allowance, rent, duty_done ({duty}), duty_missed,
+  told, kept, memorial, almost, silence, …), `place`, `home`, `party`, `swim`, `drunk`, `low`, `high`, `close`. People and feelings are
+  described; only events say what happened.
+- `people.<castId>` (all sixteen), `roles.<role>` for everyone else:
+  - `diary`: their own `open`, `about: { id: [lines] }`, `did`, `low`, `high`, `close`, `party`, `swim`, `drunk` (any left out fall back).
+  - `secrets: [{ id, tell ('Tell {who} about …'), need?, needR?, trust?: [ids], never?: [ids], say: [their words], react?: { id | kind |
+    sharp }, f?, r?, risk?, rumour?, diary?: { told }, asked?: { by: [ids], q, keep, tell, keepSay, afterKeep, tellSay, react, tellF,
+    keepF?, every?, hours?, diaryKeep } }]`.
+  - `money: { allowance?: { amt, day|days, hour, from: id | 'away:<key>', need?, text, toast?, sub? }, debt?: { amt, to, from: dutyId,
+    share, worry, clear }, send?: { day, hour, until, title, text, options: [{ t, amt, mood, say, diary }] }, rent?: { day, hour, amt, to,
+    paid, sub, owed, owedSub }, low?: { below, text } }`.
+  - `worry: [lines]` ({money}), `duties: [{ id, t, days, at, until, place | 'home', pay? | payRange?, must?, need?, with?, nudge, done,
+    missed, miss?: { from, f, text: [first, again], money? } }]` (hours before midnight), `ahead: { any, <weekday> }` (a morning thought),
+    `expect: [lines]`.
+
+## undercurrent.js (world.undercurrent): the absence, felt
+
+Read by engine/sim/undercurrent.js (`G.under`). Atmosphere and grief only: no new clue objects, no new facts, nobody seen leaving the
+flowers. Every Sloane-related line here is listed for the designer to check.
+- `anniversary: { season, day }`.
+- `memorial: { place, dx, dy, face, flowersAt, flowerDays, thinkEvery, sitMins, name, hint, ribbonColour, flowerColours, look, fresh,
+  wilted, winter, sit: { t, say }, shell, ribbon, leave, near }`.
+- `quiet: { hush (the share of small talk that waits), when: [{ hours, outdoor?, people?, lines }] }`.
+- `silence: { place, at, secs, face, r, start, end }`.
+- `almost: { gap, gapLively, annivGap, chance, drunk, near, lateFrom, lateTo, beat, theirOwn, notice, people: { castId: [[first, pullBack?]] } }`;
+  `after` (the inner voice, afterwards; {who}); `people.<castId>.memorial` (sitting with it).
+<!-- ==== /DEEP ==== -->
+<!-- ==== BLOOM ==== -->
+## bloom.js (world.bloom): a summer that blooms, and light in the rooms
+
+Read by `engine/render/bloom.js` (outdoors) and nothing else; positions in tiles on the outdoor map (`scene`). Nothing here is
+saved: it is all worked out from the date, the hour and the weather, so old saves load as they were.
+- The gardens grow by themselves, from the props already on the map: `hydrangea` (green-white buds on the summer Monday,
+  full heads in their `color` by the Sunday; little lime buds through spring), `roses` (climbers reach up their trellis
+  through spring and early summer; buds, then open; hips in autumn), `flowerbed` (tulips in spring, the border filling out
+  through summer, chrysanthemums in autumn), the farm `stand` with `goods: 'produce'` (filling through the week; corn and
+  peaches out front, then sunflowers; pumpkins in autumn; shut in winter). A heat wave wilts them. No data needed.
+- `lawns: [{ pts: [[x, y]...], days: ['mon', 'thu'], dir: 'h'|'v', band: tiles, on: ['lawn'] }]`: mown in stripes from 9:30
+  on its days, growing out over three days; only the ground of type `on` (default `lawn`) inside the outline is striped. A
+  heat wave browns the same lawns.
+- `litter: { autumn: [tree kinds], spring: [tree kinds] }`: leaves pile up under those trees through the autumn week;
+  petals lie under these in the second half of spring (and their blossom on the tree comes and goes through the spring week).
+- `laundry: [{ at: [x, y], w, days, hours: [from, to], items: [[kind, colour]] }]`: a washing line (kinds `sheet`, `shirt`,
+  `towel`, `dress`) out on its days by day, taken in when it rains and in winter; it lifts and snaps with the wind.
+  Hammocks (the `hammock` prop) sway by themselves, harder in a blow, gently with someone in them.
+- `horizon: { sails: { n, band }, out, ferry: { path: [[x, y], [x, y]], hours, every, run }, gulls: { n } }`:
+  small sails crossing far out (a far layer kept to the bottom of the view where it is open sea, `out` tiles from land; `band`: where in the view, as fractions of its height), the ferry going back and forth on its timetable, specks of gulls.
+- `dress: { calendarId: { from: hour, items: [...] } }`: the town dressed for a night of `world.drama.calendar` on its day,
+  from `from` until half an hour after it ends. Items: `bunting` (`pts: [[x, y, height]]`, `style: 'signal'` for code flags,
+  `colors`, `posts`), `lanterns` (`strings: [[[x, y], [x, y]]]`, `colors`, `n`; lit after dark), `flags` (`at: [[x, y, h]]`:
+  little flags on poles; `style: 'pennant'` with two `colors` for long swallowtailed pennants on tall poles), `fans` (half-fan bunting on façades: `at: [[x, y, height, radius]]`), `tent` (a marquee prop in the
+  club's colours: `at` as the tent's own x, y, `w`, `d`, `c`), `carpet` (a red carpet and rope: `at`, `w`, `d`, `searchlights`),
+  `hurricanes` and `pumpkins` (`at`: lit after dark).
+
+**Light in the rooms** (`engine/render/roomlight.js`) needs no data either: the sun comes in at each window (`W` in a
+home's layout, on a wall with the room in front of it), lamps (anything whose furniture has a `light` of kind `lamp`, a
+side table with `lamp`, nightstands, wall `sconce` decor) come on at dusk, `candles: true` on a restaurant's
+`dining_table` is lit for dinner, and at home `livedIn` sets a candelabra on most dining tables (lit by COZY);
+`candelabra: true` on a `dining_table` puts one there by hand.
+<!-- ==== /BLOOM ==== -->

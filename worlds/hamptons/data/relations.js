@@ -3,7 +3,13 @@
 export default {
   // the life sim (engine/sim/lives.js): who never starts a romance on their own, which ties mean family or a
   // promise, how rare chemistry is (percent of pairs), how many changes a week at most, days before moving in
-  lives: { noRomance: ['robert', 'elise', 'hunter'], kinTies: ['family', 'stepsisters'], spokenTies: ['married', 'engaged', 'the intended'], spark: 20, perWeek: 4, moveInAfter: 10 },
+  lives: { noRomance: ['robert', 'elise', 'hunter'], kinTies: ['family', 'stepsisters', 'sisters', 'brother and sister'], spokenTies: ['married', 'engaged', 'the intended'], spark: 20, perWeek: 4, moveInAfter: 10 },
+  // the East End is small: everyone in these lists has met everyone else in them (for years: the same parties, the same
+  // beach, the same night five summers ago). Only fills in pairs nothing above has set; set once per list, old saves too.
+  acquainted: [
+    { id: 'cast', f: 8, members: ['alix', 'celeste', 'theo', 'jules', 'luke', 'isla', 'harper', 'coco', 'remy', 'charlie', 'dev', 'max', 'lola', 'grant', 'tatiana'] },
+    { id: 'old_families', f: 5, members: ['alix', 'celeste', 'harper', 'theo', 'charlie', 'jules', 'margaret', 'caroline', 'bianca', 'peter', 'robert', 'elise', 'hunter', 'delphine', 'diana'] },
+  ],
   groups: [
     { members: ['isla', 'harper', 'coco', 'remy'], f: 40, tie: 'the four girls', note: 'bound by the barn fire and the sleepover; they cannot walk away from each other' },
     { members: ['alix', 'celeste', 'theo', 'jules', 'luke'], f: 20, tie: 'the Summer Set', note: 'the Summer Set: one table, one long habit' },
@@ -34,9 +40,9 @@ export default {
     { a: 'isla', b: 'harper', f: 35, r: 0, note: 'the quiet one and the one who snoops' },
     { a: 'coco', b: 'remy', f: 50, r: 0, note: 'Coco is fierce for her; Remy is gentle back' },
     { a: 'harper', b: 'coco', f: 25, r: 0, note: 'allies in the way sisters are' },
-    { a: 'harper', b: 'bianca', f: -65, r: 0, note: 'the war of the lawn: pool house versus main house' },
+    { a: 'harper', b: 'bianca', tie: 'sisters', f: -65, r: 0, note: 'the war of the lawn: pool house versus main house' },
     { a: 'harper', b: 'charlie', f: 15, r: 25, note: 'she kissed him; he has never known what to do with it' },
-    { a: 'charlie', b: 'bianca', tie: 'engaged', f: 30, r: 45, note: 'engaged: the third fiance, a very good match' },
+    { a: 'charlie', b: 'bianca', tie: 'engaged', with: 'engaged', f: 30, r: 45, note: 'engaged: the third fiance, a very good match' },
     { a: 'remy', b: 'saskia', f: 55, r: 70, note: 'the swimmer and the model; secret and sweet' },
     { a: 'coco', b: 'madison', tie: 'stepsisters', f: -60, r: 0, note: 'the perfect stepsister and her trophies' },
     { a: 'isla', b: 'simon', f: 50, r: 70, note: 'the secret affair; she keeps his letters in her ballet bag' },
@@ -48,6 +54,8 @@ export default {
     { a: 'tatiana', b: 'irina', tie: 'family', f: 70, r: 0, note: 'mother and daughter: love, drills, and a count of eight' },
     { a: 'remy', b: 'frank', tie: 'family', f: 50, r: 0, note: 'dutiful daughter; terrified of disappointing him' },
     { a: 'remy', b: 'grace', tie: 'family', f: 55, r: 0, note: 'hymns, curfew, and a mother who suspects' },
+    { a: 'harper', b: 'theo', tie: 'brother and sister', f: 40, r: 0, note: 'Caroline\'s two youngest: she covers for him, he never asks her to' },
+    { a: 'theo', b: 'bianca', tie: 'brother and sister', f: 20, r: 0, note: 'he stays out of the war of the lawn by being on the boat' },
     { a: 'harper', b: 'caroline', f: 35, r: 0, note: 'craves her approval, never gets it out loud' },
     { a: 'harper', b: 'nick', f: 10, r: 0, note: 'she suspects he might be her father; neither says so' },
     // Sloane's family and the town's story
@@ -70,7 +78,7 @@ export default {
     { a: 'luke', b: 'lacey', tie: 'family', f: 75, r: 0, note: 'sister who sews; brother who writes about people who wear what she copies' },
     { a: 'luke', b: 'walt', tie: 'family', f: 55, r: 0, note: 'poet father, poet son, tomatoes between them' },
     // Lola, Grant, the older men
-    { a: 'grant', b: 'lola', f: 25, r: 40, note: 'kept; she is trying to keep him wanting her' },
+    { a: 'grant', b: 'lola', with: 'dating', f: 25, r: 40, note: 'kept; she is trying to keep him wanting her' },
     { a: 'lola', b: 'grant', f: 20, r: 35, oneWay: true, note: 'depends on him; the suitcase waits under the bed' },
     { a: 'lola', b: 'max', f: 25, r: 15, note: 'two people who understand running' },
     { a: 'lola', b: 'julian', f: 20, r: 0, note: 'grew up on his films; he knows every line' },
@@ -86,7 +94,7 @@ export default {
     { a: 'anton', b: 'alix', f: 35, r: 20, note: 'the only camera she lets look' },
     { a: 'marisol', b: 'margaret', tie: 'thirty years at Grand Dune', f: 40, r: 0, note: 'she has cleaned Grand Dune for thirty years; the one who keeps the keys' },
     { a: 'dex', b: 'max', f: 45, r: 0, note: 'the sacrament and the sin: Dex sells, Max plays' },
-    { a: 'dex', b: 'mimi', f: 30, r: 40, note: 'the DJ and the girl who dances alone' },
+    { a: 'dex', b: 'mimi', with: 'dating', f: 30, r: 40, note: 'the DJ and the girl who dances alone' },
     { a: 'bianca', b: 'cordelia', f: 30, r: 0, note: 'a mentor in charm and undisclosed ages' },
     { a: 'simon', b: 'tessa', tie: 'married', f: 25, r: 20, note: 'married; a long, courteous silence' },
   ],
