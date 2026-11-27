@@ -3,7 +3,7 @@
 import { TS, hash, strHash, clamp, pick } from '../core/util.js';
 import { findPath, routeScenes, tileOf, centre } from '../world/path.js';
 import { outfitColours, SEAT_FB } from '../render/restyle.js';
-import { outfitSpec } from '../render/dress.js';
+import { outfitSpec, hatsOff } from '../render/dress.js';
 import { drawPerson as drawVector, FIG_W } from '../render/people.js';
 
 const STAFF_ROLES = new Set(['staff_hotel', 'housekeeper', 'waitress', 'night_manager', 'bartender', 'chef']);
@@ -240,7 +240,7 @@ export function makeDrawer(G) {
   return function draw(ctx, p, time) {
     const o = currentOutfit(p), src = G.srcs.get(p.src), ready = src && src.ready;
     if (!ready) { if (src === undefined) G.loadSource(p.src); drawVector(ctx, { look: p.def.look, layers: o?.layers || [], hairStyle: p.def.look?.hairStyle, makeup: p.makeup, wet: p.wet }, p.x, p.y, p.face, p.step, p.moving, p.pose === 'sleep' ? 'lie' : p.pose, { time }); return; }
-    const col = outfitColours(p.def.look, o?.layers || [], p.wet, p.keepHair);
+    const col = outfitColours(p.def.look, hatsOff(o?.layers || [], p.scene && !G.scene(p.scene)?.outdoor), p.wet, p.keepHair); // a sun hat comes off indoors
     // SMOOTH: a new outfit's sheet is baked a few cells a frame (restyle.js pump), the nearest first; on the first frame somewhere
     // new (behind the fade) everyone in view is baked at once. Until it's ready they aren't drawn; the walk follows the standing.
     const me = G.me(), sdir = p.face === 'up' ? 'back' : p.face === 'down' ? 'front' : 'side';
@@ -556,7 +556,7 @@ export function drawBust(G, ctx, p, x, y, h, time, o = {}) {
   ctx.save(); ctx.translate(x, y);
   if (!src?.ready) { if (src === undefined) G.loadSource?.(p.src); ctx.fillStyle = SKIN(p); ctx.beginPath(); ctx.arc(0, -7, 3, 0, 7); ctx.fill(); ctx.fillStyle = look.hair || '#6a4a30'; ctx.beginPath(); ctx.arc(0, -8.3, 3.1, Math.PI, 0); ctx.fill(); ctx.restore(); return; }
   let F = bustFrames.get(src.data); if (!F) { F = {}; for (const f of src.data.meta.walk.frames) F[f.key] = f; bustFrames.set(src.data, F); }
-  const o2 = p.outfit && (p.def.wardrobe || []).find(w => w.id === p.outfit), col = outfitColours(look, o2?.layers || [], p.wet, p.keepHair), sheet = G.restyle.sheet(src.data, col, { now: true }); // SMOOTH: the standing cells are enough here
+  const o2 = p.outfit && (p.def.wardrobe || []).find(w => w.id === p.outfit), col = outfitColours(look, hatsOff(o2?.layers || [], p.scene && !G.scene(p.scene)?.outdoor), p.wet, p.keepHair), sheet = G.restyle.sheet(src.data, col, { now: true }); // SMOOTH: the standing cells are enough here
   const base = F['stand:front:0'], fr = F[`stand:${dir}:0`] || base, Hh = (p.sex === 'm' ? 40 : 37.5) * ({ petite: .93, slight: .96, tall: 1.02, broad: 1.01 }[look.build] || 1), k = Hh / base.oy, cut = fr.oy * .34;
   if (flip) ctx.scale(-1, 1);
   const w = o.wind || 0, len = { long: 9, medium: 5.5, short: 2 }[look.hairLength] ?? (p.sex === 'm' ? 1.5 : 5.5);
