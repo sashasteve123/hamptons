@@ -59,7 +59,7 @@ export default {
   },
   hairStyles: ['long_waves', 'messy_bun', 'braid', 'slicked_wet'],  // what she can do at the vanity
   makeup: { lips: 'nude', eyes: 'mascara', blush: true },          // her everyday face
-  wardrobe: [ /* outfits, see below; about 6, plus summer and winter versions */ ],
+  wardrobe: [ /* outfits, see below: sixteen to twenty, summer and winter, every occasion */ ],
   routine: { weekday: [[12, 'home', 'sleep'], ...], weekend: [...], fri: [...], sat: [...] },
   traits: ['careless', 'warm', 'late', 'generous'],
   likes: ['champagne', 'flowers', 'records'],        // gift ids they love (see Gifts)
@@ -89,26 +89,40 @@ Male: `short_neat`, `short_messy`, `curls`, `slick_back`, `tousled`, `sun_streak
 }
 ```
 
-Every character needs at least: one `sleep`, one `swim`, two or three `day`, one or two `night`,
-one `winter` day look, one `winter` night look. Six to nine outfits in total.
+A core character has sixteen to twenty outfits, so every occasion is covered in summer and in winter: `day`, `night`,
+`formal` (black tie), `beach`, `swim` (summer), `sleep` (pyjamas, a slip, a robe), `sport` (tennis whites, running, sailing,
+the barre) and `work` where they work. `tools/tests/outfits.mjs` lists what each one is missing.
+Optional: `at: [placeIds]` (made for there: tennis whites `at: ['linden_tennis']`, the sailing kit `at: ['marina']`; worn
+there first, rarely anywhere else) and `acts: [acts]` (made for doing that). Names are read in sentences ("{outfit}. Oh, I
+love that."): lower case, an article, specific. Invented houses (Maison Blanche) rather than new real brands.
 
-Layer kinds (`k`) and their options. Colours are hex. Unknown options are ignored, so be generous
-with detail in `name` and `desc`; the layers only need to read at sprite and portrait size.
+Layer kinds (`k`) and their options. Colours are hex. Every type, cut, print and finish below is drawn, on the walking figure
+and in the portrait (`engine/render/dress.js` `KNOWN` is the list; `tools/tests/outfits.mjs` fails on anything else).
 
 | k | type / cut | other options |
 | --- | --- | --- |
-| `top` | `tee`, `tank`, `shirt`, `blouse`, `sweater`, `turtleneck`, `leotard`, `bikini`, `polo`, `band_tee`, `camisole`, `crop` | `c`, `pat` (`breton`, `stripe`, `check`, `floral`, `flag`), `patC`, `sleeves` (`none`/`short`/`long`), `open` (shirt worn open), `oversized` |
-| `bottom` | `trousers`, `cigarette`, `jeans`, `shorts`, `cutoffs`, `skirt`, `bikini`, `swim_shorts`, `leggings`, `chinos` | `c`, `len` for skirts (`mini`/`knee`/`midi`/`long`), `pleats`, `pat`, `patC` |
-| `dress` | `cut`: `slip`, `shift`, `sundress`, `gown`, `wrap`, `kaftan`, `shirtdress`, `tutu` | `c`, `len` (`mini`/`knee`/`midi`/`long`), `sheen`, `pat`, `patC`, `sequins` |
-| `swimsuit` | one-piece | `c`, `pat`, `patC`, `racing` |
-| `outer` | `cardigan`, `coat`, `fur`, `trench`, `blazer`, `dinner_jacket`, `chef_jacket`, `hoodie`, `leather_jacket`, `sailing_jacket`, `wrap`, `robe`, `denim_jacket`, `suit_jacket` | `c`, `open`, `len` (`short`/`long`) |
-| `shoes` | `flats`, `heels`, `sandals`, `sneakers`, `loafers`, `boots`, `flipflops`, `barefoot`, `espadrilles`, `boat_shoes`, `pointe`, `riding_boots` | `c` |
-| `earrings` | `diamond`, `pearl`, `hoops`, `mismatched`, `gold`, `silver_stud` | `c` |
-| `neck` | `pearls`, `gold_chain`, `cross`, `sapphire`, `choker`, `chains`, `locket`, `tie`, `bow_tie`, `scarf` | `c` |
-| `head` | `headband`, `bow`, `scarf`, `beret`, `cap`, `sunhat`, `flower_crown`, `turban`, `sunglasses_up` | `c` |
-| `face` | `sunglasses`, `aviators`, `reading_glasses` | `c` |
-| `wrist` | `watch`, `bracelet`, `tennis_bracelet`, `cuffs`, `recovery_chip` | `c` |
-| `hand` | `bag`, `planner`, `notebook`, `camera`, `flask`, `cigarette_case`, `ballet_bag`, `towel`, `book` | `c` |
+| `dress` | `cut`: `slip`, `shift`, `sundress`, `gown`, `wrap`, `kaftan`, `shirtdress`, `tutu`, `halter`, `one_shoulder`, `strapless`, `bustier` (boned), `corset` (boned, laced, pointed at the waist), `column` (narrow, a slit), `tiered` (maxi in tiers), `puff` (puff-sleeve mini), `bias` (bias midi with a cowl), `ball` (ball gown), `tea` (flutter sleeves), `smock` (smocked yoke), `mermaid`, `nightgown`, `tennis`, `sweater` (knit dress), `coatdress` | `c`, `len` (`mini`/`short`/`knee`/`midi`/`tea`/`ankle`/`maxi`/`long`; each cut has its own default), `neck`, `sleeves`, `sheen`, `sequins`, `pat`, `patC`, `texture`, `texC`, `ruffle` (`1` the hem, `'neck'`, `'both'`), `waist` (`belt`, `bow`, `sash`, `tie`, `chain`, `obi`, `rope`, `none`) + `waistC`, `slit` (`'left'`/`'right'`/`false`), `tiers` (n), `overlay` (a sheer skirt over it, its colour), `train`, `flare` (how full), `bodice` (`boned`/`corset`/`smocked`), `pleats` |
+| `top` | `tee`, `tank`, `shirt`, `blouse`, `sweater`, `turtleneck`, `leotard`, `bikini`, `bandeau`, `polo`, `knit_polo`, `tennis`, `rugby`, `sailor` (boatneck), `guernsey`, `henley`, `cardigan`, `sweatshirt`, `rash`, `pyjama`, `band_tee`, `camisole`, `crop`, `halter`, `bardot`, `one_shoulder`, `corset`, `bustier`, `wrap_top`, `cowl`, `bodysuit` | `c`, `neck`, `sleeves`, `pat`, `patC`, `texture`, `sheen`, `open` (collar open, two buttons undone), `oversized`, `cropped`, `ruffle`, `piping` (a pyjama's), `collarC` (a rugby's white collar), `waist`; bikini `cut`: `triangle`, `bandeau`, `halter` |
+| `bottom` | `trousers`, `cigarette`, `capri`, `wide`, `palazzo`, `jeans`, `chinos`, `leggings`, `pyjama`, `shorts`, `bermuda`, `running_shorts`, `cutoffs`, `skirt`, `tennis_skirt`, `sarong` (wrapped, slit), `bikini`, `swim_shorts` | `c`, `len` (skirts as dresses; trousers `crop`; trunks `knee`), `pleats`, `pat`, `patC`, `texture`, `sheen`, `cuff` (turned up), `wide`; bikini `cut`: `high`, `tie` (ties at the hip) |
+| `swimsuit` | `cut`: `maillot`, `highcut`, `plunge`, `halter`, `bandeau`, `square`, `one_shoulder`, `sport`, `zip`, `vintage` (sweetheart, boy leg), `belted` | `c`, `pat`, `patC`, `high` (cut high at the leg), `ruffle` |
+| `outer` | `blazer`, `blazer_db`, `double_breasted`, `suit_jacket`, `dinner_jacket` (shawl collar), `tuxedo` (satin peaks), `waistcoat`, `cardigan`, `coat`, `overcoat`, `polo_coat`, `peacoat`, `trench` (belted), `fur`, `shearling`, `puffer`, `quilted`, `barn_jacket`, `sailing_jacket`, `leather_jacket`, `denim_jacket`, `hoodie`, `shirt_jacket`, `chef_jacket`, `robe`, `kimono`, `wrap`, `cape`, `duster` | `c`, `open` (false: buttoned), `len` (`short`/`long`), `db` (double-breasted), `lapels` (`satin`/`shawl`), `lapC`, `square` (a pocket square, its colour), `belt`, `sleeves` (`pushed`), `pat`, `patC`, `texture`, `sheen` |
+| `shoulders` | `sweater`, `cardigan` (tied over the shoulders, knotted at the chest), `shawl` | `c`, `pat`, `patC` |
+| `belt` | `belt`, `chain`, `sash`, `bow`, `tie`, `obi`, `rope` (over whatever is worn) | `c`, `buckle` |
+| `shoes` | `flats`, `heels`, `mules`, `slingbacks`, `sandals`, `sneakers`, `loafers`, `oxfords`, `slippers`, `boots`, `riding_boots`, `wellies`, `flipflops`, `barefoot`, `espadrilles`, `boat_shoes` | `c` |
+| `head` | `sunhat` (wide straw), `boater`, `panama`, `fedora`, `trilby`, `bucket`, `cap`, `visor`, `scarf` (silk, knotted under the chin), `headscarf` (knotted at the nape), `headband`, `bow`, `beret`, `cloche`, `beanie`, `turban`, `flower_crown`, `sunglasses_up` | `c`, `band` (a hat's ribbon), `pat`, `patC` (a scarf's print). Drawn over the painted head, walking and in the portrait |
+| `earrings` | `diamond`, `pearl`, `hoops`, `gold`, `drops`, `statement` (sculpted gold), `chandelier`, `tassel`, `emerald`, `studs`, `shell`, `clip`, `mismatched`, `silver_stud` | `c` |
+| `neck` | `pearls`, `gold_chain`, `chains`, `layered` (three gold chains), `lariat`, `cross`, `sapphire`, `medallion`, `shell`, `beads`, `emeralds`, `diamonds`, `choker`, `locket`, `pendant`, `scarf`, `cravat`, `tie`, `bow_tie` | `c` |
+| `face` | `sunglasses`, `aviators`, `cat_eye`, `reading_glasses` | `c` |
+| `wrist` | `watch`, `bracelet`, `bangles` (stacked), `tennis_bracelet`, `cuffs`, `beads`, `sweatband`, `recovery_chip` | `c` |
+| `hand` | bags: `bag`/`shoulder_bag`, `bucket_bag`, `clutch`, `minaudiere` (jewelled), `kelly` (top handle), `tote`, `straw_tote`, `beach_bag`, `basket`, `ballet_bag`, `briefcase`; and `planner`, `notebook`, `camera`, `flask`, `cigarette_case`, `towel`, `book`, `racquet`, `phone` (not drawn on the body) | `c` |
+
+- Necklines (`neck`): `crew`, `turtle`, `collar`, `open`, `v`, `scoop`, `cowl` (draped), `plunge`, `boat`, `square`, `sweetheart`,
+  `straps`, `strapless`, `halter`, `bardot` (off the shoulder), `one`. Sleeves: `none`, `cap`, `short`, `flutter`, `puff`, `elbow`,
+  `pushed`, `rolled` (shirt sleeves rolled to the elbow), `long`, `wide`, `sheer`.
+- Prints (`pat`, coloured `patC`): `stripe`, `breton`, `pinstripe`, `check` (`gingham`), `dots` (`polka`), `floral` (`liberty`),
+  `ditsy`, `seersucker`, `leopard`, `paisley`, `madras`, `tartan`, `palm`, `houndstooth`, `tweed`, `chevron`, `toile`, `flag`.
+- Textures (`texture`, `texC` for embroidery): `lace`, `crochet`, `eyelet` (broderie anglaise), `embroidery` (little stitched
+  flowers), `cable`, `ribbed`, `boucle`, `linen`, `quilted`, `sheer` (see-through over a lining). `sheen` is silk; `sequins` sparkle.
 
 ### Makeup (vanity)
 `lips`: `bare`, `nude`, `pink_gloss`, `cherry`, `red`, `berry`. `eyes`: `bare`, `mascara`, `winged`,
@@ -214,17 +228,42 @@ to, flirted with, dated and invited.
 
 ## How outfits are drawn
 
-The painted bodies are all long gowns and frock coats; the renderer reshapes them from the layers:
+Only faces and hair come from the paintings; the body and everything on it is drawn from the layers (`engine/render/dress.js`):
+`drawBody` for the walking figure (every cell of the sheet: standing, the twelve steps of the walk each way, seated, holding
+something), `drawBust` for the portrait, `drawHat` for anything on the head (both).
 
 | Layers | On screen |
 | --- | --- |
-| `dress` with `len` `mini`/`short`/`knee`/`midi` | the bodice as painted, an A-line skirt to that length, bare legs |
-| `dress` with `len: 'long'` (or none) | the gown as painted |
+| `dress` | a bodice to the waist (its neckline, sleeves, boning, lacing, smocking, a cowl's drape, a frill) and a skirt from the waist to its hem: A-line, slim, full, a mermaid, a ball gown, in tiers; folds shaded as cloth (light down one side of each, shade down the other; fine and many on a gown, sharp on silk), the weight at the hem, the shade under the waist; the hem swings with the hips and is pushed by the knee coming through; a long skirt drapes over the knee; a slit opens as the leg on that side steps forward; a train trails in profile; an overlay is a sheer second skirt over it |
 | `top` + `bottom: skirt` | as a dress, at the skirt's `len` (default knee) |
-| `bottom: trousers/jeans/chinos/cigarette/leggings` | trouser legs in the bottom's colour; men's coats cut to a jacket |
-| `bottom: shorts/cutoffs` | shorts (frayed for cut-offs), bare legs |
-| `top: bikini` + `bottom: bikini` | a bikini; `swimsuit` is a one-piece; `bottom: swim_shorts` is trunks (with the `outer` or `top` over the chest, if any) |
-| `shoes` | `barefoot` draws none; `sandals`, `heels` and the rest draw small shoes in `c` |
+| `bottom: trousers/jeans/chinos/cigarette/leggings/wide/capri/pyjama` | trouser legs in the bottom's colour, a crease, cropped or turned up (`cuff`) |
+| `bottom: shorts/cutoffs/bermuda/running_shorts` | shorts (frayed for cut-offs) at their length, bare legs |
+| `swimsuit`, `top: bikini` + `bottom: bikini`, `bottom: swim_shorts` | a one-piece or a bikini cut at the leg (a V toward the hip, high on a high-cut, square on a boy leg); trunks with a drawstring |
+| `outer` | over everything, open down the front (or buttoned: `open: false`), lapels (notched, peaked, shawl, satin), buttons (two columns when double-breasted), pocket flaps, a pocket square; a long coat swings below the waist like a skirt; a waistcoat has no sleeves; a trench or a robe is belted |
+| `shoulders` | a sweater tied over the shoulders: from the front its roll on each shoulder, the sleeves round as arms crossing to a knot, the ribbed cuffs hanging; from behind its body down the back |
+| `head` | over the painted head: a straw brim (woven, a ribbon, its shadow on the face), a boater, a cap and its bill, a silk scarf framing the face; in the portrait the hat sits by the eyes and any hair standing up through its crown is cleared |
+| `shoes` | `barefoot` draws none; each kind its own shape, walking (heel strike, toe-off) |
+| jewellery, bags | at the throat, the ears (portrait), the wrist; a clutch or a top-handle bag in the hand, a tote or a shoulder bag on its strap, a basket on the arm |
+
+Prints and textures are drawn once as a small seamless tile and laid over the cloth, so they cost one fill per piece. The
+figures are baked once per person and outfit and cached (`restyle.js`); a hat or a new print is part of that bake, not a
+per-frame cost.
+
+### Kits that vary (`roles.js` `kits` and `vary`)
+
+A background character without a `wardrobe` dresses from their style's kit, and each of them makes it their own
+(`engine/sim/people.js` `varyOutfit`, the same choices every time for the same person). Any kit layer may carry:
+`vary` (a palette name from `vary.palettes`, or a list of colours), `pats` (prints to choose from, `null` for plain; their colour
+from `patVary`, or `patC`), `cuts`, `types`, `lens`, `waists` (lists to choose from), `opt` (how likely the layer is worn at
+all: a hat, a cardigan, a bag) and `same` (take the colour and print of the layer of that `k`: suit trousers to match the jacket,
+bikini bottoms to match the top). So a party or the beach club is a crowd of different dresses, prints and hats, in season.
+
+### Choosing what to wear (`engine/sim/people.js` `outfitFor`)
+
+What fits the occasion (`occasionFor`: the act and the place; `sail` and `run` are sport, a beach place is the beach) and the
+season, then, among those, the ones made for where they're going (`at`, `acts`), something with a coat over it in rain, wind
+or snow, nothing heavy in a heatwave; then a different one most days (the game's day turns the choice, each occasion on its
+own). No formal outfit for the season: the best night one. The dress codes of the big nights (`nights.js`) choose first.
 
 ## World-level options (`world.js`)
 

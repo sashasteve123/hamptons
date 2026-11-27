@@ -4,7 +4,7 @@
 // shine and shadow survive; skin is gently shifted; eyes and lips stay as painted.
 import { hexToRgb, clamp } from '../core/util.js';
 import { backdrop, glowHalo, sparkle, finish } from './portrait.js';
-import { outfitSpec, drawBody, drawBust, drawEarrings, gaitBob } from './dress.js';
+import { outfitSpec, drawBody, drawBust, drawEarrings, gaitBob, drawHat } from './dress.js';
 
 const SKIN = 1, HAIR = 2, GA = 3, GB = 4, KEEP = 5;
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image ' + src)); i.src = src; });
@@ -145,7 +145,8 @@ function* dressSheet(painted, src, col, job, onBase) {
     fresh(f); body(); lay(f); // hair behind and the body
     og.save(); og.beginPath(); og.rect(f.x, 0, f.w, OH); og.clip(); og.drawImage(painted, q.x, 0, q.w, q.h, Math.round(f.x + f.ox - q.ox), bob, q.w, q.h); og.restore(); // the painted head
     if (col.hairLength === 'long') { fresh(f); hairStamp('f' + dir, cx, ny, hairSway(ph, f.dir, u), q2 => longHairFront(q2, HX, HY, u, dir, col)); lay(f); }
-    if (col.hairDo && !f.key.startsWith('sit')) { fresh(f); hairDoSprite(g, cx, ny, u, dir, col, true, bob, hairSway(ph, f.dir, u)); lay(f); } };
+    if (col.hairDo && !f.key.startsWith('sit')) { fresh(f); hairDoSprite(g, cx, ny, u, dir, col, true, bob, hairSway(ph, f.dir, u)); lay(f); }
+    const hd = NY.get(f); if (col.spec?.head && hd.T != null) { fresh(f); drawHat(g, col.spec.head, cx + hd.hx, hd.T + bob, hd.hw, u, dir); lay(f); } }; // WARDROBE: a hat over the head
   let nyFront = null; // where the neck ends seen from the front (the back follows it)
   for (const f of frames) { if (f.base || f.alias) continue;
     const [kind, dir, st] = f.key.split(':'), sit = kind === 'sit', P0 = f.p, pcx = Math.round(P0.x + P0.ox), cx = Math.round(f.x + f.ox);
@@ -183,7 +184,10 @@ function* dressSheet(painted, src, col, job, onBase) {
       d[i * 4 + 3] = 0;
     }
     pg.putImageData(im, 0, 0, P0.x, 0, P0.w, P0.h); // this frame's painting, cleared below the neck
-    NY.set(f, { ny, bob: 0, ph: null }); f._ny = ny;
+    // WARDROBE: where the crown of the head is, and how wide the head is a little below it (for a hat)
+    let T = null, hw = 4.4 * u, hx = 0; for (let y = Math.round(.09 * Hs); y >= 0; y--) { let n = 0; for (let x = Math.round(pcx - 5 * u); x <= pcx + 5 * u; x++) { const k = L[y * W + x]; if ((k === 1 || k === 2 || k === 5) && S[(y * W + x) * 4 + 3] > 100) n++; } if (n >= 3) T = y; else if (T != null) break; } // (up from the eyes while the head goes on)
+    if (T != null) { const y = Math.round(T + 5 * u); let l = pcx, r = pcx; while (l > P0.x && L[y * W + l - 1] && L[y * W + l - 1] !== 3 && L[y * W + l - 1] !== 4) l--; while (r < P0.x + P0.w - 1 && L[y * W + r + 1] && L[y * W + r + 1] !== 3 && L[y * W + r + 1] !== 4) r++; hw = clamp((r - l) / 2, 3.6 * u, 5.6 * u); hx = clamp((l + r) / 2 - pcx, -1.5 * u, 1.5 * u); }
+    NY.set(f, { ny, bob: 0, ph: null, T, hw, hx }); f._ny = ny;
     const o = {}; cell(f, P0, () => {
       if (col.hairLength === 'long') hairStamp('b' + dir, cx, ny, 0, q => longHairBack(q, HX, HY, u, dir, col, sex));
       if (col.hairDo) hairDoSprite(g, cx, ny, u, dir, col, false);
@@ -192,7 +196,7 @@ function* dressSheet(painted, src, col, job, onBase) {
   }
   // the drawn cells: hair behind, the body at that point of the stride (or seated, or holding), the head on top
   const drawn = f => { const b = frames.find(x => x.key === f.base), B = b && NY.get(b); if (!B) return;
-    const cx = Math.round(f.x + f.ox), ph = f.gait != null ? f.gait / GN * Math.PI * 2 : null, bob = ph != null ? Math.round(gaitBob(ph, sex) * u) : 0, ny = B.ny + bob; NY.set(f, { ny, bob, ph }); f._ny = ny; f._bob = bob; f._ph = ph;
+    const cx = Math.round(f.x + f.ox), ph = f.gait != null ? f.gait / GN * Math.PI * 2 : null, bob = ph != null ? Math.round(gaitBob(ph, sex) * u) : 0, ny = B.ny + bob; NY.set(f, { ny, bob, ph, T: B.T, hw: B.hw, hx: B.hx }); f._ny = ny; f._bob = bob; f._ph = ph;
     const o = {}; cell(f, b.p, () => {
       if (col.hairLength === 'long') hairStamp('b' + f.dir, cx, ny, hairSway(ph, f.dir, u), q => longHairBack(q, HX, HY, u, f.dir, col, sex));
       if (col.hairDo) hairDoSprite(g, cx, ny, u, f.dir, col, false);
@@ -320,6 +324,12 @@ function dressPortrait(painted, src, col) {
   if (up) { bgx.clearRect(0, 0, W, H); hairDoPortrait(bgx, col.hairDo, cx, up, true); g.filter = 'blur(.6px)'; g.drawImage(body, 0, 0); g.filter = 'none'; }
   if (col.spec?.ears) earrings(g, col.spec.ears, L, keep, d, W, H, cx, up);
   beauty(g, d, L, W, cx, col, sex);
+  if (col.spec?.head) { // WARDROBE: a hat, at the portrait's own size. The faces are aligned (the eyes near 200, the chin near 282), so the hat
+    // sits by the eyes, not by however high the painted hair goes; hair that would stand up through its crown is cleared first
+    const hu = 13, T = 101, y = Math.round(T + 5 * hu); let l = cx, r = cx; while (l > cx - 90 && L[y * W + l - 1] && L[y * W + l - 1] !== GA && L[y * W + l - 1] !== GB) l--; while (r < cx + 90 && L[y * W + r + 1] && L[y * W + r + 1] !== GA && L[y * W + r + 1] !== GB) r++;
+    const hw = clamp((r - l) / 2, 3.8 * hu, 5.6 * hu), hx = clamp((l + r) / 2, cx - 12, cx + 12), t = col.spec.head.t;
+    if (!['headband', 'sunglasses_up', 'flower_crown', 'bow', 'visor'].includes(t)) { g.save(); g.beginPath(); g.ellipse(hx, T - 4 * hu, hw * 1.25, 6.4 * hu, 0, 0, 7); g.clip(); g.filter = 'blur(6px)'; g.drawImage(bg, 0, 0); g.filter = 'none'; g.restore(); }
+    const tc = document.createElement('canvas'); tc.width = W; tc.height = H; drawHat(tc.getContext('2d'), col.spec.head, hx, T, hw, hu, 'front', true); g.filter = 'blur(.5px)'; g.drawImage(tc, 0, 0); g.filter = 'none'; }
   return out;
 }
 // GLAM: hair worn up, in a portrait. Whatever hugs the head stays (a sleek dome down to the ears, feathered at its edge);
