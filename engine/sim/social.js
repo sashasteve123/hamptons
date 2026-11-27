@@ -102,7 +102,7 @@ export function makeSocial(G) {
     const me = G.me(), R = rel(npc.id, me.id), first = !R.met, vars = { name: me.short, me: npc.short, place: G.placeName() };
     state.callWith = phone ? npc.id : null; speaking = npc;
     R.met = 1; rel(me.id, npc.id).met = 1;
-    let greet = npc.drunk > 55 && chance(.5) ? line(npc, 'drunk', vars) : npc.hangover > 30 && chance(.5) ? line(npc, 'hungover', vars) : line(npc, first ? 'greet.first' : R.f >= 20 ? 'greet.warm' : R.f < -10 ? 'greet.cool' : 'greet.first', vars) || line(npc, 'greet.warm', vars);
+    let greet = npc.drunk > 55 && chance(.5) ? line(npc, 'drunk', vars) : npc.hangover > 30 && chance(.5) ? line(npc, 'hungover', vars) : line(npc, first ? 'greet.first' : R.f >= 20 ? 'greet.warm' : R.f < -5 ? 'greet.cool' : 'greet.neutral', vars) || (first ? null : line(npc, R.f >= 5 || R.years ? 'greet.warm' : 'greet.cool', vars)); // a first-meeting hello only for someone you're really meeting
     greet ||= R.r >= 50 ? say(L.greetLove, vars) : R.f >= 60 ? say(L.greetDear, vars) : R.f <= -20 ? say(L.greetCold, vars) : say(L.bgGreet, vars);
     // TALK: talking again within the half hour is a short hello, not the whole greeting again (and the day's mood is said once a day)
     const again = !first && !phone && npc._greetAt != null && clock.time - npc._greetAt < 30 && clock.time >= npc._greetAt; npc._greetAt = clock.time;
