@@ -12,10 +12,10 @@ export default [
   { id: 'dunes_hollow', name: 'A hollow in the dunes', scene: 'east_end', spots: [[125, 92, 'sit'], [127, 92, 'sit'], [126, 93, 'lie']] },
   { id: 'sloane_spot', name: 'A place on the beach', scene: 'east_end', spots: [[128, 102, 'stand'], [127, 103, 'sit']] },
   // the Dune Club
-  { id: 'dune_club_lobby', name: 'The Dune Club lobby', scene: 'dune_club', spots: [[18, 19, 'stand'], [22, 20, 'stand'], [16, 23, 'sit'], [23, 23, 'sit'], [20, 21, 'stand']] },
+  { id: 'dune_club_lobby', name: 'The Dune Club lobby', scene: 'dune_club', spots: [[15, 16, 'work'], [17, 16, 'work'], [18, 24, 'work'], [21, 24, 'work'], [18, 19, 'stand'], [22, 20, 'stand'], [16, 23, 'sit'], [23, 23, 'sit'], [20, 21, 'stand']] },
   { id: 'dune_club_pool', name: 'The Dune Club pool', scene: 'east_end', spots: [[54, 85, 'lie'], [56, 85, 'lie'], [58, 85, 'lie'], [60, 85, 'lie'], [62, 85, 'lie'], [55, 84, 'swim'], [60, 84, 'swim'], [52, 85, 'stand']], open: [8, 21] },
   { id: 'dune_spa', name: 'The Dune Club spa', scene: 'east_end', spots: [[54, 85, 'lie'], [56, 85, 'lie'], [53, 85, 'stand']] },
-  { id: 'dune_club_bar', name: 'The library bar', scene: 'dune_club', spots: ['bar_chair_1', 'bar_chair_2', 'bar_chair_3', 'bar_chair_4', 'bar_stool_1', 'bar_stool_2', [9, 20, 'stand']], offers: ['martini', 'champagne'], open: [12, 26] },
+  { id: 'dune_club_bar', name: 'The library bar', scene: 'dune_club', spots: [[8, 16, 'work'], 'bar_chair_1', 'bar_chair_2', 'bar_chair_3', 'bar_chair_4', 'bar_stool_1', 'bar_stool_2', [9, 20, 'stand']], offers: ['martini', 'champagne'], open: [12, 26] },
   { id: 'ondine', name: 'Ondine', scene: 'dune_club', spots: ['ondine_window', 'ondine_t2', 'ondine_t3', 'ondine_t4', 'ondine_booth_1', 'ondine_booth_2b'], offers: ['dinner', 'champagne', 'oysters'], open: [12, 24] },
   { id: 'dune_kitchen', name: 'The Dune Club kitchen', scene: 'dune_club', spots: [[40, 22, 'work'], [42, 23, 'work']] },
   { id: 'suite_4b', name: 'Suite 4B', scene: 'dune_club', spots: ['suite4b_sofa', [3, 6, 'dance'], [6, 7, 'dance'], [8, 6, 'dance'], [2, 7, 'dance'], [9, 4, 'stand'], 'suite4b_bed'], party: true },

@@ -987,6 +987,7 @@ export default [
   age: 39,
   role: "older_man",
   title: "a washed-up movie star",
+  looks: "a film star", // SENSE: everyone grew up on his films: a stranger knows what he is at a glance
   personality: ["night_owl", "flirt", "vain"],
   home: {
    scene: "montauk_house",

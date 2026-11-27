@@ -363,7 +363,7 @@ export default {
       inner: "Down south, to an aunt, for as long as it takes. Nobody says how long that is. That's the threat.",
       rumour: "the Calloways are sending Remy to an aunt down south",
       sets: 'remy_threatened', rel: [['remy', 'grace', -6, 0]] },
-    { id: 'remy_saskia_night', who: ['saskia', 'remy'], at: 'beach_swim', tile: [100, 104], hours: [23, 26.5], season: 'summer', after: 'remy_saskia',
+    { id: 'remy_saskia_night', who: ['saskia', 'remy'], at: 'beach_swim', tile: [100, 104], hours: [23, 26.5], season: 'summer', after: 'remy_saskia', wear: { remy: 'borrowed_silk' }, // SENSE: "That dress"
       beats: [
         ['saskia', "You came. I thought the window would be locked."],
         ['remy', "It's never locked. It just doesn't make a sound."],
@@ -500,7 +500,7 @@ export default {
       inner: "He wants her approval and her defeat in the same breath. She knows it, and she enjoys denying him both.",
       rumour: "Margaret Vanderhalte told Dev to write to the Linden Hill committee again, and meant it as an insult",
       rel: [['dev', 'margaret', -3, 0]] },
-    { id: 'max_delacroix_lobby', who: ['delacroix', 'max'], at: 'dune_club_lobby', tile: [17, 16], hours: [15.5, 19], season: 'summer',
+    { id: 'max_delacroix_lobby', who: ['delacroix', 'max'], at: 'dune_club_lobby', tile: [17, 16], hours: [15.5, 19], season: 'summer', wear: { max: 'vintage_fur_july' }, // SENSE: "take off that coat"
       beats: [
         ['delacroix', "The meetings are paid until the end of August. After that, you are on your own."],
         ['max', "You're cutting me off in your own lobby. Classy, Papa. Very on brand."],

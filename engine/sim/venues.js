@@ -324,7 +324,7 @@ export function makeVenues(G) {
     reserve(p, s, mins = 90) { reserved[s.key] = { id: p.id, until: clock.time + mins }; }, // LIVES: keep a seat (pickSeats) for someone on their way (sim/outings.js: one table for two)
     // other systems: a seat for someone hungry, at an open place (a goal to walk to), or null
     seatFor(p, placeId) { const d = byId[placeId]; if (!d || d.type !== 'menu' || !openAt(d)) return null; const s = freeSeats(d).find(s => !s.standing) || null; if (!s) return null; reserved[s.key] = { id: p.id, until: clock.time + 90 };
-      return { scene: d.scene, x: s.ap[0], y: s.ap[1], pose: 'sit', face: s.face, place: placeId, act: d.kind === 'bar' ? 'drink' : 'eat' }; },
+      return { scene: d.scene, x: (s.px - 8) / TS, y: (s.py - 12) / TS, pose: s.pose || 'sit', face: s.face, place: placeId, act: d.kind === 'bar' ? 'drink' : 'eat' }; }, // SENSE: on the chair itself (walked to through its approach), not three diners sitting on the floor at one shared approach tile
     // someone at a table orders now; off stage they're simply fed and pay
     order(p, what) { const d = Object.values(byId).find(d => d.type === 'menu' && inside(d, p)) || null; if (!d) return null; const pick1 = what ? items(d).filter(it => it.n === what) : choose(d, p);
       if (p.scene === G.here()) { if (Object.values(live).some(T => T.who === p)) return pick1; const s = seatNear(d, p, 20); if (!s) return null; hold(p); seatPerson(p, s); const T = sitDown(p, d, s, { items: pick1 }); T.npc = true; T.minutes = 35; tasks.push(() => serve(T)); return pick1; }

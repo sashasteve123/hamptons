@@ -121,7 +121,8 @@ export function makeDrama(G) {
       if (!free(x, y)) for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, 2]]) if (free(x + dx, y + dy)) { x += dx; y += dy; break; } return [x, y]; });
     cast.forEach((p, i) => { const [tx, ty] = targets[i]; if (p.scene === here && Math.hypot(p.x - (tx + .5) * TS, p.y - (ty + .5) * TS) < 26) return;
       if (p.scene !== here) { const e = sc.outdoor ? outOfSight(sc, sx, sy, m) : G.entranceTo(here); if (e) G.place(p, here, e[0], e[1]); else G.place(p, here, tx, ty); }
-      p.goal = { scene: here, x: tx, y: ty, pose: v.poses?.[i] || 'stand', act: 'chat', face: v.faces?.[i] }; p.path = null; p.greeted = true; p.approach = performance.now() + 40000; }); // greeted: walking into a scene, not over to say hello
+      p.goal = { scene: here, x: tx, y: ty, pose: v.poses?.[i] || 'stand', act: 'chat', face: v.faces?.[i] }; p.path = null; p.greeted = true; p.approach = performance.now() + 40000;
+      const w = v.wear?.[p.id]; if (w && !p.dressedByPlayer && (p.def.wardrobe || []).some(o => o.id === w)) p.outfit = w; }); // greeted: walking into a scene, not over to say hello; SENSE: `wear`: what the scene's lines say they have on (Max's fur in July)
     live = { v, cast, targets, i: -1, stage: true, until: now() + (opts.wait || 30000), next: 0, sx, sy }; S().lastT = clock.time;
   }
   // TOWN: any scene, staged where you are: v = { kind, who: [ids], beats, inner, rumour, rel, poses, faces, noChoice, onEnd }, opts.at = [tx, ty]
@@ -259,6 +260,7 @@ export function makeDrama(G) {
     opening, dressCode,
     tick(dt) { if (!me()?.playing) return; vignettes(); if ((tickT += dt) < 1) return; tickT = 0; calendar(); whispers(); ambitions(); generated(); if (Math.random() < .002) prune(); },
     live: () => live, stage, stepIn, fits, shelter, // TOWN
+    skipped() { if (live) { live.cast.forEach(p => { p.approach = 0; }); end(false); G.endMoment?.(); } }, // SENSE: hours went by: a scene that was gathering (or playing) is over
     postWaits, // a new game's first afternoon: the post comes one at a time (NIGHTS asks too)
   };
 }

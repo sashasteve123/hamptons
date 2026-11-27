@@ -206,7 +206,8 @@ export function makeLife(G) {
     let g = spotFor(p, r.place, r.act); if (!g) return;
     g = G.wants?.useWorld(p, g, r) || g; // where they are, they use what's there: the piano, the stove, an armchair, the pool
     p.goal = { ...g, act: g.act || r.act };
-    const occ = occasionFor(r.act, places[g.place], clock.hour()), dk = occ === 'sport' ? occ + ':' + g.place : occ; if (occ !== p.occasion || dk !== p.dressKey) { p.occasion = occ; p.dressKey = dk; if (!p.dressedByPlayer) dress(p, occ, clock.season(), { place: g.place, act: r.act, day: clock.day(), weather: G.state?.weather }); }
+    const occ = occasionFor(r.act, places[g.place], clock.hour()), dk = occ === 'sport' ? occ + ':' + g.place : occ; if (occ !== p.occasion || dk !== p.dressKey) { p.occasion = occ; p.dressKey = dk; const ctx = { place: g.place, act: r.act, day: clock.day(), weather: G.state?.weather };
+      p._dressLater = null; if (!p.dressedByPlayer) { if (occ === 'sleep' && p.scene && p.scene !== g.scene) p._dressLater = [occ, ctx]; else dress(p, occ, clock.season(), ctx); } } // SENSE: night things go on at home, not before the walk home
     if (g.pose === 'swim') p.wet = true;
     // somewhere else entirely: leave on foot if you can be seen, otherwise be on the way
     if (p.scene !== g.scene) {
@@ -219,6 +220,7 @@ export function makeLife(G) {
   // arrive (off screen) or walk (on screen)
   function update(p, dt) {
     if (p.playing || p.hold) return;
+    if (p._dressLater && p.scene && p.goal && p.scene === p.goal.scene) { if (!p.dressedByPlayer && p.occasion === p._dressLater[0]) dress(p, p._dressLater[0], clock.season(), p._dressLater[1]); p._dressLater = null; } // SENSE: home now: into night things
     const here = G.here();
     if (!p.scene) {
       if (clock.time < (p.transitUntil || 0) || !p.goal) return;

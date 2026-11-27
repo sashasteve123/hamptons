@@ -96,7 +96,8 @@ export function makeSocial(G) {
     const me = G.me(), R = rel(npc.id, me.id), first = !R.met, vars = { name: me.short, me: npc.short, place: G.placeName() };
     state.callWith = phone ? npc.id : null; speaking = npc;
     R.met = 1; rel(me.id, npc.id).met = 1;
-    let greet = npc.drunk > 55 && chance(.5) ? line(npc, 'drunk', vars) : npc.hangover > 30 && chance(.5) ? line(npc, 'hungover', vars) : line(npc, first ? 'greet.first' : R.f >= 20 ? 'greet.warm' : R.f < -10 ? 'greet.cool' : 'greet.first', vars) || line(npc, 'greet.warm', vars);
+    const gk = first ? 'greet.first' : R.f >= 20 ? 'greet.warm' : R.f < -10 ? 'greet.cool' : 'greet.known'; // SENSE: someone you already know never introduces themselves again ("Hi. I'm Remy"): a plain hello, or their own `known`
+    let greet = npc.drunk > 55 && chance(.5) ? line(npc, 'drunk', vars) : npc.hangover > 30 && chance(.5) ? line(npc, 'hungover', vars) : line(npc, gk, vars) || (gk !== 'greet.known' || !npc.core ? line(npc, 'greet.warm', vars) : '');
     greet ||= R.r >= 50 ? say(L.greetLove, vars) : R.f >= 60 ? say(L.greetDear, vars) : R.f <= -20 ? say(L.greetCold, vars) : say(L.bgGreet, vars);
     // TALK: talking again within the half hour is a short hello, not the whole greeting again (and the day's mood is said once a day)
     const again = !first && !phone && npc._greetAt != null && clock.time - npc._greetAt < 30 && clock.time >= npc._greetAt; npc._greetAt = clock.time;
@@ -284,6 +285,10 @@ export function makeSocial(G) {
     const ok = top.filter(t => t.lines.some(fits)), t = pick(ok); if (!t) return []; used.push(t); if (used.length > 5) used.shift();
     return pick(t.lines.filter(fits)).map(([w, s]) => [w, fill(s, { a: a.short, b: b.short })]);
   }
+  // SENSE: two people know each other if they've met, live under one roof, or work in the same place
+  const workPlaces = p => new Set(Object.values(p.def.routine || {}).flat().filter(e => /work|cook/.test(e?.[2] || '')).map(e => e[1]));
+  function knows(a, b, R) { if (R.met || rel(b.id, a.id).met) return true; const ha = a.def.home?.scene, hb = b.def.home?.scene; if (ha && ha === hb) return true;
+    const wa = workPlaces(a); for (const w of workPlaces(b)) if (wa.has(w)) return true; return false; }
   function tagsFor(a, b) {
     const T = new Set(), R = rel(a.id, b.id), h = clock.hour(), sc = G.scene(a.scene), pl = G.places?.[a.goal?.place];
     T.add(clock.season()); T.add(h >= 5 && h < 11 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'late');
@@ -292,7 +297,8 @@ export function makeSocial(G) {
     if (/beach|swim|bleu/.test(pid)) T.add('beach'); if (pid === 'home') T.add('home');
     if (pl?.offers?.length) T.add('bar'); if (pid === G.partyPlace?.() || pl?.party) T.add('party');
     if (R.engaged || R.lovers || R.dating) T.add('lovers'); else if (R.r >= 20) T.add('crush');
-    if (R.f <= -20) T.add('rivals'); else if (R.f >= 50) T.add('close'); else if (R.f >= 10) T.add('friends'); else T.add('strangers');
+    if (R.f <= -20) T.add('rivals'); else if (R.f >= 50) T.add('close'); else if (R.f >= 10) T.add('friends'); else if (!knows(a, b, R)) T.add('strangers'); // SENSE: "Have we met?" is never asked by two bellhops who work the same lobby
+
     if (a.drunk > 45 || b.drunk > 45) T.add('drunk'); if (a.hangover > 30 || b.hangover > 30) T.add('hungover');
     if (state.weather) T.add(state.weather);
     return T;
