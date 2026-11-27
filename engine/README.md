@@ -29,7 +29,8 @@ needs as data; nothing in here may name a Hamptons place or person.
   spot at the place (or free floor in the same room when the spots are full). On screen they walk; off
   screen they travel in a moment.
 - `occasionFor` decides what to dress for (beach places win over the act); `outfitFor` picks from the
-  wardrobe, falling back sensibly (no beach outfit: swimwear, then day clothes).
+  wardrobe, falling back sensibly (no beach outfit: swimwear, then day clothes), and among what fits prefers what is made for
+  the place, the act and the weather (see WARDROBE below).
 - `makeDrawer` draws restyled sprites: stand/walk, sit, lie (face up, along the towel), sleep (head on
   the pillow), swim (head and shoulders, ripples), dance.
 - **The sheet** (`restyle.js` `dressSheet`, baked once per person and outfit, cached): every cell is the painted head over
@@ -579,6 +580,54 @@ the old Cast panel, and C and your own portrait in the HUD open it).
   the body (`hand` `bag`/`shoulder_bag`/`tote`/`clutch`/`basket`; a strap on the portrait); bracelets and watches; necklaces
   `locket`, `pendant`, `diamonds`, `choker`; earrings on portraits (`drawEarrings`, hidden under hair worn down).
 <!-- ==== /GLAM ==== -->
+<!-- ==== WARDROBE ==== -->
+## Clothes: more of them, and better drawn (`render/dress.js`, `render/restyle.js`, `sim/people.js`, `ui/glam.js`)
+
+- **The cuts** (`dress.js` `CUTS`: each cut's neckline, sleeves, fullness, length and what it does): halter, one-shoulder,
+  strapless, bustier and corset (boned seams; a corset laced and pointed at the waist), a column with a slit (the leg on that
+  side comes through as it steps forward), tiered maxis (gathered seams, the shade of each tier on the next), a puff-sleeve mini,
+  a bias midi with a cowl, a tea dress (flutter sleeves), a smock, a mermaid, a ball gown, a nightgown, as well as the shift,
+  slip, gown, sundress, shirtdress, wrap and kaftan. Details on any dress: a frill at the hem or the neckline (`frill`), a bow, a
+  belt and its buckle, a sash, a wrap's tie, a chain or an obi at the waist (`waistband`), a slit, an overlay (a sheer second
+  skirt), a train; textures (lace, crochet, eyelet, embroidery, cable, ribbing, boucle, linen, quilting, sheer over a lining).
+- **Cloth that feels like cloth**: every skirt is shaded fold by fold (`skirt`: a light down one side, a shade down the
+  other, fanning from the waist and swinging with the hem; many and fine on a gown or pleats, sharper on silk), the shade under
+  the waist, the weight at the hem; silk takes a soft light and a fainter second one; a long skirt drapes over the knee coming
+  through; dark cloth catches the light more gently.
+- **Prints** (`PRINTS`, `TEXTURES`): stripe, breton, pinstripe, gingham, polka dot, floral, ditsy, seersucker, leopard,
+  paisley, madras, tartan, palms, houndstooth, tweed, chevron, toile. Each is drawn once as a small seamless tile (its motifs
+  wrapped round the edges, `tileOf`) and laid over the piece as a pattern anchored to it (`laid`), so a printed figure costs a
+  fill per piece (a floral sheet bakes about six times faster than before). `paintSwatch` draws the dressing room's swatches.
+- **Tailoring**: notched, peaked, shawl and satin lapels, double-breasted fronts with buttons in two columns, a buttoned
+  single-breasted front, pocket flaps, a pocket square, a waistcoat (no sleeves: the shirt's show, its V and buttons and two
+  points), a shirt worn open (`open`), sleeves rolled with a cuff, a shirt's cuffs, trousers cropped or turned up, pyjama piping,
+  a sweater over the shoulders (`shoulders`, knotted at the chest), a trench or robe belted.
+- **Swimwear**: one-pieces cut at the leg (a V toward the hip; high-cut, boy leg), plunge, halter, bandeau, square, one-shoulder,
+  zip-front and belted; bikinis as triangles, a bandeau or a halter, bottoms tied at the hip; trunks long or short in any print.
+- **Hats** (`drawHat`, the same shapes at any size): a wide straw sunhat (woven, a ribbon and bow, its shade on the face), a
+  boater, a panama, a fedora, a bucket hat, a cap and a visor, a silk scarf knotted under the chin or at the nape, an Alice band,
+  a bow, a beret, a cloche, a beanie, a turban, flowers. `restyle.js` finds the crown and the width of each painted head
+  (up from the eyes while the head goes on) and draws the hat over it in every cell; in a portrait the hat sits by the eyes
+  (the faces are aligned) and hair that would stand up through its crown is cleared to the backdrop first.
+- **Jewellery and bags**: statement gold, chandeliers, tassels, emerald drops, clips and shells at the ears; layered gold, a
+  lariat, emeralds, beads, a medallion, a cravat at the throat; stacked bangles; a minaudière, a top-handle bag, a briefcase.
+- **Wardrobes** (data): each core character has sixteen to twenty-one outfits covering day, night, black tie, beach, swim,
+  sleep, sport and work in summer and winter. An outfit may say where it's for (`at: [places]`, `acts`).
+- **Choosing** (`outfitFor(p, occasion, season, ctx)`): the occasion and the season, then what is made for the place and the
+  act, the weather (a coat in rain, wind or snow; nothing heavy in a heatwave), and the game's day to turn the choice
+  (`ctx = { place, act, day, weather }`; the life loop and outings pass it). Sport re-dresses when the place changes (the
+  courts, the marina). `occasionFor`: `sail` and `run` are sport.
+- **The crowd** (`varyOutfit`): a kit's layers choose, per person, a colour from a palette, a print, a cut, a kind, a length,
+  something at the waist, whether a hat or a cardigan is worn, a matching colour; the kits have more of everything (`roles.js`).
+- **The closet** (`ui/glam.js`): Everything is grouped (Day, Evening, Black tie, Beach & swim, Sport, Work, Night things), this
+  season's first, the others marked "for winter" or "for summer" and a little faded; a Sport filter. The atelier offers the new
+  cuts, finishes, details, swimsuit lines, prints, hats, shoes, jewellery and bags, and keeps what it has no chips for (a frill, a
+  texture, a sweater on the shoulders) when you change an outfit.
+- **The test**: `tools/tests/outfits.mjs` (`PORT=8765 node tools/tests/outfits.mjs [outDir] [ids] [filter]`) checks every
+  layer in the data is drawable (`dress.js` `KNOWN`), lists each character's outfits and what they're missing, draws every core
+  outfit standing, walking (side and front), from behind and seated, with its portrait, six to a page, and photographs the crowd
+  at a party, the beach, the club and the street in winter.
+<!-- ==== /WARDROBE ==== -->
 <!-- ==== ROMANCE ==== -->
 ## Romance with more feeling (`sim/romance.js` as `G.romance`, `ui/romance.js` as `G.romanceUI`; data `world.romance`)
 
