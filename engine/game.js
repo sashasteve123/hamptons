@@ -24,6 +24,7 @@ import { makeUI, CSS } from './ui/ui.js';
 import { makeSound } from './audio/sound.js';
 import { makeCook } from './ui/cook.js'; import { makeInventory } from './ui/inventory.js';
 import { makeBuild } from './ui/build.js';
+import { makeInvite } from './sim/invite.js'; import { makeInviteUI } from './ui/invite.js'; // INVITE
 import { makeSkills } from './sim/skills.js'; import { makeHost } from './sim/host.js'; import { makeSkillsUI } from './ui/skills.js'; // SKILLS
 import { makeWeather } from './render/weather.js'; // WILD
 import { makeNeeds } from './sim/needs.js'; import { makeLives } from './sim/lives.js'; // PEOPLE
@@ -1121,6 +1122,10 @@ export async function startGame(world, mount) {
   if (world.own) G.own = makeOwn(G);
   if (world.undercurrent) G.under = makeUndercurrent(G);
   // ==== /DEEP ====
+  // ==== INVITE ==== asking people to come to where you are, or to meet you where you're going (sim/invite.js as G.invite,
+  // ui/invite.js as G.inviteUI; data world.invite). Joins through hooks: decide, tick, beforeTravel, now, diary; the venue chip.
+  if (world.invite) { G.invite = makeInvite(G); G.inviteUI = makeInviteUI(G, ui, uiRoot); }
+  // ==== /INVITE ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);

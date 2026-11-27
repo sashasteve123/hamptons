@@ -789,16 +789,16 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, OUTINGS, MOODS, FEEL, LOOPS, LORE, EASE (when you last ate, your usual places), TIDY |
 | `draw` | filter `(list, sc, state, time)` | `view.items` at the start of `view.draw` | FEEL 10 (boats, cars, people aboard), VENUES (plates, glasses, trays) |
 | `overlay` | emit `(ctx, time, sc)` | `view.overlay` | SKILLS 10 (string lights), EASE 5 (your route, dotted), the game (names, door pills, bubbles, the marker), build mode, CHEATS (secrets' glow), FEEL, debug −10 |
-| `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (where the car was left), CHEATS 10 (instant travel) |
+| `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (where the car was left), CHEATS 10 (instant travel), INVITE −5 (going somewhere other than where your guests are coming: a change of plan) |
 | `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (Drive there yourself): both add their way to `ui.goSheet` |
-| `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), SKILLS 10 (your guests), OUTINGS 8 (out with someone), MOODS 7 (an hour alone by the water, drifting over to someone) / build mode's seats |
+| `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), INVITE 18 (someone you asked: on the way, to you, a seat or the floor beside you), SKILLS 10 (your guests), OUTINGS 8 (out with someone), MOODS 7 (an hour alone by the water, drifting over to someone) / build mode's seats |
 | `talk` | claim `(npc, phone)` | `G.social.talk` | TOWN (news or a question first) |
 | `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), OUTINGS 14 (what they did, or heard), MOODS 13 (their face wears the mood; "You seem far away"), ARCS 12, NIGHTS 12, FRIENDS 11, LOOPS 10 (ask for a recipe, the fair), TALK 9 (Chat becomes a conversation now and then), SKILLS (charm); then `ui.converse` hands the whole list to `G.converse.shape` (TALK: the few first, More… for the rest). MOODS and OUTINGS add only to the main menu (`G.converse.isMain`) |
 | `hush` | claim `(a, b, withPlayer)` | `G.social.exchange` | TOWN (small talk waits for a scene) |
 | `menu` | filter `(items, o)` | `G.skillMenu` | COZY, TIDY −5 (a thing lying about: Put it away, Pick it up, its own acts marked `tidy` done for real; a bed: Make the bed; a bed or a closet: Tidy the room…) |
 | `blocking` / `back` | claim | `ui.blocking(skip)` / `ui.back` (Esc) | cook, build mode, fishing / fishing 40, People 30, build 20, cook 10 |
 | `sound` | filter `(state)` | `sound.update` | FEEL 10, SKILLS (your party's music) |
-| `diary` | emit `(pane)` | the Journal's diary | SKILLS, VENUES, LOOPS |
+| `diary` | emit `(pane)` | the Journal's diary | SKILLS, VENUES, LOOPS, INVITE (Ask someone, beside today's Go) |
 | `hud`, `close`, `rebuilt` | emit | `ui.hud`, `G.onClose`, `G.rebuildScene` | WILD (forecast) / ROMANCE / COZY, LOOPS (and TIDY: the things lying about, where the pieces now are) |
 | `needNote`, `hours` | filter | `ui.needNote`, `G.venueHours` | COZY ('' = not now) / FEEL (shut for a hurricane) |
 | `noteKinds`, `write` | filter / claim | `G.notes.kinds`, `G.notes.write` | ROMANCE (a love letter, something sent) |
@@ -1447,3 +1447,64 @@ anniversary, a family dinner; screenshots `deep-*`).
   wave, a mown lawn, the hammock and laundry in wind and calm, the horizon and the ferry, each night's dressing; `hero` adds a
   few at deviceScaleFactor 2. Run it before and after a change into two folders.
 <!-- ==== /BLOOM ==== -->
+<!-- ==== INVITE ==== -->
+## Asking people to join you, here or where you're going (`sim/invite.js` as `G.invite`, `ui/invite.js` as `G.inviteUI`; data `world.invite`)
+
+Joins through hooks (`decide` 18, `tick`, `beforeTravel` −5, `now`, `diary`) and a provider on the venue chip, plus one line
+each in ui/ease.js (`goSheet`'s extra way), ui/calm-screen.js (the floor's list), ui/relations.js (a person's page) and
+ui/venue.js (an act marked `keep` always shows on the place card).
+- **Where you are** (`G.invite.where()`): a named place where company makes sense (`world.invite.here`: the club, a restaurant,
+  the beach...; a venue first, else the nearest of those places' spots), your own home, or someone else's house (only if the
+  host doesn't mind: you ask them first, "Do you mind if I ask someone over?", answered by how they feel about you). Closed
+  places say so. `canHere()` adds `closed`.
+- **Where it's offered**: the place card (bottom left: "Invite someone here…", "Invite someone over…" at home, "Ask someone to
+  the party…" with your party on; the sub says "2 on the way"), the Now card when you're somewhere social and alone or nearly so
+  ("On your own here · 3 friends are free · Invite"; at home in the evening "A quiet evening in"), and while they're coming
+  ("Theo and Coco are on their way · Saint · about 10 min") or you're waiting to hear; a long press on the floor; a person's
+  page in People ("Ask Theo to Saint"); the travel chooser ("Ask someone to meet you there…", the map's pins and doors too);
+  today's diary (Ask someone, beside Go); and on a walk somewhere, the Now card's "On your way to Le Bleu · Ask".
+- **The picker** (`G.inviteUI.open(mode, dest, { pre, at, then })`): everyone you've met, best first (free, fond, a partner),
+  in three groups (Free now; Busy, asleep or not keen; Asked already), each with where you stand, what they're doing ("Working
+  until 6pm", "Asleep", "Out with Max", "At home") and their likely answer in words ("probably yes", "maybe", "probably not",
+  "busy until 6pm", "after 6pm, maybe", "not with Celeste there", "no chance"; never numbers). Tap to choose, up to
+  `world.invite.max` (4); search when the list is long. Sent by **telephone** if there's one where you are (indoors), else by
+  **notes** carried by hand. At home, "Host a party…" is one tap away for something bigger (`G.hostMenuItem`, sim/host.js).
+- **Who'd come** (`assess(p, dest)`): how they feel about you and any romance (a partner +.4), their mood, the hour (the small
+  hours put most off; night owls and party animals less), what they're doing (work: busy until it ends, or "after six, I'll come
+  straight from work" if it ends within the hour and a quarter; asleep: the answer comes in the morning, though a partner might
+  wake before half past one; plans with someone else; out with someone), whether they like that kind of place (`taste` by trait
+  and personality, and the places they go anyway), whether someone they're avoiding is there (a feud, an ex, fondness under −40),
+  and rivals (fondness −25 or less: no, and they mean it; one in twenty comes anyway). Being drunk doesn't help.
+- **Answers** (`send(ids, dest, kind, { at })`) come back after a realistic delay: a telephone call to someone at home is two to
+  five minutes; a message that has to find them out, a quarter of an hour or more; a note carried across town, by the distance;
+  fonder means sooner. In their own voice (`voices`, else the shared `lines`, filtered by TALK's `sensible`), kept in your notes
+  (marked read: the notice already said it) and told in **one notice** for everything that came back together ("Theo is coming ·
+  Celeste can't", the first answer quoted, "About 10 minutes"). A **jealous** partner (trait or personality `jealous`) with
+  someone they'd mind in the room (a romance of 30 either way with you, an ex) asks "Who else is there?" first: tell the truth,
+  "just a few people" (if it wasn't true, they notice when they arrive), or tell them not to come.
+- **Coming**: ready after a change of clothes if the place calls for one (`occasionFor`: night at the club, the beach for the
+  beach) or a few minutes if not; then their usual means (`G.ride`: a car or a bicycle; on foot if it's close), the minutes from
+  the distance. Indoors they walk in at the door; outdoors from out of sight (a free tile ten to fourteen away with a path to
+  you). They walk over and **join you**: they come along with you (`follow`, so a restaurant's "A table for 2" counts them and
+  they go where you go), sit near you when you sit (a free seat at your venue's table, where they order their own, or a chair,
+  sofa or towel near you), dance beside you when you dance (a dance counts for forty seconds after it), stand with you otherwise.
+  They stay `stay` minutes (two to three and a half hours), then say goodbye and go on with their night. One notice when they
+  arrive ("Theo is here", with the venue's door line, "The doorman lifts the rope for Theo: on your name", or how they came);
+  several arriving together share it; their hello is a bubble.
+- **Meeting you there** (`kind: 'meet'`, `at`: when you'll get there, from the way you'd likely go): they set off to arrive
+  about when you do (a few minutes either side; later if they're slow to answer or always late). There first, they wait at the
+  place (dancing at Saint, a drink at the bar); if you never come, after fifty minutes they leave you a note ("I came to Saint.
+  You'd gone.") and mind a little.
+- **A change of plan**: travel somewhere else (any trip past `beforeTravel` to another destination), or walk into another
+  building, and everyone still coming or asked gets your short note ("Change of plan: I've gone on to Dot's Diner."), with one
+  notice; those already on their way mind a little.
+- **Your party at home**: with your party on (`G.host.live()`), a yes is added to its guests as a late arrival and sim/host.js
+  takes them from there (dressed for the party, its slots, its verdict).
+- **Calm**: four at a time, the same person not again for an hour and a half, one notice for the answers and one for the
+  arrivals, the Now card's line only when you're alone somewhere social (and nothing else is pending), every line in words.
+  Works for whoever you play: everything is `G.me()`'s, and switching to someone else lets their guests go on with their night.
+- Play-test: `node tools/tests/invite.mjs [port] [outDir]`: Alix at Saint at 11pm asks two friends and a rival (the picker, the
+  answers, the arrivals, dancing with her), Lola at Ondine asks Grant (a partner: first in her list, comes, a table for two),
+  meet me there from the map's chooser (they arrive about when she does) and a change of plan, home (Have someone over, Host a
+  party…) and Grant's house (ask the host first), and an iPhone-sized screen with touch. Screenshots `inv-*`.
+<!-- ==== /INVITE ==== -->

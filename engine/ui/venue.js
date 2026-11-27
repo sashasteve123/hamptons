@@ -69,6 +69,7 @@ export function makeVenueUI(G, uiRoot) {
       if (open && d.type === 'store') acts.push({ t: 'Browse', p: 1, f: () => store(d) }); }
     for (const f of providers) { const r = f(d); if (!r) continue; if (r.title && !title) { title = r.title; sub = r.sub || sub; } else if (r.sub && r.replace) sub = r.sub; if (r.bar != null) bar = r.bar; acts.push(...r.acts); }
     if (!title || !acts.length && !d) { chipEl.classList.add('off'); chipSig = ''; return; }
+    { const keep = acts.filter(a => a.keep).slice(0, 1); if (keep.length && acts.length > 4) acts = [...acts.filter(a => !a.keep).slice(0, 3), ...keep]; } // INVITE: "Invite someone here…" is always on the card
     const sig = title + sub + acts.map(a => a.t).join('|') + (bar == null ? '' : Math.round(bar * 20)); if (sig === chipSig) return; chipSig = sig;
     chipEl.innerHTML = `<b>${esc(title)}</b><small>${esc(sub)}</small>${bar != null ? `<div class="vn-bar"><u style="width:${Math.round(bar * 100)}%"></u></div>` : ''}<div class="acts">${acts.slice(0, 4).map((a, k) => `<button type="button" data-k="${k}"${a.p ? ' class="p"' : ''}>${esc(a.t)}</button>`).join('')}</div>`;
     chipEl.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); chipSig = ''; acts[+b.dataset.k].f(); }));

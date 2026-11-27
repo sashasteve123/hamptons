@@ -880,3 +880,30 @@ side table with `lamp`, nightstands, wall `sconce` decor) come on at dusk, `cand
 `dining_table` is lit for dinner, and at home `livedIn` sets a candelabra on most dining tables (lit by COZY);
 `candelabra: true` on a `dining_table` puts one there by hand.
 <!-- ==== /BLOOM ==== -->
+<!-- ==== INVITE ==== -->
+## invite.js (world.invite): asking people to join you, here or where you're going
+Read by `engine/sim/invite.js` (who'd come, the answers, coming and joining) and `engine/ui/invite.js` (the picker and where
+it's offered). Saved: `state.invite` (who you asked, where, the answer and how far along they are).
+- `max` (how many at once, 4), `again` (game minutes before you can ask the same person again), `stay: [min, max]` (how long
+  they stay with you once they've come, in game minutes).
+- `here: [placeId]`: the named places where it makes sense to ask people to join you (a club, a restaurant, the beach, the
+  green...). Your own home always counts; someone else's house counts if the host doesn't mind (you ask them first; a club
+  built like a house, with a place in `here`, is a place). Anywhere else, the place card doesn't offer it.
+- `act: { placeId: act }`: what a guest does there while waiting for you (`dance`, `drink`, `lounge`, `eat`; default `sit`).
+- `door: { placeId: [lines] }`: a venue with someone on the door: how your guest got in, on your name (the arrival notice's
+  second line). `ride: { car|bicycle|walk: [lines] }`: how they came, by their usual means, when there's no door line.
+- `how: { call|note: [lines] }`: the word when the asking goes out (`{place}`): by telephone if there's one where you are
+  (indoors), else notes carried by hand.
+- `lines`: the shared answers and words, for anyone without their own: `yes`, `yesPartner` (to the one they're with),
+  `yesLater` (`{until}`: after work), `no`, `busy` (`{until}`), `asleep` (the answer that comes in the morning), `late` (the
+  small hours), `rival` (no, and they mean it), `avoid` (`{other}`: someone they're avoiding is there), `dislike` (`{place}`:
+  not their sort of place), `plans`, `closed`; a jealous partner: `jealousAsk` ("Who else is there?"), `jealousHonest`,
+  `jealousFine`, `jealousCaught` (said on arrival if "just a few people" wasn't true); on arrival `hello`, `helloPartner`; leaving
+  `bye`; `changeNote` (the note you send when you go somewhere else: `{place}` where you went), `goneNote` (they came and you'd
+  gone); someone else's house: `hostAsk` (your question, one string), `hostYes`, `hostNo`.
+- `voices: { personId: { yes, no, partner } }`: their own way of saying it (the cast); any pool they lack comes from `lines`.
+- `taste: { trait: { all, late, <category>: delta, places: { placeId: delta } } }`: who likes what kind of place, by the
+  traits and personality in characters/background (categories from `where.js`: `night`, `food`, `beach`, `sights`, `home`;
+  `late` after eleven). Places they go anyway (in their routine) count in their favour too.
+Placeholders: `{name}` (you), `{who}` (them), `{place}`, `{other}`, `{until}`, and their pronouns `{they} {them} {their} {They}`.
+<!-- ==== /INVITE ==== -->
