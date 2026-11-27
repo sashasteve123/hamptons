@@ -52,8 +52,9 @@ export function makeRoomLight() {
     const se = state.season || 'summer', [rise, set] = SUN[se] || SUN.summer, h = state.hour ?? 12, wx = state.player ? WX.now || CALMWX : CALMWX, night = Math.min(1, (state.darkness || 0) / .55);
     const u = (h - rise) / (set - rise), elev = u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0, gold = state.golden ?? clamp(1 - Math.abs(h - (set - 1.1)) / 1.8, 0, 1);
     const sky = clamp(1 - wx.cloud * .92, 0, 1) * (1 - (wx.fog || 0) * .6) * (1 - (wx.rain || 0) * .5) * (se === 'winter' ? .82 : 1);
-    const sunA = elev > 0 ? clamp(elev * 5, 0, 1) * sky * (1 - night) * (1 + gold * .5) : 0, morning = clamp(1 - (h - rise) / 3, 0, 1);
-    const col = mixc(mixc([255, 246, 226], [255, 212, 170], morning), [255, 170, 92], Math.pow(gold, .8));
+    const sunA = elev > 0 ? clamp(elev * 5, 0, 1) * sky * (1 - night) * (1 + gold * .5) * (1 - .5 * clamp(Math.max(wx.rain || 0, (wx.storm || 0) * 1.2, (wx.fog || 0) * .8), 0, 1)) : 0, /* SKY: dimmer still in rain, storm and fog */ morning = clamp(1 - (h - rise) / 3, 0, 1);
+    const wet = clamp(Math.max(wx.rain || 0, (wx.storm || 0) * 1.2, (wx.fog || 0) * .8, (wx.cloud || 0) * .7), 0, 1); // SKY: rain, a storm, fog: a thin grey-blue light, not sunshine
+    const col = mixc(mixc(mixc([255, 246, 226], [255, 212, 170], morning), [255, 170, 92], Math.pow(gold, .8)), [196, 208, 228], wet * .85);
     const hh = h < 6 ? h + 24 : h, deep = clamp((hh - set) / 4.5, 0, 1), um = clamp(((hh - set - 1) / (rise + 24 - set - 2)), 0, 1);
     const moonA = night > .6 && Q < 2 ? .085 * (night - .6) / .4 * clamp(1 - wx.cloud * 1.2, 0, 1) * (1 - (wx.fog || 0)) : 0;
     // a dark afternoon: cloud, rain, a storm or thick fog bring the lamps on early

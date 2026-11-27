@@ -13,13 +13,19 @@ export default {
     autumn: [['fair', 3.4], ['showers', 2], ['rainy', 1.4], ['windy', 2], ['fogdusk', 1.4], ['storm', .5], ['fogmorning', 1]],
     winter: [['fair', 3], ['snow', 3], ['snowlight', 1.4], ['windy', 1.5], ['fogdusk', 1], ['rainy', .5]],
   },
+  // (SKY) k: 'far' is lightning far out over the sea (no rain here: flashes on the horizon, thunder a long way off);
+  // se: [seasons] keeps a spell to those seasons. A storm's own approach and departure flicker on the horizon by themselves.
   shapes: {
-    fair: [{ k: 'wind', from: [12, 15], len: [2, 4], i: [.5, .7], p: .25 }],
+    fair: [{ k: 'wind', from: [12, 15], len: [2, 4], i: [.5, .7], p: .25 },
+      { k: 'fog', from: [3.4, 4.6], len: [4.2, 5.6], i: [.6, .86], p: .18, se: ['summer', 'spring', 'autumn'] }, // sea fog at dawn, burning off by mid-morning
+      { k: 'far', from: [21.4, 23], len: [1.2, 2.6], i: [.4, .7], p: .1, se: ['summer'] }], // heat lightning, far out
     showers: [{ k: 'rain', from: [8, 18], len: [.6, 1.6], i: [.45, .85], n: [2, 4] }],
     rainy: [{ k: 'rain', from: [3, 10], len: [7, 13], i: [.55, .8] }, { k: 'wind', from: [6, 10], len: [6, 10], i: [.45, .6], p: .5 }],
     // a hot, close day; the storm comes over in the afternoon, then clears to a washed, bright evening
     storm: [{ k: 'heat', from: [9, 11], len: [4, 6], i: [.45, .7] }, { k: 'storm', from: [14.5, 17.5], len: [1.3, 2.4], i: [.85, 1] }],
-    heat: [{ k: 'heat', from: [8.5, 10], len: [9, 10.5], i: [.7, 1] }],
+    heat: [{ k: 'heat', from: [8.5, 10], len: [9, 10.5], i: [.7, 1] },
+      { k: 'fog', from: [3.6, 4.6], len: [3.8, 5], i: [.55, .8], p: .3 }, // a hot day often starts in a sea fog that the sun burns off
+      { k: 'far', from: [20.8, 22.4], len: [1.5, 3], i: [.5, .9], p: .55 }], // and ends with lightning far out over the water
     windy: [{ k: 'wind', from: [5, 9], len: [10, 15], i: [.75, 1] }, { k: 'rain', from: [12, 17], len: [.5, 1], i: [.4, .6], p: .3 }],
     fogdusk: [{ k: 'fog', at: 'dusk', from: [-1.6, -.4], len: [9, 13], i: [.75, 1] }],
     fogmorning: [{ k: 'fog', from: [3, 5], len: [5, 7], i: [.7, .95] }],
@@ -47,7 +53,16 @@ export default {
       landfall: 'Hurricane {name}: rain from the morning, the full storm from mid-afternoon and all through the night.', after: 'After the storm: clearing at dawn, a washed bright day, a breeze.' },
   },
   // ==== /FEEL ====
+  // ==== SKY ==== the sky over the water (engine/render/sky.js, water.js).
+  // moon:   which day of the season the moon is full (1-based); `cycle` days from full to full (default: the season's
+  //         length, so the moon follows the days of each season). storms: the side of the screen the open sea lies on
+  //         ('south' here: the ocean); storms come in from it, and lightning far out flickers on that edge.
+  // water:  how strongly the water holds the sky, reflections, sun and moon paths (0..1 multipliers, all optional).
+  sky: { moon: { full: 6 }, storms: { from: 'south' }, water: { sky: 1, reflect: 1, glitter: 1 } },
+  // ==== /SKY ====
   words: {
+    fogdawn: 'Sea fog at dawn, burning off by mid-morning',
+    far: 'Lightning far out over the sea tonight',
     fair: { summer: 'Fair and fine: sun all day, a breeze off the water.', spring: 'Fair and fine, soft sun.', autumn: 'Fair and fine: clear and bright, cool in the shade.', winter: 'Clear and cold, a pale sun.', any: 'Fair and fine.' },
   },
 };

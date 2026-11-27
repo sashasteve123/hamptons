@@ -13,13 +13,24 @@ import { SUN } from '../core/time.js';
 
 // the live weather, read by the view, ambient life and the wildlife (no game object needed down there)
 export const WX = {
-  now: { kind: 'clear', intensity: 0, rain: 0, wind: .2, wet: 0, snow: 0, snowing: 0, fog: 0, cloud: 0, heat: 0, frost: 0, washed: 0, storm: 0, front: 1 },
+  now: { kind: 'clear', intensity: 0, rain: 0, wind: .2, wet: 0, snow: 0, snowing: 0, fog: 0, cloud: 0, heat: 0, frost: 0, washed: 0, storm: 0, front: 1, near: 0, away: 0, far: 0, stormIn: 1, stormOut: 0 },
   flashAt: -1e9, flashNear: 0, nextFlash: 0, live: false,
   hooks: { thunder: null, animal: null }, // set by the game: sound
   // 0..1 brightness of a lightning flash at time t (ms): a stroke, a dimmer return, sometimes a third
   flash(t) { if (this.hold) return this.hold; const a = (t - this.flashAt) / 1000; if (a < 0 || a > .9) return 0; const p = k => Math.max(0, 1 - Math.abs(a - k) / .045);
     return Math.min(1, p(.02) + p(.13) * .7 + (this.flashNear > .5 ? p(.3) * .55 : 0) + Math.max(0, 1 - a / .9) * .12) * (.55 + this.flashNear * .45); },
+  // ==== SKY ==== lightning far out over the water: a storm still coming (or going), or heat lightning on a summer night.
+  // Sheet flashes inside the clouds on the horizon, flickering two or three times; a long, low roll a good while after.
+  farAt: -1e9, farK: 0, nextFar: 0,
+  farFlash(t) { if (this.farHold != null) return this.farHold; const a = (t - this.farAt) / 1000; if (a < 0 || a > 1.4) return 0; const p = (k, w) => Math.max(0, 1 - Math.abs(a - k) / w);
+    return Math.min(1, p(.05, .08) + p(.3, .1) * .6 + p(.62, .07) * .8 * (this.farK > .6 ? 1 : 0) + Math.max(0, 1 - a / 1.4) * .1) * this.farK; },
+  farFrame(t) { const w = this.now, k = Math.max(w.near || 0, (w.away || 0) * .8, w.far || 0) * (w.storm > .45 ? 0 : 1);
+    if (!this.live || k < .05) { this.nextFar = 0; return; } if (!this.nextFar) this.nextFar = t + 1500 + Math.random() * 5000; if (t < this.nextFar) return;
+    this.farAt = t; this.farK = (.45 + Math.random() * .55) * Math.min(1, k * 1.2); this.nextFar = t + (3500 + Math.random() * 9000) / Math.max(.4, k);
+    this.hooks.thunder?.(3.5 + Math.random() * 4, .04 + k * .14); }, // far off: the sound a long while later, low and soft
+  // ==== /SKY ====
   frame(t) { // lightning while a storm is overhead (and the clock is running)
+    this.farFrame(t); // SKY
     const s = this.now.storm; if (!this.live || s < .45) { this.nextFlash = 0; return; }
     if (!this.nextFlash) this.nextFlash = t + 2500 + Math.random() * 6000;
     if (t < this.nextFlash) return;
@@ -43,7 +54,7 @@ export function makeWeather(G, world, clock, state) {
     let tot = 0; for (const [, w] of kinds) tot += w; let r = R(1) * tot, kind = kinds[0][0]; for (const [k, w] of kinds) { if ((r -= w) < 0) { kind = k; break; } }
     const hp = hurPhase(d); if (hp) kind = 'hurricane'; // FEEL: a hurricane's days replace the day's own kind
     const T = hp ? HU.phases[hp.phase] || [] : D.shapes?.[kind] || [], out = [], [, set] = sunOf(se);
-    for (const [j, s] of T.entries()) { if (s.p != null && R(10 + j) > s.p) continue; const n = s.n ? s.n[0] + Math.floor(R(20 + j) * (s.n[1] - s.n[0] + 1)) : 1;
+    for (const [j, s] of T.entries()) { if (s.p != null && R(10 + j) > s.p) continue; if (s.se && !s.se.includes(se)) continue; /* SKY: a spell for some seasons only */ const n = s.n ? s.n[0] + Math.floor(R(20 + j) * (s.n[1] - s.n[0] + 1)) : 1;
       for (let m = 0; m < n; m++) { const q = (x, y) => x + (y - x) * R(30 + j * 7 + m * 13 + (x * 7 | 0)); const base = s.at === 'dusk' ? set : 0;
         const a = base + q(s.from[0], s.from[1]), len = q(s.len[0], s.len[1]); out.push({ k: s.k, a, b: a + len, i: q(s.i[0], s.i[1]) }); } }
     return { kind, spells: out };
@@ -74,11 +85,18 @@ export function makeWeather(G, world, clock, state) {
   const effOf = (s, h) => { const r = s.instant ? .01 : RAMP[s.k] || .5; return h < s.a || h > s.b ? 0 : s.i * smooth(clamp(Math.min(h - s.a, s.b - h) / r, 0, 1)); };
   // ---- what's overhead at hour h of day d ----
   function at(d, h) {
-    const L = spellsFor(d).spells, e = { rain: 0, storm: 0, fog: 0, snow: 0, heat: 0, wind: 0 };
+    const L = spellsFor(d).spells, e = { rain: 0, storm: 0, fog: 0, snow: 0, heat: 0, wind: 0, far: 0 };
     for (const s of L) e[s.k] = Math.max(e[s.k] || 0, effOf(s, h));
     // a thunderstorm comes out of a hot, close day; the fog rolls in from the sea: how far it has come (1 = all the way)
     const fs = L.find(s => s.k === 'fog' && h >= s.a && h <= s.b), front = fs ? clamp((h - fs.a) / (RAMP.fog * 1.6), 0, 1) : 1;
-    return { ...e, front };
+    // SKY: a storm seen coming over the water (near: the two hours before it), its front sweeping over (stormIn 0..1), its back
+    // edge passing (stormOut 0..1) and the storm going away (away: the hour and a half after), flickering on the horizon
+    let near = 0, away = 0, stormIn = 1, stormOut = 0;
+    for (const s of L) { if (s.k !== 'storm') continue; const r = RAMP.storm;
+      if (h < s.a && h > s.a - 2.2) near = Math.max(near, s.i * smooth(1 - (s.a - h) / 2.2));
+      if (h > s.b && h < s.b + 1.6) away = Math.max(away, s.i * smooth(1 - (h - s.b) / 1.6));
+      if (h >= s.a && h <= s.b) { stormIn = Math.min(stormIn, clamp((h - s.a) / r, 0, 1)); stormOut = Math.max(stormOut, clamp(1 - (s.b - h) / r, 0, 1)); } }
+    return { ...e, front, near, away, stormIn, stormOut };
   }
   function word(e) { let best = 'clear', bv = 0; for (const k in WORD_AT) if (e[k] >= WORD_AT[k] && e[k] / WORD_AT[k] > bv) { bv = e[k] / WORD_AT[k]; best = k; } return best; }
   const hourNow = () => (state.time % 1440) / 60;
@@ -101,7 +119,8 @@ export function makeWeather(G, world, clock, state) {
     const wind = clamp(Math.max(breeze, e.wind * .95, e.storm * .85, e.rain * .38, e.snow * .3) - e.heat * .1 - e.fog * .12, .04, 1);
     const frost = (se === 'winter' || (se === 'autumn' && hash(d, 5, 977) > .6)) && cloud < .3 ? clamp(1 - Math.abs(h - (rise + .5)) / 2.6, 0, 1) * (1 - w.snow) : 0;
     { const hp = hurPhase(d); WX.now.hur = hp; if (hp?.phase === 'after' && h > 4) w.washed = Math.max(w.washed, clamp(1.05 - (h - 5) * .045, 0, 1)); } // FEEL: the morning after a hurricane is washed bright all day
-    const k = word(e), N = WX.now; Object.assign(N, { kind: k, intensity: k === 'clear' ? 0 : e[k], rain, storm: e.storm, wind, wet: w.wet, snow: w.snow, snowing: e.snow, fog: e.fog, front: e.front, cloud, heat: e.heat, frost, washed: w.washed * (1 - cloud) });
+    const k = word(e), N = WX.now; Object.assign(N, { kind: k, intensity: k === 'clear' ? 0 : e[k], rain, storm: e.storm, wind, wet: w.wet, snow: w.snow, snowing: e.snow, fog: e.fog, front: e.front, cloud, heat: e.heat, frost, washed: w.washed * (1 - cloud),
+      near: e.near, away: e.away, far: e.far, stormIn: e.stormIn, stormOut: e.stormOut }); // SKY
     return k;
   }
   const api = {
@@ -112,12 +131,13 @@ export function makeWeather(G, world, clock, state) {
       const k = now(); state.weather = lastWord = k; G.weatherNow = WX.now; WX.live = !G.paused;
     },
     // set the weather from now: for the cheats and tests (intensity 0..1; 'clear' clears the rest of the day)
-    set(k, i) { const ok = ['clear', 'rain', 'storm', 'fog', 'snow', 'heat', 'wind']; if (!ok.includes(k)) k = 'clear'; const h = hourNow();
-      S().ov = { d: clock.dayIndex(), k, a: k === 'clear' ? h : h - 2.5, b: k === 'clear' ? 99 : h + (k === 'fog' ? 10 : 6), i: i ?? (k === 'storm' ? 1 : k === 'fog' ? .9 : .8) };
+    set(k, i, at) { /* SKY: at, hours from now that it starts (a storm seen coming); by default it is already here */ const ok = ['clear', 'rain', 'storm', 'fog', 'snow', 'heat', 'wind', 'far']; /* SKY: 'far', lightning far out over the sea */ if (!ok.includes(k)) k = 'clear'; const h = hourNow();
+      S().ov = { d: clock.dayIndex(), k, a: k === 'clear' ? h : at != null ? h + at : h - 2.5, b: k === 'clear' ? 99 : (at != null ? h + at + 2 : h) + (k === 'fog' ? 10 : at != null ? 0 : 6), i: i ?? (k === 'storm' ? 1 : k === 'fog' ? .9 : .8) };
       cache.clear(); lastWord = null; const kk = now(); state.weather = lastWord = kk; G.weatherNow = WX.now; },
     // settle the ground for tests: how wet, how much snow lying
     ground(o = {}) { const w = S(); if (o.wet != null) w.wet = o.wet; if (o.snow != null) w.snow = o.snow; if (o.washed != null) w.washed = o.washed; now(); },
     flash(near = 1, hold = 0) { WX.hold = hold; if (hold) return; WX.flashAt = performance.now(); WX.flashNear = near; WX.hooks.thunder?.(.35 + (1 - near) * 4, near); }, // a lightning stroke now (tests)
+    farFlash(k = .8, hold = 0) { WX.farHold = hold ? hold : null; if (hold || !k) return; WX.farAt = performance.now(); WX.farK = k; }, // SKY: lightning far out over the water now (tests; hold: keep it lit)
     forecast(d = clock.dayIndex()) { return describe(d, d === clock.dayIndex() ? hourNow() : 0); },
     spells: d => spellsFor(d ?? clock.dayIndex()).spells,
     // FEEL: hurricane week. hurricane(d) = { phase, d0, k, name } | null; force(d0) makes one start (the watch) on that day (null: back to the calendar)
@@ -140,7 +160,11 @@ export function makeWeather(G, world, clock, state) {
     if (rains.length) { const long = rains.some(s => s.b - s.a > 4); out.push(long ? `Rain ${P(Math.max(from, rains[0].a))}, setting in` : rains.length > 1 ? `Showers on and off, from ${P(Math.max(from, rains[0].a)).replace(/^this |^in the |^at /, '')}` : `A shower ${P(Math.max(from, rains[0].a))}`); }
     if (snows.length) out.push(`Snow ${P(Math.max(from, snows[0].a))}${snows[0].b - snows[0].a > 3 ? ', settling' : ''}`);
     if (winds.length) out.push(se === 'winter' ? 'A hard wind off the water' : 'Windy, with whitecaps on the bay');
-    if (fogs.length) out.push(fogs[0].a > 16 ? 'Fog rolling in from the sea at dusk' : `Fog ${P(Math.max(from, fogs[0].a))}`);
+    // SKY: sea fog lying at dawn and burning off (then the day's own words), lightning far out over the water at night
+    const dawnFog = fogs.length && fogs[0].a >= 2 && fogs[0].a < 7 && fogs[0].b < 12;
+    if (fogs.length) out.push(fogs[0].a > 16 ? 'Fog rolling in from the sea at dusk' : dawnFog ? (L.fogdawn || 'Sea fog at dawn, burning off by mid-morning') : `Fog ${P(Math.max(from, fogs[0].a))}`);
+    if (dawnFog && !storms.length && !heats.length && !rains.length && !snows.length) out.push((L.fair?.[se] || L.fair?.any || 'Fair and fine.').replace(/\.$/, ''));
+    if (by('far').length && !storms.length) out.push(L.far || 'Lightning far out over the sea tonight');
     void first; const s = out.join('. ') + '.'; return s.charAt(0).toUpperCase() + s.slice(1);
   }
   WX.hooks.thunder = (delay, near) => G.sound?.thunder?.(delay, near);

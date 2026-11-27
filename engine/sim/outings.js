@@ -105,7 +105,7 @@ export function makeOutings(G) {
     const key = `out:${o.id}:${away ? 'away' : 'there'}`; if (!force && p.goalKey === key && p.goal) return true;
     p.goalKey = key; p.goal = { ...g0, out: o.id };
     p.mind = { r: { place: o.place, act: g0.act }, why: { kind: 'outing', who: o.who.find(x => x !== p.id), place: o.place }, key: 'out:' + o.id, hk: '', wx: G.state.weather, at: clock.time, until: o.until, s: 99 };
-    const occ = occasionFor(g0.act, G.places[o.place], clock.hour()); if (occ !== p.occasion) { p.occasion = occ; if (!p.dressedByPlayer) dress(p, occ, clock.season()); }
+    const occ = occasionFor(g0.act, G.places[o.place], clock.hour()); if (occ !== p.occasion) { p.occasion = occ; if (!p.dressedByPlayer) dress(p, occ, clock.season(), { place: o.place, act: g0.act, day: clock.day(), weather: G.state?.weather }); }
     if (away) { if (p.scene === G.here() && p.scene) { p.pose = 'stand'; } p.scene = null; p.route = null; p.path = null; p.moving = false; p.transitUntil = o.until - 8; return true; } // out on the water
     if (p.scene !== g0.scene) { if (p.scene && p.scene === G.here()) { const route = G.routeTo?.(p.scene, g0.scene); if (route?.length) { p.route = route; p.path = null; p.pose = 'stand'; return true; } }
       p.scene = null; p.transitUntil = clock.time + 4 + strHash(p.id + o.id) % 10; }
