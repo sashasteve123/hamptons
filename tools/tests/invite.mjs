@@ -67,7 +67,8 @@ const watchToasts = p => p.evaluate(() => { window.__seen = []; new MutationObse
   const poses = await p.evaluate(ids => ids.map(id => __game.people[id].pose), yes); console.log('dancing with her:', poses.join(', ')); ok(poses.some(x => x === 'dance'), 'they dance when she dances');
   await p.evaluate(() => { const G = __game; G.view.zoom = 1.6; }); await p.waitForTimeout(600); await shot(p, 'd-arrivals'); await p.evaluate(() => { __game.view.zoom = 1; });
   console.log('toasts:', (await toasts(p)).join(' / '));
-  ok((await toasts(p)).some(t => / (is|are) here/.test(t)), 'a quiet notice when they arrive');
+  const lately = await p.evaluate(() => __game.ui.notices().slice(0, 12).map(n => n.t + ': ' + n.s)); // shown, or waiting its turn
+  ok(lately.some(t => / (is|are) here:/.test(t)), `a quiet notice when they arrive: ${lately.filter(t => / (is|are) here:/.test(t)).join(' / ')}`);
   ok((await toasts(p)).length <= 6, `few notices (${(await toasts(p)).length})`);
   const now = await p.$$eval('.now .nl', ls => ls.map(l => l.textContent)); console.log('now:', now.join(' | '));
   await p.close(); }

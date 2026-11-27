@@ -60,7 +60,9 @@ export function makeInviteUI(G, ui, root) {
     const draw = (q = '') => { ls.innerHTML = ''; const ql = q.trim().toLowerCase(); let head = null;
       const show = list.filter(x => !ql || x.p.name.toLowerCase().includes(ql) || x.p.short.toLowerCase().includes(ql));
       if (!show.length) ls.appendChild(el('p', 'ivh', list.length ? 'No one by that name.' : 'You don\'t know anyone to ask yet. Go and meet people.'));
-      for (const x of show) { const grp = x.pend || x.recent ? 'Asked already' : x.a.free && !x.a.rival ? 'Free now' : 'Busy, asleep or not keen';
+      const grpOf = x => x.pend || x.recent ? 'Asked already' : x.a.free && !x.a.rival && x.a.p >= .22 && !x.a.why ? 'Free now' : 'Busy, asleep or not keen', ORDER = ['Free now', 'Busy, asleep or not keen', 'Asked already'];
+      show.sort((x, y) => ORDER.indexOf(grpOf(x)) - ORDER.indexOf(grpOf(y))); // best first within each group (the list's own order)
+      for (const x of show) { const grp = grpOf(x);
         if (grp !== head) { head = grp; ls.appendChild(el('h4', '', esc(grp))); }
         const st = G.relations?.standing ? G.relations.standing(x.p)[0] : '', off = x.pend || x.recent;
         const word = x.pend ? (I.live(x.p.id)?.stage === 'with' ? 'with you' : I.live(x.p.id)?.stage === 'asked' ? 'asked' : 'on the way') : x.recent ? 'asked a moment ago' : x.a.word;
@@ -75,7 +77,7 @@ export function makeInviteUI(G, ui, root) {
     draw(); sync();
     body.querySelector('.ivs')?.addEventListener('input', e => draw(e.target.value));
     send.addEventListener('click', () => { const ids = [...chosen]; if (!ids.length) return; const sent = I.send(ids, dest, mode, { at: o.at }); ui.close();
-      if (sent.length) G.toast(`${how === 'call' ? 'Telephoned' : 'Notes to'} ${names(sent.map(g => G.people[g.who].short))}`, fill(pick(D.how?.[how] || ['']) || '', { place: (() => { const w = I.where(); return !w ? 'here' : w.kind === 'home' ? (w.mine ? 'home' : w.name) : w.name; })() }) + ' They\'ll answer soon.', { pri: 1, key: 'inv-sent' });
+      if (sent.length) G.toast(`${how === 'call' ? 'Telephoned' : 'Notes to'} ${names(sent.map(g => G.people[g.who].short))}`, fill(pick(D.how?.[how] || ['']) || '', { place: (() => { const w = I.where(); return !w ? 'here' : w.kind === 'home' ? (w.mine ? 'home' : w.name) : w.name; })() }) + ' They\'ll answer soon.', { pri: 2, key: 'inv-sent' });
       o.then?.(); });
     ui.panel(title, sub, body);
   }
