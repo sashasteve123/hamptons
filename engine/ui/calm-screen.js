@@ -165,7 +165,7 @@ export function makeCalmScreen(G, ui, root) {
     else if (o) { const A = G.actionsFor?.(o); if (!A || !A.items.length) return false; title = A.title; sub = A.sub && A.sub.length < 120 ? A.sub : '';
       items = A.items.map(it => ({ t: it.t.replace(/…$/, ''), f: () => G.goUse(o, it.f) })); }
     else { const e = exitAt(pt); title = e ? e.name : 'Here';
-      items = e ? [{ t: e.label, f: () => input.emit('tap', { x: e.x, y: e.y }) }] : [{ t: 'Walk here', f: () => input.emit('tap', pt) }, { t: 'Let time pass…', f: () => skips() }, ...(G.tidy?.here?.(pt) || [])]; } // TIDY: a messy room offers Tidy the room…, Make the bed
+      items = e ? [{ t: e.label, f: () => input.emit('tap', { x: e.x, y: e.y }) }] : [{ t: 'Walk here', f: () => input.emit('tap', pt) }, { t: 'Let time pass…', f: () => skips() }, ...(G.tidy?.here?.(pt) || []), ...(G.inviteUI?.floor?.() || [])]; } // TIDY: a messy room offers Tidy the room…, Make the bed
     const d = sheet('cs-menu', title, sub, items, [cx, cy], { pic, onPick: closeMenu, onClose: closeMenu });
     menu = { el: d, card: false }; return true; }
   // a way out of a room (stairs, the front door) under the pointer: what it leads to

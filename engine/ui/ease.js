@@ -109,6 +109,7 @@ export function makeEase(G, ui, root) {
   // the sheet: a place (or a person) and one clear Go, the other ways beside it; inside the open panel (the map stays),
   // or as the quiet box when no panel is open
   function goSheet(pl, extras = [], o = {}) {
+    if (!o.title && !o.only && G.inviteUI?.meetWay) { const mw = G.inviteUI.meetWay(pl); if (mw) extras = [...extras, mw]; } // INVITE: ask someone to meet you there
     const { all, best } = o.only ? { all: extras, best: extras[0] } : ways(pl, extras), panel = root.querySelector('.layer .panel');
     const choose = w => { if (!w.keep) S().way = w.k; ui.close(); w.f(); };
     const title = o.title || pl.label || pl.name, text = o.text ?? [pl.label ? pl.name + (pl.sub ? ` (${pl.sub})` : '') : '', (G.placeCats?.(pl) || []).map(k => (W.where?.cats?.find(c => c[0] === k) || [])[1]).filter(Boolean).join(' · ')].filter(Boolean).join('. ');
