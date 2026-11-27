@@ -14,7 +14,7 @@ export function buildPeople(world) {
   for (const b of world.background) {
     const role = roles[b.role] || {}, sex = b.look?.sex === 'm' ? 'm' : 'f';
     const kit = (kits[b.style] || kits[role.kit] || kits.local || {})[sex] || [];
-    people[b.id] = person({ ...b, wardrobe: b.wardrobe || kit, routine: b.routine || (STAFF_ROLES.has(b.role) ? vary(role.routine, b.id, {}, { dayOff: world.dayOff, offAlts: world.routineVariety }) : vary(role.routine, b.id, world.routineVariety, { evening: world.eveningOut })), voice: b.voice || { greet: { warm: role.lines?.greet, cool: role.lines?.greet, first: role.lines?.greet }, chat: [...(b.lines || []), ...(role.lines?.chat || [])], flirt: role.lines?.flirt, invite: role.lines?.invite, drunk: role.lines?.drunk } }, false);
+    people[b.id] = person({ ...b, wardrobe: (b.wardrobe || kit).map(o => varyOutfit(o, b.id, world.roles.vary)), routine: b.routine || (STAFF_ROLES.has(b.role) ? vary(role.routine, b.id, {}, { dayOff: world.dayOff, offAlts: world.routineVariety }) : vary(role.routine, b.id, world.routineVariety, { evening: world.eveningOut })), voice: b.voice || { greet: { warm: role.lines?.greet, cool: role.lines?.greet, first: role.lines?.greet }, chat: [...(b.lines || []), ...(role.lines?.chat || [])], flirt: role.lines?.flirt, invite: role.lines?.invite, drunk: role.lines?.drunk } }, false);
   }
   // who each one is painted from
   const pool = world.cast.pool, src = world.cast.sources;
@@ -42,25 +42,53 @@ function person(def, core) {
 }
 
 // ---- clothes ----
+// WARDROBE: a kit's outfit made someone's own: each layer may choose, by the person, a colour from a palette (`vary`: a name in
+// world.roles.vary.palettes, or a list), a print (`pats`, null for plain; its colour from `patVary`), a cut (`cuts`), a kind
+// (`types`), a length (`lens`), something at the waist (`waists`), whether it's worn at all (`opt`: how likely), or the colour
+// and print of another layer (`same`: its k: trousers to match a jacket). The same person always makes the same choices.
+const VARY_KEYS = ['vary', 'pats', 'patVary', 'cuts', 'types', 'lens', 'waists', 'opt', 'same'];
+export function varyOutfit(o, id, V = {}) {
+  if (!o?.layers?.some(l => VARY_KEYS.some(k => l[k] != null))) return o;
+  const P = V.palettes || {}, h = strHash(id + ':' + o.id), pick = (arr, k) => arr[Math.floor(hash(h % 9973, k, 31) * arr.length) % arr.length], layers = [];
+  o.layers.forEach((l, i) => { const k = i * 7 + 3;
+    if (l.opt != null && hash(h % 9973, k, 41) > l.opt) return;
+    const n = {}; for (const [key, v] of Object.entries(l)) if (!VARY_KEYS.includes(key) && v != null) n[key] = v;
+    const pal = Array.isArray(l.vary) ? l.vary : P[l.vary]; if (pal?.length) n.c = pick(pal, k + 1);
+    if (l.cuts) n.cut = pick(l.cuts, k + 2); if (l.types) n.type = pick(l.types, k + 3); if (l.lens) n.len = pick(l.lens, k + 4);
+    if (l.pats) { const pt = pick(l.pats, k + 5); if (pt) { n.pat = pt; if (!l.patC) { const pc = Array.isArray(l.patVary) ? l.patVary : P[l.patVary || 'print'] || ['#fbf6ec']; n.patC = pick(pc.filter(c => c !== n.c), k + 6) || '#fbf6ec'; } } }
+    if (l.waists) { const w = pick(l.waists, k + 7); if (w) n.waist = w; }
+    if (l.same) { const m = layers.find(x => x.k === l.same); if (m) { n.c = m.c; if (m.pat) { n.pat = m.pat; n.patC = m.patC; } else delete n.pat; } }
+    layers.push(n); });
+  return { ...o, layers };
+}
 export const wardrobeOf = p => p.def.wardrobe || [];
-export function outfitFor(p, occasion, season) {
+// WARDROBE: from a wardrobe of twenty, what fits: the occasion and the season first; then, among those, what is made for where
+// they're going (an outfit's `at`: place ids, its `acts`: what they'll do there: tennis whites at the courts, the sailing kit at
+// the marina, the barre things at the studio), the weather (something with a coat over it in rain, wind or snow; nothing heavy in
+// a heatwave), and a different one most days (ctx.day, the game's day, turns the choice; each occasion turns on its own).
+const COATS = new Set(['coat', 'trench', 'overcoat', 'polo_coat', 'peacoat', 'fur', 'shearling', 'puffer', 'quilted', 'barn_jacket', 'sailing_jacket', 'duster', 'cape', 'leather_jacket', 'denim_jacket']);
+export function outfitFor(p, occasion, season, ctx = {}) {
   const w = wardrobeOf(p), winter = season === 'winter', cold = winter || season === 'autumn';
   const fits = o => (o.for || []).includes(occasion), seasonOk = o => o.season === 'all' || !o.season || (winter ? o.season === 'winter' : o.season !== 'winter' || (cold && occasion !== 'swim'));
   if (occasion === 'swim' && !w.some(fits)) occasion = 'beach'; else if (occasion === 'beach' && !w.some(fits)) occasion = 'swim';
+  else if (occasion === 'formal' && !w.some(o => fits(o) && seasonOk(o))) occasion = 'night';
   const best = w.filter(o => fits(o) && seasonOk(o)), any_ = w.filter(fits), dayish = w.filter(o => (o.for || []).includes('day') && seasonOk(o));
-  const pickFrom = list => list[(strHash(p.id) + Math.floor(Date.now() / 8.64e7)) % list.length];
-  return (best.length && pickFrom(best)) || (any_.length && pickFrom(any_)) || (dayish.length && pickFrom(dayish)) || w[0];
+  const wx = ctx.weather || '', wet = /rain|storm|snow|wind|fog/.test(wx), hot = wx === 'heat';
+  const coat = o => (o.layers || []).some(l => l.k === 'outer' && COATS.has(l.type)), heavy = o => (o.layers || []).some(l => l.k === 'outer' && ['fur', 'shearling', 'puffer', 'overcoat'].includes(l.type));
+  const score = o => (o.at ? (ctx.place && o.at.includes(ctx.place) ? 4 : -2) : 0) + (o.acts ? (ctx.act && o.acts.includes(ctx.act) ? 3 : -1.5) : 0) + (wet && coat(o) && occasion !== 'sleep' && occasion !== 'swim' ? 2 : 0) + (hot && heavy(o) ? -3 : 0) + ((o.for || [])[0] === occasion ? .4 : 0);
+  const pickFrom = list => { if (!list.length) return null; let top = -1e9; for (const o of list) top = Math.max(top, score(o)); const L = list.filter(o => score(o) >= top - .45), day = ctx.day ?? Math.floor(Date.now() / 8.64e7); return L[(strHash(p.id + occasion) + day * 7 + (day >> 2)) % L.length]; };
+  return pickFrom(best) || pickFrom(any_) || pickFrom(dayish) || w[0];
 }
 export function occasionFor(act, place, hour) {
   if (act === 'sleep') return 'sleep';
   if (act === 'swim' || act === 'lifeguard' || act === 'bath') return 'swim';
   if (place?.party || act === 'dance' || ((act === 'drink' || act === 'eat') && hour >= 19)) return 'night';
   if (['beach', 'le_bleu', 'dune_club_pool', 'grand_dune_pool', 'glass_house_pool', 'beach_swim'].includes(place?.id)) return place.id === 'beach_swim' ? 'swim' : 'beach';
-  if (act === 'train' || act === 'play') return 'sport';
+  if (act === 'train' || act === 'play' || act === 'sail' || act === 'run') return 'sport';
   if (act === 'work' || act === 'shoot' || act === 'study') return 'work';
   return hour >= 20 || hour < 4 ? 'night' : 'day';
 }
-export function dress(p, occasion, season) { const o = outfitFor(p, occasion, season); if (o) { p.outfit = o.id; p.wet = occasion === 'swim' ? p.wet : false; } return o; }
+export function dress(p, occasion, season, ctx) { const o = outfitFor(p, occasion, season, ctx); if (o) { p.outfit = o.id; p.wet = occasion === 'swim' ? p.wet : false; } return o; }
 export const currentOutfit = p => wardrobeOf(p).find(o => o.id === p.outfit) || wardrobeOf(p)[0];
 
 // ---- where the day takes them ----
@@ -162,7 +190,7 @@ export function makeLife(G) {
     let g = spotFor(p, r.place, r.act); if (!g) return;
     g = G.wants?.useWorld(p, g, r) || g; // where they are, they use what's there: the piano, the stove, an armchair, the pool
     p.goal = { ...g, act: g.act || r.act };
-    const occ = occasionFor(r.act, places[g.place], clock.hour()); if (occ !== p.occasion) { p.occasion = occ; if (!p.dressedByPlayer) dress(p, occ, clock.season()); }
+    const occ = occasionFor(r.act, places[g.place], clock.hour()), dk = occ === 'sport' ? occ + ':' + g.place : occ; if (occ !== p.occasion || dk !== p.dressKey) { p.occasion = occ; p.dressKey = dk; if (!p.dressedByPlayer) dress(p, occ, clock.season(), { place: g.place, act: r.act, day: clock.day(), weather: G.state?.weather }); }
     if (g.pose === 'swim') p.wet = true;
     // somewhere else entirely: leave on foot if you can be seen, otherwise be on the way
     if (p.scene !== g.scene) {

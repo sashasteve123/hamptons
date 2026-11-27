@@ -10,6 +10,9 @@ import { groundChunk, objectSprite, warmChunks } from '../world/scene.js';
 import { makeAmbient } from './ambient.js';
 import { WX } from './weather.js';
 import { makeBlit, makeGroundLayer } from './blit.js';
+import { makeSky } from './sky.js'; // SKY: the sky over the water, the storm's front, the windows (render/sky.js)
+import { makeWater } from './water.js'; // WATER: the sky, reflections, sun and moon paths, foam, caustics on the water (render/water.js)
+let SKY = null, WATER = null; // SKY / WATER: this view's (one view a page)
 import { makeBloom } from './bloom.js'; // BLOOM
 import { makeRoomLight } from './roomlight.js'; // ROOMLIGHT: sun through the windows by the hour, lamps at dusk, flames that breathe, sheers that stir
 const RL = makeRoomLight();
@@ -24,6 +27,7 @@ export function makeView(canvas, world) {
   const view = { VW: 400, VH: 225, cam: { x: 0, y: 0 }, canvas, ctx };
   const bloomC = document.createElement('canvas'), bg = bloomC.getContext('2d');
   const ambient = makeAmbient(world); // gulls, sails, surfers, kites, traffic, butterflies, fireflies
+  const sky = SKY = view.sky = makeSky(world), waterFx = WATER = view.water = makeWater(world, sky); // SKY / WATER
   const bloom = makeBloom(world); // BLOOM: a summer that blooms (render/bloom.js, data world.bloom)
   const blit = view.blit = makeBlit(), groundLayer = makeGroundLayer(); // SMOOTH: still pictures scaled to the screen once, then copied pixel for pixel (render/blit.js)
   // ---- smoothness: a governor watches how long frames really take. When they run slow it trims the costliest
@@ -110,15 +114,9 @@ export function makeView(canvas, world) {
       const ring = [], fx = (cx + VW / 2) / (CH * TS), fy = (cy + VH / 2) / (CH * TS);
       for (let j = r0 - 1; j <= r1 + 1; j++) for (let i = c0 - 1; i <= c1 + 1; i++) if (i >= 0 && j >= 0 && i * CH < sc.w && j * CH < sc.h && (i < c0 || i > c1 || j < r0 || j > r1)) ring.push([i, j, Math.hypot(i + .5 - fx, j + .5 - fy)]);
       ring.sort((a, b) => a[2] - b[2]); const moved = view._wc !== camX + ',' + camY; view._wc = camX + ',' + camY; /* SMOOTH: more while the camera moves, less while frames run long */ warmChunks(sc, ring, P, se, performance.now() + (moved ? (Q.level >= 2 ? 2 : 3.5) : 1.2) * (Q.ema > 20 ? .6 : 1)); }
-    // 2. water in motion
-    if (sc.outdoor) water(ctx, sc, cx, cy, VW, VH, time, se, wx);
+    // 2. water in motion (WATER: the ambient frame and the depth list are made first: the water mirrors what stands by it)
     const amb = ambient ? ambient.frame(sc, state, time, people, cx, cy, VW, VH) : null;
-    if (amb) amb.under(ctx);
     const bl = bloom && sc.outdoor && !globalThis.__noBloom ? bloom.frame(sc, state, time, people, cx, cy, VW, VH, wx) : null; // BLOOM: gardens through the week, mown lawns, hammocks, laundry, the far sea, the town dressed for its nights
-    if (bl) bl.under(ctx);
-    if (sc.outdoor) groundWeather(ctx, sc, cx, cy, VW, VH, time, wx, Math.min(1, state.darkness / .55));
-    if (state.prints?.length) prints(ctx, state.prints, cx, cy, VW, VH, time);
-    // 3. everything that stands, by depth
     const inView = (x, y, m = 90) => x > cx - m && x < cx + VW + m && y > cy - m * .6 && y < cy + VH + m * 1.6;
     const list = [];
     for (const o of sc.objects) { if (o.hidden) continue; const wide = o.f ? (o.f.w || 1) * TS : 0; // test the whole width of long things (runners, counters)
@@ -128,6 +126,13 @@ export function makeView(canvas, world) {
     if (bl) list.push(...bl.items);
     RL.frame(sc, state, Q.level); if (sc.inside) RL.items(list, cx, cy, VW, VH, time / 1000); // ROOMLIGHT: sheers stirring at open windows
     list.sort((a, b) => a.z - b.z);
+    if (sc.outdoor) { sky.frame(state, wx, time); waterFx.under(ctx, sc, state, time, cx, cy, VW, VH, wx, people, amb?.refl, Q, kk); } // WATER: sky, sun path, reflections, foam (render/water.js)
+    if (sc.outdoor) water(ctx, sc, cx, cy, VW, VH, time, se, wx);
+    if (amb) amb.under(ctx);
+    if (bl) bl.under(ctx);
+    if (sc.outdoor) groundWeather(ctx, sc, cx, cy, VW, VH, time, wx, Math.min(1, state.darkness / .55));
+    if (state.prints?.length) prints(ctx, state.prints, cx, cy, VW, VH, time);
+    // 3. everything that stands, by depth
     // contact shadows: every standing piece of furniture sits on the floor in a soft pool of shade
     if (sc.inside && !gl) { ctx.save(); for (const o of list) contactShadow(ctx, o); ctx.restore(); } // (already in the ground layer when there is one)
     for (const o of list) {
@@ -152,6 +157,7 @@ export function makeView(canvas, world) {
     if (sc.outdoor) fogBanks(ctx, sc, cx, cy, VW, VH, time, wx);
     // 4. light
     light(ctx, sc, state, time, cx, cy, VW, VH, wx, bl?.soft); // (BLOOM: its lantern glows go in with the lamps', added up small)
+    if (sc.outdoor) waterFx.over(ctx, sc, state, time, cx, cy, VW, VH, wx, Q); else if (sc.inside) sky.windows(ctx, sc, state, time, cx, cy, VW, VH); // WATER / SKY: what glows on the water at night; the sky and the rain through a room's windows
     if (amb) amb.glow(ctx);
     if (bl) bl.glow(ctx); // BLOOM: lanterns and jack-o-lanterns lit after dark, searchlights
     if (sc.inside && view._room && !state.zoomOut) { const r = view._room, key = r.join(','); if (view._rk !== key) { view._rk = key; view._ra = 0; } view._ra = Math.min(1, view._ra + .05);
@@ -191,14 +197,13 @@ function water(ctx, sc, cx, cy, VW, VH, time, se, wx) {
     if (W === 'ocean' && dl < 7) {
       for (let k = 0; k < 2; k++) { const ph = ((t * .16 + k * .5 + tx * .013) % 1), yy = Y + TS - ph * TS; const a = Math.min(.8, (1 - ph) * (dl < 2 ? .55 : .22) * (1 - dl / 8) * (1 + blow * 1.2)); if (a <= 0) continue; ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; ctx.lineWidth = dl < 2 ? 1.1 : .7; ctx.beginPath(); ctx.moveTo(X, yy + Math.sin(tx * .7 + t) * .8); ctx.quadraticCurveTo(X + TS / 2, yy - 1 + Math.sin(tx + t * 1.3), X + TS, yy + Math.sin(tx * .7 + .7 + t) * .8); ctx.stroke(); }
     }
-    // the wash: a lace of foam right on the shore, breathing in and out
-    if (dl <= 1 && (W === 'ocean' || W === 'bay')) { const breathe = (Math.sin(t * .9 + tx * .21) + 1) / 2; ctx.fillStyle = `rgba(255,255,255,${(.25 + breathe * .35).toFixed(3)})`; for (let i = 0; i < 4; i++) { const x = X + hash(tx, i, 7) * TS, y = Y + 2 + breathe * 4 + hash(i, tx, 8) * 3; ctx.beginPath(); ctx.ellipse(x, y, 2.8, .7, 0, 0, 7); ctx.fill(); } }
+    // (the wash on the shore: WATER draws it now, along the real shoreline: render/water.js foam)
     if (blow > 0 && dl > 2 && W !== 'pond' && W !== 'pool') { const cyc = t * .55 + hash(tx, ty, 41) * 9, n = Math.floor(cyc), ph = cyc - n; // whitecaps: a crest breaks, foams and fades
       if (hash(tx, ty, n) < blow * .42) { const a = Math.sin(ph * Math.PI) * .75, x = X + 3 + hash(ty, tx, n) * 10, y = Y + 4 + hash(tx, n, ty) * 8, w = 3 + hash(n, tx, ty) * 4;
         ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(x - w, y + .6); ctx.quadraticCurveTo(x, y - 1.2, x + w, y + .4); ctx.stroke();
         ctx.fillStyle = `rgba(255,255,255,${(a * .45).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x + ph * 2, y + 1, w * .8, .9, 0, 0, 7); ctx.fill(); } }
     // glints on deeper water
-    if (dl > 2 && hash(tx, ty, Math.floor(t * 1.5)) > .93) { ctx.fillStyle = 'rgba(255,255,240,.75)'; const x = X + hash(ty, tx, Math.floor(t)) * TS, y = Y + hash(tx, ty, Math.floor(t) + 1) * TS; ctx.fillRect(x - 1.2, y, 2.4, .5); ctx.fillRect(x, y - .8, .5, 1.6); }
+    if (dl > 2 && hash(tx, ty, Math.floor(t * 1.5)) > .93) { ctx.fillStyle = (SKY?.f?.warm || 0) > .25 ? 'rgba(255,224,168,.8)' : 'rgba(255,255,240,.75)'; /* SKY: gold in the warm hours */ const x = X + hash(ty, tx, Math.floor(t)) * TS, y = Y + hash(tx, ty, Math.floor(t) + 1) * TS; ctx.fillRect(x - 1.2, y, 2.4, .5); ctx.fillRect(x, y - .8, .5, 1.6); }
   }
 }
 
@@ -223,8 +228,8 @@ function light(ctx, sc, state, time, cx, cy, VW, VH, wx, extra) {
   for (const [op, rgb, a] of state.grade) { if (inside && rgb[2] > rgb[0]) continue; // indoors the night is lamplight, not blue
     ctx.globalCompositeOperation = op; ctx.fillStyle = `rgba(${rgb},${inside ? a * .5 : a})`; ctx.fillRect(cx, cy, VW, VH); }
   if (!inside) { // the sky: a storm's slate dark, a grey rain light, the white glare of a heat wave, snow light
-    if (wx.cloud > .01) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgba(${wx.storm > .3 ? '84,92,118' : '138,146,162'},${((wx.storm > .3 ? .62 : .5) * wx.cloud).toFixed(3)})`; ctx.fillRect(cx, cy, VW, VH);
-      ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${(.32 * wx.cloud).toFixed(3)})`; ctx.fillRect(cx, cy, VW, VH); }
+    if (wx.cloud > .01 || (wx.near || 0) > .02 || (wx.away || 0) > .02) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = SKY ? SKY.cloudStyle(ctx, wx, cx, cy, VW, VH, wx.storm > .3 ? '84,92,118' : '138,146,162', (wx.storm > .3 ? .62 : .5) * wx.cloud) : `rgba(${wx.storm > .3 ? '84,92,118' : '138,146,162'},${((wx.storm > .3 ? .62 : .5) * wx.cloud).toFixed(3)})`; ctx.fillRect(cx, cy, VW, VH); // SKY: a storm's front sweeping over (render/sky.js)
+      if (wx.cloud > .01) { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${(.32 * wx.cloud).toFixed(3)})`; ctx.fillRect(cx, cy, VW, VH); } }
     if (wx.heat > .01) { ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(255,246,222,${(.34 * wx.heat * (1 - night)).toFixed(3)})`; ctx.fillRect(cx, cy, VW, VH); }
     if (wx.snow > .2 && night < .5) { ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = `rgba(200,212,236,${(.09 * wx.snow * (1 - night)).toFixed(3)})`; ctx.fillRect(cx, cy, VW, VH); } }
   // rooms at night: the dark gathers in the corners and the lamps cut warm pools out of it
@@ -296,7 +301,8 @@ function haze(ctx, canvas, bloomC, bg, state, sc, Q, where) {
   if (!sc.inside) { const G = hg.createLinearGradient(0, 0, 0, h); const hz = night > .5 ? '72,70,146' : '255,234,208'; G.addColorStop(0, `rgba(${hz},${.07 - night * .03})`); G.addColorStop(.5, `rgba(${hz},${.03 - night * .02})`); G.addColorStop(1, `rgba(${hz},0)`); hg.fillStyle = G; hg.fillRect(0, 0, w, h);
     const gold = (state.golden || 0) * (1 - night); if (gold > .02) { // the low sun from the west: a warm wash on that side, long soft shafts across the frame
       const S = hg.createLinearGradient(0, 0, w * .8, h * .6); S.addColorStop(0, `rgba(255,186,110,${.3 * gold})`); S.addColorStop(.55, `rgba(255,170,100,${.06 * gold})`); S.addColorStop(1, 'rgba(255,170,100,0)'); hg.fillStyle = S; hg.fillRect(0, 0, w, h);
-      hg.globalAlpha = .07 * gold; hg.fillStyle = '#ffd8a0'; for (let i = 0; i < 4; i++) { const x0 = w * (-.1 + i * .22); hg.beginPath(); hg.moveTo(x0, 0); hg.lineTo(x0 + w * .09, 0); hg.lineTo(x0 + w * .55, h); hg.lineTo(x0 + w * .4, h); hg.closePath(); hg.fill(); } hg.globalAlpha = 1; } }
+      hg.globalAlpha = .07 * gold; hg.fillStyle = '#ffd8a0'; for (let i = 0; i < 4; i++) { const x0 = w * (-.1 + i * .22); hg.beginPath(); hg.moveTo(x0, 0); hg.lineTo(x0 + w * .09, 0); hg.lineTo(x0 + w * .55, h); hg.lineTo(x0 + w * .4, h); hg.closePath(); hg.fill(); } hg.globalAlpha = 1; }
+    SKY?.haze(hg, w, h, state); } // SKY: lightning far out over the sea, the moon's light, the dawn sun through fog (render/sky.js)
   ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; /* it's all soft: plain smoothing looks the same, at a fraction of the cost */ ctx.drawImage(hc, 0, 0, W, H); ctx.restore();
   // depth: the frame laid over itself, so shadows deepen and colours stand up (by day, mostly); then a touch of warmth
   if (!Q.level) { ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = sc.inside ? .14 : .22 - night * .1; ctx.drawImage(canvas, 0, 0); ctx.restore(); }
@@ -405,6 +411,7 @@ function fogBanks(ctx, sc, cx, cy, VW, VH, time, wx) {
     const bank = vn(i * .55 + t * .006, j * .5); if (bank < .48) continue; const k = Math.min(1, (bank - .48) / .3), rx = 170 + hash(i, j, 503) * 120, ry = 30 + hash(i, j, 504) * 22;
     fg.globalAlpha = Math.min(1, d * k * .85); fg.drawImage(P, x - rx, y - ry, rx * 2, ry * 2); }
   fg.globalAlpha = 1; const mid = dens(cy + VH * .6); fg.fillStyle = `rgba(222,226,232,${(.1 * mid).toFixed(3)})`; fg.fillRect(cx, cy, VW, VH);
+  SKY?.fog(fg, wx, cx, cy, VW, VH, WATER?.frame?.sc === sc.id ? WATER.path() : null); // SKY: thicker far off and on the water, rose-gold at dawn (render/sky.js)
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.drawImage(_fogC, 0, 0, fw * k6, fh * k6); ctx.restore();
 }
 // ---- the heat coming off the road and the sand: the light wobbles in thin bands ----

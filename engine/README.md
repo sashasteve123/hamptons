@@ -29,7 +29,8 @@ needs as data; nothing in here may name a Hamptons place or person.
   spot at the place (or free floor in the same room when the spots are full). On screen they walk; off
   screen they travel in a moment.
 - `occasionFor` decides what to dress for (beach places win over the act); `outfitFor` picks from the
-  wardrobe, falling back sensibly (no beach outfit: swimwear, then day clothes).
+  wardrobe, falling back sensibly (no beach outfit: swimwear, then day clothes), and among what fits prefers what is made for
+  the place, the act and the weather (see WARDROBE below).
 - `makeDrawer` draws restyled sprites: stand/walk, sit, lie (face up, along the towel), sleep (head on
   the pillow), swim (head and shoulders, ripples), dance.
 - **The sheet** (`restyle.js` `dressSheet`, baked once per person and outfit, cached): every cell is the painted head over
@@ -312,6 +313,52 @@ longer the wait; heat bleaches the light and shimmers over the road and the sand
 blows sand off the beach, raises whitecaps, heels the boats; fog comes in off the sea in long drifting banks; snow settles
 patchy and then white (wheel ruts on the roads) and melts away over the next days; frost on cold clear mornings.
 
+<!-- ==== WATER / SKY ==== -->
+## Water that glows, and the sky over it (`render/water.js`, `render/sky.js`; data `world.weather.sky`)
+
+A top-down view shows almost no sky, so the sky is shown where it lands. `sky.frame(state, wx, time)` (once a frame) works out
+the sky's colour in three bands (far, middle, near: a pale sheen by day; peach and lilac at dawn; gold, coral and mauve in the
+golden hour; ember, magenta and violet at dusk; ink at night; greyed by cloud, slate in a storm, milk in fog, ice-pale in
+winter), where the low sun lies (west in the evening, east at dawn), the moon (its phase from the day of the season:
+`sky.moon.full`, `cycle`), how many stars show, and lightning far out (`WX.farFlash`).
+- **Where the water is**: a mask per 256-unit chunk, marching squares over a 2-unit grid of the ground as the painter sees it
+  (`_typeAt`, and the shoreline's own smooth field, `sampleDist`, exported from ground.js), traced into closed outlines,
+  thinned, as a `Path2D` (pools inside their coping; in winter ponds are ice and pools covered). Built once per scene and season
+  in resumable steps (~1.5 ms a frame; what is in view at once on arriving or a jump); the visible chunks' outlines are joined
+  into one path, kept while the same chunks are in view. Filling or clipping by it costs what its pixels cost: no offscreen
+  pictures, no full-screen passes. Objects that could ever be mirrored, and props standing in the water, are indexed once.
+- **Under everything that stands** (`water.under`, before `water()` and `amb.under`): the sky's bands on the water, far side
+  (away from the shore in view) to near; the warm hours deepen it (amber far off, violet close in), winter cools it to steel;
+  light dancing on open water by day; **reflections**: houses, lamp posts, props, boats (ambient's `refl` list and FEEL's boats)
+  and people at the water's edge, mirrored about their foot, in bands that waver and fade with depth, crossed by light ripple
+  lines (people and boats are drawn small into their own little canvases first, redrawn every 2nd-3rd frame); the **swash** on
+  the sand: the wave's edge runs up in a curling white line (a shadow under its lip, lace behind it), slides back, leaves the
+  sand dark and wet and a line of foam at the top of its run, and the wet sand holds the sky (the shoreline as lines with
+  normals from the smooth field, so it's one unbroken edge; the old wash of ellipses is gone); a lap of light along quays,
+  docks, ponds and the edges of pools; caustics on pool floors (a tileable net, two layers drifting).
+- **After the light** (`water.over`, so they glow and the grade doesn't muddy them): the golden hour/dawn/dusk glow on the water
+  and the sun's path (its glare at the far side, soft bands toward you, glitter); stars over the sea; the moon's path and the
+  moon itself in its phase, broken into slices by the ripples; lamps and lit windows laid down the water in wavering warm
+  streaks; the lighthouse beam lying on the water with glitter in it; lightning (near: the whole sea; far: the sea's side);
+  pools lit from below at night. The points of light leave boats and moored launches be (small holes in the clip).
+- **Sky** (`render/sky.js`): the storm front's shadow is the light pass's cloud fill made a gradient (`cloudStyle`): a dark wall
+  on the sea's side of the sky as a storm comes (`wx.near`, the two hours before), the front sweeping over (`wx.stormIn`), the
+  back edge passing (`wx.stormOut`), the dark going away (`wx.away`); distant lightning glows in the clouds on that edge and
+  the moon's light silvers the haze (`sky.haze`, inside the haze's small picture: free); fog is thicker far off and on the water
+  and lit rose-gold at dawn (`sky.fog`, inside the fog's small picture); indoors, each window shows the sky of the hour
+  (gold, ink with a star, milk in fog), rain beading and running down the glass, snow, the lightning (`sky.windows`).
+- **Weather** (render/weather.js SKY): `WX.now` adds `near, away, far, stormIn, stormOut`; `far` spells (data) and a storm's
+  approach and departure flicker on the horizon with a far, low roll of thunder (`WX.farFrame`, `sound.thunder(delay, near)`);
+  spells can carry `se: [seasons]`; dawn sea fog on some fair and hot days; `G.setWeather(kind, i, inHours)` can schedule a
+  storm to come; `'far'` is a weather the cheats/tests can set. The lighthouse beam (`ambient.js` WATER: `BEAM`, `beamAngle`) is
+  a soft cone and a core, a shaft in fog, the lamp flaring as it turns toward you.
+- **SMOOTH**: the governor trims it: level 1 no soft-light; 2 fewer, coarser reflections, no lace or wet-sand sheen, sparser
+  streaks; 3 no reflections, no dancing light, no laps: the sky is a plain fill. Measured (headless, CPU per frame, the main
+  thread): ~+0.5 to +1.5 ms at Auto (level 3 there), ~+3 to +5 ms at Best. `globalThis.__waterOff = { sky, clip, reflect, foam,
+  over }` switches parts off to measure them. Tests and debug: `G.sky.moon()`, `G.sky.moonTo(p)`, `G.sky.farFlash(k, hold)`;
+  `node tools/tests/scenic-water.mjs [port] [outDir] [tag] [names]` photographs it all (an old build gets the shots too).
+<!-- ==== /WATER / SKY ==== -->
+
 ## Wild animals (`render/wildlife.js`, data `world.wildlife`)
 
 To watch, never to keep. Each kind has its places (areas in tiles, a stretch of shore, the rocks, the trees, stations by back
@@ -579,6 +626,54 @@ the old Cast panel, and C and your own portrait in the HUD open it).
   the body (`hand` `bag`/`shoulder_bag`/`tote`/`clutch`/`basket`; a strap on the portrait); bracelets and watches; necklaces
   `locket`, `pendant`, `diamonds`, `choker`; earrings on portraits (`drawEarrings`, hidden under hair worn down).
 <!-- ==== /GLAM ==== -->
+<!-- ==== WARDROBE ==== -->
+## Clothes: more of them, and better drawn (`render/dress.js`, `render/restyle.js`, `sim/people.js`, `ui/glam.js`)
+
+- **The cuts** (`dress.js` `CUTS`: each cut's neckline, sleeves, fullness, length and what it does): halter, one-shoulder,
+  strapless, bustier and corset (boned seams; a corset laced and pointed at the waist), a column with a slit (the leg on that
+  side comes through as it steps forward), tiered maxis (gathered seams, the shade of each tier on the next), a puff-sleeve mini,
+  a bias midi with a cowl, a tea dress (flutter sleeves), a smock, a mermaid, a ball gown, a nightgown, as well as the shift,
+  slip, gown, sundress, shirtdress, wrap and kaftan. Details on any dress: a frill at the hem or the neckline (`frill`), a bow, a
+  belt and its buckle, a sash, a wrap's tie, a chain or an obi at the waist (`waistband`), a slit, an overlay (a sheer second
+  skirt), a train; textures (lace, crochet, eyelet, embroidery, cable, ribbing, boucle, linen, quilting, sheer over a lining).
+- **Cloth that feels like cloth**: every skirt is shaded fold by fold (`skirt`: a light down one side, a shade down the
+  other, fanning from the waist and swinging with the hem; many and fine on a gown or pleats, sharper on silk), the shade under
+  the waist, the weight at the hem; silk takes a soft light and a fainter second one; a long skirt drapes over the knee coming
+  through; dark cloth catches the light more gently.
+- **Prints** (`PRINTS`, `TEXTURES`): stripe, breton, pinstripe, gingham, polka dot, floral, ditsy, seersucker, leopard,
+  paisley, madras, tartan, palms, houndstooth, tweed, chevron, toile. Each is drawn once as a small seamless tile (its motifs
+  wrapped round the edges, `tileOf`) and laid over the piece as a pattern anchored to it (`laid`), so a printed figure costs a
+  fill per piece (a floral sheet bakes about six times faster than before). `paintSwatch` draws the dressing room's swatches.
+- **Tailoring**: notched, peaked, shawl and satin lapels, double-breasted fronts with buttons in two columns, a buttoned
+  single-breasted front, pocket flaps, a pocket square, a waistcoat (no sleeves: the shirt's show, its V and buttons and two
+  points), a shirt worn open (`open`), sleeves rolled with a cuff, a shirt's cuffs, trousers cropped or turned up, pyjama piping,
+  a sweater over the shoulders (`shoulders`, knotted at the chest), a trench or robe belted.
+- **Swimwear**: one-pieces cut at the leg (a V toward the hip; high-cut, boy leg), plunge, halter, bandeau, square, one-shoulder,
+  zip-front and belted; bikinis as triangles, a bandeau or a halter, bottoms tied at the hip; trunks long or short in any print.
+- **Hats** (`drawHat`, the same shapes at any size): a wide straw sunhat (woven, a ribbon and bow, its shade on the face), a
+  boater, a panama, a fedora, a bucket hat, a cap and a visor, a silk scarf knotted under the chin or at the nape, an Alice band,
+  a bow, a beret, a cloche, a beanie, a turban, flowers. `restyle.js` finds the crown and the width of each painted head
+  (up from the eyes while the head goes on) and draws the hat over it in every cell; in a portrait the hat sits by the eyes
+  (the faces are aligned) and hair that would stand up through its crown is cleared to the backdrop first.
+- **Jewellery and bags**: statement gold, chandeliers, tassels, emerald drops, clips and shells at the ears; layered gold, a
+  lariat, emeralds, beads, a medallion, a cravat at the throat; stacked bangles; a minaudière, a top-handle bag, a briefcase.
+- **Wardrobes** (data): each core character has sixteen to twenty-one outfits covering day, night, black tie, beach, swim,
+  sleep, sport and work in summer and winter. An outfit may say where it's for (`at: [places]`, `acts`).
+- **Choosing** (`outfitFor(p, occasion, season, ctx)`): the occasion and the season, then what is made for the place and the
+  act, the weather (a coat in rain, wind or snow; nothing heavy in a heatwave), and the game's day to turn the choice
+  (`ctx = { place, act, day, weather }`; the life loop and outings pass it). Sport re-dresses when the place changes (the
+  courts, the marina). `occasionFor`: `sail` and `run` are sport.
+- **The crowd** (`varyOutfit`): a kit's layers choose, per person, a colour from a palette, a print, a cut, a kind, a length,
+  something at the waist, whether a hat or a cardigan is worn, a matching colour; the kits have more of everything (`roles.js`).
+- **The closet** (`ui/glam.js`): Everything is grouped (Day, Evening, Black tie, Beach & swim, Sport, Work, Night things), this
+  season's first, the others marked "for winter" or "for summer" and a little faded; a Sport filter. The atelier offers the new
+  cuts, finishes, details, swimsuit lines, prints, hats, shoes, jewellery and bags, and keeps what it has no chips for (a frill, a
+  texture, a sweater on the shoulders) when you change an outfit.
+- **The test**: `tools/tests/outfits.mjs` (`PORT=8765 node tools/tests/outfits.mjs [outDir] [ids] [filter]`) checks every
+  layer in the data is drawable (`dress.js` `KNOWN`), lists each character's outfits and what they're missing, draws every core
+  outfit standing, walking (side and front), from behind and seated, with its portrait, six to a page, and photographs the crowd
+  at a party, the beach, the club and the street in winter.
+<!-- ==== /WARDROBE ==== -->
 <!-- ==== ROMANCE ==== -->
 ## Romance with more feeling (`sim/romance.js` as `G.romance`, `ui/romance.js` as `G.romanceUI`; data `world.romance`)
 

@@ -65,7 +65,7 @@ export function computeShore(sc) {
   bfs(dl, q1); bfs(dw, q2);
   sc.distLand = dl; sc.distWater = dw;
 }
-function sampleDist(arr, sc, ux, uy) { // bilinear, in tiles
+export function sampleDist(arr, sc, ux, uy) { // bilinear, in tiles (exported for render/water.js: the same shoreline)
   const W = sc.w, H = sc.h, fx = ux / TS - .5, fy = uy / TS - .5, x0 = clamp(Math.floor(fx), 0, W - 1), y0 = clamp(Math.floor(fy), 0, H - 1), x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), tx = clamp(fx - x0, 0, 1), ty = clamp(fy - y0, 0, 1);
   const a = arr[y0 * W + x0], b = arr[y0 * W + x1], c = arr[y1 * W + x0], d = arr[y1 * W + x1];
   return lerp(lerp(a, b, tx), lerp(c, d, tx), ty);

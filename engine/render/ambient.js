@@ -71,7 +71,7 @@ export function makeAmbient(world) { _world = world;
       const dt = clamp((time - (last || time)) / 1000, 0, .1); last = time;
       const t = time / 1000, night = clamp(st.darkness / .55, 0, 1), day = 1 - night, se = st.season, wet = ['rain', 'snow', 'storm'].includes(st.weather), wx = st.wx || WX.now, gale = wx.wind > .7;
       const summer = se === 'summer' || se === 'spring', inView = (x, y, m = 80) => x > cx - m && x < cx + VW + m && y > cy - m && y < cy + VH + m * 1.5;
-      const under = [], items = [], over = [], glow = [], shade = [];
+      const under = [], items = [], over = [], glow = [], shade = [], refl = []; // WATER: refl, what floats and is mirrored in the water (render/water.js)
       // ---- cloud shadows: big soft patches drifting over everything on a fair day ----
       if (day > .3 && ['clear', 'heat', 'wind'].includes(st.weather)) { const W = sc.w * T, H = sc.h * T, cs = 1 + wx.wind * 2.5; // they race over on a windy day
         for (let k = 0; k < 9; k++) { const span = W + 900, x = ((hash(k, 1, 91) * span + t * (9 + hash(k, 2, 91) * 5) * cs) % span) - 450, y = hash(k, 3, 91) * H, r = 130 + hash(k, 4, 91) * 160;
@@ -103,7 +103,7 @@ export function makeAmbient(world) { _world = world;
         const x0 = B.x[0] * T, x1 = B.x[1] * T, span = x1 - x0, per = span / (B.speed || 7), ph = ((t + hash(bi, 9) * per * 2) % (per * 2)) / per, dir = ph < 1 ? 1 : -1, x = x0 + span * (ph < 1 ? ph : 2 - ph), y = B.y * T + Math.sin(t * .9 + bi) * 1.2;
         if (!inView(x, y, 120) || !water(sc, x, y + 2)) continue;
         if (wx.storm > .4 || (wx.rain > .5 && B.kind !== 'yacht')) continue; // everyone's run for harbour
-        under.push(g => wake(g, x, y, dir, B.kind === 'yacht' ? 1.6 : 1, t)); under.push(g => (B.kind === 'yacht' ? yacht : sailboat)(g, x, y, dir, B, t, wx.wind)); }
+        under.push(g => wake(g, x, y, dir, B.kind === 'yacht' ? 1.6 : 1, t)); under.push(g => (B.kind === 'yacht' ? yacht : sailboat)(g, x, y, dir, B, t, wx.wind)); refl.push({ x, y, draw: g => (B.kind === 'yacht' ? yacht : sailboat)(g, x, y, dir, B, t, wx.wind) }); }
       // ---- surfers: ride in on the break, paddle back out ----
       if (A.surf && day > .4 && !wet && (A.surf.seasons || []).includes(se)) for (let k = 0; k < A.surf.n; k++) {
         const per = 14 + hash(k, 2) * 6, ph = ((t + hash(k, 3) * per) % per) / per, x = (A.surf.x[0] + (A.surf.x[1] - A.surf.x[0]) * ((k + .5) / A.surf.n + (hash(k, 4) - .5) * .1)) * T + Math.sin(t * .2 + k) * 20;
@@ -169,7 +169,7 @@ export function makeAmbient(world) { _world = world;
       // ---- bonfires burning after dark, the lighthouse sweeping the water ----
       const fx = sc._fx || (sc._fx = sc.objects.filter(o => o.t === 'bonfire' || o.t === 'lighthouse'));
       if (night > .3) for (const o of fx) { if (o.t === 'bonfire' && !wet && se !== 'winter' && inView(o.x, o.y, 60)) items.push({ z: o.y + .5, drawPerson: g => flames(g, o.x, o.y - 3, t, Math.min(1, night * 1.6), o.x) }); // sorted, so whoever stands in front of the fire is in front of it
-        if (o.t === 'lighthouse' && inView(o.x, o.y, 500)) glow.push(g => beam(g, o.x, o.y - 105, t, night)); }
+        if (o.t === 'lighthouse' && inView(o.x, o.y, 500)) glow.push(g => beam(g, o.x, o.y - BEAM.h, t, night, wx.fog)); } // WATER: in fog the beam shows as a shaft; it catches the water (render/water.js)
       // ---- after rain: drips falling from the eaves, a little splash where each lands ----
       if (wx.wet > .35 && (wx.rain > .05 || wx.wet > .55)) { const k = Math.min(1, (wx.wet - .35) * 2.5); for (const { o, z } of houses) { if (o.x > cx + VW + 20 || o.x + z.W < cx - 20 || o.y < cy - 10 || o.y - z.wallH > cy + VH + 10 || z.st.roofType === 'flat') continue;
         const n = Math.max(2, Math.floor(z.W / 18)), y0 = o.y - z.wallH + 1, fall = z.wallH; over.push(g => { for (let i = 0; i < n; i++) { const X = o.x + 4 + (i + hash(i, o.x | 0, 41) * .6) * (z.W - 8) / n, per = .9 + hash(i, o.y | 0, 42) * 1.4, p = ((t + hash(i, o.x | 0, 43) * per) % per) / per;
@@ -178,7 +178,7 @@ export function makeAmbient(world) { _world = world;
       if (wild) { const threats = people.map(p => ({ x: p.x, y: p.y })); if (st.player) threats.push({ x: st.player.x, y: st.player.y, me: true }); for (const C of cars) if (C.v > 6 || !C.bike) threats.push({ x: C.x, y: (C.lane.y + 1) * T - 3, car: true, dir: C.lane.dir });
         for (const C of pcars) if (C.v > 6 && C.x != null) threats.push({ x: C.x, y: C.y, car: true, dir: Math.cos(C.h) >= 0 ? 1 : -1 }); // MAP
         wild.frame(sc, st, time, threats, cx, cy, VW, VH, { under, items, over, glow }); }
-      return { under: g => under.forEach(f => f(g)), items, shade, over: g => over.forEach(f => f(g)), glow: g => glow.forEach(f => f(g)) };
+      return { under: g => under.forEach(f => f(g)), refl, items, shade, over: g => over.forEach(f => f(g)), glow: g => glow.forEach(f => f(g)) };
     },
   };
 }
@@ -250,8 +250,19 @@ function flames(g, x, y, t, a, s) { g.save(); g.globalCompositeOperation = 'ligh
     g.fillStyle = `rgba(255,${Math.round(220 - ph * 120)},${Math.round(120 - ph * 90)},${(1 - ph) * .9 * a})`; g.beginPath(); g.ellipse(fx, fy, r * .7, r * 1.3, 0, 0, 7); g.fill(); }
   for (let k = 0; k < 4; k++) { const ph = (t * .7 + k / 4 + hash(k, s) * .3) % 1; g.fillStyle = `rgba(255,210,140,${(1 - ph) * a})`; g.fillRect(x + Math.sin(k * 4 + t * 2) * 6 * ph, y - 10 - ph * 34, .8, .8); }
   g.restore(); }
-function beam(g, x, y, t, a) { // seen from above, the beam turns all the way round, laid across the water and the land
-  const ang = t * .5, len = 760, dx = Math.cos(ang), dy = Math.sin(ang) * .62, nx = -dy, ny = dx, w = 70; g.save(); g.globalCompositeOperation = 'lighter';
-  const G = g.createLinearGradient(x, y, x + dx * len, y + dy * len); G.addColorStop(0, `rgba(255,240,200,${.3 * a})`); G.addColorStop(.6, `rgba(255,240,200,${.08 * a})`); G.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = G;
-  g.beginPath(); g.moveTo(x + nx * 2, y + ny * 2); g.lineTo(x + dx * len + nx * w, y + dy * len + ny * w); g.lineTo(x + dx * len - nx * w, y + dy * len - ny * w); g.lineTo(x - nx * 2, y - ny * 2); g.closePath(); g.fill();
-  const H = g.createRadialGradient(x, y, 0, x, y, 26); H.addColorStop(0, `rgba(255,246,210,${.9 * a})`); H.addColorStop(1, 'rgba(255,246,210,0)'); g.fillStyle = H; g.fillRect(x - 26, y - 26, 52, 52); g.restore(); }
+// ==== WATER ==== the lighthouse beam: where the lamp is on the tower (BEAM.h above its foot), how long and wide the beam lies
+// on the ground, and which way it points (render/water.js lays the same beam on the water, glittering)
+export const BEAM = { h: 105, len: 760, w: 70 };
+export const beamAngle = t => t * .5;
+function beam(g, x, y, t, a, fog = 0) { // seen from above, the beam turns all the way round, laid across the water and the land: a soft wide
+  // cone and a brighter core; in fog it hangs in the air as a shaft; as it swings toward you the lamp flares
+  const ang = beamAngle(t), len = BEAM.len, dx = Math.cos(ang), dy = Math.sin(ang) * .62, nx = -dy, ny = dx, k = 1 + fog * 1.3; g.save(); g.globalCompositeOperation = 'lighter';
+  for (const [w, w0, a0, a1, reach] of [[BEAM.w * (1.15 + fog * .4), 3, .42, .14, 1], [BEAM.w * .38, 1.4, .5, .2, .85]]) {
+    const G = g.createLinearGradient(x, y, x + dx * len * reach, y + dy * len * reach); G.addColorStop(0, `rgba(255,240,200,${(a0 * a * k).toFixed(3)})`); G.addColorStop(.6, `rgba(255,236,196,${(a1 * a * k).toFixed(3)})`); G.addColorStop(1, 'rgba(255,236,196,0)'); g.fillStyle = G;
+    g.beginPath(); g.moveTo(x + nx * w0, y + ny * w0); g.lineTo(x + dx * len * reach + nx * w, y + dy * len * reach + ny * w); g.lineTo(x + dx * len * reach - nx * w, y + dy * len * reach - ny * w); g.lineTo(x - nx * w0, y - ny * w0); g.closePath(); g.fill(); }
+  const H = g.createRadialGradient(x, y, 0, x, y, 30); H.addColorStop(0, `rgba(255,248,214,${.95 * a})`); H.addColorStop(.35, `rgba(255,236,190,${.35 * a})`); H.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = H; g.fillRect(x - 30, y - 30, 60, 60);
+  const fl = Math.pow(Math.max(0, Math.sin(ang)), 14) * a; // turned toward you: the lamp blazes for a moment
+  if (fl > .02) { const F = g.createRadialGradient(x, y, 0, x, y, 70); F.addColorStop(0, `rgba(255,250,226,${(.7 * fl).toFixed(3)})`); F.addColorStop(1, 'rgba(255,250,226,0)'); g.fillStyle = F; g.fillRect(x - 70, y - 70, 140, 140);
+    g.fillStyle = `rgba(255,250,232,${(.55 * fl).toFixed(3)})`; g.beginPath(); g.ellipse(x, y, 90 * fl + 10, 1.1, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x, y, 1, 26 * fl + 4, 0, 0, 7); g.fill(); }
+  g.restore(); }
+// ==== /WATER ====

@@ -104,7 +104,7 @@ export async function startGame(world, mount) {
   const extras = makeExtras(G, world); // passers-by: the summer crowd on the sand, in the sea, along the streets
 
   // ---- view & input ----
-  const view = G.view = makeView(canvas, world);
+  const view = G.view = makeView(canvas, world); G.sky = view.sky; // SKY: the moon, lightning far out (render/sky.js; tests)
   view.overlay = (ctx, time, sc) => hooks.emit('overlay', ctx, time, sc); // HOOKS: what's drawn over the world, in order
   view.items = (sc, list, st, t) => (list ? hooks.filter('draw', list, sc, st, t) : list); // HOOKS: what joins the depth-sorted list (VENUES plates, FEEL boats and cars)
   const fit = () => { const r = mount.getBoundingClientRect(); view.resize(r.width, r.height); canvas.style.aspectRatio = `${view.VW}/${view.VH}`; };

@@ -6,6 +6,7 @@
 // saved looks are ordinary outfits in state.owned (ids 'own_look_…', `look: true`), so the closet and the cheats see them.
 import { esc, el, pick, fill, clamp, strHash } from '../core/util.js';
 import { outfitColours } from '../render/restyle.js';
+import { paintSwatch } from '../render/dress.js';
 import { outfitFor } from '../sim/people.js';
 
 const CSS = `
@@ -53,6 +54,8 @@ const CSS = `
 .gl-row .sw i{flex:1}
 .gl-row span{flex:1 1 auto;min-width:0}.gl-row b{font:600 16px var(--f-display)}.gl-row small{display:block;color:var(--ink2);font-size:14.5px;line-height:1.2}
 .gl-row em{font:italic 13px var(--f-body);color:#a07a6a;white-space:nowrap}
+@media (max-width:720px){.gl-row small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gl-row.on small{-webkit-line-clamp:6}} /* WARDROBE: twenty to a closet: two lines each on a phone, all of it on the one chosen */
+.gl-row.off{opacity:.72}.gl-row.off:hover,.gl-row.off.on{opacity:1}.gl-list .gl-group{margin:12px 2px 2px}.gl-list .gl-group:first-child{margin-top:0}
 .gl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .gl-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line2);transition:border-color .2s,box-shadow .2s}
 .gl-card b{font:600 15.5px var(--f-display);display:flex;align-items:center;gap:7px}.gl-card small{color:var(--ink2);font-size:14px;line-height:1.25}
@@ -125,22 +128,24 @@ export function makeGlam(G) {
   const colourName = hex => { for (const [, fam] of D.palette || []) for (const [n, c] of fam) if (c.toLowerCase() === String(hex).toLowerCase()) return n; return null; };
   const nearestName = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(String(hex).slice(i, i + 2), 16)); let best = null, bd = 1e9; for (const [, fam] of D.palette || []) for (const [n, c] of fam) { const [R, G2, B] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), d = (r - R) ** 2 + (g - G2) ** 2 + (b - B) ** 2; if (d < bd) { bd = d; best = n; } } return best || ''; };
   function fromLayers(layers, sex) {
-    const by = k => layers.find(l => l.k === k), s = { sil: 'sep' }, d = by('dress'), t = by('top'), bo = by('bottom'), sw = by('swimsuit'), ou = by('outer'), sh = by('shoes'), ea = by('earrings'), ne = by('neck'), wr = by('wrist'), ba = layers.find(l => l.k === 'hand' && ['bag', 'clutch', 'shoulder_bag', 'tote', 'basket'].includes(l.type));
-    if (sw || (t?.type === 'bikini' && bo?.type === 'bikini') || bo?.type === 'swim_shorts') { s.sil = 'swim'; const x = sw || bo; s.swim = { kind: sw ? 'onepiece' : bo.type === 'swim_shorts' ? 'trunks' : 'bikini', c: x.c, pat: x.pat, patC: x.patC }; }
-    else if (d) { s.sil = 'dress'; s.dress = { cut: d.cut || 'sundress', len: d.len || (d.cut === 'gown' ? 'long' : 'knee'), neck: d.neck || '', sleeves: d.sleeves || '', c: d.c, pat: d.pat, patC: d.patC, sheen: d.sheen, sequins: d.sequins }; }
-    if (t && s.sil === 'sep') { const id = (forSex(PZ.top, sex).find(x => x[2].type === t.type) || [])[0] || 'shirt'; s.top = { id, c: t.c, pat: t.pat, patC: t.patC, neck: t.neck || '', sleeves: t.sleeves || '' }; }
-    if (bo && s.sil === 'sep') { const id = bo.type === 'skirt' ? (bo.pleats ? 'pleated' : 'skirt') : (forSex(PZ.bottom, sex).find(x => x[2].type === bo.type) || [])[0] || 'trousers'; s.bottom = { id, c: bo.c, pat: bo.pat, patC: bo.patC, len: bo.len }; }
+    const XK = ['texture', 'texC', 'ruffle', 'waist', 'waistC', 'slit', 'tiers', 'overlay', 'train', 'bodice', 'flare', 'cut', 'open', 'cuff', 'piping', 'collarC', 'lapels', 'lapC', 'db', 'square', 'belt', 'oversized', 'cropped', 'band'], x = l => l ? Object.fromEntries(Object.entries(l).filter(([k]) => XK.includes(k))) : {};
+    const by = k => layers.find(l => l.k === k), s = { sil: 'sep', keep: layers.filter(l => ['shoulders', 'belt', 'face'].includes(l.k)) }, d = by('dress'), t = by('top'), bo = by('bottom'), sw = by('swimsuit'), ou = by('outer'), sh = by('shoes'), ea = by('earrings'), ne = by('neck'), wr = by('wrist'), ba = layers.find(l => l.k === 'hand' && ['bag', 'clutch', 'shoulder_bag', 'tote', 'basket'].includes(l.type));
+    if (sw || (t?.type === 'bikini' && bo?.type === 'bikini') || bo?.type === 'swim_shorts') { s.sil = 'swim'; const x = sw || bo; s.swim = { kind: sw ? 'onepiece' : bo.type === 'swim_shorts' ? 'trunks' : 'bikini', cut: sw?.cut || '', c: x.c, pat: x.pat, patC: x.patC }; }
+    else if (d) { s.sil = 'dress'; s.dress = { cut: d.cut || 'sundress', len: d.len || (LONG.has(d.cut) ? 'long' : 'knee'), neck: d.neck || '', sleeves: d.sleeves || '', c: d.c, pat: d.pat, patC: d.patC, sheen: d.sheen, sequins: d.sequins, texture: d.texture || '', detail: d.ruffle && d.ruffle !== 'neck' ? 'ruffle' : d.slit ? 'slit' : (d.waist && d.waist !== 'none' ? d.waist : ''), x: x(d) }; }
+    if (t && s.sil === 'sep') { const id = (forSex(PZ.top, sex).find(x => x[2].type === t.type) || [])[0] || 'shirt'; s.top = { id, c: t.c, pat: t.pat, patC: t.patC, neck: t.neck || '', sleeves: t.sleeves || '', texture: t.texture || '', x: x(t) }; }
+    if (bo && s.sil === 'sep') { const id = bo.type === 'skirt' ? (bo.pleats ? 'pleated' : 'skirt') : (forSex(PZ.bottom, sex).find(x => x[2].type === bo.type) || [])[0] || 'trousers'; s.bottom = { id, c: bo.c, pat: bo.pat, patC: bo.patC, len: bo.len, x: x(bo) }; }
     if (s.sil === 'sep') { s.top ||= { id: sex === 'm' ? 'shirt' : 'blouse', c: '#fbf6ec' }; s.bottom ||= { id: sex === 'm' ? 'trousers' : 'skirt', c: '#1f2e52' }; }
-    s.outer = ou ? { id: ou.type, c: ou.c } : { id: '' }; s.shoes = sh ? { id: sh.type, c: sh.c } : { id: 'barefoot' };
+    s.outer = ou ? { id: ou.type, c: ou.c, pat: ou.pat, patC: ou.patC, x: x(ou) } : { id: '' }; const hd = by('head'); s.hat = hd ? { id: hd.type, c: hd.c, x: x(hd) } : { id: '' }; s.shoes = sh ? { id: sh.type, c: sh.c } : { id: 'barefoot' };
     s.earrings = { id: ea?.type || '' }; s.neck = { id: ne?.type || '', c: ne?.c }; s.wrist = { id: wr?.type || '' }; s.bag = { id: ba ? (ba.type === 'bag' ? 'shoulder_bag' : ba.type) : '', c: ba?.c };
     return s;
   }
   function toLayers(s) {
     const L = [], pz = (slot, id) => ({ ...((pieceOf(slot, id) || [])[2] || {}) }), cl = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v != null && v !== false));
-    if (s.sil === 'dress') { const d = s.dress; L.push(cl({ k: 'dress', cut: d.cut, len: d.cut === 'gown' ? 'long' : d.len, neck: d.neck, sleeves: d.sleeves, c: d.c, pat: d.pat === 'plain' ? '' : d.pat, patC: d.patC, sheen: d.sheen ? 1 : 0, sequins: d.sequins ? 1 : 0 })); }
-    else if (s.sil === 'swim') { const w = s.swim; if (w.kind === 'onepiece') L.push(cl({ k: 'swimsuit', c: w.c, pat: w.pat === 'plain' ? '' : w.pat, patC: w.patC })); else if (w.kind === 'trunks') L.push(cl({ k: 'bottom', type: 'swim_shorts', c: w.c, pat: w.pat === 'plain' ? '' : w.pat, patC: w.patC })); else { L.push(cl({ k: 'top', type: 'bikini', c: w.c, pat: w.pat === 'plain' ? '' : w.pat, patC: w.patC })); L.push(cl({ k: 'bottom', type: 'bikini', c: w.c, pat: w.pat === 'plain' ? '' : w.pat, patC: w.patC })); } }
-    else { const t = s.top, b = s.bottom; L.push(cl({ k: 'top', ...pz('top', t.id), neck: t.neck, sleeves: t.sleeves, c: t.c, pat: t.pat === 'plain' ? '' : t.pat, patC: t.patC })); const bb = pz('bottom', b.id); L.push(cl({ k: 'bottom', ...bb, len: bb.type === 'skirt' ? b.len || bb.len : undefined, c: b.c, pat: b.pat === 'plain' ? '' : b.pat, patC: b.patC })); }
-    if (s.outer?.id) L.push(cl({ k: 'outer', type: s.outer.id, c: s.outer.c || '#c49a6a' }));
+    if (s.sil === 'dress') { const d = s.dress, x = { ...(d.x || {}) }; delete x.ruffle; delete x.slit; delete x.waist; delete x.cut; const dt = d.detail || ''; L.push(cl({ k: 'dress', ...x, cut: d.cut, len: LONG.has(d.cut) ? 'long' : d.len, neck: d.neck, sleeves: d.sleeves, c: d.c, pat: d.pat === 'plain' ? '' : d.pat, patC: d.patC, sheen: d.sheen ? 1 : 0, sequins: d.sequins ? 1 : 0, texture: d.texture, ruffle: dt === 'ruffle' ? 1 : (d.x?.ruffle === 'neck' ? 'neck' : 0), slit: dt === 'slit' ? 'right' : '', waist: ['bow', 'belt', 'sash'].includes(dt) ? dt : (d.x?.waist === 'none' ? 'none' : '') })); }
+    else if (s.sil === 'swim') { const w = s.swim; if (w.kind === 'onepiece') L.push(cl({ k: 'swimsuit', cut: w.cut, c: w.c, pat: w.pat === 'plain' ? '' : w.pat, patC: w.patC })); else if (w.kind === 'trunks') L.push(cl({ k: 'bottom', type: 'swim_shorts', c: w.c, pat: w.pat === 'plain' ? '' : w.pat, patC: w.patC })); else { L.push(cl({ k: 'top', type: 'bikini', c: w.c, pat: w.pat === 'plain' ? '' : w.pat, patC: w.patC })); L.push(cl({ k: 'bottom', type: 'bikini', c: w.c, pat: w.pat === 'plain' ? '' : w.pat, patC: w.patC })); } }
+    else { const t = s.top, b = s.bottom; L.push(cl({ k: 'top', ...(t.x || {}), ...pz('top', t.id), neck: t.neck, sleeves: t.sleeves, texture: t.texture, c: t.c, pat: t.pat === 'plain' ? '' : t.pat, patC: t.patC })); const bb = pz('bottom', b.id); L.push(cl({ k: 'bottom', ...(b.x || {}), ...bb, len: bb.type === 'skirt' ? b.len || bb.len : undefined, c: b.c, pat: b.pat === 'plain' ? '' : b.pat, patC: b.patC })); }
+    if (s.outer?.id) L.push(cl({ k: 'outer', ...(s.outer.x || {}), type: s.outer.id, c: s.outer.c || '#c49a6a', pat: s.outer.pat, patC: s.outer.patC }));
+    if (s.hat?.id) L.push(cl({ k: 'head', ...(s.hat.x || {}), type: s.hat.id, c: s.hat.c })); for (const l of s.keep || []) L.push({ ...l });
     L.push(cl({ k: 'shoes', type: s.shoes?.id || 'barefoot', c: s.shoes?.c }));
     if (s.earrings?.id) L.push({ k: 'earrings', type: s.earrings.id }); if (s.neck?.id) L.push(cl({ k: 'neck', type: s.neck.id, c: s.neck.c })); if (s.wrist?.id) L.push({ k: 'wrist', type: s.wrist.id });
     if (s.bag?.id) L.push(cl({ k: 'hand', type: s.bag.id, c: s.bag.c }));
@@ -150,14 +155,15 @@ export function makeGlam(G) {
   function tagsFor(s) {
     const t = new Set(); const d = s.dress, heels = s.shoes?.id === 'heels', o = s.outer?.id;
     if (s.sil === 'swim') { t.add('swim'); t.add('beach'); }
-    else if (s.sil === 'dress') { if (d.cut === 'gown' || d.sequins || (d.len === 'long' && d.sheen)) { t.add('night'); t.add('formal'); } else if (d.cut === 'slip' || d.sheen || heels) { t.add('night'); t.add('day'); } else { t.add('day'); if (['sundress', 'kaftan', 'shirtdress'].includes(d.cut)) t.add('beach'); } }
+    else if (s.sil === 'dress') { if (LONG.has(d.cut) || d.sequins || (d.len === 'long' && d.sheen)) { t.add('night'); t.add('formal'); } else if (d.cut === 'slip' || d.sheen || heels) { t.add('night'); t.add('day'); } else { t.add('day'); if (['sundress', 'kaftan', 'shirtdress'].includes(d.cut)) t.add('beach'); } }
     else { const b = s.bottom?.id; t.add('day'); if (b === 'shorts' || b === 'cutoffs') t.add('beach'); if (o === 'blazer' || s.top?.id === 'shirt') t.add('work'); if (o === 'dinner_jacket' || s.neck?.id === 'bow_tie') { t.clear(); t.add('night'); t.add('formal'); } else if (heels || s.top?.id === 'blouse' && s.bottom?.id !== 'shorts') t.add('night'); }
     return [...t];
   }
-  const seasonFor = s => (s.sil === 'swim' || (s.sil === 'dress' && ['sundress', 'kaftan'].includes(s.dress.cut)) ? 'summer' : ['coat', 'fur'].includes(s.outer?.id) ? 'winter' : 'all');
+  const LONG = new Set(['gown', 'ball', 'column', 'mermaid', 'one_shoulder']); // (cut to the floor whatever the length says)
+  const seasonFor = s => (s.sil === 'swim' || (s.sil === 'dress' && ['sundress', 'kaftan', 'tiered', 'smock', 'halter'].includes(s.dress.cut)) || s.hat?.id === 'sunhat' ? 'summer' : ['coat', 'fur', 'polo_coat', 'peacoat', 'shearling'].includes(s.outer?.id) ? 'winter' : 'all');
   function suggestName(s) {
     const main = s.sil === 'dress' ? s.dress : s.sil === 'swim' ? s.swim : s.top, c = (colourName(main.c) || nearestName(main.c)).toLowerCase();
-    const p = s.sil === 'dress' ? (pieceOf('dress', s.dress.cut)?.[1] || 'dress').toLowerCase() + (s.dress.cut === 'gown' ? '' : s.dress.cut === 'slip' ? ' dress' : '') : s.sil === 'swim' ? (pieceOf('swim', s.swim.kind)?.[1] || 'swimsuit').toLowerCase() : `${(pieceOf('top', s.top.id)?.[1] || 'top').toLowerCase()} and ${(colourName(s.bottom.c) || nearestName(s.bottom.c)).toLowerCase()} ${(pieceOf('bottom', s.bottom.id)?.[1] || '').toLowerCase()}`;
+    const p = s.sil === 'dress' ? (pieceOf('dress', s.dress.cut)?.[1] || 'dress').toLowerCase() + (/gown|dress/i.test(pieceOf('dress', s.dress.cut)?.[1] || '') ? '' : ' dress') : s.sil === 'swim' ? (pieceOf('swim', s.swim.kind)?.[1] || 'swimsuit').toLowerCase() : `${(pieceOf('top', s.top.id)?.[1] || 'top').toLowerCase()} and ${(colourName(s.bottom.c) || nearestName(s.bottom.c)).toLowerCase()} ${(pieceOf('bottom', s.bottom.id)?.[1] || '').toLowerCase()}`;
     const pat = main.pat && main.pat !== 'plain' ? ((D.prints || []).find(x => x[0] === main.pat)?.[1] || '').toLowerCase() + ' ' : '';
     return `the ${pat}${c} ${p}`.replace(/\s+/g, ' ').trim();
   }
@@ -182,7 +188,12 @@ export function makeGlam(G) {
     body.append(M.el, right);
     const acts = div('gl-acts'); M.el.appendChild(acts);
     function current() { if (tab === 'atelier' && at) return { id: 'atelier_' + JSON.stringify(at).length + strHash(JSON.stringify(at)), name: at.name || suggestName(at), for: tagsFor(at), layers: toLayers(at) }; const l = tab === 'looks' ? list().filter(o => o.look) : shown(); return l[Math.min(sel, l.length - 1)] || list()[0]; }
-    const shown = () => list().filter(o => filter === 'all' || (o.for || []).includes(filter));
+    // WARDROBE: twenty outfits read best in groups: by what each is mostly for (its first tag), the ones for this season first
+    const GROUPS = [['day', 'Day'], ['night', 'Evening'], ['formal', 'Black tie'], ['beach', 'Beach & swim'], ['sport', 'Sport'], ['work', 'Work'], ['sleep', 'Night things']];
+    const groupOf = o => { const f = (o.for || [])[0] === 'swim' ? 'beach' : (o.for || [])[0]; return GROUPS.findIndex(g => g[0] === f) < 0 ? 0 : GROUPS.findIndex(g => g[0] === f); };
+    const inSeason = o => { const se = G.clock?.season?.() || 'summer', w = se === 'winter'; return !o.season || o.season === 'all' || (w ? o.season === 'winter' : o.season !== 'winter'); };
+    const shown = () => { const l = list().filter(o => filter === 'all' || (o.for || []).includes(filter) || (filter === 'beach' && (o.for || []).includes('swim'))); return l.map((o, i) => [o, i]).sort((a, b) => (filter === 'all' ? groupOf(a[0]) - groupOf(b[0]) : 0) || (inSeason(b[0]) - inSeason(a[0])) || a[1] - b[1]).map(x => x[0]); };
+    sel = Math.max(0, shown().findIndex(o => o.id === me.outfit && mine)); // (in the order shown)
     const wear = o => { ui.close(); onWear(o); };
     function render() {
       right.innerHTML = ''; const tabs = div('gl-tabs');
@@ -193,10 +204,12 @@ export function makeGlam(G) {
     }
     function renderCloset() {
       const f = div('chips'); f.style.marginBottom = '10px';
-      for (const [k, t] of [['all', 'Everything'], ['day', 'Day'], ['night', 'Evening'], ['formal', 'Black tie'], ['beach', 'Beach'], ['swim', 'Swim'], ['work', 'Work'], ['sleep', 'Night things']]) { if (k !== 'all' && !list().some(o => (o.for || []).includes(k))) continue; const b = el('button', 'chip' + (filter === k ? ' on' : ''), t); b.type = 'button'; b.addEventListener('click', () => { filter = k; sel = 0; render(); }); f.appendChild(b); }
+      for (const [k, t] of [['all', 'Everything'], ['day', 'Day'], ['night', 'Evening'], ['formal', 'Black tie'], ['beach', 'Beach'], ['swim', 'Swim'], ['sport', 'Sport'], ['work', 'Work'], ['sleep', 'Night things']]) { if (k !== 'all' && !list().some(o => (o.for || []).includes(k))) continue; const b = el('button', 'chip' + (filter === k ? ' on' : ''), t); b.type = 'button'; b.addEventListener('click', () => { filter = k; sel = 0; render(); }); f.appendChild(b); }
       right.appendChild(f);
       const L = div('gl-list'), items = shown();
-      items.forEach((o, k) => { const b = el('button', 'gl-row' + (k === sel ? ' on' : ''), `${swatches(o)}<span><b>${esc(cap(o.name))}</b><small>${esc(o.desc || '')}</small></span><em>${o.id === me.outfit && mine ? 'wearing' : o.look ? 'your look' : ''}</em>`); b.type = 'button'; b.addEventListener('click', () => { sel = k; render(); }); b.addEventListener('dblclick', () => wear(o)); L.appendChild(b); });
+      let g0 = -1; items.forEach((o, k) => { if (filter === 'all' && groupOf(o) !== g0) { g0 = groupOf(o); const h = el('h4', 'gl-group', esc(GROUPS[g0][1])); L.appendChild(h); }
+        const tag = o.id === me.outfit && mine ? 'wearing' : o.look ? 'your look' : !inSeason(o) ? (o.season === 'winter' ? 'for winter' : 'for summer') : '';
+        const b = el('button', 'gl-row' + (k === sel ? ' on' : '') + (inSeason(o) ? '' : ' off'), `${swatches(o)}<span><b>${esc(cap(o.name))}</b><small>${esc(o.desc || '')}</small></span><em>${tag}</em>`); b.type = 'button'; b.addEventListener('click', () => { sel = k; render(); }); b.addEventListener('dblclick', () => wear(o)); L.appendChild(b); });
       right.appendChild(L);
       const w = el('button', 'btn primary', esc(D.studio?.wear || 'Wear this')); w.type = 'button'; w.addEventListener('click', () => { const o = current(); if (o) wear(o); }); acts.appendChild(w);
       if (mine) { const e = el('button', 'btn', 'Change something'); e.type = 'button'; e.addEventListener('click', () => { const o = current(); startAtelier(o); tab = 'atelier'; render(); }); acts.appendChild(e); }
@@ -219,19 +232,20 @@ export function makeGlam(G) {
       // what kind of look
       const sil = div('chips'); for (const [k, t] of [...(sex === 'f' ? [['dress', 'A dress']] : []), ['sep', sex === 'f' ? 'Separates' : 'Shirt & trousers'], ['swim', 'Swimwear']]) { const b = el('button', 'chip' + (s.sil === k ? ' on' : ''), t); b.type = 'button'; b.addEventListener('click', () => { s.sil = k; if (k === 'dress') s.dress ||= { cut: 'sundress', len: 'knee', c: '#c8dcee', neck: '', sleeves: '' }; if (k === 'swim') s.swim ||= { kind: sex === 'f' ? 'bikini' : 'trunks', c: '#1f2e52' }; if (k === 'sep') { s.top ||= { id: sex === 'm' ? 'shirt' : 'blouse', c: '#fbf6ec' }; s.bottom ||= { id: sex === 'm' ? 'trousers' : 'skirt', c: '#1f2e52' }; } slot = null; s.tags = null; render(); }); sil.appendChild(b); }
       wrap.appendChild(sil);
-      const slots = s.sil === 'dress' ? [['dress', 'The dress'], ['outer', 'Over it'], ['shoes', 'Shoes'], ['jewels', 'Jewellery'], ['bag', 'Bag']] : s.sil === 'swim' ? [['swim', sex === 'f' ? 'Swimwear' : 'Swim shorts'], ['outer', 'Over it'], ['shoes', 'Shoes'], ['jewels', 'Jewellery'], ['bag', 'Bag']] : [['top', 'Top'], ['bottom', sex === 'f' ? 'Skirt or trousers' : 'Trousers'], ['outer', 'Jacket or coat'], ['shoes', 'Shoes'], ['jewels', sex === 'f' ? 'Jewellery' : 'Tie & watch'], ['bag', 'Bag']];
+      const slots = [...(s.sil === 'dress' ? [['dress', 'The dress'], ['outer', 'Over it']] : s.sil === 'swim' ? [['swim', sex === 'f' ? 'Swimwear' : 'Swim shorts'], ['outer', 'Over it']] : [['top', 'Top'], ['bottom', sex === 'f' ? 'Skirt or trousers' : 'Trousers'], ['outer', 'Jacket or coat']]), ['shoes', 'Shoes'], ['hat', 'Hat'], ['jewels', s.sil === 'sep' && sex === 'm' ? 'Tie & watch' : 'Jewellery'], ['bag', 'Bag']]; s.hat ||= { id: '' };
       if (!slot || !slots.some(x => x[0] === slot)) slot = slots[0][0];
       const sl = div('gl-slots'); sl.style.marginTop = '12px'; for (const [k, t] of slots) { const b = el('button', slot === k ? 'on' : '', t); b.type = 'button'; b.addEventListener('click', () => { slot = k; render(); }); sl.appendChild(b); } wrap.appendChild(sl);
       const set = () => { s.tags = null; render(); };
       const chips = (title, list, cur, f) => { if (!list.length) return; wrap.appendChild(el('h4', '', esc(title))); const c = div('chips'); for (const it of list) { const b = el('button', 'chip' + (String(cur ?? '') === String(it[0]) ? ' on' : ''), esc(it[1])); b.type = 'button'; b.addEventListener('click', () => { f(it[0]); set(); }); c.appendChild(b); } wrap.appendChild(c); };
       const palette = (title, cur, f) => { wrap.appendChild(el('h4', '', esc(title))); const sw = div('gl-sw'); for (const [fam, cols] of D.palette || []) { const fd = div('gl-fam', `<small>${esc(fam)}</small><div></div>`); for (const [n, c] of cols) { const b = el('button', 'gl-dot' + (String(cur).toLowerCase() === c.toLowerCase() ? ' on' : '')); b.type = 'button'; b.title = n; b.setAttribute('aria-label', n); b.style.background = c; b.addEventListener('click', () => { f(c); set(); }); fd.lastChild.appendChild(b); } sw.appendChild(fd); } wrap.appendChild(sw); };
       const prints = (part) => { wrap.appendChild(el('h4', '', 'Print')); const pp = div('gl-pat'); for (const [id, n] of D.prints || []) { const b = el('button', (part.pat || 'plain') === id ? 'on' : ''); b.type = 'button'; const cv = document.createElement('canvas'); cv.width = cv.height = 80; drawSwatch(cv, part.c, id, part.patC || '#fbf6ec'); b.append(cv, el('span', '', esc(n))); b.addEventListener('click', () => { part.pat = id; if (id !== 'plain' && !part.patC) part.patC = '#fbf6ec'; set(); }); pp.appendChild(b); } wrap.appendChild(pp); if (part.pat && part.pat !== 'plain') palette('The print\'s colour', part.patC, c => { part.patC = c; }); };
-      if (slot === 'dress') { const d = s.dress; chips('Cut', forSex(PZ.dress, sex), d.cut, v => { d.cut = v; if (v === 'gown') d.len = 'long'; }); if (d.cut !== 'gown') chips('Length', PZ.len, d.len, v => { d.len = v; }); chips('Neckline', PZ.neckline, d.neck, v => { d.neck = v; }); chips('Sleeves', PZ.sleeves, d.sleeves, v => { d.sleeves = v; });
-        chips('Finish', [['matte', 'Matte'], ['sheen', 'Silk sheen'], ['sequins', 'Sequins']], d.sequins ? 'sequins' : d.sheen ? 'sheen' : 'matte', v => { d.sheen = v === 'sheen'; d.sequins = v === 'sequins'; }); palette('Colour', d.c, c => { d.c = c; }); prints(d); }
+      if (slot === 'dress') { const d = s.dress; chips('Cut', forSex(PZ.dress, sex), d.cut, v => { d.cut = v; if (LONG.has(v)) d.len = 'long'; }); if (!LONG.has(d.cut)) chips('Length', PZ.len, d.len, v => { d.len = v; }); chips('Neckline', PZ.neckline, d.neck, v => { d.neck = v; }); chips('Sleeves', PZ.sleeves, d.sleeves, v => { d.sleeves = v; });
+        chips('Finish', [['matte', 'Matte'], ['sheen', 'Silk sheen'], ['sequins', 'Sequins'], ...(PZ.texture || [])], d.sequins ? 'sequins' : d.texture || (d.sheen ? 'sheen' : 'matte'), v => { d.sheen = v === 'sheen'; d.sequins = v === 'sequins'; d.texture = ['matte', 'sheen', 'sequins'].includes(v) ? '' : v; }); chips('A detail', PZ.detail || [], d.detail || '', v => { d.detail = v; }); palette('Colour', d.c, c => { d.c = c; }); prints(d); }
       if (slot === 'top') { const t = s.top; chips('The top', forSex(PZ.top, sex), t.id, v => { t.id = v; t.neck = ''; t.sleeves = ''; }); if (sex === 'f') { chips('Neckline', PZ.neckline, t.neck, v => { t.neck = v; }); chips('Sleeves', PZ.sleeves, t.sleeves, v => { t.sleeves = v; }); } palette('Colour', t.c, c => { t.c = c; }); prints(t); }
       if (slot === 'bottom') { const b = s.bottom; chips(sex === 'f' ? 'Skirt or trousers' : 'Trousers', forSex(PZ.bottom, sex), b.id, v => { b.id = v; }); if (['skirt', 'pleated'].includes(b.id)) chips('Length', PZ.len, b.len || (b.id === 'pleated' ? 'midi' : 'knee'), v => { b.len = v; }); palette('Colour', b.c, c => { b.c = c; }); prints(b); }
-      if (slot === 'swim') { const w = s.swim; chips('Cut', forSex(PZ.swim, sex), w.kind, v => { w.kind = v; }); palette('Colour', w.c, c => { w.c = c; }); prints(w); }
+      if (slot === 'swim') { const w = s.swim; chips('Cut', forSex(PZ.swim, sex), w.kind, v => { w.kind = v; }); if (w.kind === 'onepiece') chips('Its line', PZ.swimcut || [], w.cut || '', v => { w.cut = v; }); palette('Colour', w.c, c => { w.c = c; }); prints(w); }
       if (slot === 'outer') { const o = s.outer; chips('Over it', forSex(PZ.outer, sex), o.id, v => { o.id = v; if (v && !o.c) o.c = '#c49a6a'; }); if (o.id) palette('Colour', o.c, c => { o.c = c; }); }
+      if (slot === 'hat') { const o = s.hat; chips('On the head', forSex(PZ.head || [], sex), o.id, v => { o.id = v; }); if (o.id && !['flower_crown', 'sunglasses_up'].includes(o.id)) palette('Colour', o.c || '#e8d3a0', c => { o.c = c; }); }
       if (slot === 'shoes') { const o = s.shoes; chips('Shoes', forSex(PZ.shoes, sex), o.id, v => { o.id = v; if (!o.c) o.c = '#7a5236'; }); if (o.id !== 'barefoot') palette('Colour', o.c, c => { o.c = c; }); }
       if (slot === 'jewels') { chips('Earrings', forSex(PZ.earrings, sex), s.earrings.id, v => { s.earrings.id = v; }); chips(sex === 'f' ? 'At the throat' : 'At the collar', forSex(PZ.neck, sex), s.neck.id, v => { s.neck.id = v; }); if (['scarf', 'tie', 'bow_tie', 'choker'].includes(s.neck.id)) palette('Its colour', s.neck.c, c => { s.neck.c = c; }); chips('On the wrist', forSex(PZ.wrist, sex), s.wrist.id, v => { s.wrist.id = v; }); }
       if (slot === 'bag') { const o = s.bag; chips('Bag', forSex(PZ.bag, sex), o.id, v => { o.id = v; if (!o.c) o.c = '#c8a070'; }); if (o.id && o.id !== 'basket') palette('Colour', o.c, c => { o.c = c; }); }
@@ -250,15 +264,7 @@ export function makeGlam(G) {
     ui.panel(mine ? (D.studio?.title || 'The dressing room') : `${owner.short}'s closet`, mine ? (D.studio?.sub || '') : 'Their clothes. They will notice too.', body, true);
   }
   // a little square of cloth for the print chooser
-  function drawSwatch(cv, c, pat, c2) {
-    const g = cv.getContext('2d'), W = cv.width; g.fillStyle = c || '#f2ece2'; g.fillRect(0, 0, W, W); g.fillStyle = c2;
-    if (pat === 'breton' || pat === 'stripe') for (let y = 6; y < W; y += 16) g.fillRect(0, y, W, pat === 'breton' ? 5 : 7);
-    else if (pat === 'pinstripe') for (let x = 4; x < W; x += 10) g.fillRect(x, 0, 1.4, W);
-    else if (pat === 'check') { g.globalAlpha = .45; for (let y = 0; y < W; y += 14) g.fillRect(0, y, W, 7); for (let x = 0; x < W; x += 14) g.fillRect(x, 0, 7, W); g.globalAlpha = 1; }
-    else if (pat === 'dots') { let r = 0; for (let y = 8; y < W + 8; y += 13, r++) for (let x = r % 2 ? 8 : 0; x < W + 8; x += 16) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } }
-    else if (pat === 'floral') for (let k = 0; k < 9; k++) { const x = (k % 3) * 28 + 12 + (k % 2) * 6, y = Math.floor(k / 3) * 28 + 12; g.fillStyle = '#6a9a5a'; g.beginPath(); g.ellipse(x + 6, y + 4, 4, 2, .6, 0, 7); g.fill(); g.fillStyle = c2; for (let p = 0; p < 5; p++) { const a = p / 5 * 6.28; g.beginPath(); g.arc(x + Math.cos(a) * 3.5, y + Math.sin(a) * 3.5, 3, 0, 7); g.fill(); } g.fillStyle = '#e8c04a'; g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill(); }
-    const L = g.createLinearGradient(0, 0, W, W); L.addColorStop(0, 'rgba(255,255,255,.22)'); L.addColorStop(1, 'rgba(0,0,0,.1)'); g.fillStyle = L; g.fillRect(0, 0, W, W);
-  }
+  function drawSwatch(cv, c, pat, c2) { paintSwatch(cv.getContext('2d'), cv.width, cv.height, c, pat, c2); } // WARDROBE: dress.js draws every print
 
   // ---- the vanity: a face for the day, and the hair up or down ----
   function vanity(onDone) {
