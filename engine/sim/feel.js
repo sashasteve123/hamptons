@@ -256,7 +256,7 @@ export function makeFeel(G, D) {
 
   // =============================================================== the convertible
   let CAR = null, drv = null, exits = null;
-  const DRIVE = new Set(['road', 'gravel']);
+  const DRIVE = new Set(['road', 'gravel', 'bridge']); // a road's bridge over the stream is road too (trail bridges join nothing drivable)
   function driveGrid() { if (drv) return drv; const sc = out(), solid = []; for (let y = 0; y < sc.h; y++) { const r = []; for (let x = 0; x < sc.w; x++) r.push(!DRIVE.has(sc.ground[y][x])); solid.push(r); }
     drv = { id: 'feel-drive', w: sc.w, h: sc.h, solid };
     // roads that run off the edge of the map: runs of drivable border tiles, by side
