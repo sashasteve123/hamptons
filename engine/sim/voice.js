@@ -95,7 +95,7 @@ export function makeVoice(G) {
     if (it.mood && (!fits(text, c, true) || recent(text, V.again ?? 2880))) return ''; // a thought of its own that doesn't fit, or was thought lately
     if (!it.mood && recent(text, 6) && !it.story) return ''; // the same words twice in a few minutes
     return text; }, { name: 'minds' });
-  G.on('innerShow', (text, it) => { const c = ctx(); if (it.story && c && it.scene && it.scene !== c.scene && clock.time - (it.t ?? clock.time) > 90) return ''; // a story line hours and a world away
+  G.on('innerShow', (text, it) => { const c = ctx(); if (it.story && c && ((it.scene && it.scene !== c.scene && clock.time - (it.t ?? clock.time) > 90) || clock.time - (it.t ?? clock.time) > 240)) return ''; // a story line hours and a world away (SENSE: or just hours: Monday's "the Benefit tomorrow" is not thought on Tuesday)
     if (!c || it.story) { said(text); return text; }
     const waited = now() - it.at, moved = it.scene && it.scene !== c.scene, late = clock.time - (it.t ?? clock.time);
     if (moved && (it.mood || waited > 4000)) return ''; // you went somewhere else while it waited

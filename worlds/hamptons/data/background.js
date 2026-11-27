@@ -528,6 +528,7 @@ export default [
   age: 55,
   role: "shopkeeper",
   title: "Remy's father, runs the hardware store",
+  workAt: "hardware_store", // SENSE: where they work
   personality: ["workaholic", "devout", "early_riser"],
   home: {
    scene: "calloway_cottage",
@@ -554,6 +555,7 @@ export default [
   age: 53,
   role: "local",
   title: "Remy's mother, the hymn-piano",
+  workAt: "hardware_store", // SENSE: where they work
   personality: ["devout", "musical", "homebody"],
   home: {
    scene: "calloway_cottage",
@@ -580,6 +582,7 @@ export default [
   age: 52,
   role: "local",
   title: "Tatiana's mother, a former Bolshoi dancer who drills her at dawn",
+  workAt: "barn_studio", // SENSE: where they work
   personality: ["early_riser", "ambitious", "hothead"],
   home: {
    scene: "ballet_cottage",
@@ -1352,6 +1355,7 @@ export default [
   age: 70,
   role: "shopkeeper",
   title: "the bookshop's elderly owner",
+  workAt: "bookshop", // SENSE: where they work
   personality: ["bookworm", "homebody", "kind"],
   home: {
    scene: "bookshop",
@@ -1378,6 +1382,7 @@ export default [
   age: 19,
   role: "shopkeeper",
   title: "the ice cream girl",
+  workAt: "ice_cream", // SENSE: where they work
   personality: ["social_butterfly", "foodie", "kind"],
   home: {
    scene: "dots_diner",
@@ -1404,6 +1409,7 @@ export default [
   age: 44,
   role: "shopkeeper",
   title: "the florist",
+  workAt: "florist", // SENSE: where they work
   personality: ["early_riser", "artistic"],
   home: {
    scene: "florist",
@@ -1430,6 +1436,7 @@ export default [
   age: 62,
   role: "shopkeeper",
   title: "the pharmacist who knows everyone's prescriptions",
+  workAt: "pharmacy", // SENSE: where they work
   personality: ["early_riser", "kind"],
   home: {
    scene: "pharmacy",
@@ -1456,6 +1463,7 @@ export default [
   age: 66,
   role: "local",
   title: "the cinema projectionist",
+  workAt: "cinema", // SENSE: where they work
   personality: ["loner", "night_owl"],
   home: {
    scene: "cinema",
@@ -1950,6 +1958,7 @@ export default [
   age: 45,
   role: "local",
   title: "the casting director",
+  workAt: "model_studio", // SENSE: where they work
   personality: ["snob", "workaholic", "gossip"],
   home: {
    scene: "model_house",
@@ -2105,7 +2114,8 @@ export default [
   short: "Kenji",
   age: 22,
   role: "refugee",
-  title: "a young adult from the refugee motel",
+  title: "from the refugee motel, waiting tables at Le Bleu",
+  workAt: "le_bleu", // SENSE: where he works
   personality: ["workaholic", "romantic"],
   home: {
    scene: "motel",
@@ -2131,7 +2141,8 @@ export default [
   short: "Alma",
   age: 21,
   role: "refugee",
-  title: "a young adult from the refugee motel",
+  title: "from the refugee motel, behind the counter at Café Lila",
+  workAt: "cafe_lila", // SENSE: where she works
   personality: ["kind", "homebody"],
   home: {
    scene: "motel",

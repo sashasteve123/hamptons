@@ -229,7 +229,8 @@ export function makeDrama(G) {
     const want = code.want || code, key = sceneId + ':' + clock.dayIndex(); if (S().coded[key]) return; S().coded[key] = 1;
     const o = G.outfitOf(m), tags = o?.for || [], white = (o?.layers || []).filter(l => l.c).every(l => lum(l.c) > .78);
     const ok = want === 'white' ? white : [].concat(want).some(w => tags.includes(w)), L = C.lines || {};
-    const near = G.peopleHere().filter(p => p !== m && Math.hypot(p.x - m.x, p.y - m.y) < 120), who = near[0];
+    const near = G.peopleHere().filter(p => p !== m && Math.hypot(p.x - m.x, p.y - m.y) < 120 && p.pose !== 'sleep' && !p.extra && (p.def?.age ?? 30) >= 16 && !/work|cook|sleep/.test(G.routineNow?.(p)?.act || '')), who = near[0]; // SENSE: someone awake, a guest, not the staff on shift
+    if (!who) { delete S().coded[key]; return; } // nobody to notice yet: the next arrival can be
     const pool = [].concat(ok ? (L[want + 'Yes'] || L.yes) : (L[want + 'No'] || L.no) || []), said = (S().codeSaid ||= []), fresh = pool.filter(t => !said.includes(t)), line = pick(fresh.length ? fresh : pool); if (line) { said.push(line); if (said.length > 16) said.shift(); } // TALK: not the same remark from two people in one evening
     setTimeout(() => { if (who) G.say(who, fill(line || '', { name: m.short })); m.mood = clamp(m.mood + (ok ? 6 : -6), 0, 100); if (who) { G.social.bump(who.id, m.id, ok ? 2 : -2, 0); G.memory?.note(who.id, ok ? 'outfit_yes' : 'outfit_no', { place: ev ? ev.name : G.placeName() }); G.emote?.(who, ok ? 'heart' : 'dots', 2200); } }, 2200);
   }

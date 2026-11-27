@@ -256,8 +256,8 @@ export default {
     worker: {
       kit: 'farm',
       routine: {
-        weekday: [[0, 'home', 'sleep'], [5.5, 'springs', 'dress'], [6.5, 'grand_dune_lawn', 'work'], [12, 'springs', 'eat'], [13, 'dune_club_pool', 'work'], [17.5, 'springs', 'stroll'], [19, 'home', 'eat'], [21.5, 'home', 'sleep']],
-        weekend: [[0, 'home', 'sleep'], [6, 'springs', 'dress'], [7, 'villa_sole_party', 'work'], [14, 'party', 'work'], [20, 'dots_diner', 'eat'], [22, 'home', 'sleep']],
+        weekday: [[0, 'home', 'sleep'], [5.5, 'home', 'dress'], [6.5, 'grand_dune_lawn', 'work'], [12, 'springs', 'eat'], [13, 'dune_club_pool', 'work'], [17.5, 'springs', 'stroll'], [19, 'home', 'eat'], [21.5, 'home', 'sleep']],
+        weekend: [[0, 'home', 'sleep'], [6, 'home', 'dress'], [7, 'villa_sole_party', 'work'], [14, 'party', 'work'], [20, 'dots_diner', 'eat'], [22, 'home', 'sleep']],
       },
       lines: {
         greet: ["Morning, {name}. Mind the hose.", "Evening. You're up late.", "Hey, {name}. We're nearly done."],
@@ -270,8 +270,8 @@ export default {
     refugee: {
       kit: 'local',
       routine: {
-        weekday: [[0, 'home', 'sleep'], [6, 'motel', 'dress'], [7.5, 'dune_club_lobby', 'work'], [15, 'motel', 'sit'], [17, 'main_street', 'stroll'], [19, 'motel', 'eat'], [22, 'motel', 'sleep']],
-        weekend: [[0, 'home', 'sleep'], [8, 'motel', 'dress'], [10, 'church', 'sit'], [13, 'main_street', 'work'], [18, 'wharf', 'sit'], [21, 'motel', 'smoke']],
+        weekday: [[0, 'home', 'sleep'], [6, 'home', 'dress'], [7.5, 'dune_club_lobby', 'work'], [15, 'motel', 'sit'], [17, 'main_street', 'stroll'], [19, 'motel', 'eat'], [22, 'home', 'sleep']],
+        weekend: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [10, 'church', 'sit'], [13, 'main_street', 'work'], [18, 'wharf', 'sit'], [21, 'motel', 'smoke'], [23, 'home', 'sleep']],
       },
       lines: {
         greet: ["Hello. Is this seat taken? I mean, anywhere?", "You're from here. I can tell. You look rested.", "Hi, {name}. We lost the apartment. We kept the plates."],
@@ -562,7 +562,7 @@ export default {
     },
     beach: {
       f: [
-        { id: 'be_f_swim', name: 'a striped one-piece and a straw hat', desc: 'Breton-striped swimsuit, a straw hat, a towel with the Grand Dune crest stolen from a hotel.', for: ['swim', 'beach', 'day'], season: 'summer',
+        { id: 'be_f_swim', name: 'a striped one-piece and a straw hat', desc: 'Breton-striped swimsuit, a straw hat, a towel with the Grand Dune crest stolen from a hotel.', for: ['swim', 'beach'], season: 'summer',
           layers: [{ k: 'swimsuit', c: '#f2ebe0', pat: 'breton', patC: '#27344f' }, { k: 'head', type: 'sunhat', c: '#d8c08a' }, { k: 'shoes', type: 'flipflops', c: '#d9c7a8' }] },
         { id: 'be_f_day', name: 'a kaftan and flip-flops', desc: 'A loose cotton kaftan, flip-flops, a paperback.', for: ['day', 'night'], season: 'summer',
           layers: [{ k: 'dress', cut: 'kaftan', len: 'long', c: '#cfdcea' }, { k: 'shoes', type: 'flipflops', c: '#d9c7a8' }, { k: 'hand', type: 'book', c: '#8a5a38' }] },
@@ -576,7 +576,7 @@ export default {
           layers: [{ k: 'swimsuit', cuts: ['highcut', 'square', 'halter', 'bandeau', 'plunge'], vary: 'swim_f', pats: [null, null, 'stripe', 'check'], patVary: 'print' }, { k: 'head', type: 'sunhat', vary: 'straw', opt: .45 }, { k: 'shoes', type: 'barefoot' }] },
       ],
       m: [
-        { id: 'be_m_swim', name: 'faded board shorts and bare shoulders', desc: 'Faded board shorts, a salt-crusted wetsuit top tied at the waist, zinc on the nose.', for: ['swim', 'beach', 'day'], season: 'summer',
+        { id: 'be_m_swim', name: 'faded board shorts and bare shoulders', desc: 'Faded board shorts, a salt-crusted wetsuit top tied at the waist, zinc on the nose.', for: ['swim', 'beach'], season: 'summer',
           layers: [{ k: 'bottom', type: 'swim_shorts', c: '#6a9ac4' }, { k: 'shoes', type: 'flipflops', c: '#8a6a4a' }] },
         { id: 'be_m_day', name: 'a faded tee and cut-offs', desc: 'A tee from a bar that burned down, canvas cut-offs, flip-flops.', for: ['day', 'night'], season: 'summer',
           layers: [{ k: 'top', type: 'tee', c: '#e8e2d6' }, { k: 'bottom', type: 'cutoffs', c: '#7a97b8' }, { k: 'shoes', type: 'flipflops', c: '#8a6a4a' }] },

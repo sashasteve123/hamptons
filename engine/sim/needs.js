@@ -118,7 +118,7 @@ export function makeNeeds(G) {
     const s = S(), from = s.t ?? clock.time, gap = clock.time - from; if (gap < 30) return; s.t = clock.time;
     const steps = Math.min(96, Math.floor(gap / 30)), save = G.state.time;
     for (let i = steps; i > 0; i--) { G.state.time = save - i * 30; const h = clock.hour();
-      for (const p of people()) { if (p.playing) continue; const r = routineNow(p, clock); apply(p, .5, r.act === 'party' ? 'dance' : r.act, true, r.act === 'sleep' ? 'sleep' : ['sit', 'eat', 'read', 'lounge'].includes(r.act) ? 'sit' : 'stand', r.place === 'home' ? 0 : 2, h); } }
+      for (const p of people()) { if (p.playing) continue; const r = routineNow(p, clock); apply(p, .5, r.act === 'party' ? 'dance' : r.act === 'dress' ? 'wash' : r.act, true, /* SENSE: getting dressed is when they wash: after a skip the whole town doesn't run a bath at once */ r.act === 'sleep' ? 'sleep' : ['sit', 'eat', 'read', 'lounge'].includes(r.act) ? 'sit' : 'stand', r.place === 'home' ? 0 : 2, h); } }
     G.state.time = save; for (const p of people()) if (!p.playing) p.mind = null;
     if (clock.dayIndex() !== s.day) { s.day = clock.dayIndex(); payday(); }
     store();
