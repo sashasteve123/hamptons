@@ -43,7 +43,7 @@ export function makeFriends(G) {
     if (f >= NEED.friend) return 2;
     return R.met || M.met ? 1 : 0; }
   const hurtOf = npc => { const A = S().arc[pk(me()?.id || '', npc.id)]; return A?.hurt && A.hurt.by === me()?.id ? A.hurt : null; };
-  function word(npc, m = me()) { const st = stage(npc, m); if (st < 2) return ''; return (D.stages?.[st] || '') + (hurtOf(npc) ? D.hurt || ', but hurt' : ''); }
+  function word(npc, m = me()) { const st = stage(npc, m); if (st < 2) return ''; const old = st === 2 && (peek(npc.id, m.id).years || peek(m.id, npc.id).years) && D.oldFriends; return (old || D.stages?.[st] || '') + (hurtOf(npc) ? D.hurt || ', but hurt' : ''); }
   // for the People panel: [label, kind] once you're friends (romance and rivalry speak first there)
   function standing(p) { const st = stage(p); if (st < 2) return null; return [word(p), 'friends']; }
   const bests = (m = me()) => Object.values(G.people).filter(p => p !== m && stage(p, m) === 4);
