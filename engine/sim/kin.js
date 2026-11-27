@@ -103,21 +103,49 @@ export function makeKin(G) {
   const TABLES = new Map();
   function seatsOf(d) { const k = d.scene + '#' + (d.table || ''); if (TABLES.has(k)) return TABLES.get(k); const sc = G.scene(d.scene); if (!sc) return [];
     const o = sc.objects.filter(q => q.kind === 'furniture' && q.t === 'dining_table' && (!d.table || q.f.id === d.table)).sort((a, b) => (b.f.w || 1) - (a.f.w || 1))[0]; if (!o) { TABLES.set(k, []); return []; }
-    const f = o.f, w = f.w || 1, dd = f.d || 1, out = [], ok = (x, y) => sc.solid[y]?.[x] === false;
-    for (let x = f.x; x < f.x + w; x++) if (ok(x, f.y - 1)) out.push({ x, y: f.y - 1, face: 'down', far: true }); // the far side faces the room (and you)
-    for (let y = f.y; y < f.y + dd; y++) { if (ok(f.x - 1, y)) out.push({ x: f.x - 1, y, face: 'right' }); if (ok(f.x + w, y)) out.push({ x: f.x + w, y, face: 'left' }); }
-    for (let x = f.x; x < f.x + w; x++) if (ok(x, f.y + dd)) out.push({ x, y: f.y + dd, face: 'up' });
+    // only the chairs the table really has: its far side (facing the room, and you) and its near side; nobody at the ends
+    // (a dining table draws no end chairs), the middle of each side first, so the head of the family sits at the centre
+    const f = o.f, w = f.w || 1, dd = f.d || 1, out = [], ok = (x, y) => sc.solid[y]?.[x] === false, mid = f.x + (w - 1) / 2;
+    const side = (y, face, far) => { const xs = []; for (let x = f.x; x < f.x + w; x++) if (ok(x, y)) xs.push(x); xs.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b); for (const x of xs) out.push({ x, y, face, far }); };
+    side(f.y - 1, 'down', true); side(f.y + dd, 'up', false);
     const r = out.map(s => ({ ...s, obj: o })); r.obj = o; TABLES.set(k, r); return r; }
-  // who sits down tonight: the family that's here on the East End, the sons and daughters, and this week's guests
+  // who sits down tonight: the family that's here on the East End, the sons and daughters, and this week's guests, as many as
+  // there are chairs (one kept free for you; guests are the first to go when it's a small table)
   function dinersOf(d) { const wk = week(), m = me();
     const g = (d.guests || []).filter(id => strHash(id + ':' + wk + d.id) % 10 < (d.guestOdds ?? 6));
-    return [...(d.family || []), ...(d.host || []), ...g].map(P).filter(p => p && p !== m); }
+    const all = [...(d.family || []), ...(d.host || []), ...g].map(P).filter(p => p && p !== m);
+    return all.slice(0, Math.max(0, seatsOf(d).length - 1)); }
+  // the table is the family's tonight: anyone else whose day would put them at it goes somewhere else (staff to the walls)
+  const STAFF = new Set(D.staffRoles || ['housekeeper', 'staff_hotel', 'waitress', 'chef', 'bartender', 'worker']);
+  function clearTable(p) {
+    if (p.playing || p.hold || p.follow || !p.goal || p.goal.place === 'kin') return;
+    for (const d of DIN) { if (!dinnerOn(d) || p.goal.scene !== d.scene || dinersOf(d).includes(p)) continue;
+      const o = seatsOf(d).obj; if (!o) continue; const f = o.f, gx = p.goal.x, gy = p.goal.y;
+      if (gx < f.x - 2 || gx > f.x + (f.w || 1) + 1 || gy < f.y - 2 || gy > f.y + (f.d || 1) + 1) continue; // nowhere near the table: their own business
+      let g = null;
+      if (STAFF.has(p.def.role)) { const F = floorOf(d.scene), room = G.scene(d.scene)?.roomAt?.[f.y]?.[f.x], sc = G.scene(d.scene);
+        const wall = F?.tiles.filter(([x, y]) => sc.roomAt?.[y]?.[x] === room && (x < f.x - 2 || x > f.x + (f.w || 1) + 1 || y < f.y - 2 || y > f.y + (f.d || 1) + 1) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => sc.solid[y + dy]?.[x + dx] !== false));
+        if (wall?.length) { const t = wall[strHash(p.id) % wall.length]; g = { scene: d.scene, x: t[0], y: t[1], pose: 'stand', place: 'kin_wall', act: 'wait' }; } }
+      if (!g) g = G.life.spotFor(p, 'home', 'sit');
+      if (g) { p.goal = { ...g, act: g.act || 'sit' }; p.goalKey = 'kin:away:' + d.id; go(p, g, 'kin:away:' + d.id); }
+      return; }
+  }
+  G.on('decided', p => { try { clearTable(p); } catch (e) { console.warn('kin', e); } }, { name: 'kin:table' });
   function dinnerSeat(d, p) { const list = dinersOf(d), i = list.indexOf(p); if (i < 0) return null; const seats = seatsOf(d); return seats[i] || null; }
   const dinnerFor = id => DIN.find(d => dinnerOn(d) && dinersOf(d).some(p => p.id === id)) || null;
 
   // ---- steering: dinners first, then visits (only people with nothing better to do: no plan with you, not held) ----
+  // on their way to a goal: walk out by the door if you can see them go, else be on the way (and arrive by the door you're watching)
+  function go(p, g, key) {
+    if (p.scene !== g.scene) {
+      if (p.scene && p.scene === G.here()) { const route = G.routeTo?.(p.scene, g.scene); if (route?.length) { p.route = route; p.path = null; p.pose = 'stand'; return; } }
+      if (g.scene === G.here()) { const e = G.entranceTo?.(g.scene); if (e) { p.scene = g.scene; p.x = (e[0] + .5) * TS; p.y = (e[1] + .5) * TS + 4; p.pose = 'stand'; p.path = null; p.route = null; p.moving = false; p.transitUntil = 0; return; } }
+      p.scene = null; p.route = null; p.path = null; p.transitUntil = clock.time + 4 + strHash(p.id + key) % 12;
+    } else { p.path = null; if (p.pose === 'sit' && g.pose !== 'sit') p.pose = 'stand'; }
+  }
   function steer(p, force) {
     if (!free(p)) return false;
+    if (p.goalKey?.startsWith('kin:away:') && p.goal) { const d0 = DIN.find(x => 'kin:away:' + x.id === p.goalKey); if (d0 && dinnerOn(d0)) return true; } // sent away from the family's table: stays away until dinner's over
     let g = null;
     const d = dinnerFor(p.id); if (d && !S().din[dinKey(d) + ':done']) { const s = dinnerSeat(d, p); if (s) g = { scene: d.scene, x: s.x, y: s.y, pose: 'sit', face: s.face, act: 'eat', place: 'kin', where: d.where || d.name, far: !!s.far, key: `kin:d:${d.id}:${s.x},${s.y}` }; }
     if (!g) { const v = visitOf(p.id) || visitHosting(p.id); if (v && !(v.host === p.id && G.work?.onShift?.(p))) { g = visitGoal(v, p); if (g) g.where = v.where || G.household?.(g.scene) || ''; } }
@@ -125,11 +153,7 @@ export function makeKin(G) {
     const key = g.key; if (!force && p.goalKey === key && p.goal) return true;
     p.goalKey = key; p.goal = { scene: g.scene, x: g.x, y: g.y, pose: g.pose, face: g.face, act: g.act || 'sit', place: g.place, far: g.far, bed: g.bed };
     p.mind = { r: { place: 'kin', act: g.act }, why: { kind: 'family', place: g.where || 'home' }, key, hk: '', wx: G.state.weather, at: clock.time, until: clock.time + 30, s: 99 };
-    if (p.scene !== g.scene) {
-      if (p.scene && p.scene === G.here()) { const route = G.routeTo?.(p.scene, g.scene); if (route?.length) { p.route = route; p.path = null; p.pose = 'stand'; return true; } }
-      if (g.scene === G.here()) { const e = G.entranceTo?.(g.scene); if (e) { p.scene = g.scene; p.x = (e[0] + .5) * TS; p.y = (e[1] + .5) * TS + 4; p.pose = 'stand'; p.path = null; p.route = null; p.moving = false; p.transitUntil = 0; return true; } }
-      p.scene = null; p.route = null; p.path = null; p.transitUntil = clock.time + 4 + strHash(p.id + key) % 12;
-    } else p.path = null;
+    go(p, g, key);
     return true;
   }
   G.on('decide', (p, force) => steer(p, force), { priority: 9, name: 'kin' });
@@ -176,14 +200,21 @@ export function makeKin(G) {
       poses: cast.map(() => 'sit'), faces: cast.map(p => p.goal?.face || p.face),
       onEnd: ({ watched }) => { S().din[dinKey(d)] = 1; if (watched) { G.own?.note?.('dinner', { place: d.short || d.name, who: (d.host || []).find(id => id !== m.id) || null }); for (const id of d.host || []) if (id !== m.id && P(id)) G.memory?.note(id, 'sat_in', { place: d.short || d.name }); if (!ctx.chosen && d.inner) setTimeout(() => G.ui.inner(fillV(d.inner, vars)), 1500); } } };
     const seats = seatsOf(d), o = seats.obj; const at = o ? [o.f.x + Math.floor((o.f.w || 1) / 2), o.f.y + (o.f.d || 1)] : null;
-    const ok = G.drama.stage(v, { at: at || undefined, targets: cast.map(p => [p.goal?.x ?? Math.round(p.x / TS), p.goal?.y ?? Math.round(p.y / TS)]) });
-    if (ok) { S().din[dinKey(d)] = 1; G.calm?.did?.('scene', 20000); }
+    // the camera takes in the whole table, both rows of chairs and every head (narrower screens: further out)
+    if (o) v.frame = () => { const W = (o.f.w || 1) * TS, D2 = (o.f.d || 1) * TS, vw = G.view?.VW || 360;
+      return { x: o.x + W / 2, y: o.y - D2 / 2 - 8, zoom: clamp(Math.min(vw / (W + 2.5 * TS), 225 * .78 / (D2 + 70)), .8, 1.75) }; };
+    // everyone to their own chair first (someone may have been drawn off to say hello), then the scene, seated where they are
+    for (const p of cast) if (p.goal?.place !== 'kin') { p.approach = 0; p.goalKey = null; steer(p, true); }
+    const seatOf = cast.map(p => dinnerSeat(d, p));
+    const ok = G.drama.stage(v, { at: at || undefined, targets: cast.map((p, i) => seatOf[i] ? [seatOf[i].x, seatOf[i].y] : [Math.round(p.x / TS), Math.round(p.y / TS)]) });
+    if (ok) { S().din[dinKey(d)] = 1; G.calm?.did?.('scene', 20000); cast.forEach((p, i) => { if (seatOf[i] && p.goal) { p.goal.far = !!seatOf[i].far; p.goal.face = seatOf[i].face; } }); }
     return ok;
   }
   function dinnerTick() {
     const m = me(); if (!m || G.ui.blocking() || G.drama.live?.()) return;
     for (const d of DIN) { if (!dinnerOn(d) || S().din[dinKey(d)]) continue;
       if (G.here() !== d.scene) continue;
+      G.calm?.did?.('scene', 2500); // the family sitting down: no other scene or knock breaks in on it while you're in the room
       const f = forced('din:' + d.id), since = f ? clock.time - (S().force['din:' + d.id + ':at'] ?? clock.time) : (clock.hour() - d.at) * 60;
       if (since < (d.settle ?? 9)) continue; // a few minutes for them to come in and sit down
       const all = dinersOf(d), seated = all.filter(p => p.scene === G.here() && p.pose === 'sit').length;

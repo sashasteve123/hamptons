@@ -1396,8 +1396,12 @@ already in it; everyone else is a letter.
   If you're there: a line as they arrive (inner voice) and now and then a word between them (`lines`, soft-gated by
   `G.calm` 'overheard'). If they came to see you and you were out: a note (`left`).
 - **Family dinners** (`dinners`: the scene, the table, weekdays and hours, `family`, `host` (the cast whose family it is),
-  this week's `guests` by a hash): the same `decide` claim seats everyone at the family's own dining table (the far side,
-  which faces the room, first; `seatsOf`). With most of the table seated (`quorum`, or 25 minutes in) and you in the room,
+  this week's `guests` by a hash, only as many as the table has chairs, one kept for you): the same `decide` claim seats
+  everyone on the chairs the table really has (`seatsOf`: its far side, facing the room, then its near side, the middle of each
+  side first; nobody at the ends, which have no chairs). Anyone else whose day would bring them to the table goes home instead,
+  staff to the walls (`clearTable`, the `decided` hook), and stays away until dinner is over. When the scene starts everyone is
+  sent to their own chair first, and the camera frames the whole table and every head (`v.frame`: narrower screens further
+  out). With most of the table seated (`quorum`, or 25 minutes in) and you in the room,
   the dinner plays as a scene through `G.drama.stage` with the diners seated where they are: "Sit down with them" (or
   "Take your place", if it's your family) puts you on a free chair, then the week's `beats` (spoken only by whoever is
   there), then a moment to step in (`step`, or `as[<you>].step` when you are the son or daughter of the house): each
@@ -1477,12 +1481,14 @@ already in it; everyone else is a letter.
 - Saved in `state.under = { last, lastWho, said, quiet, sil, vis, shells }`. `G.under.debug` (`almost()`, `silence()`,
   `quiet()`, `reset()`) for tests.
 
-Hooks: `decide` KIN 9; `talk` KIN 47 and OWN 46 (never claim); `talkMenu` KIN 7 (the approval line), OWN 6 (confide, asked);
+Hooks: `decide` KIN 9, `decided` KIN (the family's table kept clear); `talk` KIN 47 and OWN 46 (never claim); `talkMenu` KIN 7 (the approval line), OWN 6 (confide, asked);
 `greet` KIN −20; `remembered` OWN; `tick` all three; `now` KIN and OWN; `diary` KIN; `journal` (new: a filter of tabs
 `[{ k, t, sub, draw(pane) }]`, in `ui.openNotes`) OWN; `draw`, `act` 27, `hint` 36, `hush` 3, `bubble` 2, `sound` 2 THE
 UNDERCURRENT. Marked edits: game.js (the three modules, a DEEP block), ui.js (the `journal` tabs; `sender(n)` for a letter
 from away, headed "A letter"; a letter's own answers), people.js `seatFit` (a diner whose goal is `far` sits at the far edge
-of a dining table from the floor behind it: a goal can't be inside the table).
+of a dining table from the floor behind it: a goal can't be inside the table; and its frames map is rebuilt when restyle.js
+lays out the sheet's own cells, so a figure first drawn before that no longer sits as the stand-in, legs and all), drama.js
+`play()` (a scene's own `frame()`: where the camera leans in and how far).
 Play-test: `node tools/tests/deep.mjs [port] [outDir]` (a letter and a visit, four people a day each with their diary, the
 anniversary, a family dinner; screenshots `deep-*`).
 <!-- ==== /DEEP ==== -->

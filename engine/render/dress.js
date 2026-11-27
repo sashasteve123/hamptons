@@ -748,6 +748,9 @@ function frill(g, c, [a, m, b], d, u, L0) {
 // a big bow, flowers, a beanie, sunglasses pushed up.
 const HATC = { sunhat: '#e8d3a0', boater: '#ead9a8', panama: '#efe4c8', fedora: '#8a7a68', trilby: '#6a5e54', cap: '#1f2e52', visor: '#f6f2ea', scarf: '#c9617a', headscarf: '#c9617a', headband: '#1d1a1c', beret: '#1d1a1c', bucket: '#efe8da', cloche: '#d8c8a8', turban: '#f2ece0', bow: '#1d1a1c', flower_crown: '#f4a0b8', beanie: '#c8b8a0', sunglasses_up: '#2a2220' };
 const STRAW = new Set(['sunhat', 'boater', 'panama']);
+// a hat for outdoors comes off indoors (a sun hat at a dinner table, a cap at the bar); scarves, headbands and crowns stay
+const OUT_HATS = new Set(['sunhat', 'boater', 'panama', 'fedora', 'trilby', 'bucket', 'cap', 'visor', 'beanie', 'beret']);
+export const hatsOff = (layers, indoors) => !indoors || !layers.some(l => l.k === 'head' && OUT_HATS.has(l.type)) ? layers : layers.filter(l => !(l.k === 'head' && OUT_HATS.has(l.type)));
 export function drawHat(g, h, cx, T, hw, u, dir, portrait) {
   if (!h) return; const t = h.t, c = h.c || HATC[t] || '#e8d8b0', side = dir === 'side', back = dir === 'back', dk = lum(c) < .3, straw = STRAW.has(t) && !h.c || ['#e8d3a0', '#ead9a8', '#efe4c8'].includes(h.c);
   const fill = (path, col, x0, x1, opts = {}) => { cloth(g, path, col, x0, x1, { lw: .22 * u, ...opts }); };

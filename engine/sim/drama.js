@@ -144,7 +144,7 @@ export function makeDrama(G) {
     if (live.wait) return; // waiting for you to choose
     cast.forEach((p, i) => { if (v.faces?.[i]) { p.face = v.faces[i]; return; } if (cast.length < 2 || p.gone) return; const o = cast.find(q => q !== p && !q.gone) || p; if (o === p) return; p.face = Math.abs(o.x - p.x) > Math.abs(o.y - p.y) ? (o.x > p.x ? 'right' : 'left') : (o.y > p.y ? 'down' : 'up'); });
     const dm = Math.hypot(m.x - sx, m.y - sy); if (dm < 10 * TS) live.watched = true; // within sight at any point: you saw it
-    if (!live.leaned && !live.quiet && dm < 8 * TS) { if (!v.gen || G.hooks?.filter('leanIn', true, live) !== false) { live.leaned = true; G.moment(sx, sy - 20, (v.beats.length - Math.max(0, live.i) + 1) * 3400, 1.75); } else live.quiet = true; } // CALM SCREEN: the camera only for scenes that touch you (a quiet one plays out in place)
+    if (!live.leaned && !live.quiet && dm < 8 * TS) { if (!v.gen || G.hooks?.filter('leanIn', true, live) !== false) { live.leaned = true; const fr = typeof v.frame === 'function' ? v.frame() : null; /* DEEP: a scene that frames itself (a whole dinner table in view) */ G.moment(fr?.x ?? sx, fr?.y ?? sy - 20, (v.beats.length - Math.max(0, live.i) + 1) * 3400, fr?.zoom ?? 1.75); } else live.quiet = true; } // CALM SCREEN: the camera only for scenes that touch you (a quiet one plays out in place)
     if (now() < live.next) return;
     live.i++; const b = v.beats[live.i];
     if (!b) { end(true); return; }
