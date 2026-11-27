@@ -208,7 +208,7 @@ export function makeLife(G) {
 // ---- drawing a person: the restyled painted figure, or the vector one while it loads ----
 export function makeDrawer(G) {
   const frameMaps = new Map();
-  const frames = src => { let m = frameMaps.get(src.name); if (!m) { m = {}; for (const f of src.meta.walk.frames) m[f.key] = f; frameMaps.set(src.name, m); } return m; };
+  const frames = src => { let m = frameMaps.get(src.name); const n = src.meta.walk.frames.length; if (!m || m._n !== n) { m = {}; for (const f of src.meta.walk.frames) m[f.key] = f; Object.defineProperty(m, '_n', { value: n }); frameMaps.set(src.name, m); } return m; }; // DEEP: rebuilt when restyle.js lays out the sheet's own cells (seat:*, gait:*...), which it adds to the frames after a first draw may have cached them: a seated-from-the-front figure was drawn as the stand-in (legs and all) for ever
   return function draw(ctx, p, time) {
     const o = currentOutfit(p), src = G.srcs.get(p.src), ready = src && src.ready;
     if (!ready) { if (src === undefined) G.loadSource(p.src); drawVector(ctx, { look: p.def.look, layers: o?.layers || [], hairStyle: p.def.look?.hairStyle, makeup: p.makeup, wet: p.wet }, p.x, p.y, p.face, p.step, p.moving, p.pose === 'sleep' ? 'lie' : p.pose, { time }); return; }

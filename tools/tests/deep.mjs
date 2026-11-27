@@ -97,7 +97,7 @@ for (const x of await p.$$('.acts button')) if (/\$40/.test(await x.textContent(
 await wait(500); const lm1 = await ev(() => __game.me().money); check(lm1 === lm0 - 40, `forty dollars home (${lm0} -> ${lm1})`); await closeAll();
 await goDay(2, 11.85); await toTable('dunn'); await wait(500);
 const din = await ev(() => { const G = __game; return G.kin.debug.diners('dunn'); }); console.log('  at the farm table:', din.join(', '));
-for (let i = 0; i < 40; i++) { await wait(1000); const b2 = await buttons(); if (b2.length) { console.log('   ·', b2.join(' | ')); if (b2.some(t => /Fix the ceiling/.test(t))) { await pick(/Fix the ceiling/); break; } await pick(/Take your place|Sit down|Let it ring|Not this time|Keep it to yourself/); } }
+for (let i = 0; i < 40; i++) { await wait(1000); const b2 = await buttons(); if (b2.length) { console.log('   ·', b2.join(' | ')); if (b2.some(t => /Fix the ceiling/.test(t))) { await pick(/Fix the ceiling/); break; } await pick(/Take your place|Sit down|Let it ring|Not this time|Keep it to yourself|Leave them to it/); } }
 await wait(6000); await shot('farm'); await saidLog('lunch at the farm'); check(await ev(() => !!__game.state.kin.din[`dunn:${__game.clock.dayIndex()}`]), 'lunch at the farm played as a scene');
 await pass(60, 30); await goDay(2, 13.5); await putAt('bookshop'); await pass(200, 40);
 console.log('  on his mind:', (await ev(() => __game.own.worries('luke'))).join(' | ')); check((await ev(() => __game.own.worries('luke'))).some(t => /owed|bank|\$/.test(t)), 'Luke: the money on his mind (the farm\'s debt)'); await innerLog('Luke, Wednesday'); await goDay(3, 6.5); await diary('luke', 'Luke'); await openDiary('diary-luke');
@@ -153,7 +153,7 @@ await innerLog('Lola, Monday'); await goDay(8, 6.5); await diary('lola', 'Lola')
 console.log('\n== 4. Sunday: Maman\'s question at lunch; dinner at Grand Dune ==');
 await ev(() => { const G = __game; G.switchTo('isla'); G.setSeason(null); }); // the next Sunday: autumn (Labor Day was last week)
 await wait(1500); console.log('  ' + await goDay(13, 12.8)); await toTable('moreau');
-for (let i = 0; i < 45; i++) { await wait(1000); const b2 = await buttons(); if (b2.length) { console.log('   ·', b2.join(' | ')); if (b2.some(t => /saint|Papa until/.test(t))) { await shot('moreau'); await pick(/Talk about the ankle|saint/); break; } await pick(/Take your place|Sit down|Let it ring|Not this time|Keep it to yourself/); } }
+for (let i = 0; i < 45; i++) { await wait(1000); const b2 = await buttons(); if (b2.length) { console.log('   ·', b2.join(' | ')); if (b2.some(t => /saint|Papa until/.test(t))) { await shot('moreau'); await pick(/Talk about the ankle|saint/); break; } await pick(/Take your place|Sit down|Let it ring|Not this time|Keep it to yourself|Leave them to it/); } }
 await wait(6000); await saidLog('Sunday lunch');
 await ev(() => { const G = __game, a = G.people.annika, m = G.me(); G.social.rel('annika', 'isla').f = 60; a.hold = 'test'; G.ui.close(); G.social.talk(a); }); await wait(900);
 const aq = await readAll(); console.log('  Annika:', aq.replace(/\n+/g, ' / ').slice(0, 200)); check(/someone/.test(aq), 'Maman asks Isla if there\'s someone');
@@ -162,7 +162,7 @@ await ev(() => { const G = __game; G.switchTo('alix'); }); await wait(1500); con
 await ev(() => { const G = __game; G.social.rel('harper', 'alix').f = 55; G.social.rel('theo', 'alix').f = 50; }); await pass(60, 30);
 const inv = await ev(() => __game.notes.box().find(n => /Sunday dinner at Grand Dune|Grandmother/.test(n.text))?.text || ''); console.log('  asked:', inv.replace(/\n/g, ' / ')); check(!!inv, 'asked to Sunday dinner at Grand Dune by a friend whose family it is');
 await goDay(13, 19.3); await put('grand_dune', 41, 10); await wait(1000);
-let stepped = false; for (let i = 0; i < 60; i++) { await wait(1000); const b2 = await buttons(); if (b2.length) { console.log('   ·', b2.join(' | ')); if (b2.some(t => /roses/.test(t))) { await shot('dinner'); await pick(/roses/); stepped = true; break; } await pick(/Sit down|Take your place|Let it ring|Not this time|Keep it to yourself/); } }
+let stepped = false; for (let i = 0; i < 60; i++) { await wait(1000); const b2 = await buttons(); if (b2.length) { console.log('   ·', b2.join(' | ')); if (b2.some(t => /roses/.test(t))) { await shot('dinner'); await pick(/roses/); stepped = true; break; } await pick(/Sit down|Take your place|Let it ring|Not this time|Keep it to yourself|Leave them to it/); } }
 check(stepped, 'sat in on Sunday dinner, and a moment to step in'); await wait(9000); await shot('dinner-after'); await saidLog('Sunday dinner');
 const op = await ev(() => { const G = __game; return ['margaret', 'caroline', 'bianca', 'peter'].map(id => `${id} f=${Math.round(G.social.rel(id, 'alix').f)}`).join(', ') + ' | Harper remembers: ' + ((G.state.memory?.harper || []).map(m => m.k).join(',')); });
 console.log('  what the family thinks of Alix now:', op); check(/sat_in/.test(op), 'Harper remembers you sat through it'); await innerLog('Sunday dinner');
