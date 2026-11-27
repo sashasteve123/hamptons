@@ -86,9 +86,16 @@ export function makeNights(G) {
     for (const [i, who] of m) if (who === id) return tiles[i];
     for (const [i, who] of [...m]) { const q = P(who); if (!q || ((q.goalKey?.indexOf('night:') !== 0 || !q.goalKey.includes(':' + zone + ':')) && q.nightSlot !== k)) m.delete(i); } // let go of slots nobody stands in
     let start = near0 != null ? near0 : strHash(id + L.key) % tiles.length;
-    for (let j = 0; j < tiles.length; j++) { const i = (start + j) % tiles.length; if (!m.has(i)) { m.set(i, id); return tiles[i]; } }
+    for (let j = 0; j < tiles.length; j++) { const i = (start + j) % tiles.length; if (!m.has(i) && !sitsThere(L, id, tiles[i])) { m.set(i, id); return tiles[i]; } }
     const t = tiles[strHash(id) % tiles.length], sc = G.scene(L.scene), [x, y] = free(sc, t[0] + (strHash(id) % 3) - 1, t[1] + ((strHash(id) >> 3) % 2)); return [x, y, t[2] === 'sit' ? 'stand' : t[2], t[3]]; // a crowd fills round it
   }
+  // SENSE: someone not on the list (come by their own routine) already has that tile
+  const sitsThere = (L, id, t) => Object.values(G.people).some(q => q.id !== id && !q.playing && q.scene === L.scene && q.goal?.scene === L.scene && q.goal.x === t[0] && q.goal.y === t[1]);
+  // SENSE: a companion sits beside their lead: that seat (or the other side) claimed like any slot, else a slot of their own
+  function besideLead(L, zone, id, lt, dx) { const tiles = tilesOf(L, zone), k = L.key + ':' + zone, m = taken.get(k) || new Map(); taken.set(k, m);
+    for (const [i, who] of m) if (who === id) return tiles[i];
+    for (const d of [dx, -dx]) { const i = tiles.findIndex(q => q[0] === lt[0] + d && q[1] === lt[1]); if (i >= 0 && !m.has(i) && !sitsThere(L, id, tiles[i])) { m.set(i, id); return tiles[i]; } }
+    return null; }
   function goalFor(L, p, g) {
     const n = L.n, ph = phaseOf(L), h = L.h; let zone = g.zone, pose = null, face = null, act = 'chat';
     if (g.role === 'photographer') zone = g.zone;
@@ -103,7 +110,9 @@ export function makeNights(G) {
     // the Fourth: everyone on their own blanket
     if (L.kind === 'picnic' && (zone === 'blankets' || zone === 'sand' || !ph || ph.zone === 'blankets')) { const b = blanketOf(L, p.id); if (b) { const off = [[-.6, -.2], [.6, -.2], [0, .45], [-.9, .4]][b.k % 4]; return { x: b.at[0] + off[0], y: b.at[1] + off[1], pose: 'sit', face: 'down', zone: 'blanket' + b.i, act: 'chat' }; } zone = 'sand'; }
     if (n.zones?.[zone] == null) zone = firstZone(n);
-    let t; if (g.lead && P(g.lead)) { const lt = slot(L, zone, g.lead); if (lt) { const sc = G.scene(L.scene), dx = g.i % 2 ? 1 : -1, [x, y] = lt[2] === 'sit' ? [lt[0] + dx, lt[1]] : free(sc, lt[0] + dx, lt[1]); t = [x, y, lt[2], lt[3]]; } }
+    let t; if (g.lead && P(g.lead)) { const lt = slot(L, zone, g.lead); if (lt) { const sc = G.scene(L.scene), dx = g.i % 2 ? 1 : -1;
+      if (lt[2] === 'sit') t = besideLead(L, zone, p.id, lt, dx); // SENSE: the seat beside their lead, if it is free (two never share a seat)
+      else { const [x, y] = free(sc, lt[0] + dx, lt[1]); t = [x, y, lt[2], lt[3]]; } } }
     t ||= slot(L, zone, p.id); if (!t) return null;
     pose = t[2] || 'stand'; face = t[3] || null;
     if (!face && L.n.face) face = L.n.face; if (!face) face = L.kind === 'polo' ? 'up' : L.kind === 'regatta' ? 'up' : null;

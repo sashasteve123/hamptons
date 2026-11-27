@@ -195,7 +195,7 @@ export async function startGame(world, mount) {
   G.give = n => { G.me().money += n; };
   G.setDrunk = n => { const me = G.me(); me.drunk = n; me.peak = Math.max(me.peak, n); };
   // when time jumps, everyone is already wherever the hours took them (nobody is still in a taxi)
-  const settle = () => { G._bakeNext = true; /* SMOOTH: hours went by (behind a fade): everyone in view dressed afresh is drawn at once next frame */ for (const p of Object.values(people)) { if (p.playing) continue; life.decide(p, true); const g = p.goal; if (!g) continue; p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; } };
+  const settle = () => { G._bakeNext = true; G.venues?.afterSkip?.(); /* SENSE: diners seated before the skip have gone */ /* SMOOTH: hours went by (behind a fade): everyone in view dressed afresh is drawn at once next frame */ for (const p of Object.values(people)) { if (p.playing) continue; life.decide(p, true); const g = p.goal; if (!g) continue; p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; } };
   G.skip = m => { state.time += m; settle(); };
   G.jumpTo = h => { const t = clock.at(clock.day(), h % 24) + (h >= 24 ? 1440 : 0); state.time = t > state.time ? t : t + 1440; settle(); };
   G.setSeason = se => { state.seasonOverride = se || null; for (const sc of Object.values(scenes)) sc.chunks.clear(); };

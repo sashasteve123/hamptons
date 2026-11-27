@@ -319,6 +319,8 @@ export function makeVenues(G) {
   const api = {
     defs, byId, here, inside, openAt, hoursOf, seatsOf, freeSeats, pickSeats, seatNear, sitDown, serve, clearTable, live: () => live, staffOf, hostOf, keeperOf, waiterOf, items, choose, isDrink,
     walk, wait, hold, release, seatPerson, unperch, bring, tick, use, label, claimers, drawers, picOf, tray, stockOf, buy, readBook, sectionAt, addOutfit, owned, syncWardrobe, hh, pay, passTile, endScene,
+    // SENSE: hours went by (a skip, a sleep, the cheats): whoever sat down well before it has finished and gone; their table is let go
+    afterSkip() { const t = clock.time; for (const [k, T] of Object.entries(live)) { if (T.who.playing || t - (T.since ?? t) < 45) continue; delete live[k]; walkers.delete(T.who); if (T.waiter) { T.waiter._vserving = null; walkers.delete(T.waiter); release(T.waiter); } release(T.who); } for (const d of defs) d._fillT = 0; },
     reserve(p, s, mins = 90) { reserved[s.key] = { id: p.id, until: clock.time + mins }; }, // LIVES: keep a seat (pickSeats) for someone on their way (sim/outings.js: one table for two)
     // other systems: a seat for someone hungry, at an open place (a goal to walk to), or null
     seatFor(p, placeId) { const d = byId[placeId]; if (!d || d.type !== 'menu' || !openAt(d)) return null; const s = freeSeats(d).find(s => !s.standing) || null; if (!s) return null; reserved[s.key] = { id: p.id, until: clock.time + 90 };

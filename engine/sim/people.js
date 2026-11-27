@@ -149,6 +149,7 @@ export function makeLife(G) {
     for (let i = 0; i < n; i++) {
       const idx = (start + i) % n; if (occ[idx] && occ[idx] !== p.id && G.people[occ[idx]]?.goal?.place === pid) continue; // a seat is only taken while its sitter is still here
       let s = pl.spots[idx]; if (typeof s === 'string') { const sp = sc.spots[s]; if (!sp) continue; s = [sp[0], sp[1], poseOfUse(sp[2]), sp[3]]; } else s = freeNear(sc, s);
+      if (Object.values(G.people || {}).some(o => o !== p && !o.playing && o.goal?.scene === pl.scene && o.goal.x === s[0] && o.goal.y === s[1])) continue; // SENSE: a night, a plan or a scene already put someone on that very seat
       for (const k in occ) if (occ[k] === p.id) delete occ[k];
       occ[idx] = p.id;
       return { scene: pl.scene, x: s[0], y: s[1], pose: s[2] || 'stand', face: s[3], place: pid, swim: pl.swim };
