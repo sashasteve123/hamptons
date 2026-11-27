@@ -86,7 +86,7 @@ for (const { id: who, days } of WHO) {
   for (const l of L) { const tag = `[${who} ${String(Math.floor(l.h)).padStart(2, '0')}:${String(Math.round(l.h % 1 * 60)).padStart(2, '0')} ${l.k}${l.who ? ' ' + l.who : ''}]`, t = l.text;
     if (/\{[a-zA-Z_]+\}/.test(t)) FAIL(`${tag} unfilled placeholder: "${t}"`);
     if (/\bundefined\b|\bNaN\b|\[object|\bnull\b/.test(t)) FAIL(`${tag} broken value: "${t}"`);
-    if (/ {2,}\S|\s[,.](?!\.)|\.\.(?!\.)|,,/.test(t.replace(/\n/g, ' '))) WARN(`${tag} punctuation: "${t}"`);
+    if (/ {2,}\S|\s[,.](?!\.)|(?<!\.)\.\.(?!\.)|,,/.test(t.replace(/\n/g, ' '))) WARN(`${tag} punctuation: "${t}"`);
     for (const [re, ok] of TIME) if (re.test(t) && !ok(l.h) && !/\b(yesterday|last night|tomorrow|again|every|always|never|usually|until|till|since|before|after)\b/i.test(t)) WARN(`${tag} "${t.match(re)[0]}" at the wrong hour: "${t}"`);
     if (l.k !== 'banner') { const k = (l.who || l.k) + '|' + t; count[k] = (count[k] || 0) + 1; if (count[k] === 4) WARN(`${tag} said 4+ times in ${days} day(s): "${t}"`); if (prev[l.who || l.k] === t && l.k === 'say') WARN(`${tag} the same line twice in a row: "${t}"`); prev[l.who || l.k] = t; } }
   fs.writeFileSync(`${DIR}/sense-${who}-lines.txt`, L.map(l => `${String(Math.floor(l.h)).padStart(2, '0')}:${String(Math.round(l.h % 1 * 60)).padStart(2, '0')} ${l.scene} ${l.k}${l.who ? ' ' + l.who : ''}: ${l.text.replace(/\n/g, ' / ')}`).join('\n'));

@@ -200,7 +200,7 @@ export const CSS = `
   .needs{gap:3px 9px;padding:6px 10px;border-radius:16px}.needs i{width:30px}.needs b{width:40px}.needs .nnote{max-width:168px;font-size:13px}
   .toasts{left:auto;right:10px;width:max(160px,calc(100vw - 222px));align-items:stretch}.toast{max-width:none;font-size:14.5px;padding:8px 12px 8px 22px;border-radius:14px}.toast::before{left:9px;top:13px}.toast b{font-size:13.5px}
   .inner{font-size:17px;padding:7px 16px 8px}
-  .ui:has(.vn-chip:not(.off)) .inner{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
+  .ui:has(.vn-chip:not(.off)) .inner{bottom:calc(200px + env(safe-area-inset-bottom,0px))} /* SENSE: clear of the corner card */
   .dlg .pic{width:84px}.dlg .box{padding:16px 13px 11px 15px;gap:10px;border-radius:20px}.dlg .choices.two{grid-template-columns:1fr}.dlg p{font-size:17.5px}
   .split{grid-template-columns:1fr}.panel{padding:18px 16px;border-radius:20px;max-height:86vh}.panel h2{font-size:23px;padding-right:72px}.panel .x{right:12px;top:12px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px}.maplist,.maplist.wide{grid-template-columns:1fr}

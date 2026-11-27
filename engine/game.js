@@ -449,8 +449,10 @@ export async function startGame(world, mount) {
   const venueAt = me => world.places.find(pl => pl.scene === me.scene && pl.offers && (!pl.open || inOpen(pl)));
   G.venueHere = () => { const me = G.me(); return me && venueAt(me); };
   G.danceHere = () => dance0() || hooks.claim('danceHere'); // HOOKS: other dance floors (SKILLS: a club at night)
-  const dance0 = () => { const me = G.me(), h = clock.hour(); if (!me) return false; const pp = G.places[G.partyPlace()], out = scenes[me.scene]?.outdoor, near = (x, y, r) => !out || dist(x, y, me.x, me.y) < r; /* outdoors is one big scene: the dancing has to be near you */
-    return (pp && pp.scene === me.scene && (h >= 19 || h < 4) && (!out || (pp.spots || []).some(t => Array.isArray(t) && near(centre(t[0]), centre(t[1]), 220)))) || G.peopleHere().some(p => p.pose === 'dance' && near(p.x, p.y, 110)); };
+  const dance0 = () => { const me = G.me(), h = clock.hour(); if (!me) return false; const pp = G.places[G.partyPlace()], sc = scenes[me.scene], out = sc?.outdoor, room = (x, y) => sc?.roomOf?.(Math.floor(x / TS), Math.floor((y - 4) / TS))?.name, mine = room(me.x, me.y);
+    const near = (x, y, r) => out ? dist(x, y, me.x, me.y) < r : room(x, y) === mine; /* outdoors is one big scene: the dancing has to be near you; SENSE: indoors, in the same room (not at Ondine because Suite 4B is dancing upstairs) */
+    const spot = t => Array.isArray(t) ? t : typeof t === 'string' ? sc?.spots?.[t] : null;
+    return (pp && pp.scene === me.scene && (h >= 19 || h < 4) && (pp.spots || []).some(t => { const s = spot(t); return s && near(centre(s[0]), centre(s[1]) + 4, 220); })) || G.peopleHere().some(p => p.pose === 'dance' && near(p.x, p.y, 110)); };
   const inOpen = pl => { const h = clock.hour(); return h >= pl.open[0] && h < pl.open[1] || (pl.open[1] > 24 && h < pl.open[1] - 24); };
   function interactables() {
     const me = G.me(), sc = scenes[me.scene], list = [];
@@ -762,7 +764,7 @@ export async function startGame(world, mount) {
   // ==== CALM SCREEN: bubbles that never overlap. A long line wraps wider rather than taller; a bubble that would sit on another
   // moves beside it, then above it (on screen, under the top bar); a known speaker's name is on their bubble ====
   const bubbleDur = b => b.dur ?? Math.min(5.5, 2 + b.text.length * .045);
-  const addBubble = b => { b = hooks.filter('bubble', b, bubble); if (b) bubble.push(b); }; // HOOKS: CALM SCREEN queues them in a crowd and shortens the longest
+  const addBubble = b => { if (b?.p?.pose === 'sleep' && !b.p.playing) return; /* SENSE: nobody talks in their sleep */ b = hooks.filter('bubble', b, bubble); if (b) bubble.push(b); }; // HOOKS: CALM SCREEN queues them in a crowd and shortens the longest
   function speech(ctx, t, x, y, a = 1, who, col) {
     ctx.save(); ctx.globalAlpha = a; const F = `italic 6px ${world.fonts.body}`; ctx.font = F;
     const wrap = W => { const L = []; let ln = ''; for (const w of t.split(' ')) { const tt = ln ? ln + ' ' + w : w; if (ctx.measureText(tt).width > W && ln) { L.push(ln); ln = w; } else ln = tt; } if (ln) L.push(ln); return L; };
@@ -911,7 +913,8 @@ export async function startGame(world, mount) {
   G.on('sound', s => host.soundState(s), { name: 'host:music' }); // your party's music
   // a club or a party room at night is a dance floor, whoever else is dancing (Saint every night, not only party nights)
   G.on('danceHere', () => { const me = G.me(), h = clock.hour(), sc = scenes[me?.scene]; if (!sc || !(h >= 20.5 || h < 4)) return false;
-    return world.places.some(pl => pl.party && pl.scene === me.scene && (!pl.open || inOpen(pl)) && (!sc.outdoor || pl.spots.some(s => Array.isArray(s) && s[2] === 'dance' && Math.hypot(s[0] - me.x / TS, s[1] - me.y / TS) < 8))); }, { name: 'skills:floors' });
+    const mine = sc.roomOf?.(Math.floor(me.x / TS), Math.floor((me.y - 4) / TS))?.name; // SENSE: indoors, the floor has to be in your room
+    return world.places.some(pl => pl.party && pl.scene === me.scene && (!pl.open || inOpen(pl)) && pl.spots.some(s => Array.isArray(s) && s[2] === 'dance' && (sc.outdoor ? Math.hypot(s[0] - me.x / TS, s[1] - me.y / TS) < 8 : sc.roomOf?.(s[0], s[1])?.name === mine))); }, { name: 'skills:floors' });
   // E with nothing in front of you: your party's menu while you're hosting it; on any dance floor, a dance
   // (a chandelier overhead or a picture on the wall doesn't count as something in front of you)
   const idle = o => !o || o.decor || o.obj?.overhead;

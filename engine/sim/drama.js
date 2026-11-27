@@ -11,6 +11,7 @@
 //    for scenes at parties): a beat can be a line, an action ({ do }), or a pause for you to step in ({ choose })
 // All of it is data (world.drama, see data/SCHEMA.md); this file is world-agnostic.
 import { TS, clamp, pick, hash } from '../core/util.js';
+import { dress } from './people.js'; // SENSE: dressed for the scene
 
 export function makeDrama(G) {
   const { world, clock, state } = G, D = world.drama || {}, now = () => performance.now();
@@ -69,6 +70,8 @@ export function makeDrama(G) {
   function postWaits() { if (!firstDay()) return false;
     if ((D.opening && !S().opened) || now() < postAfter || G.momentView()) return true;
     const last = G.notes?.box?.()?.[0]; return !!last && clock.time - last.at < (D.postGap ?? 20); }
+  // SENSE: an invitation written for the day before, sent on the day: its "tomorrow" said as today (a world may give `invite.today` instead)
+  const sameDay = t => String(t || '').replace(/\b([Tt])omorrow (evening|night)\b/g, (_, T, w) => (T === 'T' ? 'T' : 't') + (w === 'night' ? 'onight' : 'his evening')).replace(/\b([Tt])omorrow\b/g, (_, T) => (T === 'T' ? 'T' : 't') + 'oday');
   // an invitation due now and not yet sent: the morning before (or that morning, for a day-one party)
   const keyOf = e => `${clock.season()}:${e.id}:${Math.floor(clock.dayIndex() / clock.seasonLength)}`;
   const inviteDue = (e, d = seasonDay(), h = clock.hour()) => !!e.invite && (!e.season || e.season === clock.season()) && !S().sent[keyOf(e)] && e.invite.from !== me()?.id
@@ -82,11 +85,12 @@ export function makeDrama(G) {
       const key = keyOf(e);
       // the invitation (a new game's first day: one at a time, a night's missed card first)
       if (inviteDue(e, d, h) && !postWaits() && !G.nights?.cardFirst?.(e.id)) { S().sent[key] = 1;
-        G.notes.deliver(m.id, { from: e.invite.from || null, kind: 'invite', text: fill(e.invite.text, { name: m.short }), anon: !e.invite.from, event: e.id }); }
+        const txt = d === e.day ? (e.invite.today || sameDay(e.invite.text)) : e.invite.text; // SENSE: sent on the day itself (a new game's first day, or after a skip): "tomorrow" is today
+        G.notes.deliver(m.id, { from: e.invite.from || null, kind: 'invite', text: fill(txt, { name: m.short }), anon: !e.invite.from, event: e.id }); }
       const late = h < 6, dd = late ? (d === 1 ? 7 : d - 1) : d, hh = late ? h + 24 : h; // a party that runs past midnight is still that night's
       if (dd !== e.day || hh < (e.from || 19) || hh > (e.to || 27)) continue;
       const here = G.here() === placeScene(e.place) && (G.nights?.near?.(e) ?? true); /* NIGHTS: outdoors, only near it */ if (!here || (shelter() && outdoorPlace(e.place))) continue; // sheltering: the night waits
-      if (!state.flags['event_' + e.id]) { state.flags['event_' + e.id] = 1; if (e.invite?.from) G.memory?.note(e.invite.from, 'came', { place: e.name }); const ar = hh >= (e.lateAt || 99) && e.arriveLate ? e.arriveLate : e.arrive; if (ar) setTimeout(() => G.ui.inner(fill(pick([].concat(ar)), { name: m.short })), 1600); } // arriveLate: the same night, after dark
+      if (!state.flags['event_' + e.id]) { state.flags['event_' + e.id] = 1; if (e.invite?.from) G.memory?.note(e.invite.from, 'came', { place: e.name }); const ar = hh >= (e.lateAt || 99) && e.arriveLate ? e.arriveLate : e.arrive, sc0 = G.here(), t0 = clock.time; if (ar) setTimeout(() => { if (G.here() === sc0 && clock.time - t0 < 30) G.ui.inner(fill(pick([].concat(ar)), { name: m.short })); }, 1600); } // arriveLate: the same night, after dark
       for (const [i, b] of (e.beats || []).entries()) { const bk = key + ':' + i; if (S().beats[bk] || hh < b.at) continue; S().beats[bk] = 1; if (hh > b.at + 1.5) continue; beat(e, b); break; } // a beat long past (you came late) isn't played now
     }
   }
@@ -95,7 +99,7 @@ export function makeDrama(G) {
     if (b.kind === 'fireworks') { G.fx.fireworks = now() + (b.ms || 60000); const m = me(); G.moment(m.x, m.y - 80, 9000, 1.05); }
     if (who && !who.playing && who.scene !== G.here()) { const sp = spotsOf(e.place, sc)[0]; if (sp) G.place(who, G.here(), sp[0], sp[1]); } // the host is there for their own toast
     if (who && who.scene === G.here() && b.text && fits(b.text)) { G.say(who, fill(b.text, { name: me().short })); if (b.kind === 'toast') { G.moment(who.x, who.y - 10, 7000, 1.8); const q = G.peopleHere().filter(p => p !== who && !p.extra).sort((x, y) => Math.hypot(x.x - who.x, x.y - who.y) - Math.hypot(y.x - who.x, y.y - who.y))[0]; if (q) setTimeout(() => G.pair(who, q, 'toast', 2600), 2200); } }
-    if (b.inner && fits(b.inner)) setTimeout(() => G.ui.inner(fill(b.inner, { name: me().short })), b.kind === 'fireworks' ? 3000 : 4500);
+    const sc0 = G.here(), t0 = clock.time; if (b.inner && fits(b.inner)) setTimeout(() => { if (G.here() === sc0 && clock.time - t0 < 30) G.ui.inner(fill(b.inner, { name: me().short })); }, b.kind === 'fireworks' ? 3000 : 4500); // SENSE: only if you're still there (not at home, hours later)
     if (b.rumour) G.social.rumour(fill(b.rumour, {}), [b.who].filter(Boolean), G.peopleHere().map(p => p.id));
   }
 
@@ -122,7 +126,8 @@ export function makeDrama(G) {
     cast.forEach((p, i) => { const [tx, ty] = targets[i]; if (p.scene === here && Math.hypot(p.x - (tx + .5) * TS, p.y - (ty + .5) * TS) < 26) return;
       if (p.scene !== here) { const e = sc.outdoor ? outOfSight(sc, sx, sy, m) : G.entranceTo(here); if (e) G.place(p, here, e[0], e[1]); else G.place(p, here, tx, ty); }
       p.goal = { scene: here, x: tx, y: ty, pose: v.poses?.[i] || 'stand', act: 'chat', face: v.faces?.[i] }; p.path = null; p.greeted = true; p.approach = performance.now() + 40000;
-      const w = v.wear?.[p.id]; if (w && !p.dressedByPlayer && (p.def.wardrobe || []).some(o => o.id === w)) p.outfit = w; }); // greeted: walking into a scene, not over to say hello; SENSE: `wear`: what the scene's lines say they have on (Max's fur in July)
+      const w = v.wear?.[p.id]; if (w && !p.dressedByPlayer && (p.def.wardrobe || []).some(o => o.id === w)) p.outfit = w;
+      else if (!p.dressedByPlayer && (p.pose === 'sleep' || /^(sleep|swim)$/.test(p.occasion || '')) && !(G.scene(here)?.outdoor && p.occasion === 'swim' && /beach|swim|sea|pool/.test(v.at || ''))) { const h = clock.hour(), occ = h >= 19.5 || h < 4 ? 'night' : 'day'; p.occasion = occ; p.dressKey = occ; dress(p, occ, clock.season(), { day: clock.day(), weather: state.weather }); } }); // SENSE: out of their night things (or their swimsuit) before they walk into a scene // greeted: walking into a scene, not over to say hello; SENSE: `wear`: what the scene's lines say they have on (Max's fur in July)
     live = { v, cast, targets, i: -1, stage: true, until: now() + (opts.wait || 30000), next: 0, sx, sy }; S().lastT = clock.time;
   }
   // TOWN: any scene, staged where you are: v = { kind, who: [ids], beats, inner, rumour, rel, poses, faces, noChoice, onEnd }, opts.at = [tx, ty]
@@ -162,8 +167,8 @@ export function makeDrama(G) {
     for (const [a, b, f, r] of v.rel || []) G.social.bump(a, b, f || 0, r || 0);
     if (v.rumour) G.social.rumour(fill(v.rumour, {}), v.who, G.peopleHere().filter(p => !v.who.includes(p.id)).map(p => p.id).concat(watched ? [me().id] : []));
     if (v.kind === 'tender') G.pair(cast[0], cast[1], 'hug', 3200); if (v.kind === 'quarrel' && Math.random() < .25) G.pair(cast[0], cast[1], 'slap', 1400);
-    if (watched && v.inner) setTimeout(() => G.ui.inner(fill(pick([].concat(v.inner)), { name: me().short })), 1200);
-    if (watched && leaned && v.kind !== 'makeup' && !v.noChoice && cast.length > 1) setTimeout(() => stepIn(v, cast), v.inner ? 4200 : 1600);
+    if (watched && full && v.inner) setTimeout(() => G.ui.inner(fill(pick([].concat(v.inner)), { name: me().short })), 1200); // SENSE: only if you saw it through (not at home, after you'd gone)
+    if (watched && full && leaned && v.kind !== 'makeup' && !v.noChoice && cast.length > 1) setTimeout(() => stepIn(v, cast), v.inner ? 4200 : 1600);
     try { v.onEnd?.({ watched, leaned, full, cast }); } catch (e) { console.warn(e); } // TOWN: what the scene leaves behind
     if (watched) G.sound?.ui?.('sting');
     G.host?.onScene?.(v); // part of the story of your party, if it happened at one

@@ -312,7 +312,8 @@ export function makeNeeds(G) {
     else if (w.kind === 'need') k = w.need + (w.place === 'home' ? (act === 'bath' ? '_bath' : act === 'phone' ? '_phone' : act === 'nap' ? '_nap' : '_home') : w.place === 'visit' ? '_visit' : '');
     else if (w.kind === 'pastime') k = 'use_' + act; else k = 'use_' + act;
     const L = N[k] || (k.startsWith('use_') ? null : N[k.split('_')[0]]) || N[w.kind] || N.habit; if (!L) return null;
-    const line = Array.isArray(L) ? L[strHash(p.id + k) % L.length] : L; return line.replace(/\{(\w+)\}/g, (s, v) => vars[v] ?? s);
+    const line = Array.isArray(L) ? L[strHash(p.id + k) % L.length] : L; vars.place = String(vars.place || '').replace(/^The /, 'the ');
+    return line.replace(/\{(\w+)\}/g, (s, v) => vars[v] ?? s).replace(/(^|[.!?]\s+)the /g, (s, a) => a + 'The '); // SENSE: "Starving, and the Linden Hill Club is open" (a place's name mid-sentence), "The" again where a sentence starts with it
   }
   // in their own words, now and then, when you talk to them
   function say(p, vars) {

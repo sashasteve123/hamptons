@@ -157,7 +157,7 @@ export function makeLife(G) {
     for (let i = 0; i < n; i++) {
       const idx = order[i]; if (occ[idx] && occ[idx] !== p.id && G.people[occ[idx]]?.goal?.place === pid) continue; // a seat is only taken while its sitter is still here
       let s = pl.spots[idx]; if (typeof s === 'string') { const sp = sc.spots[s]; if (!sp) continue; s = [sp[0], sp[1], poseOfUse(sp[2]), sp[3]]; } else s = freeNear(sc, s);
-      if (Object.values(G.people || {}).some(o => o !== p && !o.playing && o.goal?.scene === pl.scene && o.goal.x === s[0] && o.goal.y === s[1])) continue; // SENSE: a night, a plan or a scene already put someone on that very seat
+      if (Object.values(G.people || {}).some(o => o !== p && !o.playing && o.goal?.scene === pl.scene && Math.abs(o.goal.x - s[0]) < .6 && Math.abs(o.goal.y - s[1]) < .6)) continue; // SENSE: a night, a plan or a scene already put someone on that very seat
       for (const k in occ) if (occ[k] === p.id) delete occ[k];
       occ[idx] = p.id;
       return { scene: pl.scene, x: s[0], y: s[1], pose: s[2] || 'stand', face: s[3], place: pid, swim: pl.swim };
@@ -225,7 +225,7 @@ export function makeLife(G) {
     if (!p.scene) {
       if (clock.time < (p.transitUntil || 0) || !p.goal) return;
       p.scene = p.goal.scene;
-      if (p.scene === here && G.seenArrive) { const e = G.entranceTo(p.scene, p.goal); if (e) { p.x = centre(e[0]); p.y = centre(e[1]) + 4; p.path = null; return; } }
+      if (p.scene === here && G.seenArrive) { const e = G.entranceTo(p.scene, p.goal); if (e) { p.x = centre(e[0]); p.y = centre(e[1]) + 4; p.path = null; p.pose = 'stand'; return; } } // SENSE: in at the door on their feet (not still lying as they were when they left)
       p.x = centre(p.goal.x); p.y = centre(p.goal.y) + 4; p.pose = p.goal.pose; p.face = p.goal.face || 'down'; return;
     }
     if (p.scene !== here) { if (p.goal && p.scene === p.goal.scene) { p.x = centre(p.goal.x); p.y = centre(p.goal.y) + 4; p.pose = p.goal.pose; } else if (p.goal) { p.route = null; p.path = null; p.moving = false; p.scene = null; p.transitUntil = clock.time + travelMinutes(p, p.goal); } return; } // left mid-walk when you went elsewhere: finish the trip off screen

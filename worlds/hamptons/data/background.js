@@ -659,8 +659,13 @@ export default [
   name: "Ada Dunn",
   short: "Gran Dunn",
   age: 79,
-  role: "family_elder",
+  role: "farmer",
   title: "Luke's grandmother",
+  // SENSE: the farm is her whole world: the yard, the stand, church on Sunday (not Margaret's lawn and the Linden Hill Club)
+  routine: {
+   weekday: [[0, "home", "sleep"], [5.5, "home", "dress"], [6.5, "dunn_farm", "sit"], [10, "farm_stand", "sit"], [12.5, "home", "eat"], [14, "home", "read"], [16.5, "dunn_farm", "sit"], [18.5, "home", "eat"], [20.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [6, "home", "dress"], [9, "church", "sit"], [11, "farm_stand", "sit"], [13, "home", "eat"], [15, "dunn_farm", "sit"], [18.5, "home", "eat"], [20.5, "home", "sleep"]]
+  },
   personality: ["early_riser", "homebody", "hothead"],
   home: {
    scene: "dunn_farm",
@@ -1170,6 +1175,11 @@ export default [
   age: 78,
   role: "family_elder",
   title: "Dev's grandmother",
+  // SENSE: new money: never on Margaret's lawn, never at the Linden Hill Club (they turned Dev down twice)
+  routine: {
+   weekday: [[0, "home", "sleep"], [7, "home", "dress"], [8, "home", "sit"], [10, "home", "read"], [12.5, "home", "eat"], [15, "main_street", "stroll"], [17, "home", "sit"], [19, "home", "eat"], [21.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8, "home", "dress"], [10.5, "cafe_lila", "eat"], [12.5, "home", "sit"], [16, "wharf", "sit"], [19, "home", "eat"], [21.5, "home", "sleep"]]
+  },
   personality: ["early_riser", "foodie", "homebody"],
   home: {
    scene: "glass_house",

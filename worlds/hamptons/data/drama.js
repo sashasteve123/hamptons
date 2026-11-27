@@ -968,7 +968,7 @@ export default {
       quarrel: ["Rivals at {place}. Every smile in the room adjusts by a degree.", "Two people who will each tell this story differently by midnight.", "Nobody throws anything. Yet."],
       flirt: ["It's only a conversation, the way a match is only a piece of wood.", "Not acted on. Not yet. The whole of {place} can feel the not yet.", "You look away. It feels like the polite thing to do. It isn't what you want to do."],
       tender: ["Some people are in love loudly. These two are in love quietly, which is worse to watch.", "For a moment the East End is only big enough for two.", "You feel, absurdly, like you should apologise for being there."],
-      gossip: ["{c} isn't here to defend themselves. That has never once stopped anyone on the East End.", "Gossip travels between people. You've just watched it pack a bag.", "By tomorrow, {c} will have heard a version of this. Not this version."],
+      gossip: ["{c} isn't here to answer for any of it. That has never once stopped anyone on the East End.", "Gossip travels between people. You've just watched it pack a bag.", "By tomorrow, {c} will have heard a version of this. Not this version."],
       makeup: ["Former rivals, come round. It looks a lot like the start of something.", "Forgiveness, East End style: a drink, a joke, and never mentioning it again.", "They're laughing. Neither of them remembers how it started. Both of them remember how it felt."],
     },
   },
