@@ -127,7 +127,7 @@ function addRunPiece(sc, r, pts) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < pts.length; i += 2) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]); }
   const h = r.h || ({ hedge: 18, picket: 10, stone: 7, rail: 11, rope: 8 }[r.kind] || 12), pad = 8, local = pts.map((v, i) => (i % 2 ? v - y1 : v - x0)), seed = Math.round(x0 * 7 + y0);
   const W = x1 - x0 + pad * 2, Ht = y1 - y0 + h + pad * 2;
-  const obj = { kind: 'prop', t: 'run', p: { ...r, x: x0 / TS, y: y1 / TS }, x: x0, y: y1, z: y1, name: r.name, desc: r.desc,
+  const obj = { kind: 'prop', t: 'run', p: { ...r, x: x0 / TS, y: y1 / TS }, x: x0, y: y1, z: y1, name: r.name, desc: r.desc, pts: local, runH: h, runW: x1 - x0, runD: y1 - y0, // SHADE: its shape, for the sun's shadow (render/shade.js)
     paint(se) { return sprite(W, Ht, g => { g.translate(pad, Ht - pad); drawRun(g, r, local, se, seed); }, -pad, -Ht + pad); } };
   sc.objects.push(obj);
 }

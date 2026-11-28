@@ -2,7 +2,7 @@
 // cached sprite (per season) and drawn depth-sorted with the people. Anchor (0,0) = base centre.
 // Light comes from the upper left; shadows fall to the lower right.
 import { hash, shade, mix, rgba, clamp } from '../core/util.js';
-import { rrect, ell, fillEll, shadow, radial, vgradFill, hgradFill, speckle } from './paint.js';
+import { rrect, ell, fillEll, shadow, radial, vgradFill, hgradFill, speckle, LOOK } from './paint.js';
 import { OUTDOOR_PROPS } from './props-outdoor.js';
 
 const LEAF = {
@@ -11,7 +11,37 @@ const LEAF = {
 };
 
 // ---- trees ----
+// ==== LOOK ==== foliage with depth: a dark, cool core; clumps of leaves layered back to front, each one shaded (a lit
+// cap on the sun's side, its own shade beneath where it sits on the clump below), made of leaves rather than one smooth
+// disc (a scatter of small leaf shapes, lighter on top, darker underneath); warm light caught at the upper-left rim,
+// a few gaps into the dark inside, and glints
 function canopy(g, cx, cy, rx, ry, cols, seed, n = 26) {
+  if (!LOOK.on || LOOK.off('foliage')) return canopy0(g, cx, cy, rx, ry, cols, seed, n);
+  const dark = shade(cols[0], .6), small = rx < 10, leaf = Math.max(.6, rx * .048);
+  // the mass: lobed, dark and cool underneath
+  g.fillStyle = dark; blob(g, cx + 1.2, cy + 1.5, rx, ry, 16, k => .93 + hash(k, seed, 31) * .12); g.fill();
+  // clumps, back (low, dark) to front (high, lit): each a cluster of leaves, lighter where it faces the sun
+  const C = []; for (let i = 0; i < n; i++) { const a = hash(i, seed, 1) * Math.PI * 2, d = Math.sqrt(hash(i, seed, 2)), x = cx + Math.cos(a) * rx * d * .76, y = cy + Math.sin(a) * ry * d * .76, r = (rx * .29) * (.7 + hash(i, seed, 3) * .6);
+    C.push([x, y, r, clamp(.5 - (x - cx) / rx * .45 - (y - cy) / ry * .45, 0, 1), i]); }
+  C.sort((a, b) => a[3] - b[3]);
+  const lo = shade(cols[0], .8);
+  for (const [x, y, r, lit, i] of C) {
+    fillEll(g, x + r * .18, y + r * .26, r * .98, r * .86, rgba(dark, .45)); // where it sits on the clump below
+    g.fillStyle = mix(cols[0], cols[2], lit * .75); blob(g, x, y, r, r * .9, small ? 6 : 9, k => .86 + hash(i, k, seed + 5) * .2); g.fill();
+    const m = small ? 5 : 14, D = [[], [], [], []]; // single leaves, gathered by how much light they catch (four fills a clump, not one a leaf)
+    for (let k = 0; k < m; k++) { const t = hash(i, k, seed + 9) * Math.PI * 2, dd = Math.sqrt(hash(k, i, seed + 11)) * r * .88, lx = x + Math.cos(t) * dd, ly = y + Math.sin(t) * dd * .9;
+      const l = clamp(lit * .55 + (-(lx - x) - (ly - y)) / r * .55 + .18, 0, 1); D[Math.min(3, l * 4 | 0)].push([lx, ly, leaf * (1 + hash(k, i, 13) * .7), t]); }
+    D.forEach((L, q) => { if (!L.length) return; g.fillStyle = mix(lo, cols[3], (q + .5) / 4); g.beginPath(); for (const [lx, ly, rr, t] of L) { g.moveTo(lx + Math.cos(t) * rr, ly + Math.sin(t) * rr); g.ellipse(lx, ly, rr, leaf * .62, t, 0, Math.PI * 2); } g.fill(); });
+  }
+  // a few gaps into the dark inside, and glints where the sun catches a leaf
+  if (!small) for (let i = 0; i < 5; i++) { const a = hash(i, seed, 21) * 7, d = .3 + hash(i, seed, 22) * .45; fillEll(g, cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, rx * .04 + .35, ry * .03 + .3, rgba(dark, .85)); }
+  for (let i = 0; i < n * 1.4; i++) { const a = hash(i, seed, 7) * 7, d = Math.sqrt(hash(i, seed, 8)), x = cx + Math.cos(a) * rx * d * .85, y = cy + Math.sin(a) * ry * d * .85; if (x - cx + y - cy < rx * .1) { g.fillStyle = rgba(mix(cols[3], '#fffbe0', .35), .75); g.fillRect(x, y, .8, .6); } }
+}
+// a soft lobed outline (a cloud of leaves): n bumps, smoothed through their midpoints
+function blob(g, x, y, rx, ry, n, rad) { const P = []; for (let k = 0; k < n; k++) { const t = k / n * Math.PI * 2, r = rad(k); P.push([x + Math.cos(t) * rx * r, y + Math.sin(t) * ry * r]); }
+  g.beginPath(); const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s0 = m(P[n - 1], P[0]); g.moveTo(s0[0], s0[1]);
+  for (let k = 0; k < n; k++) { const q = m(P[k], P[(k + 1) % n]); g.quadraticCurveTo(P[k][0], P[k][1], q[0], q[1]); } g.closePath(); }
+function canopy0(g, cx, cy, rx, ry, cols, seed, n = 26) {
   // dark mass, then clumps lit from the upper left, then glints
   fillEll(g, cx + 2, cy + 2, rx, ry, shade(cols[0], .78));
   for (let i = 0; i < n; i++) {
@@ -168,6 +198,15 @@ function drawHedge(g, o, se) {
   g.fillStyle = rgba(cols[3], .55); g.fillRect(0, -H - .6, W, 1.2);
   // soft rounded ends
   g.fillStyle = rgba('#000000', .12); g.fillRect(W - 1.5, -H - D, 1.5, H + D);
+  if (LOOK.on && !LOOK.off('foliage') && se !== 'winter') { // LOOK: a clipped hedge has depth: small leaves all over, dark pockets between the sprigs, the top's edge rounded over and lit, the foot in shade
+    const batch = (n, at, col) => { const G = new Map(); for (let i = 0; i < n; i++) { const [x, y, c, rr] = at(i); let L = G.get(c); if (!L) G.set(c, L = []); L.push(x, y, rr); } // leaves gathered by colour: a fill per colour, not per leaf
+      for (const [c, L] of G) { g.fillStyle = c; g.beginPath(); for (let k = 0; k < L.length; k += 3) { const a = (L[k] * 7 + L[k + 1] * 5) % 3; g.moveTo(L[k] + Math.cos(a) * L[k + 2], L[k + 1] + Math.sin(a) * L[k + 2] * .6); g.ellipse(L[k], L[k + 1], L[k + 2], L[k + 2] * .6, a, 0, Math.PI * 2); } g.fill(); } };
+    const pocket = rgba(shade(cols[0], .6), .45), lit = [0, 1, 2].map(q => rgba(mix(cols[1], cols[3], q * .3), .6 + q * .1));
+    batch(W * H / 14, i => [hash(i, seed, 31) * W, -H + hash(i, seed, 32) * H, pocket, 1.1]);
+    batch(W * H / 5, i => { const x = hash(i, seed, 33) * W, y = -H + hash(i, seed, 34) * H, up = 1 - (y + H) / H; return [x, y, hash(i, seed, 35) > .5 ? rgba(cols[2], .6) : lit[Math.min(2, up * 3 | 0)], .9]; });
+    batch(W * D / 4, i => [hash(i, seed, 36) * W, -H - D + hash(i, seed, 37) * D, hash(i, seed, 38) > .35 ? rgba(cols[3], .7) : rgba(cols[1], .7), .9]);
+    for (let x = 0; x < W; x += 2.4) { const r = 1.6 + hash(Math.round(x), seed, 39) * .8; fillEll(g, x + 1.2, -H, r, 1.1, mix(cols[2], cols[3], .4)); fillEll(g, x + .9, -H - .4, r * .55, .5, rgba(mix(cols[3], '#f6f8d0', .3), .7)); }
+    g.fillStyle = vgradFill(g, -5, 0, 'rgba(20,30,16,0)', 'rgba(20,30,16,.32)'); g.fillRect(0, -5, W, 5); }
   if (se === 'winter') { g.fillStyle = 'rgba(250,252,255,.85)'; for (let i = 0; i < W * D / 10; i++) fillEll(g, hash(i, seed, 5) * W, -H - D + hash(i, seed, 6) * D, 2.6, 1.6, 'rgba(250,252,255,.88)'); }
 }
 function drawPicket(g, o, se) { // picket fence along x (o.w tiles) or y (o.d)
@@ -254,7 +293,13 @@ function drawCar(g, o, se) { // a vintage convertible from the side; o.c colour,
   g.fillStyle = '#e8d8b8'; rrect(g, -8, -16, 16, 4, 1.5); g.fill(); g.fillStyle = '#c8b898'; g.fillRect(-6, -14, 12, 1);
   g.strokeStyle = 'rgba(200,230,240,.85)'; g.lineWidth = .8; g.beginPath(); g.moveTo(8, -12.5); g.lineTo(10, -18); g.stroke();
   g.fillStyle = '#d8d8d8'; g.fillRect(-25, -6, 50, 1.2); fillEll(g, 23, -9, 1.4, 1.2, '#fff6d0');
-  [[-15, -3], [15, -3]].forEach(([x, y]) => { fillEll(g, x, y, 5, 5, '#1e1c1e'); fillEll(g, x, y, 3, 3, '#e8e8e8'); fillEll(g, x, y, 1.2, 1.2, '#9a9a9a'); });
+  if (LOOK.on && !LOOK.off('materials')) { // LOOK: a clear coat: the sky laid along the shoulder of the body, the ground darker in the lower panel, a hard glint, chrome that shines
+    g.save(); g.beginPath(); g.moveTo(-24, -6); g.quadraticCurveTo(-24, -12, -16, -12); g.lineTo(-6, -13); g.lineTo(2, -13); g.lineTo(18, -12); g.quadraticCurveTo(25, -11, 25, -6); g.lineTo(25, -3); g.lineTo(-24, -3); g.closePath(); g.clip();
+    g.fillStyle = vgradFill(g, -13, -3, 'rgba(255,255,255,0)', 'rgba(30,20,30,.28)'); g.fillRect(-25, -13, 51, 10);
+    g.fillStyle = 'rgba(236,246,255,.42)'; g.beginPath(); g.moveTo(-22, -9.6); g.quadraticCurveTo(0, -11.4, 23, -9.2); g.lineTo(23, -8.4); g.quadraticCurveTo(0, -10.2, -22, -8.8); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)'; ell(g, -12, -11.2, 2.4, .45); g.fill(); g.restore();
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(-20, -5.9, 12, .4); g.fillStyle = 'rgba(60,60,70,.5)'; g.fillRect(-25, -5, 50, .35); }
+  [[-15, -3], [15, -3]].forEach(([x, y]) => { fillEll(g, x, y, 5, 5, '#1e1c1e'); fillEll(g, x, y, 3, 3, '#e8e8e8'); fillEll(g, x, y, 1.2, 1.2, '#9a9a9a'); if (LOOK.on) { fillEll(g, x - .9, y - .9, 1.2, .7, 'rgba(255,255,255,.8)'); } });
 }
 function drawBicycle(g, o) { g.strokeStyle = o.c || '#7fb6c8'; g.lineWidth = .9; [[-6, -4], [6, -4]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4, 0, 7); g.stroke(); }); g.beginPath(); g.moveTo(-6, -4); g.lineTo(-1, -10); g.lineTo(5, -10); g.lineTo(6, -4); g.moveTo(-1, -10); g.lineTo(0, -4); g.lineTo(-6, -4); g.stroke(); g.fillStyle = '#c8a070'; rrect(g, 4, -14, 6, 4, 1); g.fill(); [['#f4a0b8', 5], ['#ffffff', 7], ['#e86a90', 9]].forEach(([c, x]) => fillEll(g, x, -14.4, 1.4, 1.2, c)); }
 function drawBoat(g, o, se) { // moored sailboat (o.kind sail) or a varnished speedboat (riva) or rowboat
