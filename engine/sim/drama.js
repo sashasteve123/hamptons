@@ -97,7 +97,7 @@ export function makeDrama(G) {
   function beat(e, b) {
     const sc = G.scene(placeScene(e.place)), who = b.who ? P(b.who) : null;
     if (b.kind === 'fireworks') { G.fx.fireworks = now() + (b.ms || 60000); const m = me(); G.moment(m.x, m.y - 80, 9000, 1.05); }
-    if (who && !who.playing && who.scene !== G.here()) { const sp = spotsOf(e.place, sc)[0]; if (sp) G.place(who, G.here(), sp[0], sp[1]); } // the host is there for their own toast
+    if (who && !who.playing && who.scene !== G.here() && who.pose !== 'sleep' && who.occasion !== 'sleep' && !/sleep|nap/.test(who.goal?.act || '')) { const sp = spotsOf(e.place, sc)[0]; if (sp) G.place(who, G.here(), sp[0], sp[1]); } // the host is there for their own toast (SENSE: unless they've gone home to bed: not fetched back in their night things)
     if (who && who.scene === G.here() && b.text && fits(b.text)) { G.say(who, fill(b.text, { name: me().short })); if (b.kind === 'toast') { G.moment(who.x, who.y - 10, 7000, 1.8); const q = G.peopleHere().filter(p => p !== who && !p.extra).sort((x, y) => Math.hypot(x.x - who.x, x.y - who.y) - Math.hypot(y.x - who.x, y.y - who.y))[0]; if (q) setTimeout(() => G.pair(who, q, 'toast', 2600), 2200); } }
     const sc0 = G.here(), t0 = clock.time; if (b.inner && fits(b.inner)) setTimeout(() => { if (G.here() === sc0 && clock.time - t0 < 30) G.ui.inner(fill(b.inner, { name: me().short })); }, b.kind === 'fireworks' ? 3000 : 4500); // SENSE: only if you're still there (not at home, hours later)
     if (b.rumour) G.social.rumour(fill(b.rumour, {}), [b.who].filter(Boolean), G.peopleHere().map(p => p.id));

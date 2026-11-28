@@ -20,7 +20,7 @@ const FAIL = (s) => { if (seen.has(s)) return; seen.add(s); fails++; console.log
 for (const { id: who, days } of WHO) {
   const p = await b.newPage({ viewport: { width: 1280, height: 760 } });
   p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
-  await p.goto(`http://127.0.0.1:${PORT}/dist/hamptons/#debug`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(3000);
+  await p.goto(`http://127.0.0.1:${PORT}/dist/hamptons/#debug`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-s]', { timeout: 90000, noWaitAfter: true }); await p.waitForTimeout(3000);
   await p.evaluate(who => { const G = window.__game; G.endMoment?.(); if (G.me().id !== who) G.switchTo(who); G.state.settings.dayMinutes = 20; G.state.settings.names = 'near';
     const L = window.__lines = [], stamp = () => ({ t: Math.round(G.state.time), h: G.clock.hour(), scene: G.here() });
     G.on('bubble', b0 => { if (b0?.text) L.push({ k: 'say', who: b0.p?.id, to: G.me().id, text: String(b0.text), ...stamp() }); return undefined; }, { priority: -99, name: 'sense' });

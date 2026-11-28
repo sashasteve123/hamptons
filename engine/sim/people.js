@@ -207,7 +207,10 @@ export function makeLife(G) {
     g = G.wants?.useWorld(p, g, r) || g; // where they are, they use what's there: the piano, the stove, an armchair, the pool
     p.goal = { ...g, act: g.act || r.act };
     const occ = occasionFor(r.act, places[g.place], clock.hour()), dk = occ === 'sport' ? occ + ':' + g.place : occ; if (occ !== p.occasion || dk !== p.dressKey) { p.occasion = occ; p.dressKey = dk; const ctx = { place: g.place, act: r.act, day: clock.day(), weather: G.state?.weather };
-      p._dressLater = null; if (!p.dressedByPlayer) { if (occ === 'sleep' && p.scene && p.scene !== g.scene) p._dressLater = [occ, ctx]; else dress(p, occ, clock.season(), ctx); } } // SENSE: night things go on at home, not before the walk home
+      p._dressLater = null; if (!p.dressedByPlayer) { const bld = id => { const S = G.scene(id); return S?.home?.building || id; }, atHome = p.scene && p.def.home?.scene && bld(p.scene) === bld(p.def.home.scene);
+        if ((occ === 'sleep' || r.act === 'bath') && p.scene && p.scene !== g.scene) p._dressLater = [occ, ctx, 'scene'];
+        else if ((occ === 'swim' || occ === 'beach') && p.scene && !atHome) p._dressLater = [occ, ctx, 'spot'];
+        else dress(p, occ, clock.season(), ctx); } } // SENSE: night things (or a bath) once they're home, swimwear once they're on the sand: not across town
     if (g.pose === 'swim') p.wet = true;
     // somewhere else entirely: leave on foot if you can be seen, otherwise be on the way
     if (p.scene !== g.scene) {
@@ -220,7 +223,7 @@ export function makeLife(G) {
   // arrive (off screen) or walk (on screen)
   function update(p, dt) {
     if (p.playing || p.hold) return;
-    if (p._dressLater && p.scene && p.goal && p.scene === p.goal.scene) { if (!p.dressedByPlayer && p.occasion === p._dressLater[0]) dress(p, p._dressLater[0], clock.season(), p._dressLater[1]); p._dressLater = null; } // SENSE: home now: into night things
+    if (p._dressLater && p.scene && p.goal && p.scene === p.goal.scene && (p._dressLater[2] !== 'spot' || (!p.moving && Math.abs(p.x - centre(p.goal.x)) < 12 && Math.abs(p.y - centre(p.goal.y) - 4) < 12))) { if (!p.dressedByPlayer && p.occasion === p._dressLater[0]) dress(p, p._dressLater[0], clock.season(), p._dressLater[1]); p._dressLater = null; } // SENSE: home now (into night things), or there now (into the swimsuit)
     const here = G.here();
     if (!p.scene) {
       if (clock.time < (p.transitUntil || 0) || !p.goal) return;
