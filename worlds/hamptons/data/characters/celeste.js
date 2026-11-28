@@ -84,9 +84,16 @@ export default {
   personality: ['ambitious', 'snob', 'jealous', 'workaholic', 'artistic'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['flowers', 'peonies', 'jewellery', 'perfume', 'records', 'book'],
   voice: {
-    greet: {
-      warm: ["{name}. Sit. I've already made the plan. You're in it.", "There you are. I was about to send out a search party. A very polite one."],
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}. Sit. I've already made the plan. You're in it.", "There you are. I was about to send out a search party. A very polite one.", "{name}. Good. I was about to need you."],
+      neutral: ["Hello, {name}. Your timing is almost acceptable.", "{name}. I have nine minutes. They're yours."],
+      old: [{ t: "{name}. Of course it's you. Everyone out here I've known since nursery school.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }, "Hello, {name}. Same summer, same faces. I find it restful. I find it unbearable.", { t: "Do you remember us at six, in my mother's pearls, with the garden hose? I think of it every summer.", to: 'alix' }],
+      dear: ["There you are. I saved you the good side of the table.", { t: "You. Finally. I've been holding a whole afternoon of opinions for you.", to: 'alix' }],
+      love: ["{name}. There you are. Stand still. I want to remember this exactly."],
+      rival: ["{name}. What a surprise. I do love a surprise. I don't.", "Oh. You. I'll be civil. Watch me."],
       cool: ["Oh. Hello, {name}. How... unannounced.", "Good evening. I wasn't expecting you. I'm never unexpected, so that's a first."],
+      phone: ["Celeste Arden. Oh, {name}. You're late, but go on.", "Hello, {name}. I was about to ring you. I had it in my diary."],
+      again: ["You again. I hadn't finished being pleased the first time."],
       first: ["Celeste Arden. You may have seen the name on something. Everything, really.", "I don't believe we've been introduced, which is an oversight on someone's part."],
     },
     chat: [

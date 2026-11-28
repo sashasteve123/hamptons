@@ -294,7 +294,7 @@ export function makeKin(G) {
         else if (f >= (PACE.warm ?? 30)) { R.r = clamp(R.r + (PACE.warmBy ?? 1), 0, 100); if (!S().ap[c.id] || day() - S().ap[c.id].day >= 4) S().ap[c.id] = { k: 'warm', h, day: day() }; } } }
   }
   G.on('talkMenu', c => { try { const npc = c.npc, m = me(); if (!npc || npc.playing || !m || G.state.callWith === npc.id) return; const a = S().ap[npc.id]; if (!a || a.said || day() - a.day > 3) return;
-    const h = P(a.h); if (!h) return; a.said = 1; const own = D.approval?.[npc.id]?.[a.k], L = own || D.approval?.[a.k] || [];
+    const h = P(a.h); if (!h || (G.voice?.room && !G.voice.room(c))) return; a.said = 1; // SPEECH: at a hello with room for it const own = D.approval?.[npc.id]?.[a.k], L = own || D.approval?.[a.k] || [];
     const t = pick([].concat(L)); if (t) c.lines = [...(c.lines || []), fillV(t, { kin: h.short, name: m.short, they: h.def.look?.sex === 'm' ? 'he' : 'she', them: h.def.look?.sex === 'm' ? 'him' : 'her' })]; } catch (e) { console.warn('kin', e); } }, { priority: 7, name: 'kin:approval' });
 
   // ---- letters and calls from home, to whoever you play ----

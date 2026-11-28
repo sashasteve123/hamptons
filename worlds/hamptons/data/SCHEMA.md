@@ -188,7 +188,13 @@ name), `{outfit}` is what that person is wearing (its `name`), `{place}` is wher
 
 ```js
 voice: {
-  greet: { warm: [...], cool: [...], first: [...] },   // first = never met / barely know
+  greet: {                        // by who you are to them now (SPEECH, minds.js `speech`): their own pool for it first,
+    first: [...],                 //   then the next that fits. first: only a real first meeting (never met)
+    neutral: [...], warm: [...], cool: [...],   // met; warm (friendly); cool (a little sour)
+    old: [...],                   // known for years (relations `acquainted` years): shared history, said now and then
+    dear: [...], love: [...], crush: [...], rival: [...], kin: [...],   // close friends; together; sweet on you; rivals; family
+    again: [...], phone: [...],   // a second hello within the half hour; answering the telephone
+  },
   chat: [...],                    // small talk, 5–8 lines, in character, about their life here
   flirt: { yes: [...], no: [...] },
   kiss: [...],                    // what they say after a kiss
@@ -205,6 +211,12 @@ voice: {
   },
 }
 ```
+
+A line may be a string or tagged, `{ t, ...tags }` (see minds.js `speech` below: where, when, what they're doing, to whom):
+`{ t: 'Do sit. I have a bottle open.', at: 'own' }`, `{ t: 'Do you remember us at six?', to: 'alix' }`. Lines that need a moment
+("Sit.", "Come in", "paint on my hands", "look at you" on the telephone, "your mother" to their own child) are only said in it
+(minds.js `speech.cues`), so keep plenty of plain lines that fit anywhere. Never name the one spoken to in the third person
+("Alix and I…" isn't said to Alix): such lines are skipped for them.
 
 Rules for lines: never state what happened to Sloane. Late lines come close and pull back.
 No gossip column, no pets. Timeless: landlines, notes, Polaroids, records; no phones or screens.
@@ -224,7 +236,9 @@ No gossip column, no pets. Timeless: landlines, notes, Polaroids, records; no ph
 ```
 
 Background characters use the shared role template for routine and chat, and can still be chatted
-to, flirted with, dated and invited.
+to, flirted with, dated and invited. A role's `lines.greet` is a list (said to anyone) or by who you are to them, like a
+character's (`{ first, neutral, warm, old, cool }`); any other key (`compliment`, `life`, `outfit`, `gossip`...) is that role's
+voice too. Staff speak as staff at work (tag those lines `act: 'work'`, or `'cook'`, `'play'`, `'shoot'`) and as themselves off duty.
 
 ## How outfits are drawn
 
@@ -333,9 +347,11 @@ carry the words.
   `compliment` (`say`/`yes`/`no`), `gossipAbout` (`say`/`reply`/`defend`/`rumour`, with `{x}`), `romance`,
   `quarrel`, `scandal`, `drinkBuy`, `drinkPrice`, `dance`, `follow`.
 - `topics`: two-sided exchanges, `{ when: [tags], lines: [[[0, 'first speaker'], [1, 'reply']], ...] }`, with
-  `{a}` and `{b}` for the names. The most specific matching topic wins. The tags are: season, `morning`,
+  `{a}` and `{b}` for the names, and `not: [tags]` (never then). The most specific matching topic wins. The tags are: season, `morning`,
   `afternoon`, `evening`, `late`, `in`/`out`, `beach`, `home`, `bar`, `party`, `lovers`, `crush`, `rivals`,
-  `close`, `friends`, `strangers`, `drunk`, `hungover`, and the weather.
+  `close`, `friends`, `strangers`, `kin` (family), `years` (known for years), `phone` (on the telephone: no place tags), `drunk`, `hungover`, and the weather.
+- SPEECH: `gossipTell` (the latest you pass on, your words, {rumour}), `gossipTold` (their answer), `gossipNone`, `flirtWait`
+  ({who} {their}: waiting to see what you'll do). A hello is one line, and at most one more beat after it (minds.js `speech`).
 - A character's `voice` may add `life`, `compliment.yes/no`, `love.yes/no`,
   `quarrel.argue/insult/forgive/maybe` and `drink`. Their own words always win over the shared lines.
 
@@ -626,6 +642,16 @@ On top of the ground ops above (`rect`, `ellipse`, `path`, `wavy`):
 - `memory`: more `lines.memory` kinds (`evening`, `quarrel`, `insulted`, `drink_thrown`, `apologised`, `stood_you_up`,
   `saw_together`, `saw_with`); every memory line may use {then} and {When} too.
 - `voices`: per person, merged into `world.romance.voices` (`regard.*`, `memory.*`): their own words for all of the above.
+- `speech` (engine/sim/voice.js `speak`, `hello`, `beat`, `room`): how people talk to you. `recent` (`pair`, `by`, `any`: game
+  minutes before the same words come again to you, from them to anyone, from anyone near), `tagged` (how often a line written
+  for the moment wins), `extra` (how often a light beat follows a hello), `beats` (which beat, if several: memory, heard, thanks,
+  rep, outfit, want, mood), `light`, `notFirst` (what a first meeting can't know), `phoneBeats`, `topics` (a beat on what the hello
+  already said is dropped), `kinTie`, `cues: [[pattern, tags]]` (a line whose words match is only said when the speaker's moment
+  fits the tags), `greet` (the world's own hellos by who you are to each other: first, neutral, warm, old, cool, kin, again, phone).
+  Tags for spoken lines (and cues): the inner voice's (`h`, `at`, `not`, `se`, `wx`, `with` ('alone', 'company', 'crowd'), `d`,
+  `dark`) and the speaker's own: `pose` ('sit', 'stand', 'lie', 'swim', 'phone', 'seated'), `act` (their routine's act), `phone`
+  (true/false), `rel` / `notRel` (who you are to them: new, met, kin, partner, crush, rival, cool, close, friend, warm, years,
+  neutral), `to` / `notTo` (ids), `since` ([from, to] minutes since you last spoke), `or` (a list of tag sets, any of them).
 - `crowds`: `together` (how often strollers walk in twos and threes), `apart` (the room people keep, in world units),
   `push` (how quickly they ease apart). A stroll crowd may set its own `together`.
 <!-- ==== LIVES ==== -->

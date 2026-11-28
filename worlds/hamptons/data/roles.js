@@ -8,7 +8,14 @@ export default {
         weekend: [[0, 'home', 'sleep'], [10.5, 'home', 'dress'], [12, 'linden_club', 'eat'], [15, 'beach', 'lounge'], [18, 'home', 'dress'], [20.5, 'party', 'dance']],
       },
       lines: {
-        greet: ["{name}, darling! Don't you look fresh.", "Oh, hello. We were just talking about you. Kindly.", "Good evening, {name}. Have you been to the club yet?"],
+        greet: { // SPEECH: by who you are to them; work words only at work (minds.js `speech.cues`)
+          first: ["Oh, hello. I don't believe we've met. I'm sure I'd remember.", "How do you do. You must be somebody's guest. Everyone is."],
+          neutral: ["{name}, darling! Don't you look fresh.", "Oh, hello, {name}. We were just talking about you. Kindly.", { t: "Good evening, {name}. Have you been to the club yet?", h: [17, 23] }],
+          warm: ["{name}, darling! Don't you look fresh.", "{name}! Come and rescue me from this conversation.", "Oh, {name}. Hello, you. Kiss, kiss."],
+          old: ["{name}, darling. How many summers have we been doing this? Don't tell me.", "{name}! Same faces, same terrace. I wouldn't have it any other way. Well. I would."],
+          cool: ["Oh. Hello, {name}.", "{name}. How nice. How unexpected."],
+        },
+        compliment: { yes: ["Say it again, louder, near Celeste.", "Darling. Again, in front of people.", "Oh, you. I'll dine out on that."], no: ["How sweet. How rehearsed."] }, // SPEECH
         chat: ["Everyone's here again. Nobody's allowed to leave. It's rather like a very good prison.", "I wore the green last summer. Nobody noticed. I noticed.", "The caterers did lobster twice this week. I'm not complaining. I'm just making a note.", "One has a standing table at Ondine. One would like to be asked to give it up."],
         flirt: { yes: ["You're quite charming. I'll allow it.", "Oh, how delicious. Say it again.", "Careful. I'm very hard to impress. And very easy to charm."], no: ["Flattering. But I'm spoken for, in the ways that count.", "No, darling. But I'll remember it fondly.", "I'd say yes, but my husband would hear. Everyone tells him."] },
         invite: { yes: ["Lovely. Eight o'clock. I'll wear something to be noticed.", "How divine. Send a note round.", "Yes. I'd adore it."], no: ["I'm engaged that evening. Quite literally, with a hostess.", "I couldn't. I'd have to cancel on someone more important. I'd rather not.", "Not that night. I have a thing. It's always a thing."] },
@@ -22,9 +29,15 @@ export default {
         weekend: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'church', 'sit'], [11, 'linden_club', 'eat'], [15, 'grand_dune_lawn', 'sit'], [18, 'home', 'dress'], [19, 'home', 'eat'], [21.5, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Ah. {name}. Come where I can see you.", "You're late. Sit anyway.", "{name}. I was just thinking of your people. Not kindly, but with interest."],
+        greet: { // SPEECH: by who you are to them
+          first: ["And who might you be?", "How do you do. Come where I can see you."],
+          neutral: ["Ah. {name}. Come where I can see you.", "{name}. I was just thinking of your people. Not kindly, but with interest."],
+          warm: ["Ah. {name}. Come where I can see you.", "You're late. Sit anyway.", "{name}. Good. Someone with manners."],
+          old: [{ t: "{name}. I've watched you grow up every summer. You're nearly finished.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }, { t: "Ah, {name}. I knew your grandmother. She was late too.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }],
+          cool: ["{name}.", "Oh. It's you."],
+        },
         chat: ["In my day a girl wore a hat to the beach and no one died of it.", "The lawn is not what it was. Neither am I. We're both holding up.", "Nobody writes letters. They ring. I can hear them breathe. It's vulgar.", "I've outlived three husbands and a stock market. It's mostly patience."],
-        flirt: { yes: ["Young man, you have nerve. I rather like it.", "Ha! Come back in fifty years. I'll still be here.", "Charming. Keep it up. It does an old woman good."], no: ["I'm far too old and far too sensible.", "No, dear. But I'll tell the others you tried.", "You flatter me. Go flatter someone with a pulse."] },
+        flirt: { yes: ["My dear, you have nerve. I rather like it.", "Ha! Come back in fifty years. I'll still be here.", "Charming. Keep it up. It does an old woman good."], no: ["I'm far too old and far too sensible.", "No, dear. But I'll tell the others you tried.", "You flatter me. Go flatter someone with a pulse."] },
         invite: { yes: ["Yes. Send a car. I don't walk.", "I'll come. Seat me by the window, and no cushions.", "Very well. At four. Not a minute later."], no: ["I never go out after dark. It's an excellent rule.", "At my age, one declines everything on principle.", "No. Come to me. I'll pour the tea."] },
         drunk: ["A drop more, dear. At my age, it's medicine.", "I danced with a president once. He stepped on my foot.", "Never marry for money. Marry near it."],
       },
@@ -36,7 +49,13 @@ export default {
         weekend: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9.5, 'linden_club', 'eat'], [13, 'marina', 'sail'], [17, 'home', 'dress'], [19, 'home', 'eat'], [22.5, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Ah, {name}. How's your family? Your mother?", "Good to see you. Everything all right at home?", "{name}. We should have dinner. We never do."],
+        greet: { // SPEECH: by who you are to them; no "your mother" to their own child (minds.js `speech.cues`)
+          first: ["Hello. I don't think we've met. A friend of the children's?", "How do you do. Do I know your parents?"],
+          neutral: ["Ah, {name}. How's your family? Your mother?", "Good to see you. Everything all right at home?", "{name}. We should have dinner. We never do."],
+          warm: ["{name}! Good to see you. You look well.", "Good to see you, {name}. Everything all right at home?", "{name}. We should have dinner. We never do."],
+          old: [{ t: "{name}. I remember you at the club pool in water wings. Good to see you.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }, "Ah, {name}. Another summer. They go faster every year."],
+          cool: ["{name}.", "Oh. Hello."],
+        },
         chat: ["The flood's put everyone out. We make the best of it. We always do.", "The children don't call. One doesn't expect it. One hopes.", "Business is... a little unsettled. Nothing to worry about. Nothing at all.", "The club's been rather lax about the dress code. I've written a note."],
         flirt: { yes: ["Heavens. You're a charmer. Don't tell my husband. Or my wife.", "I haven't blushed in years. Thank you.", "How very forward. How very pleasant."], no: ["I'm married, {name}. Quite visibly.", "Not a chance. But you've made my evening.", "Go and flirt with someone your own age. It's the law."] },
         invite: { yes: ["Yes, of course. I'll bring the wine.", "We'd love to. Is it black tie? It's always black tie.", "Delighted. Do send a note."], no: ["I'm afraid we're committed that night.", "Not this week. The Linden Hill committee has me.", "No. I'll have my secretary telephone."] },
@@ -50,7 +69,14 @@ export default {
         weekend: [[0, 'home', 'sleep'], [11.5, 'home', 'dress'], [13, 'marina', 'sail'], [17, 'beach_swim', 'swim'], [20, 'party', 'drink']],
       },
       lines: {
-        greet: ["Hey, {name}! Great to see you. Big night?", "Oh. You. Hi. Is anyone around?", "{name}! Are you going to the thing?"],
+        greet: { // SPEECH: by who you are to them
+          first: ["Hey. I don't think I know you. I'm terrible with faces. Hi.", "Oh, hey. New? Cool."],
+          neutral: ["Hey, {name}! Great to see you. Big night?", "{name}! Are you going to the thing?"],
+          warm: ["Hey, {name}! Great to see you. Big night?", "{name}! Are you going to the thing?", "Oh, sick, it's you."],
+          old: [{ t: "{name}! We used to do sailing camp together. You were terrible. Hi.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }, "Hey, {name}. Same old East End, huh?"],
+          cool: ["Oh. You. Hi. Is anyone around?", "Hey."],
+        },
+        compliment: { yes: ["Ha! Thanks. Say it near my mother.", "Okay, that's nice. You're nice."], no: ["Uh. Thanks? I guess."] }, // SPEECH
         chat: ["My parents think I'm studying. I'm studying the bar. It's a degree of sorts.", "The trust pays out on my birthday. I'm planning a lot of nothing.", "I'm doing a summer internship. It's lunch, mostly.", "Everyone's so serious. It's the sea. It makes people morose."],
         flirt: { yes: ["Oh, hey. That's new. Keep going.", "You're cute. I mean it. Try me.", "Okay, I'm listening. Barely. But yes."], no: ["Aw. I'd say yes, but my mother would know.", "Not tonight. I'm tired.", "Maybe in a different summer."] },
         invite: { yes: ["Yeah, definitely. Text — I mean, write me.", "Sure! I'll bring a friend. Possibly two.", "Count me in."], no: ["Can't. I'm grounded. Don't laugh.", "I'm at a thing. It's boring but mandatory.", "Not this weekend. Sorry."] },
@@ -64,7 +90,13 @@ export default {
         weekend: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'dune_club_pool', 'work'], [15, 'dune_club_lobby', 'work'], [20, 'dune_club_bar', 'work'], [23.5, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Good day, {name}. Welcome to the Dune Club.", "Evening, {name}. May I take that?", "Ah, {name}. Your usual suite is ready."],
+        greet: { // SPEECH: by who you are to them; at work, the house's manners
+          first: [{ t: "Good day. Welcome to the Dune Club.", act: 'work' }, "Hello. Can I help you at all?"],
+          neutral: [{ t: "Good day, {name}. Welcome to the Dune Club.", act: 'work' }, { t: "{name}. May I take that?", act: 'work' }, "Oh, hello, {name}."],
+          warm: [{ t: "Ah, {name}. Your usual suite is ready.", act: 'work' }, "{name}! Hello. Nice to see you.", { t: "{name}. Anything you need, just ask.", act: 'work' }],
+          cool: ["{name}.", "Hello."],
+        },
+        compliment: { yes: [{ t: "That's kind of you. The uniform does most of it.", act: 'work' }, "Thank you. That's nice to hear."], no: ["Thank you. Is there anything else?"] }, // SPEECH
         chat: ["Room 4B is open again tonight. I've never seen so much champagne in one place.", "I've seen the whole East End undress. It's mostly the shoes I notice.", "Someone left a diamond earring in the pool. We have a box for them. It's full.", "A silver tray weighs eleven pounds. It builds character."],
         flirt: { yes: ["Oh! Well. I'm on shift. But after nine...", "You're very kind. And rather good-looking. Hush.", "I'm not supposed to. I don't mind."], no: ["I'm not allowed to fraternise with guests, I'm afraid.", "That's sweet. I'd lose my job.", "Thank you. No. Truly, but thank you."] },
         invite: { yes: ["Yes. I'm off Thursday.", "I'd love to. I'll come as soon as my shift's done.", "Sure. I'll wear my good shoes."], no: ["I'm working. I'm always working.", "I can't. The manager would have my head.", "Another time. I'll hold you to it."] },
@@ -78,7 +110,13 @@ export default {
         weekend: [[0, 'dune_club_bar', 'work'], [2.5, 'home', 'sleep'], [14, 'home', 'dress'], [15.5, 'beach', 'lounge'], [17, 'dune_club_bar', 'work']],
       },
       lines: {
-        greet: ["What'll it be, {name}? The usual, or something worse?", "Evening. Sit. I've got the good gin out.", "{name}. Stool's yours."],
+        greet: { // SPEECH: by who you are to them; at the bar, a bartender's; off duty, just themselves
+          first: [{ t: "Evening. What can I get you?", act: 'work', h: [16, 4] }, { t: "Hi. What'll it be?", act: 'work' }, "Hello there."],
+          neutral: [{ t: "What'll it be, {name}? The usual, or something worse?", act: 'work' }, { t: "{name}. Stool's yours.", act: 'work' }, "Hey, {name}. Day off. Don't ask me for a martini."],
+          warm: [{ t: "Evening. Sit. I've got the good gin out.", act: 'work', h: [16, 4] }, { t: "{name}. Stool's yours.", act: 'work' }, "{name}! Good to see you on this side of the bar."],
+          cool: ["{name}.", { t: "What'll it be.", act: 'work' }],
+        },
+        compliment: { yes: ["Flattery gets you a heavier pour. Don't tell the manager.", "Thanks. I'll put it on your tab."], no: ["Uh-huh. What are you drinking?"] }, // SPEECH
         chat: ["A martini is three things: cold, dry, and honest. Everything else is decoration.", "I've heard every confession on this bar. I charge by the olive.", "The trick is to listen like you're drying a glass.", "I'd tell you who's here with whom tonight. I'd also have to close the bar."],
         flirt: { yes: ["Careful. I pour a strong one.", "Don't tempt me. It's a quiet night.", "You're good at that. Lean in."], no: ["I'm working. And I'm married to the bar.", "Sweetheart, I'd make you a better drink than a decision.", "No. But another round? On me."] },
         invite: { yes: ["After close. Two a.m. Bring something worth drinking.", "Yes. I'll bring the shaker.", "I'm in. I'll even leave the olive."], no: ["I work every night. It's a vow.", "No. I'd just make a better cocktail.", "I'm not the type for a night out. I'm the night out."] },
@@ -92,7 +130,13 @@ export default {
         weekend: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [11, 'dots_diner', 'work'], [17, 'ondine', 'work'], [23.5, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Sit anywhere, {name}. Coffee?", "Evening. What'll you have?", "{name}, sweetheart. Pie's good tonight."],
+        greet: { // SPEECH: by who you are to them; at work, a waitress's
+          first: [{ t: "Hi there. Sit anywhere. Coffee?", act: 'work' }, "Hi. You're new around here."],
+          neutral: [{ t: "Sit anywhere, {name}. Coffee?", act: 'work' }, { t: "Evening. What'll you have?", act: 'work', h: [17, 4] }, "Oh, hi, {name}. My feet hurt. Hi."],
+          warm: [{ t: "{name}, sweetheart. Pie's good tonight.", act: 'work', h: [16, 4] }, { t: "Sit anywhere, {name}. Coffee?", act: 'work' }, "{name}! Hi, sweetheart."],
+          cool: ["{name}.", { t: "What'll you have.", act: 'work' }],
+        },
+        compliment: { yes: ["Aren't you sweet. That's a better tip than most.", "Thanks, hon. My feet say thank you too."], no: ["Uh-huh. Ready to order?"] }, // SPEECH
         chat: ["Everyone tips in cash. Nobody tips in sympathy.", "I've waited on three presidents' daughters and one of them was nice.", "It's pie or heartbreak. I recommend the pie.", "My feet hurt. They always do. It's a profession."],
         flirt: { yes: ["Is that a line? It's a good one.", "Order something and I might say yes.", "Aren't you sweet. Keep talking."], no: ["I've got a table of six. Not now.", "I'm flattered. And on my feet.", "Honey, I'm too tired for love. Try me in October."] },
         invite: { yes: ["Yes. I've got Tuesday off.", "Sure. I'll bring the good umbrella.", "I'd like that. A lot."], no: ["I work doubles. Can't.", "Another time, when my feet are home.", "Not that night. I wish."] },
@@ -106,9 +150,15 @@ export default {
         weekend: [[0, 'dune_kitchen', 'cook'], [2.5, 'home', 'sleep'], [11, 'home', 'dress'], [12, 'farm_stand', 'shop'], [15, 'dune_kitchen', 'cook'], [23.5, 'dune_kitchen', 'cook']],
       },
       lines: {
-        greet: ["Yes? Hungry? Of course you are.", "Sit. I'll make you something. Don't say no.", "{name}. The kitchen's hot. So am I."],
+        greet: { // SPEECH: by who you are to them; in the kitchen, a chef's
+          first: ["Yes? Can I help you?", { t: "Yes? Hungry? Of course you are.", act: 'cook' }],
+          neutral: [{ t: "Yes? Hungry? Of course you are.", act: 'cook' }, "{name}. Hello. I'm thinking about butter. Go on."],
+          warm: [{ t: "Sit. I'll make you something. Don't say no.", act: 'cook' }, { t: "{name}. The kitchen's hot. So am I.", act: 'cook' }, "{name}. Good. Someone who eats."],
+          cool: ["{name}.", "Yes?"],
+        },
+        compliment: { yes: ["Say that about the sauce and I'll marry you.", "Hm. Thank you. Now eat something."], no: ["I don't need compliments. I need butter."] }, // SPEECH
         chat: ["Butter, salt, heat. The rest is vanity.", "I cook at midnight for whoever wanders in. I've fed a lot of broken hearts.", "The lobster comes in at dawn. I name them. It's easier to be cruel that way.", "Cooking is just caring with a knife."],
-        flirt: { yes: ["Come into the kitchen. I'll show you what real heat feels like.", "You taste with your eyes. I like that.", "Hm. A girl who flirts with a chef will be fed."], no: ["I'm in the middle of a sauce. Rain check.", "No, my friend. I've been burned.", "I'd say yes, but I'm in love with my knife."] },
+        flirt: { yes: ["Come into the kitchen. I'll show you what real heat feels like.", "You taste with your eyes. I like that.", "Hm. Anyone who flirts with a chef gets fed."], no: ["I'm in the middle of a sauce. Rain check.", "No, my friend. I've been burned.", "I'd say yes, but I'm in love with my knife."] },
         invite: { yes: ["Yes. I'll cook. You'll bring wine.", "Come at midnight. The kitchen's empty then.", "I'd love to. Don't expect me to be sober."], no: ["I'm working. Always working.", "No. I only leave the kitchen for funerals.", "Sunday, maybe. Not tonight."] },
         drunk: ["I once cooked for a king. He didn't tip.", "Don't talk to me about love. Talk to me about butter.", "I'll make you an omelette. It'll change your life."],
       },
@@ -120,7 +170,13 @@ export default {
         weekend: [[0, 'home', 'sleep'], [6, 'home', 'dress'], [7.5, 'grand_dune_hall', 'work'], [14, 'dune_club_lobby', 'work'], [18, 'home', 'eat'], [21.5, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Good morning, {name}. Mind the floor.", "Oh. You startled me. I thought I'd finished.", "{name}. Your bed's made. I fixed the pillows."],
+        greet: { // SPEECH: by who you are to them
+          first: ["Oh. Hello. You startled me. Can I help you?", "Hello. Are you looking for someone?"],
+          neutral: [{ t: "Good morning, {name}. Mind the floor.", act: 'work' }, { t: "Oh. You startled me. I thought I'd finished.", act: 'work' }, "Hello, {name}."],
+          warm: [{ t: "{name}. Your bed's made. I fixed the pillows.", act: 'work' }, "Oh, {name}. Hello, dear.", "{name}. You've eaten? You look like you haven't eaten."],
+          cool: ["{name}.", "Hello."],
+        },
+        compliment: { yes: ["Oh, go on. Nobody looks at me. Thank you.", "That's kind. You've your grandmother's manners."], no: ["Thank you. I've the upstairs to do."] }, // SPEECH
         chat: ["I've washed the clothes of half this town. I know whose lipstick is whose.", "The rich leave more behind than they take. Mostly socks.", "I get to the house at dawn. It's the only time it's honest.", "I hear everything and say nothing. It's the job. It's the whole job."],
         flirt: { yes: ["Oh! Well. Aren't you a flatterer.", "I'm on duty. But I'll think about it.", "You're kind. That's rarer than looks."], no: ["I'm flattered. I have too much to carry.", "No, thank you. I've got a family.", "Don't tease an old woman. It's rude."] },
         invite: { yes: ["Yes. Sunday's my day off.", "I'd like that. I'll bring cake.", "Thank you. It's been a while."], no: ["I can't. I work.", "No, thank you. I have to be home.", "Not this month. Money's thin."] },
@@ -134,7 +190,12 @@ export default {
         weekend: [[0, 'dune_club_lobby', 'work'], [6, 'home', 'sleep'], [15, 'home', 'dress'], [17.5, 'dune_club_bar', 'work'], [20, 'dune_club_lobby', 'work']],
       },
       lines: {
-        greet: ["Good evening, {name}. Anything you need, I'll know.", "Ah. It's late. Is everything all right?", "{name}. The key to 4B, as usual."],
+        greet: { // SPEECH: by who you are to them; on duty, the hotel's night
+          first: [{ t: "Good evening. Can I help you with anything?", h: [17, 6] }, "Hello. Can I help?"],
+          neutral: [{ t: "Good evening, {name}. Anything you need, I'll know.", act: 'work', h: [17, 6] }, { t: "Ah. It's late. Is everything all right?", h: [23, 5] }, "{name}. Hello."],
+          warm: [{ t: "{name}. The key to 4B, as usual.", act: 'work' }, "{name}. Good. One face tonight I don't have to manage.", { t: "Ah. It's late. Is everything all right?", h: [23, 5] }],
+          cool: ["{name}.", "Is there a problem?"],
+        },
         chat: ["Three a.m. is when the truth walks in. I let it through. I don't write it down.", "I've seen every face in this town at its worst. I've kept every one.", "The radio's tuned to the kitchen. It tells me who's hungry.", "I escort the drunk ones home. Every night. Someone has to."],
         flirt: { yes: ["I'm on duty. But my shift ends at seven.", "You're brave, at this hour.", "Hm. Don't think I'm unmoved."], no: ["I never mix business with... anything.", "No. Go to bed, {name}.", "Not on shift. Not ever."] },
         invite: { yes: ["Yes. After my shift. Dawn.", "I'll come. I'll bring the radio.", "Yes. I'd like to see the sun, for once."], no: ["I work nights. Always.", "No. The hotel needs me.", "I can't. I'm a fixture."] },
@@ -148,7 +209,12 @@ export default {
         weekend: [[0, 'saint_booth', 'play'], [5, 'home', 'sleep'], [16, 'home', 'dress'], [18, 'beach', 'lounge'], [21, 'saint_booth', 'play']],
       },
       lines: {
-        greet: ["Hey. You want a song? Everyone does.", "Yo, {name}. You look like a Thursday.", "Come on up. The booth's a church. Mind the altar."],
+        greet: { // SPEECH: by who you are to them
+          first: ["Hey. You want a song? Everyone does.", "Hey. Don't think I know you. Cool."],
+          neutral: ["Hey. You want a song? Everyone does.", "Yo, {name}. You look like a Thursday."],
+          warm: ["Yo, {name}. You look like a Thursday.", { t: "Come on up. The booth's a church. Mind the altar.", act: 'play' }, "{name}! My favourite request."],
+          cool: ["{name}.", "Yeah?"],
+        },
         chat: ["I don't sleep. I nap in the gaps between records.", "A good set is a long lie that everyone agrees on.", "I sell a little of everything. Mostly I sell the feeling.", "The stained glass lights up at one. You'd weep."],
         flirt: { yes: ["Dance with me. I'll lie to the speakers.", "You're cute. I'll play you something low.", "Meet me at the back. After the encore."], no: ["I'm working. The party's my girlfriend.", "No. But I'll dedicate the next one.", "I'm not worth it. Honest."] },
         invite: { yes: ["Yes. I'll bring the records.", "Sure. I'll be late. Always late.", "Okay. But only if there's music."], no: ["I'm in the booth. Always.", "No. Nobody gets me till four.", "Not at night. I'm busy being everyone's night."] },
@@ -162,7 +228,13 @@ export default {
         weekend: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [10, 'main_street', 'work'], [16, 'wharf', 'stroll'], [19, 'home', 'eat'], [22, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Come in, {name}. Browse. Break nothing.", "Good morning. Looking for anything?", "Ah, {name}. Back again. Good."],
+        greet: { // SPEECH: by who you are to them; behind the counter, a shopkeeper's
+          first: [{ t: "Hello. Looking for anything in particular?", act: 'work' }, "Hello there. Lovely day for it."],
+          neutral: [{ t: "Come in, {name}. Browse. Break nothing.", act: 'work' }, { t: "Good morning. Looking for anything?", act: 'work' }, "Ah, {name}. Hello."],
+          warm: [{ t: "Ah, {name}. Back again. Good.", act: 'work' }, "{name}! Good to see you. How are you keeping?", { t: "Come in, {name}. I put something aside for you. Well. I meant to.", act: 'work' }],
+          cool: ["{name}.", { t: "Can I help you.", act: 'work' }],
+        },
+        compliment: { yes: ["Well, now. That'll keep me warm till closing.", "Thank you. It's the light in here. Very forgiving."], no: ["Mm. Are you buying anything?"] }, // SPEECH
         chat: ["Business is odd since the flood. The tourists don't leave. They just shop angrier.", "I've known this street since it had mud. It was a better street.", "People say the town is sealed. I say it's cosy.", "I keep a ledger. It's honest. It's the only honest thing on the street."],
         flirt: { yes: ["Well, now. I'm blushing.", "Try the other aisle. I'll follow.", "Keep that up and I'll give you a discount."], no: ["I'm too old and too busy.", "No, but thank you. Buy something.", "Don't flirt with the till. It's judgemental."] },
         invite: { yes: ["Yes. I close at five.", "I'd love to. I'll bring a bottle.", "Sure. I've nothing on."], no: ["I can't. I mind the shop.", "No. Come by and buy something.", "Not tonight. It's inventory."] },
@@ -176,7 +248,12 @@ export default {
         weekend: [[0, 'home', 'sleep'], [11, 'home', 'dress'], [12, 'gallery', 'stroll'], [16, 'beach', 'sketch'], [20, 'party', 'drink']],
       },
       lines: {
-        greet: ["Oh, hello. Hold still. The light on your cheek is perfect.", "{name}. Come see what I'm ruining.", "You have an interesting face. May I use it?"],
+        greet: { // SPEECH: by who you are to them
+          first: ["Oh, hello. Hold still. The light on your cheek is perfect.", "You have an interesting face. May I use it?"],
+          neutral: ["{name}. Come see what I'm ruining.", "Oh, hello, {name}. Don't look at my hands. Look at my eyes."],
+          warm: ["{name}. Come see what I'm ruining.", "{name}! Good. I needed someone to lie to me about my work."],
+          cool: ["{name}.", "Oh. Hello."],
+        },
         chat: ["I paint the sea every day. It doesn't pose. It's a terrible sitter.", "The gallery sells the sunsets. I paint the storms. Nobody buys the storms.", "Everyone's a patron. Nobody's a friend. I keep my brushes clean.", "I'd paint you if you'd stand still. Nobody does."],
         flirt: { yes: ["I'd paint you. Then I'd burn it. Then I'd call you.", "Your hands. Show me your hands.", "Mm. Muse is a very overused word. Use it."], no: ["I'm in love with a canvas. It's very jealous.", "Not today. I'm mid-masterpiece.", "No. But I'll sketch you from memory."] },
         invite: { yes: ["Yes, I'll bring a sketchbook.", "Of course. I'll come as I am. Covered in blue.", "Yes. Maybe I'll paint it."], no: ["I'm in the middle of something that will never be finished.", "No. I'm in the light. I can't move.", "Not tonight. The paint's still wet."] },
@@ -190,7 +267,12 @@ export default {
         weekend: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [11, 'le_bleu', 'shoot'], [16, 'beach', 'shoot'], [20, 'party', 'shoot']],
       },
       lines: {
-        greet: ["Smile. No, don't. Better.", "{name}! Look at me. Chin down. There.", "Hold that. Don't move. I've got it."],
+        greet: { // SPEECH: by who you are to them; behind a camera, a photographer's
+          first: [{ t: "Smile. No, don't. Better.", act: 'shoot' }, "Hello. You have a face for the morning light. Sorry. Hello."],
+          neutral: [{ t: "{name}! Look at me. Chin down. There.", act: 'shoot' }, "Hello, {name}. I'm working. I'm always working."],
+          warm: [{ t: "Hold that. Don't move. I've got it.", act: 'shoot' }, "{name}! You'd photograph well today. You always do."],
+          cool: ["{name}.", "Hm. Hello."],
+        },
         chat: ["I've shot everyone at this party. Most of them look better in black and white.", "The flash makes a liar of everyone. It's a mercy.", "A good photograph is a secret you can hang on a wall.", "I never delete. I keep the bad ones. They're the truth."],
         flirt: { yes: ["Look at the lens like it's someone you want.", "You're photogenic. That's a compliment and a warning.", "Come by the darkroom. I develop more than film."], no: ["Not while I'm shooting. Ask me when the light's gone.", "No, darling. You'd look wrong on my wall.", "Thank you. I'm busy being the invisible one."] },
         invite: { yes: ["Yes. I'll bring the camera. Don't mind it.", "Sure. I'll just watch. And shoot.", "I'll be there. Everyone will see me."], no: ["I'm already at three parties. I'm in the background of every one.", "No. I'm the only one who isn't invited. It's convenient.", "Not tonight. I have film to burn."] },
@@ -204,7 +286,12 @@ export default {
         weekend: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [11.5, 'le_bleu', 'lounge'], [16, 'beach_swim', 'swim'], [20, 'party', 'dance']],
       },
       lines: {
-        greet: ["Hi, {name}! You have great bones.", "Oh, hey. Do you have a cigarette? I'm trying to stop.", "{name}, darling. You look expensive."],
+        greet: { // SPEECH: by who you are to them
+          first: ["Hi. Do you work with the agency? No? Lucky.", "Oh, hey. Do you have a cigarette? I'm trying to stop."],
+          neutral: ["Hi, {name}! You have great bones.", "Oh, hey. Do you have a cigarette? I'm trying to stop."],
+          warm: ["Hi, {name}! You have great bones.", "{name}, darling. You look expensive.", "{name}! Thank God, someone who isn't a client."],
+          cool: ["Oh. Hi.", "{name}. Hi."],
+        },
         chat: ["I've done four shoots this week. I look at the sun like it's a ring light.", "I live on lettuce and champagne. It's a lifestyle.", "Anton picks his favourites. I'm trying not to be chosen. And hoping I am.", "I walk better in heels than in sneakers. It's a character flaw."],
         flirt: { yes: ["You're sweet. Take me somewhere with a good mirror.", "Look at me like that again. I'll pose.", "Try me. I'm very hard to photograph."], no: ["I'm in the middle of a campaign.", "Aw. No. But you've got a good profile.", "Not tonight, darling. I'm photographed out."] },
         invite: { yes: ["Yes! I'll bring the heels.", "I'd love to. I'll be late. It's expected.", "Sure. Wear something I can photograph."], no: ["I have a call at six.", "Can't. I'm booked all week.", "No. I'd look terrible. Truly."] },
@@ -218,7 +305,12 @@ export default {
         weekend: [[0, 'home', 'sleep'], [4.5, 'beach_swim', 'swim'], [8, 'dots_diner', 'eat'], [11, 'beach', 'lounge'], [17, 'beach_swim', 'swim'], [20, 'party', 'drink']],
       },
       lines: {
-        greet: ["Hey, {name}. Dawn patrol. You in?", "Yo. Seen the swell? It's glass.", "{name}! You smell like coffee. Good."],
+        greet: { // SPEECH: by who you are to them
+          first: ["Hey. Yo. Good day for it.", "Hey there."],
+          neutral: [{ t: "Hey, {name}. Dawn patrol. You in?", h: [4, 9] }, { t: "Yo. Seen the swell? It's glass.", at: ['beach', 'water'] }, "Hey, {name}."],
+          warm: ["{name}! You smell like coffee. Good.", { t: "Yo. Seen the swell? It's glass.", at: ['beach', 'water'] }, "{name}! Good to see you. Good to see anyone, honestly."],
+          cool: ["Hey.", "{name}."],
+        },
         chat: ["Waves don't care about money. It's the only thing I like about them.", "I paddled out at five. Saw the sun come up like a bruise.", "Every swell's a letter from somewhere else. Nobody can read them.", "Wax, salt, a wave. That's the whole church."],
         flirt: { yes: ["You've got that look. I'm paddling toward it.", "Come out past the break. I'll show you.", "You're dangerous. I like dangerous."], no: ["Nah. I'm hitched to the sea.", "I'm flattered. I'd drown you.", "Not today. The tide's turning."] },
         invite: { yes: ["Yeah, definitely. Sunrise. Bring a board.", "Count me in. I'll bring beer.", "Yes. I'll wear shoes. Maybe."], no: ["I'm in the water. Always.", "Nah. I sleep at sundown.", "Not tonight. The swell's up."] },
@@ -232,7 +324,12 @@ export default {
         weekend: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [10, 'beach', 'lounge'], [13, 'beach', 'eat'], [16, 'beach_swim', 'swim'], [19, 'wharf', 'stroll'], [22, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Oh, hello. Nice day, isn't it?", "Mind the sandcastle. It's a cathedral.", "{name}! Fancy seeing you here, all of us, again."],
+        greet: { // SPEECH: by who you are to them
+          first: ["Oh, hello. Nice day, isn't it?", { t: "Mind the sandcastle. It's a cathedral.", at: 'beach' }],
+          neutral: ["Oh, hello, {name}. Nice day, isn't it?", { t: "Mind the sandcastle. It's a cathedral.", at: 'beach' }],
+          warm: ["{name}! Fancy seeing you here, all of us, again.", "Oh, {name}! Hello. Come and say hello to everyone."],
+          cool: ["Oh. Hello.", "{name}."],
+        },
         chat: ["I've read the same page forty times. It's lovely every time.", "Too many umbrellas. They multiply in the night.", "I haven't left this stretch of sand in a year. I'm very happy.", "The sea is so large. It makes my problems feel appropriately small."],
         flirt: { yes: ["Aren't you sweet. Sit. Have some sun.", "Well! I haven't been asked in ages.", "You're very bold. And very tanned."], no: ["I'm here with my husband. He's asleep.", "No, thank you. I'm happily married to this towel.", "Not today, dear."] },
         invite: { yes: ["Lovely. I'll bring lemonade.", "Yes! What fun.", "Of course. The sunset?"], no: ["I'm happy right here.", "No, thank you. My knees.", "Not tonight. I'm reading."] },
@@ -246,7 +343,13 @@ export default {
         weekend: [[0, 'home', 'sleep'], [5.5, 'dunn_farm', 'work'], [10, 'farm_stand', 'work'], [16, 'main_street', 'shop'], [18.5, 'home', 'eat'], [21, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Mornin', {name}. Mind the mud.", "Come on in. The tomatoes are ripe.", "{name}! You're up early. Or I'm slow."],
+        greet: { // SPEECH: by who you are to them; at the farm, a farmer's
+          first: ["Afternoon. Help you with something?", { t: "Mornin'. Mind the mud.", h: [5, 12] }],
+          neutral: [{ t: "Mornin', {name}. Mind the mud.", h: [5, 12] }, { t: "Come on in. The tomatoes are ripe.", act: 'work' }, "{name}. Hello there."],
+          warm: [{ t: "{name}! You're up early. Or I'm slow.", h: [5, 10] }, "{name}! Good to see you. You've caught the sun.", { t: "Come on in. The tomatoes are ripe.", act: 'work' }],
+          cool: ["{name}.", "Hello."],
+        },
+        compliment: { yes: ["Ha! It's the sun and the dirt. Can't buy either.", "Well, thank you. I'll tell the tomatoes."], no: ["Get along with you."] }, // SPEECH
         chat: ["Potatoes, tomatoes, corn. We've been here since before the rich came.", "A bad season, and the developer's phone call. It's always one or the other.", "Rain's late. The fields don't care about politics.", "My grandfather planted this row. I'd like the next man to plant it too."],
         flirt: { yes: ["Well, now. I'll admit you've got a nice smile.", "You'd best be careful. I've a strong pair of hands.", "Come back at harvest. I'll be sweeter."], no: ["I smell like soil. You don't want that.", "I'm flattered. And tired.", "No, thank you. I'm married to the field."] },
         invite: { yes: ["Yes. After the evening milking.", "I'll bring tomatoes. They're good.", "I'd like that. Don't tell the cows."], no: ["I work till dark.", "No, thank you. The farm needs me.", "Not tonight. The roof leaks."] },
@@ -260,7 +363,13 @@ export default {
         weekend: [[0, 'home', 'sleep'], [6, 'springs', 'dress'], [7, 'villa_sole_party', 'work'], [14, 'party', 'work'], [20, 'dots_diner', 'eat'], [22, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Morning, {name}. Mind the hose.", "Evening. You're up late.", "Hey, {name}. We're nearly done."],
+        greet: { // SPEECH: by who you are to them; on the job, a worker's
+          first: ["Hey. Help you?", "Hello."],
+          neutral: [{ t: "Morning, {name}. Mind the hose.", act: 'work', h: [5, 12] }, { t: "Evening. You're up late.", h: [21, 4] }, "Hey, {name}."],
+          warm: [{ t: "Hey, {name}. We're nearly done.", act: 'work' }, "{name}! Hey. How you doing?"],
+          cool: ["{name}.", "Hey."],
+        },
+        compliment: { yes: ["Ha. Thanks. Tell my foreman.", "Thanks. Nobody says that out here."], no: ["Sure. Okay."] }, // SPEECH
         chat: ["Cut forty acres of lawn this week. Nobody walks on it.", "I've parked a hundred cars worth more than my house. I don't scratch one.", "The parties leave the best leftovers. Don't tell the boss.", "I leave before dusk. They stay till dawn. It works."],
         flirt: { yes: ["Ha! You're bold. I'm sweaty.", "Okay. I'm off in an hour.", "Careful. I flirt back."], no: ["I'm on the clock.", "No, thanks. I'd stain your shirt.", "Not here. Not now. Be kind."] },
         invite: { yes: ["Yes. I'll shower first.", "Sure. I'm off Sunday.", "That'd be nice. Thanks."], no: ["I work till eight.", "No, thanks. I'm wiped.", "Another time. I mean that."] },
@@ -274,7 +383,13 @@ export default {
         weekend: [[0, 'home', 'sleep'], [8, 'motel', 'dress'], [10, 'church', 'sit'], [13, 'main_street', 'work'], [18, 'wharf', 'sit'], [21, 'motel', 'smoke']],
       },
       lines: {
-        greet: ["Hello. Is this seat taken? I mean, anywhere?", "You're from here. I can tell. You look rested.", "Hi, {name}. We lost the apartment. We kept the plates."],
+        greet: { // SPEECH: by who you are to them
+          first: ["Hello. Is this seat taken? I mean, anywhere?", "You're from here. I can tell. You look rested."],
+          neutral: ["Hi, {name}. We lost the apartment. We kept the plates.", "Oh, hello, {name}. Still here. We're always still here."],
+          warm: ["{name}! Hello. It's good to see a face that remembers mine.", "Hi, {name}. The kids asked about you."],
+          cool: ["Hello.", "{name}."],
+        },
+        compliment: { yes: ["Thank you. Nobody's said a nice thing to me in a week.", "That's kind. Really. Thank you."], no: ["Thank you. I'm tired."] }, // SPEECH
         chat: ["I had a flat on Eightieth Street. Third floor. Water came to the second.", "We're thirty at the motel. The pool's green. The kids swim in it anyway.", "The roads are shut. I'd leave. There's nowhere to go.", "I watch the parties through the hedge. They look like another country."],
         flirt: { yes: ["It's been a long time since anyone looked at me.", "You're very kind. Thank you.", "Sit with me. It's lonely out here."], no: ["I can't. I've got the kids.", "I'm sorry. I'm tired.", "No. But thank you. Truly."] },
         invite: { yes: ["Yes. Anything's better than the motel.", "I'd love to. I haven't been anywhere in months.", "Of course. Thank you."], no: ["I can't. I owe too much.", "No. I've nothing to wear.", "Another time. When I can afford it."] },
@@ -288,9 +403,16 @@ export default {
         weekend: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'church', 'sit'], [11, 'main_street', 'stroll'], [15, 'wharf', 'sit'], [18, 'dots_diner', 'eat'], [22, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Morning, {name}. Lovely day for it.", "Well, hello there. Haven't seen you in a while.", "{name}! How's your mother?"],
+        greet: { // SPEECH: by who you are to them
+          first: ["Hello there. Don't think I know you.", "Afternoon. You're not from round here, are you? Nobody is anymore."],
+          neutral: [{ t: "Morning, {name}. Lovely day for it.", h: [5, 12] }, "Well, hello there, {name}.", "{name}! How's your mother?"],
+          warm: ["Well, hello there. Haven't seen you in a while.", "{name}! How's your mother?", "{name}. Good to see you. You're looking well."],
+          old: [{ t: "{name}. I've known you since you were knee-high. Hello.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }, "Well, look at you, {name}. Every summer a little taller. Or I'm shrinking."],
+          cool: ["{name}.", "Hm. Hello."],
+        },
+        compliment: { yes: ["Well! That's made my day, that has.", "Go on with you. Thank you."], no: ["Hm. If you say so."] }, // SPEECH
         chat: ["I've lived here sixty years. The money came and the money went. The fish stayed.", "Everyone's sealed in. Good for business. Bad for gossip. We've got none left.", "The harbour smells of diesel and salt. It's the best smell on earth.", "Kids these days. They've got everything but the habit of looking up."],
-        flirt: { yes: ["Hah! You've got your nerve. I like it.", "You're a charmer. Don't tell my wife.", "Why not? Life's short. The pie's good."], no: ["I'm too old. And too spoken for.", "Get along with you.", "No, thank you. But the compliment's kept."] },
+        flirt: { yes: ["Hah! You've got your nerve. I like it.", "You're a charmer. Don't tell anyone at church.", "Why not? Life's short. The pie's good."], no: ["I'm too old. And too spoken for.", "Get along with you.", "No, thank you. But the compliment's kept."] },
         invite: { yes: ["Why not? I've nothing on.", "I'd like that. I'll bring a pie.", "Yes. I'll wear my good hat."], no: ["I'm in bed by nine.", "No, dear. I've church early.", "Another day."] },
         drunk: ["I've seen the rich get drunk for sixty years. It never gets less sad.", "To the flood! May it never leave.", "I'm perfectly sober. I just talk this way."],
       },
@@ -302,7 +424,12 @@ export default {
         weekend: [[0, 'home', 'sleep'], [11.5, 'home', 'dress'], [13, 'le_bleu', 'drink'], [16, 'marina', 'sail'], [19, 'dune_club_bar', 'drink'], [22, 'party', 'dance']],
       },
       lines: {
-        greet: ["{name}. How lovely. You look like trouble.", "Ah, there you are. Sit. Let me buy you something.", "Well, well. The prettiest thing in the room walks over."],
+        greet: { // SPEECH: by who you are to them
+          first: ["Well, hello. I don't believe we've met. I'd remember.", "Hello. And who might you be?"],
+          neutral: ["{name}. How lovely. You look like trouble.", "Well, well. The prettiest thing in the room walks over."],
+          warm: ["{name}. How lovely. You look like trouble.", "Ah, there you are. Sit. Let me buy you something.", "{name}. My afternoon just improved."],
+          cool: ["{name}.", "Ah. You."],
+        },
         chat: ["I've been everywhere. You're the first place I'd go back to.", "Youth is wasted on the young. Let me waste a little more of it with you.", "A man knows when he's made a mistake. He makes it again, charmingly.", "I never lie. I merely arrange the truth."],
         flirt: { yes: ["Come closer. I don't bite. Not on the first night.", "You're wise beyond your years. I'm wicked beyond mine.", "Dinner, tomorrow. I'll send a car. Wear something that makes me regret it."], no: ["Pity. I was in the mood for a mistake.", "You're wise. I'm not a good idea.", "No? Then be a dear and pour me another."] },
         invite: { yes: ["Yes. I'll bring a bottle and a bad reputation.", "I'd be delighted. I'm always delighted. It's a flaw.", "Done. Don't tell anyone. They'll come."], no: ["I'm engaged that night. To someone worse than you.", "No. I've been warned off. By my own judgement.", "Not tonight, sweet. I'm saving myself. For tomorrow."] },
@@ -316,7 +443,12 @@ export default {
         weekend: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [10, 'home', 'write'], [14, 'seawatch', 'sit'], [19.5, 'beach', 'stroll'], [21, 'home', 'sit'], [23, 'home', 'sleep']],
       },
       lines: {
-        greet: ["Oh. Hello, {name}. Come in. Mind the dust sheets.", "{name}. It's good of you to come. People don't, anymore.", "Is it you? Forgive me. I thought you were someone else."],
+        greet: { // SPEECH: by who you are to them; at home, a house that keeps the curtains drawn
+          first: ["Oh. Hello. Forgive me. I don't see many people.", "Is it you? Forgive me. I thought you were someone else."],
+          neutral: [{ t: "Oh. Hello, {name}. Come in. Mind the dust sheets.", at: 'own' }, "{name}. It's good of you to come. People don't, anymore.", "Is it you? Forgive me. I thought you were someone else."],
+          warm: [{ t: "Oh. Hello, {name}. Come in. Mind the dust sheets.", at: 'own' }, "{name}. It's good of you to come. People don't, anymore.", "{name}. Oh, I'm glad. Hello."],
+          cool: ["{name}.", "Oh. Hello."],
+        },
         chat: ["The curtains stay drawn. The light hurts. It hurts differently now.", "Every month I read a report. Every month it says nothing. I read it again.", "I write a letter each week. I put it in a drawer. I don't know why I keep writing.", "People are kind to us. They look at the floor when they say it."],
         flirt: { yes: ["Oh. That's... kind. I'd forgotten that was possible.", "You're very sweet. I'm not good company.", "Hm. I'm flattered. And frightened."], no: ["I couldn't. Forgive me.", "No, thank you. I'm not myself.", "Please. It isn't the time."] },
         invite: { yes: ["Perhaps. If it's quiet.", "I'll come. I'll leave early.", "Thank you. Yes. Tell no one."], no: ["I don't go out. I don't, anymore.", "No. Forgive me.", "The house needs me. It needs somebody."] },

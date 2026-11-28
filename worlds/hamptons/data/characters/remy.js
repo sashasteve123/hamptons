@@ -78,9 +78,15 @@ export default {
   personality: ['sporty', 'early_riser', 'kind', 'romantic', 'outdoorsy'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['flowers', 'pastry', 'ice_cream', 'book', 'polaroid'],
   voice: {
-    greet: {
-      warm: ["Oh! Hi, {name}. I was hoping it'd be you.", "{name}! You're early. Or I'm late. I'm sorry either way."],
-      cool: ["Oh. Hi. Sorry, I have to go. I'm sorry.", "Hello, {name}. I'm on shift."],
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
+      warm: ["Oh! Hi, {name}. I was hoping it'd be you.", "{name}! You're early. Or I'm late. I'm sorry either way.", "{name}! Hi. Sorry. Hi. I'm just glad it's you."],
+      neutral: ["Hi, {name}. Um. How are you?", { t: "Oh, hi, {name}. Sorry, I'm all wet. I'm always wet.", at: ['beach', 'water'] }],
+      old: ["{name}. Hi. I've known you so long I don't have to be nervous. I still am, a bit.", { t: "Hey, {name}. Remember when we all used to race to the buoy? You always cheated.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }],
+      dear: ["{name}! I was hoping. I'm always hoping it's you."],
+      love: ["Hi. Oh. Hi. Sorry, my heart's doing a thing."],
+      rival: ["Oh. Hi, {name}. I'm trying to be nice. I'm sorry. I'm trying."],
+      cool: ["Oh. Hi. Sorry, I have to go. I'm sorry.", { t: "Hello, {name}. I'm on shift.", act: ['lifeguard', 'work', 'train'] }],
+      phone: ["Hello? Oh, {name}! Sorry, I'm dripping on the hall floor. Mom's going to kill me."],
       first: ["Hi. I'm Remy. I lifeguard. I'm usually less awkward.", "Sorry, are you lost? No, that sounds rude. Hello."],
     },
     chat: [
