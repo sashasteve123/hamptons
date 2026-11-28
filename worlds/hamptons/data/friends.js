@@ -4,6 +4,7 @@
 export default {
   stages: ['', 'acquaintances', 'friends', 'close friends', 'best friends'],
   hurt: ', but hurt',
+  oldFriends: 'old friends', // friends who have known each other for years (relations `acquainted` with `years`)
   // how close you have to be: friendship (both ways, averaged), things done together, kinds of things
   need: { friend: 30, close: 55, closeShared: 2, best: 72, bestShared: 4, bestKinds: 3, maxBest: 2, forgetDays: 3 },
   // best friends from the start (the bible: Alix and Celeste, best friends since six, each other's biggest rival)

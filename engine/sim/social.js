@@ -20,7 +20,12 @@ export function makeSocial(G) {
   // people who have known each other for years (relations `acquainted`): met, and at least a little warm; never overrides a
   // pair that is already set (a rivalry stays a rivalry). Once per list, old saves too.
   state.relAcq ||= {};
-  for (const g of world.relations.acquainted || []) if (!state.relAcq[g.id]) { state.relAcq[g.id] = 1; const ids = g.members; for (const x of ids) for (const y of ids) if (x !== y) { const Q = rel(x, y); if (!Q.met) { Q.met = 1; Q.f = Math.max(Q.f, g.f || 0); } } }
+  // a pair written in `pairs` is left as written (a rivalry stays a rivalry); every other pair in a list has met, is at least
+  // as warm as the list says (`f`), and, with `years`, has known the other for years (People says "known for years" or
+  // "old friends", never "acquaintances"). `and`: the members with each of these (not with each other). Once per list id.
+  const AUTH = new Set(); for (const p of world.relations.pairs || []) { AUTH.add(p.a + '|' + p.b); if (!p.oneWay) AUTH.add(p.b + '|' + p.a); }
+  for (const g of world.relations.acquainted || []) if (!state.relAcq[g.id]) { state.relAcq[g.id] = 1; const A = g.members, B = g.and || g.members;
+    for (const x of A) for (const y of B) if (x !== y) for (const [a, b] of [[x, y], [y, x]]) { const Q = rel(a, b); Q.met = 1; if (g.years) Q.years = 1; if (!AUTH.has(a + '|' + b)) Q.f = Math.max(Q.f, g.f || 0); } }
   for (const p of world.relations.pairs || []) if (p.with && !state.relWith[p.a + '|' + p.b]) { state.relWith[p.a + '|' + p.b] = 1; for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) { const Q = rel(x, y); Q[p.with] = 1; Q.kissed = 1; Q.met = 1; } }
   const bump = (a, b, df, dr = 0) => { const R = rel(a, b), S = rel(b, a); R.f = clamp(R.f + df, -100, 100); S.f = clamp(S.f + df * .8, -100, 100); R.r = clamp(R.r + dr, 0, 100); S.r = clamp(S.r + dr * .9, 0, 100); R.met = S.met = 1; };
   const voice = p => p.def.voice || {}, L = world.lines;
@@ -59,10 +64,11 @@ export function makeSocial(G) {
     const rs = G.romance && b === G.me()?.id && !takenElsewhere(a, b) && !takenElsewhere(b, a) ? G.romance.stage(G.people[a], G.people[b]) : 0; // ROMANCE: where you are on the arc
     if (rs >= 2) return `${G.romance.stageWord(G.people[a], G.people[b])} ♥`;
     if (R.lovers || R.dating) return takenElsewhere(a, b) || takenElsewhere(b, a) ? (S.affair || 'a secret affair ♥') : R.lovers ? (S.lovers || 'in love ♥') : (S.dating || 'together ♥');
-    if (R.r >= 50) return S.sweethearts || 'sweethearts'; if (R.r >= 20) return S.crush || 'a crush';
+    if (R.r >= 50) return rel(b, a).r >= 40 ? (S.sweethearts || 'sweethearts') : (S.crush || 'a crush'); if (R.r >= 20) return S.crush || 'a crush'; // one-sided love is a crush, not sweethearts
     if (R.f <= -50) return S.enemies || 'enemies'; if (R.f <= -20) return S.rivals || 'rivals';
     { const fw = b === G.me()?.id && G.friends?.word?.(G.people[a], G.people[b]); if (fw) return fw; } // FRIENDS: where you are as friends, in words
     if (R.f >= 70) return S.dearest || 'dearest friends'; if (R.f >= 35) return S.friends || 'friends';
+    if (R.years || rel(b, a).years) return S.known || 'known for years'; // the same crowd for years: never just acquaintances
     return R.met || R.f >= 10 ? (S.acquaintances || 'acquaintances') : (S.strangers || 'strangers');
   }
   const header = (npc, me) => { const st = status(npc.id, me.id), t = tie(npc.id, me.id); return t && !st.includes(t) ? `${st} · ${t}` : st; };
@@ -96,8 +102,7 @@ export function makeSocial(G) {
     const me = G.me(), R = rel(npc.id, me.id), first = !R.met, vars = { name: me.short, me: npc.short, place: G.placeName() };
     state.callWith = phone ? npc.id : null; speaking = npc;
     R.met = 1; rel(me.id, npc.id).met = 1;
-    const gk = first ? 'greet.first' : R.f >= 20 ? 'greet.warm' : R.f < -10 ? 'greet.cool' : 'greet.known'; // SENSE: someone you already know never introduces themselves again ("Hi. I'm Remy"): a plain hello, or their own `known`
-    let greet = npc.drunk > 55 && chance(.5) ? line(npc, 'drunk', vars) : npc.hangover > 30 && chance(.5) ? line(npc, 'hungover', vars) : line(npc, gk, vars) || (gk !== 'greet.known' || !npc.core ? line(npc, 'greet.warm', vars) : '');
+    let greet = npc.drunk > 55 && chance(.5) ? line(npc, 'drunk', vars) : npc.hangover > 30 && chance(.5) ? line(npc, 'hungover', vars) : line(npc, first ? 'greet.first' : R.f >= 20 ? 'greet.warm' : R.f < -5 ? 'greet.cool' : 'greet.neutral', vars) || (first ? null : line(npc, R.f >= 5 || R.years ? 'greet.warm' : 'greet.cool', vars)); // a first-meeting hello only for someone you're really meeting
     greet ||= R.r >= 50 ? say(L.greetLove, vars) : R.f >= 60 ? say(L.greetDear, vars) : R.f <= -20 ? say(L.greetCold, vars) : say(L.bgGreet, vars);
     // TALK: talking again within the half hour is a short hello, not the whole greeting again (and the day's mood is said once a day)
     const again = !first && !phone && npc._greetAt != null && clock.time - npc._greetAt < 30 && clock.time >= npc._greetAt; npc._greetAt = clock.time;

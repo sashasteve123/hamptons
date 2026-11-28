@@ -323,8 +323,10 @@ carry the words.
   "family"), shown beside the status when you talk. The `note` is for designers and never shown.
 - A pair may also carry `with: 'dating' | 'lovers' | 'engaged'`: a couple the world starts with (both ways, kissed), so the
   People panel, talk and plans treat them as together (Grant and Lola; Charlie and Bianca). Set once per pair, old saves too.
-- `acquainted: [{ id, f, members }]`: people who have known each other for years (the cast; the old families). Every pair in a
-  list has met, at friendship at least `f`; a pair already set by `groups`/`pairs` is left alone. Applied once per `id`, old saves too.
+- `acquainted: [{ id, f, members, and?, years? }]`: people who have known each other for years (the circles; the old
+  families). Every pair in a list (or each member with each of `and`) has met; with `years` People says "known for years" (or
+  "old friends" once they are friends), never "acquaintances"; friendship is raised to at least `f` unless the pair is written
+  in `pairs` (a rivalry stays a rivalry). Applied once per `id`, old saves too.
 - `lines.js`: `moods` (one per person per day: `{ line, k }`, k scales how much a chat warms them; said once a day), `greetAgain`
   (talking again within the half hour; a character's own `voice.greet.again` first), `greetLove`,
   `greetDear`, `greetCold`, `heard` (`warm`/`cool`, with `{rumour}`), `thanks` (`{gift}`), `life`,
