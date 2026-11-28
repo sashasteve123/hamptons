@@ -522,6 +522,9 @@ const villaSole = { // black velvet, a mirrored ceiling, a nightclub where the d
     F('mirror_stand', 37, 5, 1, 1, { name: 'A gilt mirror', desc: 'Every guest stops in front of it on the way out. Most of them go back in.' }),
     F('toilet', 33, 7, 1, 1), F('plant', 34, 7, 1, 1, { kind: 'palm', pot: '#1d1a1c' }), F('champagne_bucket', 37, 7, 1, 1, { name: 'Champagne in the bathroom', desc: 'Because guests go to the bathroom to talk, and talking needs champagne.' }),
     // the party room: DJ, gold velvet, a dance floor under two chandeliers
+    // DUTIES: Jules trades from here at half past five, two telephones and the blinds down, before anyone in the house is awake
+    F('desk', 22, 11, 2, 1, { id: 'jules_desk', wood: 'black', chairC: '#1d1a1c', things: ['phone', 'lamp', 'book'], name: 'His trading desk', desc: 'Black lacquer, two telephones, a ticker that prints on a roll of paper onto the floor, and a cup of espresso gone cold by six.',
+      acts: [{ t: 'Read the ticker tape', say: ['A long curl of numbers on the marble, half of them circled in green ink and one in red, underlined twice, with a note: SELL BEFORE FATHER HEARS.'] }] }),
     F('dj_booth', 1, 10, 4, 1, { id: 'villa_dj', name: 'The DJ booth', desc: 'Gold-plated decks, because of course. Max plays here when Saint is dark.' }),
     F('sofa', 6, 10, 5, 1, { id: 'villa_sofa', c: '#c8a040', cushions: ['#1d1a1c', '#ff4fa0'], throw: '#1d1a1c', name: 'A gold velvet sofa', desc: 'Five seats, and by two in the morning eleven people on it.' }),
     F('rug', 5, 11, 7, 2, { pattern: 'zebra', c: '#f2ece2', c2: '#1d1a1c' }),
@@ -530,7 +533,7 @@ const villaSole = { // black velvet, a mirrored ceiling, a nightclub where the d
     F('plant', 18, 10, 1, 1, { kind: 'palm', pot: '#1d1a1c' }), F('bar_cart', 19, 10, 1, 1), F('floor_lamp', 20, 10), F('armchair', 22, 10, 1, 1, { c: '#7a2a3a', cushion: '#ffd060' }), F('plant', 23, 10, 1, 1, { kind: 'fiddle', pot: '#1d1a1c' }),
     F('champagne_bucket', 20, 11, 1, 1, { name: 'Champagne on ice', desc: 'Jules\'s rule: never let a glass go empty, and never let anyone see you fill it.' }),
     F('armchair', 1, 13, 1, 1, { c: '#7a2a3a', cushion: '#ff4fa0' }), F('table', 1, 14, 1, 1, { round: true, c: '#1d1a1c', things: ['champagne'] }), F('armchair', 1, 15, 1, 1, { c: '#7a2a3a', cushion: '#ffd060' }),
-    F('armchair', 22, 12, 1, 1, { c: '#c8a040', cushion: '#1d1a1c' }), F('table', 22, 14, 1, 1, { round: true, c: '#1d1a1c', things: ['glass'] }), F('armchair', 22, 15, 1, 1, { c: '#c8a040', cushion: '#ff4fa0' }),
+    F('armchair', 22, 12, 1, 1, { c: '#c8a040', cushion: '#1d1a1c' }), F('armchair', 22, 15, 1, 1, { c: '#c8a040', cushion: '#ff4fa0' }),
     F('plant', 23, 16, 1, 1, { kind: 'palm', pot: '#1d1a1c' }), F('plant', 1, 16, 1, 1, { kind: 'palm', pot: '#1d1a1c' }),
     F('chandelier', 6, 16, 1, 1), F('chandelier', 18, 16, 1, 1),
     // the long wall: a black banquette under the big mirror, and the dance floor under a third chandelier

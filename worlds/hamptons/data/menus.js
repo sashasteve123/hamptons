@@ -159,7 +159,7 @@ export default {
     },
   },
   le_bleu: {
-    kind: 'counter', tier: 3, near: [50, 99, 9], staff: ['le_bleu'], roles: ['waitress', 'bartender', 'staff_hotel'], brought: true,
+    kind: 'counter', tier: 3, near: [50, 99, 9], staff: ['le_bleu', 'le_bleu_bar'], /* DUTIES: Saskia behind the bar some afternoons */ roles: ['waitress', 'bartender', 'staff_hotel'], brought: true,
     menu: [
       { s: 'Le Bleu', items: [
         D('A lobster roll', 'Brioche, butter, a lemon wedge, sand.', 38, 40, { style: 'roll', fill: '#f08a6a', herb: '#5aa04a' }),

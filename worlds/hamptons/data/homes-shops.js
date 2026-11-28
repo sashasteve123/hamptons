@@ -278,6 +278,10 @@ export default [
       F('shelves', 1, 2, 3, 1, { goods: 'pantry', tall: true, wood: 'oak', name: 'Coffee, tea and tins', desc: 'Chock full o\'Nuts, Earl Grey, sardines, peaches in syrup, and one tin of caviar nobody has asked about in years.' }),
       F('boxes', 4, 2, 1, 1, { name: 'Crates of peaches from the Dunns', desc: 'White peaches, still warm from the truck, a hand-lettered card: DUNN FARM, PICKED THIS MORNING.',
         acts: [{ t: 'Buy a peach', money: -1, mood: 3, say: ['It runs down your wrist all the way along Main Street and you do not care at all.'] }] }),
+      // DUTIES: the post office: a brass grille at the back, under the notice board, where Lola posts an envelope every Monday at eleven
+      F('counter', 5, 2, 2, 1, { id: 'post_counter', c: '#6a5a4a', top: '#d8c8a8', things: ['post', 'post'], name: 'The post office window', desc: 'A brass grille, a scale, a drawer of stamps and a ledger of registered letters. The East End\'s post comes and goes through here, eight till five, and Gus sorts it on the counter every morning.',
+        acts: [{ t: 'Buy a stamp', money: -1, say: ['A three-cent stamp off a sheet, torn along the perforations with great ceremony. You now own a very small piece of the United States.'] },
+          { t: 'Ask if there\'s anything for you', say: ['They look in the pigeonhole. Nothing today. The pigeonhole is very polite about it.', 'A circular for the church fair, and a postcard of Capri addressed to somebody else. You hand it back.'] }] }),
       F('boxes', 8, 2, 1, 1, { name: 'Corn, still in the husk', desc: 'Silver Queen, a dozen to a crate, the silk still damp.',
         acts: [{ t: 'Pick out a dozen ears', money: -3, say: ['You peel back the husks to check, the way the farm wives do, and get a look from the farm wives.'] }] }),
       F('shelves', 9, 2, 3, 1, { goods: 'pantry', tall: true, wood: 'oak', name: 'Shelves of everything', desc: 'Soap, string, sun oil, Bazooka gum, birthday candles, flashlight batteries for hurricane season.' }),
@@ -744,4 +748,69 @@ export default [
     backDecor: [Wd('contact_sheets', 20, 9, { n: 3, name: 'Prints on the line', desc: 'Pegged up to dry with clothes pegs: a shoulder, a laugh, a girl on the chaise with her eyes shut. Wet, they still look like a promise.' }),
       Wd('painting', 16, 2, { w: 2, style: 'portrait', pw: 10, ph: 9, h: 15, hair: '#14121a', dress: '#1d1a1c', frame: '#1d1a1c', name: 'A print, framed', desc: 'A woman\'s face in close-up with glass tears on her cheek, by a photographer he admires more than anyone alive. The only picture in the barn he did not take himself.' })] }),
 
+
+  // ---------------------------------------------------------------- DUTIES: Philippe Delacroix's garage, behind the Dune Club: a car under a sheet and a recording studio
+  // Max records here from three to six. His father had the lock changed; Max has a key anyway. Nobody mentions it.
+  shop('garage_studio', 'The Delacroix garage', { w: 14, h: 10, floor: 'concrete', cap: '#2a2628', wall: { paper: 'brick', c: '#b89a88' }, windows: [[3, 1], [10, 1]],
+    furniture: [
+      // the back wall: the mixing desk under the window, the reel-to-reel, the records, the guitar on its stand
+      F('bookshelf', 1, 2, 2, 1, { h: 34, name: 'Records, floor to ceiling', desc: 'His mother\'s Piaf, his father\'s Sinatra, and three thousand twelve-inches in milk crates that are entirely his.',
+        acts: [{ t: 'Pull one out at random', mood: 3, say: ['A white label with a date in his handwriting and one word: SUNRISE. You put it back exactly where it was.', 'Françoise Hardy, the sleeve soft as cloth. Somebody has played this one a great deal.'] }] }),
+      F('dj_booth', 4, 2, 4, 1, { id: 'garage_desk', name: 'The mixing desk', desc: 'Sixteen channels, a cigarette burn on channel nine, and a strip of tape along the bottom in his writing: what every fader is for, and two that say DON\'T.',
+        acts: [{ t: 'Put the headphones on', mood: 4, time: 10, say: ['Something half-finished: a piano loop, the sea, a woman laughing, all of it slowed down until it aches. It stops in the middle, the way he leaves everything.'] },
+          { t: 'Push up a fader', say: ['A kick drum fills the garage like a heartbeat. The car under its sheet seems to hold its breath.'] }] }),
+      F('record_player', 8, 2, 2, 1, { name: 'A reel-to-reel and a turntable', desc: 'The reels turn slowly even when nobody is listening. He says it\'s good for the tape. It isn\'t.' }),
+      F('guitar', 10, 2, 1, 1, { name: 'A guitar on a stand', desc: 'A sunburst Gibson his father bought him at fourteen and never heard him play.' }),
+      F('studio_light', 11, 2, 1, 1, { name: 'A studio lamp', desc: 'Pointed at the ceiling, so the garage glows like a fish tank at night.' }),
+      F('plant', 12, 2, 1, 1, { kind: 'palm' }),
+      // the floor: the rug, the sofa where the girls listen, the car under a sheet, flight cases
+      F('rug', 3, 4, 6, 3, { pattern: 'persian', c: '#7a2a3a', c2: '#2a1a22' }),
+      F('sofa', 4, 6, 4, 1, { id: 'garage_sofa', facing: 'up', c: '#5a3a2a', cushions: ['#c8283a', '#d8b04a'], throw: '#2a2a2e', name: 'A leather sofa, facing the desk', desc: 'Cracked oxblood leather, still warm from whoever was asleep on it. Nobody is ever asleep on it when his father comes in.' }),
+      F('coffee_table', 4, 5, 3, 1, { things: ['ashtray', 'glass', 'book'], name: 'A coffee table', desc: 'An ashtray, a glass of water nobody drank, and a notebook of song titles with most of them crossed out.' }),
+      F('armchair', 2, 5, 1, 1, { facing: 'right', c: '#2a2a2e', cushion: '#c8283a' }),
+      F('trunk', 9, 5, 2, 1, { c: '#1d1a1c', name: 'Flight cases', desc: 'Stencilled SAINT and MAX and, under a strip of tape, PARIS. Packed for a tour that is always next month.' }),
+      F('boxes', 12, 4, 1, 1, { colors: ['#e8e2d6', '#c8b8a0', '#d8d0c0'], name: 'Milk crates of records', desc: 'Sorted by a system only he understands, and then not always.' }),
+      F('table', 9, 7, 4, 2, { c: '#d8d4cc', things: ['candle', 'book'], name: 'A car under a sheet', desc: 'A 1962 Riva, out of the water for the winter that never came, under a dust sheet with a coffee ring on it. His father\'s.',
+        acts: [{ t: 'Lift the corner of the sheet', say: ['Mahogany, varnished like glass, the chrome gone soft with breath and dust. Somebody has written MAX in the dust on the bow and somebody else has rubbed it out.'] }] }),
+      F('coat_stand', 1, 8, 1, 1, { coats: ['#1d1a1c', '#c8a060'], name: 'A coat stand', desc: 'A leopard coat, a leather jacket, and his father\'s driving gloves, which nobody has worn since May.' }),
+      F('floor_lamp', 2, 8, 1, 1),
+      F('cot', 4, 8, 2, 1, { id: 'garage_spare', spare: true, c: '#2a2a2e', name: 'A camp bed behind the sofa', desc: 'For the nights the last song won\'t finish. Made, which is suspicious.' }),
+    ],
+    decor: [
+      Wd('records_wall', 4, 2, { n: 6, name: 'Sleeves on the wall', desc: 'Gold discs that aren\'t his, and between them, framed with the same care, a flyer from his first night at Saint.' }),
+      Wd('neon', 7, 2, { text: 'ON AIR', c: '#ff4f6a', name: 'An ON AIR sign', desc: 'From a radio station in Montreal that closed. It comes on when he presses record, which he does more than anyone knows.' }),
+      Wd('painting', 11, 2, { style: 'poster', bg: '#1d1a1c', pw: 10, ph: 12, h: 16, name: 'A poster for a club in Paris', desc: 'Le Palace, 1978. His father went. His father will not talk about it.' }),
+    ] }),
+
+  // ---------------------------------------------------------------- DUTIES: the Dune Club spa, off the pool terrace: the gym and the treatment room
+  // Imogen at the desk with the message slips she means to deliver; Coco at half five; Lola on the bike, being seen on the bike.
+  shop('dune_spa', 'The Dune Club spa', { w: 10, h: 10, floor: 'marble', cap: '#34302e', wall: { paper: 'tile', c: '#eef2f0' }, curtain: '#f2f4f2', windows: [[3, 1], [7, 1]],
+    more: { w: 15, rooms: [{ name: 'The treatment room', x: 10, y: 2, w: 4, h: 7, floor: 'herringbone', wall: { paper: 'grasscloth', c: '#ece0d0' }, curtain: '#f6efe6' }], doors: [[9, 6]], windows: [[11, 1]] },
+    furniture: [
+      // the gym: the barre and the mirror along the back, mats, the benches, towels and robes, a cold plunge in the corner
+      F('barre', 1, 2, 5, 1, { id: 'spa_barre', name: 'The barre', desc: 'Pale ash on brass brackets, under a mirror the length of the wall. Everyone looks a little taller in it. That is not an accident.' }),
+      F('towel', 6, 2, 1, 1, { c: '#f4f0e8' }), F('plant', 7, 2, 1, 1, { kind: 'orchid' }),
+      F('rug', 1, 4, 3, 2, { c: '#a8c8c0', c2: '#f4f0e8', name: 'A mat', desc: 'Rolled out for the eleven o\'clock stretch class, which is mostly lying down and talking about people.' }),
+      F('rug', 4, 4, 3, 2, { c: '#e8c8c8', c2: '#f4f0e8', name: 'Another mat', desc: 'Lilac, Coco\'s. Nobody else uses it. Nobody else would dare.' }),
+      F('bench', 1, 7, 2, 1, { id: 'spa_bench', velvet: '#a8c8c0', name: 'A weight bench in leather', desc: 'With a little rack of chrome dumbbells nobody over five pounds has ever lifted here.' }),
+      F('bench', 5, 7, 2, 1, { id: 'spa_bench_2', velvet: '#e8c8c8', name: 'A second bench', desc: 'For sitting on and looking at the first.' }),
+      F('tub', 7, 4, 2, 2, { kind: 'plunge', tile: '#9ac0c8', name: 'The cold plunge', desc: 'Forty-eight degrees, a brass thermometer on a chain and a sign: THREE MINUTES, MESDAMES. Tatiana does five.',
+        acts: [{ t: 'Get in', time: 5, wet: true, fresh: 40, energy: 12, mood: 2, say: ['Every nerve you own goes off at once, then quiet. Three minutes. You last two, and feel immortal for an hour.'] }] }),
+      F('rail', 1, 8, 2, 1, { clothes: ['#f4f0e8', '#f4f0e8', '#a8c8c0'], shoes: false, name: 'Robes and towels', desc: 'Waffle robes with DC on the pocket, warm from the press. The towels are folded into swans for the weekend.' }),
+      F('counter', 6, 8, 2, 1, { c: '#e8e2d6', top: '#f4f0e8', things: ['glass', 'flowers'], name: 'The spa desk', desc: 'Cucumber water, a bowl of lemons, and Imogen\'s message slips under a shell, three days behind.',
+        acts: [{ t: 'Read the message slips', say: ['MRS VANDERHALTE CALLED. MRS VANDERHALTE CALLED AGAIN. MR HALLOWAY\'S OFFICE. A PHONE NUMBER WITH NO NAME, underlined twice.'] }] }),
+      F('plant', 8, 8, 1, 1, { kind: 'fern' }),
+      // the treatment room: the massage table, the oils, the steam
+      F('chaise', 10, 3, 2, 1, { id: 'spa_chaise', c: '#f4f0e8', name: 'The treatment table', desc: 'Warmed, with a hole for your face and a fresh hibiscus under it, as if anyone would see.',
+        acts: [{ t: 'Lie down for an hour', fade: true, time: 60, money: -60, mood: 10, energy: 10, say: ['Hot stones, a woman with hands like a pianist\'s, and a long time with nothing in your head at all. You come out smelling of eucalyptus and forgiveness.'] }] }),
+      F('shelves', 12, 2, 2, 1, { goods: 'pantry', name: 'Oils and salts', desc: 'Amber bottles with hand-written labels: ROSE, NEROLI, SLEEP, COURAGE. The last one is nearly empty.' }),
+      F('side_table', 13, 5, 1, 1, { things: ['candle', 'flowers'] }), F('armchair', 12, 7, 1, 1, { facing: 'left', c: '#e8dcc8', cushion: '#a8c8c0' }), F('plant', 10, 8, 1, 1, { kind: 'orchid' }),
+      F('rug', 10, 5, 3, 2, { c: '#e8dcc8', c2: '#c8a888' }),
+      F('cot', 12, 8, 2, 1, { id: 'spa_spare', spare: true, c: '#f4f0e8', name: 'A daybed in the treatment room', desc: 'For the guests who fall asleep under the hot stones and are, by long tradition, allowed to stay.' }),
+    ],
+    decor: [
+      Wd('mirror', 1, 2, { w: 2, name: 'The long mirror', desc: 'Over the barre. Lola checks the angle of her chin in it between every stretch, and the angle is always right.' }),
+      Wd('painting', 8, 2, { colors: ['#a8c8c0', '#f4f0e8', '#d8b04a'], pw: 12, ph: 9, h: 15, name: 'A watercolour of the pool', desc: 'The Dune Club pool in 1931, ladies in caps, the water a blue nobody has managed since.' }),
+      Wd('sconce', 10, 2), Wd('painting', 13, 2, { style: 'abstract', colors: ['#e8c8c8', '#f4f0e8', '#a8c8c0'], pw: 8, ph: 10, h: 15 }),
+    ] }),
 ];

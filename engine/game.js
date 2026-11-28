@@ -86,7 +86,7 @@ export async function startGame(world, mount) {
   G.loadSource = name => { if (G.srcs.has(name)) return; G.srcs.set(name, { ready: false }); G.restyle.load(name).then(d => { if (d) G.srcs.set(name, { ready: true, data: d }); }).catch(e => console.warn('person art', name, e)); };
   G.me = () => people[state.cur];
   G.here = () => G.me()?.scene;
-  G.routineNow = p => routineNow(p, clock);
+  G.routineNow = p => hooks.filter('routine', routineNow(p, clock), p); // DUTIES: the habit of the hour, as a day's duties shape it (sim/own.js: a skipped go-see, running late)
   for (const p of Object.values(people)) {
     const s = state.people[p.id]; if (s) Object.assign(p, s);
     if (!s) { const wl = p.core ? WEALTH[p.id] : ROLE_WEALTH[p.def.role]; p.money = world.money.start[wl || 'modest']; }

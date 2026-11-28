@@ -22,7 +22,7 @@ export default {
       for: ['night', 'day'], season: 'all',
       layers: [{ k: 'outer', type: 'fur', c: '#6b4a38', len: 'long', open: 1 }, { k: 'bottom', type: 'swim_shorts', c: '#17151a' }, { k: 'shoes', type: 'sneakers', c: '#f7f3ec' }, { k: 'neck', type: 'gold_chain', c: '#d9b25a' }, { k: 'face', type: 'sunglasses', c: '#2a2220' }] },
     { id: 'dj_booth', name: 'a black tee, sunglasses, a flask', desc: "A black T-shirt, a leather jacket, sunglasses at 2am, a flask in the pocket and a recovery chip on a string.",
-      for: ['night', 'work', 'sport'], season: 'all', at: ['saint_booth'],
+      for: ['night', 'work', 'sport'], season: 'all', at: ['saint_booth', 'garage_studio'],
       layers: [{ k: 'top', type: 'band_tee', c: '#17151a' }, { k: 'outer', type: 'leather_jacket', c: '#17151a', open: 1 }, { k: 'bottom', type: 'jeans', c: '#2c2a2e' }, { k: 'shoes', type: 'sneakers', c: '#f7f3ec' }, { k: 'face', type: 'sunglasses', c: '#2a2220' }, { k: 'wrist', type: 'recovery_chip' }] },
     { id: 'swim_trunks_gold', name: 'gold-trimmed swim trunks', desc: "Cream trunks with a gold stripe, a fur coat dropped on a lounger, sunglasses on every surface.",
       for: ['swim', 'beach'], season: 'summer',
@@ -61,15 +61,17 @@ export default {
       for: ['sleep'], season: 'summer',
       layers: [{ k: 'bottom', type: 'shorts', c: '#e8dcc8', sheen: 1 }, { k: 'outer', type: 'kimono', c: '#f0c4cd', pat: 'floral', patC: '#fbf6ec', sheen: 1, open: 1 }, { k: 'shoes', type: 'barefoot' }] },
     { id: 'booth_mesh', name: 'a black mesh vest and headphones', desc: 'For the booth when it\'s a hundred degrees under the lights: a black string vest, black jeans, the headphones round his neck. Sober, every set.',
-      for: ['sport', 'work'], season: 'summer', at: ['saint_booth'],
+      for: ['sport', 'work'], season: 'summer', at: ['saint_booth', 'garage_studio'],
       layers: [{ k: 'top', type: 'tank', c: '#17151a', texture: 'crochet' }, { k: 'bottom', type: 'jeans', c: '#17151a' }, { k: 'shoes', type: 'sneakers', c: '#f7f3ec' }, { k: 'wrist', type: 'recovery_chip' }, { k: 'face', type: 'sunglasses', c: '#2a2220' }] },
   ],
-  routine: {
-    weekday: [[0, 'saint_booth', 'play'], [5, 'home', 'sleep'], [15, 'home', 'dress'], [16, 'beach', 'lounge'], [19, 'dune_club_bar', 'drink'], [22, 'saint_booth', 'play']],
-    weekend: [[0, 'saint_booth', 'play'], [5, 'home', 'sleep'], [16, 'home', 'dress'], [17, 'beach_swim', 'swim'], [20, 'party', 'drink'], [23, 'saint_booth', 'play']],
-    wed: [[0, 'saint_booth', 'play'], [5, 'home', 'sleep'], [15, 'home', 'dress'], [18, 'dots_diner', 'eat'], [20, 'dune_club_bar', 'drink'], [22, 'saint_booth', 'play']],
-    mon: [[0, 'saint_booth', 'play'], [5, 'home', 'sleep'], [14, 'home', 'dress'], [15, 'beach_swim', 'swim'], [18, 'dots_diner', 'eat'], [20, 'cinema', 'sit'], [22.5, 'dune_club_bar', 'drink']],
-    thu: [[0, 'saint_booth', 'play'], [5, 'home', 'sleep'], [15, 'home', 'dress'], [16, 'marina', 'sit'], [19, 'le_bleu', 'drink'], [22, 'saint_booth', 'play']],
+  routine: { // DUTIES: the booth at Saint ten till four, Wednesday to Sunday; recording in his father's garage three till six; the meeting
+    // his father pays for at noon on Monday, Wednesday and Friday, which he sleeps through about half the time
+    weekday: [[0, 'saint_booth', 'work'], [4, 'home', 'sleep'], [13, 'home', 'dress'], [15, 'garage_studio', 'work'], [18, 'marina', 'sit'], [19.5, 'le_bleu', 'drink'], [22, 'saint_booth', 'work']],
+    mon: [[0, 'saint_booth', 'work'], [4, 'home', 'sleep'], [11.25, 'home', 'dress'], [12, 'church', 'sit'], [13, 'dots_diner', 'eat'], [15, 'garage_studio', 'work'], [18, 'beach_swim', 'swim'], [19.5, 'dots_diner', 'eat'], [20.5, 'cinema', 'sit'], [22.5, 'dune_club_bar', 'drink']],
+    tue: [[0, 'dune_club_bar', 'drink'], [1.5, 'home', 'sleep'], [13, 'home', 'dress'], [14.75, 'home', 'sit'], [16, 'beach', 'lounge'], [19, 'le_bleu', 'drink'], [22, 'saint', 'dance']],
+    wed: [[0, 'saint', 'dance'], [2, 'home', 'sleep'], [11.25, 'home', 'dress'], [12, 'church', 'sit'], [13, 'dots_diner', 'eat'], [15, 'garage_studio', 'work'], [18, 'beach_swim', 'swim'], [19.5, 'dune_club_bar', 'drink'], [22, 'saint_booth', 'work']],
+    fri: [[0, 'saint_booth', 'work'], [4, 'home', 'sleep'], [11.25, 'home', 'dress'], [12, 'church', 'sit'], [13, 'dots_diner', 'eat'], [15, 'garage_studio', 'work'], [18, 'beach_swim', 'swim'], [20, 'dune_club_bar', 'drink'], [22, 'saint_booth', 'work']],
+    weekend: [[0, 'saint_booth', 'work'], [4, 'home', 'sleep'], [14, 'home', 'dress'], [15, 'beach_swim', 'swim'], [17, 'beach', 'lounge'], [20, 'party', 'drink'], [22, 'saint_booth', 'work']],
   },
   traits: ['reckless', 'charming', 'doomed', 'funny', 'honest-about-it'],
   personality: ['party_animal', 'night_owl', 'flirt', 'social_butterfly', 'musical'], // how they live (sim/needs.js, sim/lives.js), from the bible

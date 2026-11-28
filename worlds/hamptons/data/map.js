@@ -287,7 +287,7 @@ const buildings = [
   // ---- the great houses on the dunes, facing the sea ----
   B('villa_sole', 'Villa Sole', 'glass', 2, 73, 12, 9, { storeys: 3, trim: '#c8a040', doors: [{ dx: 6 }] }),
   B('halloway_house', 'The Halloway house', 'glass', 22, 79, 11, 6, { storeys: 1, doors: [{ dx: 5 }] }),
-  B('dune_club', 'The Dune Club', 'hotel', 36, 72, 28, 10, { roof: '#5f8a80', gables: [[10, 8]], dormers: 0, chimneys: 2, flags: true, awnings: '#2f6f8f', doors: [{ dx: 14, double: true }] }),
+  B('dune_club', 'The Dune Club', 'hotel', 36, 72, 28, 10, { roof: '#5f8a80', gables: [[10, 8]], dormers: 0, chimneys: 2, flags: true, awnings: '#2f6f8f', doors: [{ dx: 14, double: true }, { dx: 26, at: 'A', to: 'dune_spa', label: 'The spa' }, { dx: 1, at: 'A', to: 'garage_studio', label: 'The Delacroix garage' }] }), // DUTIES: the spa off the pool terrace, the garage at the west end
   B('hart_house', 'The Hart beach house', 'georgian', 68, 74, 14, 9, { roof: '#5a6070', wall: '#efe6cc', peel: true, shutters: '#4a5a54', doors: [{ dx: 7, double: true }], wing: { side: 'left', w: 3, storeys: 1, back: 1 } }),
   B('atelier', "Celeste's atelier", 'barn', 85, 80, 6, 5, { wall: '#efe9dd', trim: '#1d1a1c', roof: '#4a4a52', doors: [{ dx: 3, wide: true }] }),
   B('gd_boathouse', 'The Grand Dune boathouse', 'boathouse', 109, 79, 5, 4, { doors: [{ dx: 3 }] }),

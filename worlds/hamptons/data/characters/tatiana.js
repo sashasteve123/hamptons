@@ -66,12 +66,14 @@ export default {
       for: ['sleep'], season: 'winter',
       layers: [{ k: 'dress', cut: 'nightgown', len: 'long', c: '#d8dce6', neck: 'collar', sleeves: 'long' }, { k: 'shoes', type: 'slippers', c: '#a9a6a3' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'barn_studio', 'train'], [10, 'village_theatre', 'train'], [15, 'home', 'sit'], [17, 'barn_studio', 'train'], [19, 'home', 'eat'], [21, 'home', 'sleep']],
-    weekend: [[0, 'home', 'sleep'], [7, 'barn_studio', 'train'], [11, 'village_theatre', 'train'], [15, 'cafe_lila', 'sit'], [18, 'home', 'dress'], [20, 'ondine', 'eat'], [22, 'home', 'sleep']],
-    sun: [[0, 'home', 'sleep'], [8, 'church', 'sit'], [10, 'barn_studio', 'train'], [13, 'grand_dune_lawn', 'sit'], [17, 'grand_dune_hall', 'eat'], [21, 'home', 'sleep']],
-    wed: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'barn_studio', 'train'], [11, 'village_theatre', 'train'], [15, 'cafe_lila', 'sit'], [17, 'barn_studio', 'train'], [19.5, 'village_theatre', 'dance'], [22.5, 'home', 'sleep']],
-    fri: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'barn_studio', 'train'], [10, 'village_theatre', 'train'], [14, 'boutique', 'shop'], [16, 'barn_studio', 'train'], [19, 'ondine', 'eat'], [21, 'cinema', 'sit'], [23, 'home', 'sleep']],
+  routine: { // DUTIES: the barre at seven with Mama counting, rehearsals all day at the village theatre, an ice bath at three, early to bed
+    // before Wednesday's performance; Sunday at Grand Dune, because Madame Vanderhalte calls
+    weekday: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'barn_studio', 'train'], [10.5, 'village_theatre', 'train'], [15, 'home', 'bath'], [16, 'home', 'read'], [17, 'barn_studio', 'train'], [19, 'home', 'eat'], [21, 'home', 'sleep']],
+    tue: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'barn_studio', 'train'], [10.5, 'village_theatre', 'train'], [15, 'home', 'bath'], [16, 'home', 'read'], [17, 'barn_studio', 'train'], [19, 'home', 'eat'], [20.5, 'home', 'sleep']],
+    wed: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'barn_studio', 'train'], [10.5, 'village_theatre', 'train'], [15, 'home', 'bath'], [16, 'home', 'read'], [18, 'village_theatre', 'train'], [21.5, 'cafe_lila', 'sit'], [22.5, 'home', 'sleep']],
+    fri: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'barn_studio', 'train'], [10.5, 'village_theatre', 'train'], [15, 'home', 'bath'], [16, 'boutique', 'shop'], [19, 'ondine', 'eat'], [21, 'cinema', 'sit'], [23, 'home', 'sleep']],
+    weekend: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'barn_studio', 'train'], [10, 'village_theatre', 'train'], [13, 'home', 'bath'], [14, 'cafe_lila', 'sit'], [18, 'home', 'dress'], [20, 'ondine', 'eat'], [22, 'home', 'sleep']],
+    sun: [[0, 'home', 'sleep'], [7.5, 'home', 'dress'], [8, 'church', 'sit'], [10, 'barn_studio', 'train'], [12.5, 'grand_dune_lawn', 'sit'], [16, 'grand_dune_hall', 'sit'], [21, 'home', 'sleep']],
   },
   traits: ['disciplined', 'polite', 'lonely', 'proud', 'exacting'],
   personality: ['workaholic', 'early_riser', 'ambitious', 'loner', 'vain'], // how they live (sim/needs.js, sim/lives.js), from the bible

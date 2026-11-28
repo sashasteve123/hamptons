@@ -470,7 +470,8 @@ export function makeNights(G) {
     const ph = phaseOf(L); if (!ph || !['pews', 'stage'].includes(ph.zone) || roster(L).has(p.id) || /work/.test(g0.act || '')) return;
     const t = slot(L, ph.zone, p.id); if (!t) return; p.goal = { ...g0, x: t[0], y: t[1], pose: t[2] || 'stand', face: t[3] || g0.face, act: 'chat' }; p.nightSlot = L.key + ':' + ph.zone; }, { name: 'nights:crowd' });
 
-  return { live, near, upcoming, cardFirst, label: o => { try { return claim(o, true) || null; } catch (e) { return null; } }, menu: () => { const L = live(); if (L) menu(L); }, act, noticed, results, spotsTaken, roster, ui: U,
+  const clash = (a, b) => cal.find(e => (!e.season || clock.season() === e.season) && clock.dayOfSeason() === e.day && startOf(e) < b && (e.to ?? 27) > a) || null; // DUTIES: a set piece over these hours (that day): a committee doesn't sit
+  return { live, near, upcoming, clash, cardFirst, label: o => { try { return claim(o, true) || null; } catch (e) { return null; } }, menu: () => { const L = live(); if (L) menu(L); }, act, noticed, results, spotsTaken, roster, ui: U,
     goWith: p => { const u = upcoming(0).find(x => !x.n.day) || upcoming(0)[0]; if (u && p) S().go[u.key] = p.id; }, // FRIENDS: got ready together, and going together
     // where you're going is the night's place (GLAM: an outdoor place's dress code only applies there)
     dest: (e, dest) => !G.scene(G.places[e.place]?.scene)?.outdoor || !dest?.place || dest.place.id === e.place,

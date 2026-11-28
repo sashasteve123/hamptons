@@ -555,6 +555,10 @@ export default [
   role: "local",
   title: "Remy's mother, the hymn-piano",
   personality: ["devout", "musical", "homebody"],
+  routine: { // DUTIES: supper at six with Remy helping, the dishes after, hymns on the piano
+   weekday: [[0, "home", "sleep"], [7, "home", "dress"], [8.5, "main_street", "work"], [12.5, "dots_diner", "eat"], [13.5, "main_street", "work"], [17.5, "home", "cook"], [19.5, "home", "eat"], [20.5, "home", "music"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8, "home", "dress"], [9, "church", "sit"], [11, "main_street", "stroll"], [15, "wharf", "sit"], [17.5, "home", "cook"], [19.5, "home", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "calloway_cottage",
    bed: "grace_bed"
@@ -581,6 +585,11 @@ export default [
   role: "local",
   title: "Tatiana's mother, a former Bolshoi dancer who drills her at dawn",
   personality: ["early_riser", "ambitious", "hothead"],
+  routine: { // DUTIES: at the barre before Tatiana, counting; then the theatre's back row, watching
+   weekday: [[0, "home", "sleep"], [6, "home", "dress"], [6.75, "barn_studio", "work"], [10.25, "village_theatre", "sit"], [13, "dots_diner", "eat"], [14, "home", "sit"], [17, "barn_studio", "work"], [19, "home", "eat"], [22, "home", "sleep"]],
+   sat: [[0, "home", "sleep"], [6, "home", "dress"], [6.75, "barn_studio", "work"], [10, "village_theatre", "sit"], [13, "home", "eat"], [15, "wharf", "sit"], [19, "home", "eat"], [22, "home", "sleep"]],
+   sun: [[0, "home", "sleep"], [7.5, "home", "dress"], [8, "church", "sit"], [10, "barn_studio", "work"], [12.5, "home", "eat"], [15, "wharf", "sit"], [19, "home", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "ballet_cottage",
    bed: "irina_bed"
@@ -959,6 +968,10 @@ export default [
   role: "photographer",
   title: "the photographer who makes and breaks girls",
   personality: ["artistic", "flirt", "night_owl"],
+  routine: { // DUTIES: the living-room studio at the model house all day on weekdays (Alix, Coco, Saskia, the agency's girls), then the town
+   weekday: [[0, "home", "sleep"], [8, "home", "dress"], [9, "model_studio", "shoot"], [16.75, "beach", "shoot"], [19, "main_street", "shoot"], [20, "party", "shoot"], [23.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [10, "home", "dress"], [11, "le_bleu", "shoot"], [16, "beach", "shoot"], [20, "party", "shoot"]],
+  },
   home: {
    scene: "anton_barn",
    bed: "anton_bed"
@@ -1353,6 +1366,10 @@ export default [
   role: "shopkeeper",
   title: "the bookshop's elderly owner",
   personality: ["bookworm", "homebody", "kind"],
+  routine: { // DUTIES: his own shop, in the dark, reading, from before nine
+   weekday: [[0, "home", "sleep"], [7.5, "home", "dress"], [8.5, "bookshop", "work"], [12.5, "dots_diner", "eat"], [13.5, "bookshop", "work"], [17.5, "home", "eat"], [21.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8.5, "home", "dress"], [10, "bookshop", "work"], [16, "wharf", "stroll"], [19, "home", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "bookshop",
    bed: "ambrose_bed"
@@ -1951,6 +1968,10 @@ export default [
   role: "local",
   title: "the casting director",
   personality: ["snob", "workaholic", "gossip"],
+  routine: { // DUTIES: the castings at the model house every weekday morning, from her desk in the agency room
+   weekday: [[0, "home", "sleep"], [7.5, "home", "dress"], [9, "model_studio", "work"], [13, "dots_diner", "eat"], [14, "home", "work"], [17.5, "wharf", "sit"], [19, "home", "eat"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8, "home", "dress"], [9, "church", "sit"], [11, "main_street", "stroll"], [15, "wharf", "sit"], [18, "dots_diner", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "model_house",
    bed: "marguerite_bed"

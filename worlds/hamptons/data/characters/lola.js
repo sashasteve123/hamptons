@@ -68,12 +68,19 @@ export default {
     { id: 'gingham_capri', name: 'gingham off the shoulder and capri pants', desc: 'Red gingham, a white headscarf, black capris and flat sandals. Somebody\'s Italian summer, stolen for an afternoon.',
       for: ['day', 'beach'], season: 'summer',
       layers: [{ k: 'top', type: 'bardot', c: '#c8283a', pat: 'check', patC: '#fbf6ec' }, { k: 'bottom', type: 'capri', c: '#1d1a1c' }, { k: 'head', type: 'headscarf', c: '#fbf6ec' }, { k: 'shoes', type: 'sandals', c: '#e8dcc8' }, { k: 'earrings', type: 'hoops', c: '#d9b25a' }] },
+    // DUTIES: the spa gym, being seen on the bike
+    { id: 'gym_leopard', name: 'a leopard leotard and leg warmers', desc: 'A leotard from the church sale, footless tights, pink leg warmers she found in a bin and washed twice. On the bike at the spa she looks like an exercise record.',
+      for: ['sport'], season: 'all', at: ['dune_spa'],
+      layers: [{ k: 'top', type: 'leotard', c: '#d8a860', pat: 'leopard', patC: '#3a2a20' }, { k: 'bottom', type: 'leggings', c: '#1d1a1c' }, { k: 'shoes', type: 'sneakers', c: '#f7f3ec' }, { k: 'head', type: 'headband', c: '#e8508a' }, { k: 'earrings', type: 'hoops', c: '#d8b04a' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [11.5, 'home', 'dress'], [12.5, 'home', 'smoke'], [15, 'boutique', 'shop'], [17, 'beach', 'stroll'], [19, 'dune_club_bar', 'drink'], [22, 'party', 'dance']],
+  routine: { // DUTIES: Rosie's envelope at the post office on Monday at eleven; the salon on Tuesday, the spa gym, the boutique; dinner with
+    // Grant at eight (Monday, Tuesday, Thursday) and his Wednesday business dinners, as his hostess; friends at the motel on Thursday
+    weekday: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [11.5, 'home', 'dress'], [12.5, 'home', 'smoke'], [15, 'dune_spa', 'train'], [16.5, 'boutique', 'shop'], [19, 'dune_club_bar', 'drink'], [22, 'party', 'dance']],
+    mon: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [10, 'home', 'dress'], [10.75, 'post_office', 'shop'], [11.5, 'cafe_lila', 'eat'], [13, 'dune_club_pool', 'lounge'], [15, 'dune_spa', 'train'], [16.5, 'beach', 'stroll'], [19, 'home', 'dress'], [19.75, 'home', 'eat'], [21.5, 'party', 'dance']],
+    tue: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [11, 'home', 'dress'], [12, 'salon', 'sit'], [14, 'pharmacy', 'shop'], [15, 'springs', 'stroll'], [18, 'home', 'dress'], [19.75, 'home', 'eat'], [21.5, 'dots_diner', 'eat'], [22.5, 'party', 'dance']],
+    wed: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [11.5, 'home', 'dress'], [12.5, 'home', 'smoke'], [15, 'dune_spa', 'train'], [16.5, 'boutique', 'shop'], [18, 'home', 'dress'], [19.75, 'home', 'eat'], [22.25, 'party', 'dance']],
+    thu: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [11, 'home', 'dress'], [12, 'home', 'smoke'], [14, 'wharf', 'sit'], [16, 'motel', 'stroll'], [18, 'home', 'dress'], [19.75, 'home', 'eat'], [21.5, 'dune_club_bar', 'drink'], [23, 'dots_diner', 'eat']],
     weekend: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [12, 'home', 'dress'], [13, 'dune_club_pool', 'lounge'], [17, 'main_street', 'shop'], [19.5, 'ondine', 'eat'], [22, 'party', 'dance']],
-    thu: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [11, 'home', 'dress'], [12, 'home', 'smoke'], [14, 'wharf', 'sit'], [16, 'motel', 'stroll'], [18, 'home', 'dress'], [20, 'dune_club_bar', 'drink'], [23, 'dots_diner', 'eat']],
-    tue: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [11, 'home', 'dress'], [12, 'cafe_lila', 'eat'], [14, 'pharmacy', 'shop'], [15, 'springs', 'stroll'], [18, 'home', 'dress'], [20, 'cinema', 'sit'], [22.5, 'dots_diner', 'eat']],
     sun: [[0, 'home', 'dance'], [3, 'home', 'sleep'], [12, 'home', 'dress'], [13, 'dunes_hollow', 'sit'], [16, 'beach', 'stroll'], [19, 'wharf', 'sit'], [21, 'home', 'smoke'], [23, 'home', 'sleep']],
   },
   traits: ['hustler', 'charming', 'lying', 'tragic', 'survivor'],

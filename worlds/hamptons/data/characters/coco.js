@@ -65,13 +65,18 @@ export default {
     { id: 'black_velvet_ball', name: 'a black velvet ball gown from the shoot', desc: 'Velvet and a skirt like a storm cloud, off the shoulder. The stylist said it couldn\'t leave the studio. It left the studio.',
       for: ['formal'], season: 'winter',
       layers: [{ k: 'dress', cut: 'ball', c: '#1d1a1c', sheen: 1, neck: 'bardot' }, { k: 'shoes', type: 'heels', c: '#1d1a1c' }, { k: 'earrings', type: 'diamond' }, { k: 'neck', type: 'diamonds' }] },
+    // DUTIES: the castings: the uniform every girl wears so the face is all they see
+    { id: 'casting_black', name: 'a black bodysuit and her good jeans, for castings', desc: 'The casting uniform: black bodysuit, the jeans that do the most for her, heels in the bag for when they ask her to walk. Hair down. Face on. Portfolio under her arm.',
+      for: ['work'], season: 'all', at: ['model_studio'],
+      layers: [{ k: 'top', type: 'bodysuit', c: '#1d1a1c', neck: 'scoop' }, { k: 'bottom', type: 'jeans', c: '#3a4a6a' }, { k: 'shoes', type: 'heels', c: '#1d1a1c' }, { k: 'earrings', type: 'hoops', c: '#d8b04a' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [9.5, 'model_studio', 'shoot'], [13, 'boutique', 'shop'], [15, 'model_studio', 'shoot'], [17.5, 'dune_spa', 'train'], [19.5, 'home', 'dress'], [21, 'party', 'drink']],
+  routine: { // DUTIES: castings every weekday morning from half nine; shoots and fittings with Anton on Tuesday and Thursday afternoons; the
+    // spa gym at half five; the fragrance campaign's nights on Monday, Wednesday and Friday
+    weekday: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9.5, 'model_studio', 'shoot'], [12.5, 'cafe_lila', 'eat'], [14, 'boutique', 'shop'], [17.5, 'dune_spa', 'train'], [19, 'home', 'dress'], [21, 'party', 'drink']],
+    tue: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9.5, 'model_studio', 'shoot'], [12.5, 'le_bleu', 'eat'], [14, 'model_studio', 'shoot'], [16.5, 'main_street', 'shop'], [17.5, 'dune_spa', 'train'], [19, 'home', 'dress'], [21, 'saint', 'dance']],
+    thu: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9.5, 'model_studio', 'shoot'], [12.5, 'le_bleu', 'eat'], [14, 'model_studio', 'shoot'], [16.5, 'main_street', 'shop'], [17.5, 'dune_spa', 'train'], [19, 'home', 'dress'], [21.5, 'party', 'drink']],
+    wed: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9.5, 'model_studio', 'shoot'], [12.5, 'cafe_lila', 'eat'], [14, 'jewellers', 'shop'], [15.75, 'home', 'dress'], [17.5, 'dune_spa', 'train'], [19, 'home', 'dress'], [21, 'party', 'drink']],
     weekend: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [11.5, 'le_bleu', 'lounge'], [15, 'boutique', 'shop'], [17, 'beach_swim', 'swim'], [19, 'home', 'dress'], [21, 'party', 'dance']],
-    thu: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [9, 'model_studio', 'shoot'], [12, 'main_street', 'shop'], [14, 'boutique', 'shop'], [17, 'atelier', 'stroll'], [20, 'dune_club_bar', 'drink'], [22.5, 'saint', 'dance']],
-    mon: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [9.5, 'model_studio', 'shoot'], [14, 'beach', 'lounge'], [17, 'le_bleu', 'drink'], [19.5, 'home', 'dress'], [21, 'saint', 'dance']],
-    wed: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [11, 'dune_spa', 'train'], [14, 'cafe_lila', 'eat'], [16, 'jewellers', 'shop'], [18.5, 'home', 'dress'], [20.5, 'cinema', 'sit'], [23, 'dots_diner', 'eat']],
     sun: [[0, 'home', 'sleep'], [11, 'home', 'dress'], [12, 'le_bleu', 'eat'], [15, 'beach', 'lounge'], [18, 'wharf', 'sit'], [20, 'home', 'eat'], [22, 'home', 'sleep']],
   },
   traits: ['vain', 'insecure', 'impulsive', 'funny', 'fierce-for-friends'],

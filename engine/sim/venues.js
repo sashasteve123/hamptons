@@ -86,7 +86,7 @@ export function makeVenues(G) {
     return [first, ...rest].slice(0, n); }
   function seatNear(d, p, r = 14) { const mine = seatsOf(d).find(s => reserved[s.key]?.id === p.id && !live[s.key] && Math.hypot(s.px - p.x, s.py - p.y) < 48); if (mine) return mine; let best = null, bd = r; for (const s of seatsOf(d)) { const dd = Math.hypot(s.px - p.x, s.py - p.y); if (dd < bd && (!live[s.key] || live[s.key].who === p) && !(reserved[s.key] && reserved[s.key].id !== p.id && reserved[s.key].until > clock.time)) { bd = dd; best = s; } } return best; } // MINDS: not a seat kept for someone on their way to it
   const holdBy = p => p.hold === 'venue';
-  const hold = p => { if (!p.hold) p.hold = 'venue'; p.path = null; p.route = null; };
+  const hold = p => { if (!p.hold) { p.hold = 'venue'; p._vheld = G.state.time; } p.path = null; p.route = null; };
   const release = p => { unperch(p); if (!holdBy(p)) return; p.hold = null; p.goalKey = null; p.moving = false; p._vwalk = null; walkers.delete(p); if (!p.playing) G.life?.decide(p, true); };
   function seatPerson(p, s) { p.x = s.px; p.y = s.py; p.face = s.face; p.pose = s.pose || 'sit'; p.moving = false; p.path = null; if (p.playing) p.sitting = true; }
   const unperch = p => { if (p._vgoal) { if (p.goal?.dine) p.goal = p._vgoal.goal; p._vgoal = null; } }; // (older saves' perched sitters)
@@ -201,6 +201,7 @@ export function makeVenues(G) {
     stepWalkers(dt); while (tasks.length) tasks.shift()();
     for (const T of Object.values(live)) { const p = T.who; if (walkers.has(p) || p.moving || (p.playing && !p.sitting)) continue; if (p.face !== T.seat.face) p.face = T.seat.face; if (!p.playing && (p.x !== T.seat.px || p.y !== T.seat.py)) { p.x = T.seat.px; p.y = T.seat.py; p.pose = T.seat.pose || 'sit'; } }
     if ((tickT += dt) < .5) return; tickT = 0;
+    for (const p of Object.values(G.people)) if (holdBy(p) && !p.playing && G.state.time - (p._vheld ?? G.state.time) > 100) { for (const k in live) if (live[k].who === p) delete live[k]; release(p); } // DUTIES: never held at a counter for hours (a skip, an order nobody served): their day goes on
     const d = here(); for (const dd of defs) if (dd.scene === me.scene && dd.type === 'menu') { adoptDiners(dd); if (dd.seatAll) keepRoom(dd); rounds(dd, .5); }
     // the meal runs its course: eaten, the plates cleared, then off they go
     for (const T of Object.values(live)) { if (T.who.playing) continue;

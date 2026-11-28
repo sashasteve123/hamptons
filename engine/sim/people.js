@@ -183,7 +183,7 @@ export function makeLife(G) {
     }
     const plan = G.planFor?.(p.id);
     // a plan made with someone beats everything; otherwise what they need and want, or the habit of the hour (sim/needs.js)
-    const r = plan ? { place: plan.place, act: plan.act || 'sit' } : (G.wants?.choose(p) || routineNow(p, clock));
+    const r = plan ? { place: plan.place, act: plan.act || 'sit' } : (G.wants?.choose(p) || (G.routineNow ? G.routineNow(p) : routineNow(p, clock)));
     const key = r.place + ':' + r.act + (r.place === 'party' ? partyPlace() : '');
     if (!force && p.goalKey === key && p.goal) return;
     p.goalKey = key;
@@ -268,7 +268,7 @@ export function makeDrawer(G) {
       ctx.drawImage(sheet, fr.x, 0, fr.w, fr.h, -fr.ox * k * .96, -fr.oy * ky, fr.w * k * .96, fr.h * ky);
       if (G.sun && G.sun.a > .2 && !p.wet) { const ey = -fr.oy * ky * .905; ctx.fillStyle = 'rgba(20,16,20,.88)'; ctx.beginPath(); ctx.ellipse(-1.15, ey, 1.05, .62, 0, 0, 7); ctx.ellipse(1.15, ey, 1.05, .62, 0, 0, 7); ctx.fill(); ctx.fillRect(-.3, ey - .2, .6, .35); } // sunglasses for sunbathing
       ctx.restore(); return; }
-    const t = time / 1000, seed = p._seed ??= (strHash(p.id || 'x') % 997) / 997 * 6.283, act = p.playing ? ({ book: 'read', sketch: 'sketch', drink: 'drink', flowers: 'flowers', dish: 'dish', gift: 'gift', bags: 'shop', tea: 'tea' })[p.held?.k] : p.goal?.act, idle = !p.moving && (!pose || pose === 'stand');
+    const t = time / 1000, seed = p._seed ??= (strHash(p.id || 'x') % 997) / 997 * 6.283, act = p.playing ? ({ book: 'read', sketch: 'sketch', drink: 'drink', flowers: 'flowers', dish: 'dish', gift: 'gift', bags: 'shop', tea: 'tea' })[p.held?.k] : (LOOK_ACT[p.goal?.look] || p.goal?.act), idle = !p.moving && (!pose || pose === 'stand');
     // something in the hand: a pose with that hand up (a glass, a cup, a book, flowers, the phone), standing or seated
     const pr0 = p.pair && p.pair.until > time ? p.pair : null, holding = !p.moving && dir !== 'back' && (pose === 'stand' || !pose || pose === 'sit') && (HOLD.has(pr0?.kind === 'toast' ? 'toast' : act) || onPhone(p, act, t, seed));
     if (holding && pose !== 'sit') { const hf = F[`hold:${dir}`]; if (hf && sheet.width >= hf.x + hf.w) f = hf; }
@@ -276,10 +276,12 @@ export function makeDrawer(G) {
     if (ml && !holding && !p.moving && (pose === 'stand' || !pose) && dir !== 'back' && (ml.fold || (ml.hand && dir === 'front'))) { const mf = F[(ml.fold ? 'fold:' : 'hold:') + dir]; if (mf && sheet.width >= mf.x + mf.w) f = mf; }
     let rot = 0, bob = 0;
     if (pose === 'dance') { const beat = t * 2 * Math.PI * 2 + seed; bob = -Math.abs(Math.sin(beat / 2)) * 2.2; rot = Math.sin(beat / 4) * .07; f = F[`${pre}:${['front', 'side', 'front', 'side'][Math.floor(time / 600 + p.x) % 4]}:${[0, 1, 0, -1][Math.floor(time / 160) % 4]}`] || f; }
-    else if (pose === 'use' && act === 'barre') bob = -Math.abs(Math.sin(t * 1.1 + seed)) * 1.6; // pliés at the barre
+    else if ((pose === 'use' && act === 'barre') || (p.goal?.look === 'barre' && !p.moving && pose !== 'sit')) bob = -Math.abs(Math.sin(t * 1.1 + seed)) * 1.6; // pliés at the barre
+    else if (p.goal?.look === 'decks' && !p.moving) { const beat = t * 2 * Math.PI * 2.1 + seed; bob = -Math.abs(Math.sin(beat / 2)) * 1.1; rot = Math.sin(beat / 4) * .035; } // DUTIES: nodding to the beat in the booth
+    else if (p.goal?.look === 'flash' && !p.moving) rot = Math.sin(Math.floor(t / 2.6 + seed) * 2.3) * .05; // DUTIES: a new pose for every frame of film
     else if (pose === 'use' && act === 'music') rot = Math.sin(t * 1.9 + seed) * .04; // swaying to the record
     else if (idle) { rot = Math.sin(t * (.5 + (seed % 1) * .4) + seed) * .018; if (p.chatting) { bob = -Math.max(0, Math.sin(t * 3.1 + seed)) * .5; rot += Math.sin(t * .9 + seed) * .02; } } // weight shifting; a nod and a lean when talking
-    const perched = pose === 'sit' && dir === 'back' && (act === 'piano' || act === 'write'); // on a piano bench or a desk chair, seen from behind
+    const perched = pose === 'sit' && dir === 'back' && (act === 'piano' || act === 'write' || ((act === 'work' || act === 'study') && p.goal?.use !== 'sofa')); // on a piano bench or a desk chair, seen from behind
     const fit = pose === 'sit' && !perched ? seatFit(G, p, H) : null; // LIVES: worked out first (the shadow and a table's cut follow it)
     if (fit?.behind != null) { ctx.beginPath(); ctx.rect(p.x - 40, fit.behind - 90, 80, 90); ctx.clip(); } // behind a dining table: the cloth hides the lap
     if (pose !== 'swim' && !perched) { // a soft contact shadow, and outdoors the sun's: longer in the morning and the golden hour
@@ -356,19 +358,23 @@ function seatFit(G, p, H) {
       if (o.use !== 'sit') continue; const cx = w === 1 && SEAT_CX[o.t] != null ? o.x + SEAT_CX[o.t] - p.x : 0;
       if (p.face === 'down' && (!f.facing || f.facing === 'down') && ty === f.y + d) { const deep = DEEP.has(o.t); fit = { on: 1, dx: cx, dy: (o.y - seatTop(o) + (deep ? 2.4 : 0) + hipH) - p.y, ground: false, shin: deep && !side ? .5 : 0 }; break; } // facing you, the spot in front of it: the hips on its seat (a sofa's cushions are higher and deeper than a chair's)
       if (p.face === 'up' && f.facing === 'up' && ty === f.y + d - 1) { fit = { on: 1, dx: cx, dy: (o.y - 2.5) - p.y, ground: false }; break; } } // turned away, on it
+    else if (o.kind === 'prop' && o.perch && p.face === 'down' && Math.abs(o.x - p.x) < TS * .75 && p.y - o.y >= 0 && p.y - o.y < TS * 1.6) { fit = { on: 1, dy: (o.y - o.perch + hipH) - p.y, ground: false, z: o.y + .5, perch: 1 }; break; } // DUTIES: up in a lifeguard's chair (a prop's `perch`: how high its seat is)
     else if (o.kind === 'prop' && o.seatH != null && Math.abs(o.x - p.x) < (o.p?.w || 1.2) * TS && Math.abs(o.y - p.y) < TS) {
       fit = o.seatH < 2.5 ? { on: 1, dy: 0, ground: true } : { on: 1, dy: clamp(hipH - o.seatH, -3, 4), ground: false }; break; } }
   if (sc?.outdoor && !fit.on && !sc.objects.some(o => (o.kind === 'prop' || o.kind === 'furniture') && o.seatH == null && (o.p?.seat || o.use === 'sit') && Math.abs(o.x - p.x) < 2 * TS && Math.abs(o.y - p.y) < TS))
     fit = { dy: 0, ground: true }; // outdoors with nothing to sit on: on the sand, the grass, the steps, not on a chair that isn't there
   if (sc && !sc.outdoor && !fit.on && !sc.objects.some(o => o.kind === 'furniture' && o.f && !o.flat && Math.abs(o.x + (o.f.w || 1) * TS / 2 - p.x) < ((o.f.w || 1) / 2 + 1.2) * TS && o.y > p.y - (o.f.d || 1) * TS - 20 && o.y < p.y + 20))
     fit = { dy: 0, ground: true }; // LIVES: indoors with nothing at all to sit on (a studio floor): on the floor, not on air
-  if (fit.dy && Math.abs(fit.dy) > 18) fit.dy = clamp(fit.dy, -18, 18); // (never wildly off its spot)
+  if (fit.dy && Math.abs(fit.dy) > 18 && !fit.perch) fit.dy = clamp(fit.dy, -18, 18); // (never wildly off its spot)
   p._seatAt = key; p._seatFit = fit; p._seatZ = fit.z != null ? { x: p.x, y: p.y, z: fit.z } : null; return fit;
 }
 // What's in their hands: a glass when they're drinking, a book or a sketchbook, a cigarette (smoke curling),
 // shopping bags, and now and then a phone (lit up at night). Drawn in the figure's own frame (feet at 0,0).
 // hand: where the drawn hand is in this frame (world units, from the feet), if the sheet knows; held: that hand is up, holding.
 const HOLD = new Set(['drink', 'toast', 'tea', 'flowers', 'read', 'study', 'write', 'sketch', 'smoke', 'gift', 'dish']);
+// DUTIES: a duty's `look` (world.own duties, set on the goal by sim/own.js) as what's in the hand: a glass behind the bar, papers,
+// a portfolio at a casting, a sketchbook; the rest are drawn in doing() (decks, a camera's flash) or by the pose (the barre)
+const LOOK_ACT = { glass: 'drink', papers: 'study', portfolio: 'study', sketch: 'sketch', book: 'read' };
 // LIVES: a mood in the head (sim/moods.js, p._ml.head): the cell is cut at the neck and the painted head drawn a little lower
 // and shorter (head down: sad, heartbroken, the morning after) or a touch higher (chin up: happy, in love); and sunglasses
 // over the eyes, the morning after, indoors and all. Only for the few people who feel something: everyone else is one copy.
@@ -429,6 +435,11 @@ function doing(g, p, act, H, dir, t, seed, sy, G) {
   if (pose === 'use' && act === 'cook') { g.strokeStyle = 'rgba(245,245,250,.5)'; g.lineWidth = .7; for (let i = 0; i < 3; i++) { const ph = (t * .4 + i / 3) % 1; g.globalAlpha = .8 * (1 - ph); g.beginPath(); g.moveTo(-3 + i * 3, -H * .95 - ph * 9); g.quadraticCurveTo(-2 + i * 3 + Math.sin(t * 1.5 + i) * 2, -H * 1.05 - ph * 12, -3 + i * 3 + Math.sin(t + i) * 1.5, -H * 1.15 - ph * 14); g.stroke(); } g.globalAlpha = 1; }
   if ((act === 'piano' && pose === 'sit') || (act === 'music' && pose === 'use')) { g.fillStyle = '#5a4a8e'; for (let i = 0; i < 2; i++) { const ph = (t * .32 + i * .5 + seed) % 1, x = (i ? 6 : -6) + Math.sin(t * 1.3 + i * 2) * 2, y = -H * .95 - ph * 12; g.globalAlpha = Math.min(1, (1 - ph) * 1.6) * .85;
     g.beginPath(); g.ellipse(x, y, 1.05, .75, -.4, 0, 7); g.fill(); g.fillRect(x + .75, y - 3.2, .45, 3.2); g.fillRect(x + .75, y - 3.2, 1.6, .5); } g.globalAlpha = 1; }
+  const look = p.goal?.look; // DUTIES
+  if (look === 'decks' && !p.moving) { const hy = -H * .86 + sy; g.strokeStyle = '#1d1a1c'; g.lineWidth = .9; g.beginPath(); g.arc(0, hy, 4.1, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); // headphones over the head
+    g.fillStyle = '#1d1a1c'; if (dir !== 'side') { g.beginPath(); g.ellipse(-4, hy + .4, 1.1, 1.6, 0, 0, 7); g.ellipse(4, hy + .4, 1.1, 1.6, 0, 0, 7); g.fill(); } else { g.beginPath(); g.ellipse(-.6, hy + .6, 1.3, 1.7, 0, 0, 7); g.fill(); }
+    g.fillStyle = '#e8508a'; for (let i = 0; i < 2; i++) { const ph = (t * .45 + i * .5 + seed) % 1, x = (i ? 7 : -7) + Math.sin(t * 1.7 + i * 2) * 2, y = -H * .9 - ph * 12; g.globalAlpha = Math.min(1, (1 - ph) * 1.6) * .8; g.beginPath(); g.ellipse(x, y, 1, .7, -.4, 0, 7); g.fill(); g.fillRect(x + .7, y - 3, .4, 3); } g.globalAlpha = 1; }
+  if (look === 'flash' && !p.moving) { const ph = (t / 2.6 + seed) % 1; if (ph < .07) { const a = 1 - ph / .07, R = H * .75, gr = g.createRadialGradient(-6, -H * .6, 1, -6, -H * .6, R); gr.addColorStop(0, `rgba(255,255,250,${.55 * a})`); gr.addColorStop(1, 'rgba(255,255,250,0)'); g.fillStyle = gr; g.fillRect(-R - 6, -H * .6 - R, R * 2, R * 2); } } // a camera's flash, every few seconds
   if (pose === 'use' && act === 'paint') { const x = -5.2, y = -H * .45 + sy; g.fillStyle = '#d8b88a'; g.beginPath(); g.ellipse(x, y, 2.6, 1.7, -.3, 0, 7); g.fill(); for (const [dx, dy, c] of [[-1.2, -.4, '#c8303a'], [0, -.9, '#2f6ab8'], [1.1, -.3, '#e8c040'], [-.3, .5, '#3a8a4a']]) { g.fillStyle = c; g.fillRect(x + dx - .35, y + dy - .35, .7, .7); }
     g.strokeStyle = '#5a3a2a'; g.lineWidth = .4; g.beginPath(); g.moveTo(4.6, -H * .5 + sy); g.lineTo(5.6 + Math.sin(t * 2) * .6, -H * .72 + sy); g.stroke(); }
   if (pose === 'use' && act === 'phone') { const x = dir === 'side' ? 2.2 : 3.6, y = -H * .83; g.fillStyle = '#1d1a1c'; g.beginPath(); g.roundRect(x - .7, y - 1.8, 1.4, 3.6, .6); g.fill(); g.strokeStyle = 'rgba(29,26,28,.7)'; g.lineWidth = .3; g.beginPath(); g.moveTo(x, y + 1.8); for (let i = 0; i < 6; i++) g.quadraticCurveTo(x + (i % 2 ? 1 : -1), y + 2.6 + i * 1.3, x, y + 3.2 + i * 1.3); g.stroke(); }
