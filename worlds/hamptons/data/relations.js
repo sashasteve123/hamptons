@@ -6,9 +6,26 @@ export default {
   lives: { noRomance: ['robert', 'elise', 'hunter'], kinTies: ['family', 'stepsisters', 'sisters', 'brother and sister'], spokenTies: ['married', 'engaged', 'the intended'], spark: 20, perWeek: 4, moveInAfter: 10 },
   // the East End is small: everyone in these lists has met everyone else in them (for years: the same parties, the same
   // beach, the same night five summers ago). Only fills in pairs nothing above has set; set once per list, old saves too.
+  // the East End is small, and this crowd has shared it for years: the same parties, the same beach, the same night five
+  // summers ago. Every pair in a list has met; with `years` they have known each other for years (People: "known for years",
+  // "old friends"), and they are at least as warm as `f`. A pair written in `pairs` below keeps its own feelings (Coco and
+  // Alix on the same castings, Luke and Celeste). `and`: the members with each of these. Applied once per id, old saves too.
   acquainted: [
     { id: 'cast', f: 8, members: ['alix', 'celeste', 'theo', 'jules', 'luke', 'isla', 'harper', 'coco', 'remy', 'charlie', 'dev', 'max', 'lola', 'grant', 'tatiana'] },
     { id: 'old_families', f: 5, members: ['alix', 'celeste', 'harper', 'theo', 'charlie', 'jules', 'margaret', 'caroline', 'bianca', 'peter', 'robert', 'elise', 'hunter', 'delphine', 'diana'] },
+    // the two circles that orbited each other at the club (the bible: Sloane's four girls; Alix's Summer Set; the bachelors at every party)
+    { id: 'crowd_years', f: 20, years: true, members: ['alix', 'celeste', 'theo', 'jules', 'luke', 'isla', 'harper', 'coco', 'remy', 'charlie', 'dev', 'max'] },
+    { id: 'summer_set_years', f: 36, years: true, members: ['alix', 'celeste', 'theo', 'jules', 'luke'] },
+    { id: 'four_girls_years', f: 42, years: true, members: ['isla', 'harper', 'coco', 'remy'] },
+    { id: 'bachelors_years', f: 28, years: true, members: ['charlie', 'dev', 'max'] },
+    // the old-money children who have summered side by side since they were small
+    { id: 'grew_up_years', f: 30, years: true, members: ['alix', 'celeste', 'theo', 'jules', 'charlie'] },
+    // Max: the doomed bad boy everyone loves anyway
+    { id: 'max_years', f: 32, years: true, members: ['max'], and: ['alix', 'celeste', 'theo', 'jules', 'luke', 'isla', 'harper', 'coco', 'remy', 'charlie', 'dev', 'max', 'lola', 'grant', 'tatiana'] },
+    // on the edges for a few summers: Lola (five years ago, before Grant), Grant (the year after), Tatiana (Margaret's favourite)
+    { id: 'edges_years', f: 12, years: true, members: ['lola', 'grant', 'tatiana'], and: ['alix', 'celeste', 'theo', 'jules', 'luke', 'isla', 'harper', 'coco', 'remy', 'charlie', 'dev', 'max'] },
+    { id: 'edges_each_years', f: 10, years: true, members: ['lola', 'grant', 'tatiana'] },
+    { id: 'old_families_years', f: 14, years: true, members: ['alix', 'celeste', 'harper', 'theo', 'charlie', 'jules'], and: ['margaret', 'caroline', 'bianca', 'peter', 'robert', 'elise', 'hunter', 'delphine', 'diana'] },
   ],
   groups: [
     { members: ['isla', 'harper', 'coco', 'remy'], f: 40, tie: 'the four girls', note: 'bound by the barn fire and the sleepover; they cannot walk away from each other' },
@@ -39,7 +56,7 @@ export default {
     // The four girls
     { a: 'isla', b: 'harper', f: 35, r: 0, note: 'the quiet one and the one who snoops' },
     { a: 'coco', b: 'remy', f: 50, r: 0, note: 'Coco is fierce for her; Remy is gentle back' },
-    { a: 'harper', b: 'coco', f: 25, r: 0, note: 'allies in the way sisters are' },
+    { a: 'harper', b: 'coco', f: 42, r: 0, note: 'allies in the way sisters are' },
     { a: 'harper', b: 'bianca', tie: 'sisters', f: -65, r: 0, note: 'the war of the lawn: pool house versus main house' },
     { a: 'harper', b: 'charlie', f: 15, r: 25, note: 'she kissed him; he has never known what to do with it' },
     { a: 'charlie', b: 'bianca', tie: 'engaged', with: 'engaged', f: 30, r: 45, note: 'engaged: the third fiance, a very good match' },
@@ -55,7 +72,6 @@ export default {
     { a: 'remy', b: 'frank', tie: 'family', f: 50, r: 0, note: 'dutiful daughter; terrified of disappointing him' },
     { a: 'remy', b: 'grace', tie: 'family', f: 55, r: 0, note: 'hymns, curfew, and a mother who suspects' },
     { a: 'harper', b: 'theo', tie: 'brother and sister', f: 40, r: 0, note: 'Caroline\'s two youngest: she covers for him, he never asks her to' },
-    { a: 'theo', b: 'bianca', tie: 'brother and sister', f: 20, r: 0, note: 'he stays out of the war of the lawn by being on the boat' },
     { a: 'harper', b: 'caroline', f: 35, r: 0, note: 'craves her approval, never gets it out loud' },
     { a: 'harper', b: 'nick', f: 10, r: 0, note: 'she suspects he might be her father; neither says so' },
     // Sloane's family and the town's story
