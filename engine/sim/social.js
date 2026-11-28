@@ -310,7 +310,8 @@ export function makeSocial(G) {
     const best = Math.max(...pool.map(t => (t.when || []).length)), top = pool.filter(t => (t.when || []).length >= best - 1);
     const fits = v => v.every(([w, s]) => { const t = fill(s, { a: a.short, b: b.short }), who = w ? b : a; return sensible(t, who) && (!G.voice?.cueOk || who.playing || G.voice.cueOk(t, who)); }); // every line of it has to make sense here (SPEECH: and fit what they're doing)
     const ok = top.filter(t => t.lines.some(fits)), t = pick(ok); if (!t) return []; used.push(t); if (used.length > 5) used.shift();
-    return pick(t.lines.filter(fits)).map(([w, s]) => [w, fill(s, { a: a.short, b: b.short })]);
+    const can = t.lines.filter(fits), fr = withPlayer && G.voice?.fresh ? can.filter(v => v.every(([w, s]) => w || G.voice.fresh(a, fill(s, { a: a.short, b: b.short })))) : []; // SPEECH: not the exchange they just had with you
+    return pick(fr.length ? fr : can).map(([w, s]) => [w, fill(s, { a: a.short, b: b.short })]);
   }
   function tagsFor(a, b) {
     const T = new Set(), R = rel(a.id, b.id), h = clock.hour(), sc = G.scene(a.scene), pl = G.places?.[a.goal?.place];

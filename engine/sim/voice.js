@@ -303,7 +303,7 @@ export function makeVoice(G) {
   const ASIDE = new Map();
   const aside = (p, t, k = 'rep') => { if (p && t) ASIDE.set(p.id, [...(ASIDE.get(p.id) || []), { k, t }]); };
   const asides = p => { const a = ASIDE.get(p?.id) || []; ASIDE.delete(p?.id); return a; };
-  function room(c) { if (!c?.open || c.full) return false; const ls = (c.lines || []).filter(l => !Array.isArray(l) || l[0] !== 1); if (ls.length > 1) return false;
+  function room(c, o = {}) { if (!c?.open) return false; if (o.must) { c.lines = (c.lines || []).slice(0, 1); c.full = 1; return true; } if (c.full) return false; /* must: a question that matters (their own secret, asked) takes the beat from anything else */ const ls = (c.lines || []).filter(l => !Array.isArray(l) || l[0] !== 1); if (ls.length > 1) return false;
     const g = String(Array.isArray(ls[0]) ? ls[0][1] : ls[0] || '').trim(); if (/\?["”’]?$/.test(g)) return false; c.full = 1; return true; }
   // last on the talk box: the opening's spare beat if nothing else took its place; every line of theirs remembered
   G.on('talkMenu', c => { const p = c.npc, m = G.me(); if (!p || !m || p.playing) return;
@@ -315,5 +315,5 @@ export function makeVoice(G) {
   }, { priority: -40, name: 'minds:speech' });
 
   return { ctx, fits, choose, pick: pickFit, think, intro, event, lately, said,
-    sctx, speak, hello, beat, room, aside, asides, heard, touch, since, stance, says: (p, raw, vars = {}, o = {}) => { const c = sctx(p, G.me(), o), t = fill(textOf(raw), vars); return sayOk(raw, c) && cueOk(t, c) && nameOk(textOf(raw), t, G.me(), p); }, cueOk: (t, p, o) => cueOk(t, sctx(p, G.me(), o || {})), nameOk };
+    sctx, speak, hello, beat, room, aside, asides, heard, touch, since, stance, fresh: (p, t, m = G.me()) => staleness(p, m, t) >= 1, says: (p, raw, vars = {}, o = {}) => { const c = sctx(p, G.me(), o), t = fill(textOf(raw), vars); return sayOk(raw, c) && cueOk(t, c) && nameOk(textOf(raw), t, G.me(), p); }, cueOk: (t, p, o) => cueOk(t, sctx(p, G.me(), o || {})), nameOk };
 }
