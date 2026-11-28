@@ -1,7 +1,7 @@
 // node tools/tests/sense.mjs [port] [outDir] [who,who:days,...]   "does this make sense?": plays a few days as several people
 // (Alix, Lola, Harper, Max, Luke, a background girl), stopping at the hours of the day where they would be and where the
 // crowd is, and checks what a player would see for nonsense:
-//   - people standing inside furniture or walls, two people on one seat, one bed's sleepers on one pillow;
+//   - people standing inside furniture or walls, two people on one seat, one bed's sleepers on one pillow, asleep on the floor;
 //   - swimwear away from the water, night things out of the house, a coat in a heatwave, formal wear on the sand at noon;
 //   - awake crowds in shops and venues at 4am, a venue open with nobody serving;
 //   - every line said, thought or shown: unfilled {placeholders}, undefined/NaN, the wrong hour ("good morning" at night,
@@ -54,6 +54,7 @@ for (const { id: who, days } of WHO) {
         const seats = {};
         for (const q of Object.values(G.people)) { if (!q.scene || q.playing) continue; const sc = G.scene(q.scene); if (!sc) continue; const [tx, ty] = tile(q), o = G.outfitOf(q), g = q.goal || {}, where = `${q.scene} ${tx},${ty}`;
           if (!q.moving && ['stand', 'dance'].includes(q.pose) && sc.solid[ty]?.[tx] && !q.hold && !q.extra) W(`${name(q)} stands inside something at ${where} (${q.pose}, ${g.act || '-'})`);
+          if (!q.moving && q.pose === 'sleep' && !sc.outdoor && sc.solid[ty]?.[tx] === false) F(`${name(q)} asleep on the floor at ${where} (not on a bed)`);
           if (!q.moving && ['sit', 'lie', 'sleep'].includes(q.pose)) { const k = q.scene + ':' + Math.round(q.x / 4) + ':' + Math.round(q.y / 4); (seats[k] ||= []).push(q); }
           if (swimOnly(o)) { const gr = sc.outdoor ? sc.ground?.[ty]?.[tx] : null, ok = sc.outdoor ? WET.has(gr) || /beach|pool|swim|sea|surf/.test(g.place || '') : (homeOf(q).has(q.scene) || /pool|bath|spa|swim/.test((g.place || '') + (g.act || '')) || sc.objects?.some(x => x.t === 'pool' || x.t === 'tub') && /bath|swim/.test(g.act || ''));
             if (!ok) F(`${name(q)} in swimwear only (${o.id}) at ${where} (${g.place || '-'}, ${g.act || '-'}${sc.outdoor ? ', on ' + gr : ''})`); }
