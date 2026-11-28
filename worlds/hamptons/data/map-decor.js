@@ -103,7 +103,7 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
   // ---- the farm ----
   Pp('car', 78, 47.6, { c: '#6a7a5a', face: 'left' }); Pp('hydrangea', 69.4, 46.6, { color: 'blue' }); bed(72, 46.6, 2, { colors: ['#f6d26a', '#f08a4b', '#e8506a', '#ffffff'], seed: 6 });
   tree(81.6, 44, 'maple', { seed: 2 }); Pp('barrel', 82, 47, { bloom: '#f6d26a' }); Pp('crates', 92, 47.6, { goods: 'veg', top: 'fruit' });
-  bed(70, 61.6, 12, { colors: ['#f6d26a', '#f08a4b', '#e8506a', '#f4a0b8', '#c86ad8'], walk: true, seed: 9 }); // the cutting rows
+  bed(76, 59.8, 8, { colors: ['#f6d26a', '#f08a4b', '#e8506a', '#f4a0b8', '#c86ad8'], walk: true, seed: 9 }); // the cutting rows
   each([88, 91, 94], x => each([52, 55, 58], y => tree(x, y + (x % 2), 'apple', { scale: 1.05 }))); // the orchard
   Pp('stand', 61.8, 49.6, { w: 4, label: 'Dunn Farm Stand', goods: 'produce', c: '#6aa040' }); Pp('sign', 61, 53.2, { label: 'Corn · Peaches · Flowers', c: '#4a7a3a' });
   Pp('crates', 61.6, 52.6, { goods: 'fruit', goods2: 'veg' }); Pp('crates', 64.6, 51.2, { goods: 'flowers' });
@@ -126,8 +126,8 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
   each([22.6, 24.6], x => Pp('lounger', x, 86, { c: '#f4f2ee' })); each([23, 28, 33], x => Pp('topiary', x, 77.6)); Pp('car', 24.6, 87.6, { c: '#1d1a1c', face: 'right' }); Pp('pool_float', 31, 85.4, { kind: 'flamingo' });
   Pp('cabana', 52, 82.4, { c: '#2f7fb6' }); each([54, 56, 58, 60, 62], x => Pp('lounger', x, 85.6, { c: '#f4efe4' })); each([55, 59, 63], x => Pp('umbrella', x, 85.4, { c: '#2f7fb6' })); Pp('flag', 36.4, 83); Pp('flag', 64, 82.6);
   each([38, 42, 46], x => Pp('planter', x, 82.6, { bloom: '#e8506a' })); Pp('topiary', 47.6, 83); Pp('topiary', 51.6, 83); each([[36.6, 84.6, 'blue'], [38.6, 86.6, 'white'], [64, 84.4, 'blue']], ([x, y, color]) => Pp('hydrangea', x, y, { color }));
-  Pp('car', 83.6, 86.2, { c: '#e8d8b8', face: 'right' }); Pp('roses', 69.4, 83.6, { color: 'pink', climb: true }); Pp('roses', 80.4, 83.4, { color: 'white', climb: true }); tree(71, 87.4, 'black_pine', { seed: 3 }); tree(90, 81, 'apple', { seed: 8 }); Pp('hammock', 83, 76);
-  each([[66.6, 84, 'blue'], [83, 74, 'pink'], [89.6, 76, 'blue'], [84.4, 87.4, 'white']], ([x, y, color]) => Pp('hydrangea', x, y, { color, scale: 1.15, seed: x })); Pp('croquet', 73, 86.6); Pp('croquet', 76.6, 87.4); Pp('birdbath', 72, 86);
+  Pp('car', 81.9, 86.4, { c: '#e8d8b8', face: 'right' }); Pp('roses', 69.4, 83.6, { color: 'pink', climb: true }); Pp('roses', 80.4, 83.4, { color: 'white', climb: true }); tree(71, 87.4, 'black_pine', { seed: 3 }); tree(90, 81, 'apple', { seed: 8 }); Pp('hammock', 83, 76);
+  each([[66.6, 84, 'blue'], [83, 74, 'pink'], [89.6, 76, 'blue'], [83.2, 87.6, 'white']], ([x, y, color]) => Pp('hydrangea', x, y, { color, scale: 1.15, seed: x })); Pp('croquet', 73, 86.6); Pp('croquet', 76.6, 87.4); Pp('birdbath', 72, 86);
   Pp('tent', 110.6, 76, { w: 5, d: 3 }); bed(116, 83.2, 8, { colors: ['#f4a0b8', '#ffffff', '#e86a90', '#f6d2dc'], walk: true }); Pp('birdbath', 113, 74);
   each([74.6, 76.6, 78.6], y => Pp('lounger', 135.2, y, { c: '#f4efe4' })); Pp('umbrella', 135.4, 80.4, { c: '#e8506a' }); Pp('pool_float', 137.6, 75.6, { kind: 'flamingo' }); Pp('pool_float', 138, 78.4, { kind: 'donut' });
   Pp('car', 124, 85.6, { c: '#1f3a62', face: 'right' }); Pp('car', 130.4, 85.6, { c: '#c8c8c8', face: 'left' }); Pp('topiary', 125.6, 83.8); Pp('topiary', 129, 83.8); Pp('hydrangea', 114.6, 86.4, { color: 'blue' }); each([86.4, 87.4], y => tree(118, y, 'elm', { scale: .7 }));
@@ -220,7 +220,7 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
     // between the estates on the dunes
     ...[[20.4, 79], [34.6, null], [65.4, 80], [160.6, 79]].map(([x, gy]) => ({ kind: 'hedge', pts: [[x, 73], [x, roadY(DUNE, x) - 1.7]], gaps: gy ? [[x, gy, 1.3]] : [] })),
     // along Dune Road before the gardens, following its bends (gates at every drive)
-    ...[[0, 20.4, [5.2]], [20.6, 34.4, [27]], [66, 91.2, [79.6, 88.2]], [110.6, 140, [111.6, 121.4]], [142.6, 160.4, [150]], [160.8, 176, [161.8]]].map(([x0, x1, gs]) => ({ kind: 'hedge', h: 14,
+    ...[[0, 20.4, [5.2]], [20.6, 34.4, [27]], [66, 91.2, [79.6, 85.6]], [110.6, 140, [111.6, 121.4]], [142.6, 160.4, [150]], [160.8, 176, [161.8]]].map(([x0, x1, gs]) => ({ kind: 'hedge', h: 14,
       pts: Array.from({ length: Math.ceil((x1 - x0) / 3) + 1 }, (_, i) => { const x = Math.min(x1, x0 + i * 3); return [x, roadY(DUNE, x) - 1.7]; }), gaps: gs.map(g => [g, roadY(DUNE, g) - 1.7, 1.5]) })),
     // the inland houses: privet on Further Lane with their gates; the Montauk house's own lane
     { kind: 'hedge', pts: [[112.6, 60.8], [127, 60.8]], gaps: [[119.4, 60.8, 1.6]], h: 14 },

@@ -4,6 +4,7 @@
 import { hash, shade, mix, rgba, clamp } from '../core/util.js';
 import { rrect, ell, fillEll, shadow, radial, vgradFill, hgradFill, speckle } from './paint.js';
 import { OUTDOOR_PROPS } from './props-outdoor.js';
+import { CAR_SCALE } from './vehicles.js'; // DRIVE: one scale for every car in the world
 
 const LEAF = {
   spring: ['#5f9e3e', '#7cbb4e', '#9ad064', '#c4e488'], summer: ['#3f7f34', '#55973d', '#6fae47', '#94c75c'],
@@ -246,6 +247,7 @@ function drawFlag(g, o) { // a flagpole with the Stars and Stripes
 }
 function drawMailbox(g, o) { g.fillStyle = '#e8e2d4'; g.fillRect(-.8, -10, 1.6, 10); g.fillStyle = o.c || '#f4f0e6'; rrect(g, -3, -14, 6, 4.5, 2); g.fill(); g.fillStyle = '#c8283a'; g.fillRect(2.5, -15, .8, 3); }
 function drawCar(g, o, se) { // a vintage convertible from the side; o.c colour, o.face 'left'|'right'
+  g.scale(CAR_SCALE, CAR_SCALE); // DRIVE: the same size as the cars on the road
   if (o.face === 'left') g.scale(-1, 1);
   const c = o.c || '#c8283a';
   shadow(g, 0, 1, 26, 4, .32);

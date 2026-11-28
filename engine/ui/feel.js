@@ -22,6 +22,15 @@ const CSS = `
 .feel-radio .keys button.on{background:linear-gradient(180deg,#ffd79a,#e8a85a);transform:translateY(1px);box-shadow:0 1px 0 #2a1a10}
 .feel-radio .keys button:last-child{flex:.8}
 @media (max-width:640px){.feel-radio{right:max(10px,env(safe-area-inset-right,0px));bottom:calc(132px + env(safe-area-inset-bottom,0px));width:150px;padding:6px 7px 7px}.feel-radio .dial{height:20px}.feel-radio .dial em{display:none}.feel-radio .name{margin:5px 1px 5px}.feel-radio .name small{display:none}.feel-radio .name b{font-size:13px}.feel-radio .keys button{height:21px;font-size:10px}}
+/* DRIVE: the bar while you drive: out, arrive (skip the rest), the car's menu; the keys, softly */
+.feel-drive{position:absolute;left:50%;bottom:calc(62px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;background:rgba(40,26,20,.72);backdrop-filter:blur(6px);color:#fbeed6;font-family:var(--f-body);z-index:3;transition:opacity .35s,transform .35s;box-shadow:0 8px 24px rgba(30,14,10,.3)}
+.feel-drive.off{opacity:0;transform:translate(-50%,10px);pointer-events:none}
+.layer:not(:empty)~.feel-drive{opacity:0;pointer-events:none}
+.feel-drive button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,230,190,.3);background:rgba(255,245,228,.12);color:#fbeed6;font:600 14px var(--f-body);cursor:pointer;white-space:nowrap}
+.feel-drive button.go{background:#fbeed6;color:#3a2a22}
+.feel-drive small{font-size:12px;opacity:.75;padding:0 8px 0 4px;white-space:nowrap}
+@media (max-width:640px){.feel-drive{bottom:calc(84px + env(safe-area-inset-bottom,0px));gap:5px;padding:5px}.feel-drive small{display:none}.feel-drive button{min-height:44px;padding:0 16px}}
+@media (pointer:coarse){.feel-drive small{display:none}}
 .feel-card canvas{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 8px 24px rgba(60,30,20,.25)}
 .feel-card p{font:italic 18px/1.4 var(--f-body);margin:12px 4px 10px;min-height:2.8em}
 .feel-card .acts{display:flex;flex-wrap:wrap;gap:8px}
@@ -40,6 +49,13 @@ export function makeFeelUI(G, ui, root) {
       <div class="keys">${L.map((s, i) => `<button type="button" data-i="${i}" class="${i === cur ? 'on' : ''}" title="${s.name}: ${s.tag}">${i + 1}</button>`).join('')}<button type="button" data-i="-1" class="${cur < 0 ? 'on' : ''}" title="Off">Off</button></div>`; }
   R.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; G.feel?.setStation(+b.dataset.i); });
   R.addEventListener('pointerdown', e => e.stopPropagation());
+  // DRIVE: the bar (sim/drive.js shows it while you're in the car)
+  const B = document.createElement('div'); B.className = 'feel-drive off'; root.appendChild(B); let bT = null, bSig = '';
+  function drawBar() { const Cr = G.feel?.driving?.(); if (!Cr) return; const arrive = Cr.mode === 'cruise' && Cr.dest?.pl && !Cr.dest.pl.pt, wheel = Cr.mode === 'cruise' && !Cr.chauffeur, sig = `${arrive}|${wheel}|${!!Cr.chauffeur}`; if (sig === bSig) return; bSig = sig;
+    B.innerHTML = `${arrive ? '<button type="button" class="go" data-d="arrive">Arrive ⏩</button>' : ''}${wheel ? '<button type="button" data-d="wheel">Take the wheel</button>' : ''}<button type="button" data-d="out">Get out</button><button type="button" data-d="menu" aria-label="The car">Car…</button>${Cr.chauffeur ? '' : '<small>↑ go · ↓ brake · ←→ steer · E out</small>'}`; }
+  B.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const a = b.dataset.d; if (a === 'arrive') G.feel?.arrive?.(); else if (a === 'out') G.feel?.getOut?.(); else if (a === 'wheel') G.feel?.takeWheel?.(); else if (a === 'menu') G.feel?.carMenu?.(); bSig = ''; drawBar(); });
+  B.addEventListener('pointerdown', e => e.stopPropagation());
+  function drivebar(show) { B.classList.toggle('off', !show); clearInterval(bT); bT = null; bSig = ''; if (show) { drawBar(); bT = setInterval(() => { if (!G.feel?.driving?.()) { B.classList.add('off'); clearInterval(bT); bT = null; return; } drawBar(); }, 400); } }
 
   // ---- the end of the island ----
   function paint(c, M, crew, color) {
@@ -88,5 +104,5 @@ export function makeFeelUI(G, ui, root) {
       const back = document.createElement('button'); back.type = 'button'; back.className = 'go'; back.textContent = 'Drive back'; back.addEventListener('click', () => { fin = true; ui.close(); done(res); }); acts.appendChild(back); };
     draw(); ui.panel(M.name || 'The end of the road', crew.length ? `With ${crew.map(q => q.short).join(' and ')}.` : 'Just you, and the end of the land.', body, true); loop();
   }
-  return { radio(show) { if (show) drawRadio(); R.classList.toggle('off', !show); }, montauk, _pick: pick };
+  return { radio(show) { if (show) drawRadio(); R.classList.toggle('off', !show); }, drivebar, montauk, _pick: pick };
 }

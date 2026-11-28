@@ -13,7 +13,7 @@ import { buildingSize } from './buildings.js';
 import { makeWildlife } from './wildlife.js';
 import { WX } from './weather.js';
 import { smoothPts, normals } from '../world/shapes.js'; // MAP: traffic that follows a road's curves
-import { drawConvertible } from './vehicles.js'; // MAP: a car seen from above at any heading (FEEL's)
+import { drawCar, CAR_LEN, CAR_WID } from './vehicles.js'; // MAP: a car seen from above at any heading (FEEL's), at the one scale every car has (DRIVE)
 
 const T = TS;
 // Inside: venues that put on a show at night (world.ambient.venues: { sceneId: { fx: 'club', near: placeId, hours } }):
@@ -46,7 +46,7 @@ export function makeAmbient(world) { _world = world;
     const lane = { P, N, cum, len: cum[n - 1], L }, m = (L.n || 0) + (L.bikes || 0);
     for (let k = 0; k < m; k++) { const bike = k >= (L.n || 0); pcars.push({ lane, bike, s: lane.len * ((k + hash(li, k, 3) * .5) / m), v: 0, c: bike ? ['#7fb6c8', '#e8a0b0', '#f2e8d0', '#c8283a'][k % 4] : A.cars[(li * 3 + k) % A.cars.length], hair: ['#2a1c16', '#c8a060', '#6a4028', '#1a1418', '#a8682a'][(li + k) % 5], seed: li * 10 + k }); } }
   const along = (ln, s, off) => { const { P, N, cum } = ln, n = cum.length; let i = 1; while (i < n - 1 && cum[i] < s) i++; const f = Math.max(0, Math.min(1, (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1))), x = P[i * 2 - 2] + (P[i * 2] - P[i * 2 - 2]) * f, y = P[i * 2 - 1] + (P[i * 2 + 1] - P[i * 2 - 1]) * f;
-    const nx = N[i * 2 - 2] + (N[i * 2] - N[i * 2 - 2]) * f, ny = N[i * 2 - 1] + (N[i * 2 + 1] - N[i * 2 - 1]) * f; return [x - nx * off, y - ny * off, Math.atan2(P[i * 2 + 1] - P[i * 2 - 1], P[i * 2] - P[i * 2 - 2])]; };
+    const nx = N[i * 2 - 2] + (N[i * 2] - N[i * 2 - 2]) * f, ny = N[i * 2 - 1] + (N[i * 2 + 1] - N[i * 2 - 1]) * f; return [x + nx * off, y + ny * off, Math.atan2(P[i * 2 + 1] - P[i * 2 - 1], P[i * 2] - P[i * 2 - 2])]; }; // DRIVE: `off` to the right of the way it goes (it was the left: oncoming traffic met you head-on in your lane)
   // ==== /MAP ====
   for (const [li, L] of (A.traffic || []).entries()) { if (L.path) continue; // MAP: curved lanes are above
     const x0 = L.x[0] * T, x1 = L.x[1] * T, n = (L.n || 1) + (L.bikes || 0);
@@ -54,6 +54,8 @@ export function makeAmbient(world) { _world = world;
   }
   // ==== FEEL ==== where the traffic is, so a car you drive (sim/feel.js) can brake behind it
   WX.cars = () => cars.filter(c => !c.bike).map(c => ({ x: c.x, y: (c.lane.y + 1) * T - 3, d: c.lane.dir }));
+  // DRIVE: every vehicle on the curving roads (where, which way, how big), so the car you drive brakes for them
+  WX.vehicles = () => pcars.filter(c => !c.parked && c.x != null).map(c => ({ id: pcars.indexOf(c), x: c.x, y: c.y, h: c.h, v: c.v, len: c.bike ? 14 : CAR_LEN, wid: c.bike ? 5 : CAR_WID, bike: c.bike, wait: c.waitT || 0, pass: !!c.pass }));
   // ==== /FEEL ====
   const spr = new Map(); // car sprites, by colour and direction
   const carSprite = (c, face, hair, bike) => { const key = c + face + hair + bike; let s = spr.get(key); if (s) return s;
@@ -128,15 +130,33 @@ export function makeAmbient(world) { _world = world;
         items.push({ z: y, drawPerson: g => { g.save(); g.globalAlpha = fade; g.drawImage(sp.c, C.x + sp.ox, y + sp.oy + bob, sp.w, sp.h); g.restore(); } });
         if (!C.bike && night > .2) glow.push(g => headlights(g, C.x, y, d, night * fade)); }
       // ==== MAP ==== cars and bicycles along the curving roads
-      for (const C of pcars) { const ln = C.lane, want = (C.bike ? 15 : ln.L.speed) * (C.seed % 3 === 2 && quiet < 1 ? 0 : 1), [x, y, h] = along(ln, C.s, C.bike ? 6 : 4.2);
-        const fx = Math.cos(h), fy = Math.sin(h), ahead = (px, py, gap) => { const dx = px - x, dy = py - y, u = dx * fx + dy * fy; return u > 0 && u < gap && Math.abs(dx * -fy + dy * fx) < 13; };
-        let stop = people.some(p => ahead(p.x, p.y - 2, C.bike ? 28 : 50)) || (wild?.obstacles || []).some(p => ahead(p.x, p.y, C.bike ? 36 : 64));
-        if (!stop) stop = pcars.some(o => o !== C && o.lane === ln && (o.s - C.s + ln.len) % ln.len < (C.bike || o.bike ? 30 : 56) && (o.s - C.s + ln.len) % ln.len > 0);
-        C.v += ((stop ? 0 : want) - C.v) * Math.min(1, dt * (stop ? 5 : 1.2)); C.s += C.v * dt; if (C.s > ln.len) C.s -= ln.len; C.x = x; C.y = y; C.h = h;
+      // DRIVE: each keeps its lane (cars a little right of the middle, bicycles by the verge), keeps its distance from
+      // whatever is ahead in its path (a car, a bicycle, your car, someone in the road), and passes a slow or stopped one
+      // when the other side is clear; one held up a long while goes on past (never stuck nose to tail)
+      const veh = pcars.filter(c => !c.parked && c.x != null).map(c => ({ c, x: c.x, y: c.y, h: c.h, v: c.v, len: c.bike ? 14 : CAR_LEN, wid: c.bike ? 5 : CAR_WID, bike: c.bike }));
+      if (WX.me) veh.push({ c: null, me: true, x: WX.me.x, y: WX.me.y, h: WX.me.h, v: Math.abs(WX.me.v), len: WX.me.len, wid: WX.me.wid });
+      const onRoad = WX.onRoad || (() => true);
+      for (const C of pcars) { const ln = C.lane, parked = C.seed % 3 === 2 && quiet < 1, want = parked ? 0 : (C.bike ? 15 : ln.L.speed), base = C.bike ? (ln.L.bikeOff ?? 12.5) : (ln.L.off ?? 8.5);
+        C.parked = parked; if (C.off == null) C.off = base; const len = C.bike ? 14 : CAR_LEN, wid = C.bike ? 5 : CAR_WID;
+        const [x, y, h] = along(ln, C.s, C.off), fx = Math.cos(h), fy = Math.sin(h), rel = (px, py) => { const dx = px - x, dy = py - y; return [dx * fx + dy * fy, -dx * fy + dy * fx]; }; // [ahead, to the right]
+        let free = 1e9, blk = null, sq = 0; // sq: an oncoming car close by: keep over a little
+        if (!parked) { for (const p of people) { if (p.aboard || !onRoad(p.x, p.y - 3)) continue; const [a, l] = rel(p.x, p.y - 3); if (a > 0 && a < len / 2 + 44 && Math.abs(l) < wid / 2 + 6) { const g = a - len / 2 - 5; if (g < free) { free = g; blk = null; } } }
+          for (const p of wild?.obstacles || []) { const [a, l] = rel(p.x, p.y); if (a > 0 && a < len / 2 + 60 && Math.abs(l) < wid / 2 + 8) free = Math.min(free, a - len / 2 - 10); }
+          for (const o of veh) { if (o.c === C || (o.c && o.c === C.pass) || (o.me && C.pass === 'me')) continue; const [a, l] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; if (opp && a > 0 && a < 110 && l < 0 && l > -(wid + o.wid) / 2 - 4) sq = 1; if (a <= 0 || a > 170 || Math.abs(l) > (wid + o.wid) / 2 + (opp ? -2.5 : 1)) continue; const g = a - (len + o.len) / 2 - (C.bike || o.bike ? 4 : 7); if (g < free) { free = g; blk = o; } } }
+        // pass a bicycle or a stopped car, the other side clear for a good way
+        if (!C.bike && !C.pass && blk && free < 26 && (blk.bike ? C.waitT > .5 : blk.v < 4 && C.waitT > (blk.me ? 3.5 : 2.5))) { const lo = blk.bike ? base - 9.5 : -base, clearL = !veh.some(o => o !== blk && o.c !== C && (() => { const [a, l] = rel(o.x, o.y); return a > -CAR_LEN && a < 280 && l < Math.max(base, lo + wid) && l > lo - wid - o.wid; })()) && !people.some(p => { const [a, l] = rel(p.x, p.y - 3); return a > 0 && a < 120 && l < base && l > lo - wid && onRoad(p.x, p.y - 3); });
+          if (clearL) { C.pass = blk.me ? 'me' : blk.c; C.passOff = lo; } }
+        if (C.pass === 'me' && !WX.me) C.pass = null; const P = C.pass === 'me' ? WX.me : C.pass;
+        if (P) { const [a] = rel(P.x, P.y); if (a < -(len + (P.bike ? 14 : CAR_LEN)) / 2 - 10 || P.parked) C.pass = null; }
+        const tOff = C.pass ? C.passOff : base + (sq && !C.bike ? 2.5 : 0); C.off += clamp(tOff - C.off, -16 * dt, 16 * dt);
+        const target = Math.min(want, free < 1e8 ? Math.sqrt(2 * 90 * Math.max(0, free)) : want);
+        C.v += (target - C.v) * Math.min(1, dt * (target < C.v ? 5 : 1.2)); C.waitT = want > 0 && C.v < 3 ? (C.waitT || 0) + dt : 0;
+        if (C.waitT > 12 && !inView(x, y, 120)) { C.s += Math.max(0, free) + len + 60; C.waitT = 0; C.pass = null; } // held up far too long, out of sight: on past it
+        C.s += C.v * dt; if (C.s > ln.len) C.s -= ln.len; C.x = x; C.y = y; C.h = h;
         if (want === 0 || !inView(x, y, 70)) continue; const fade = clamp(Math.min(C.s, ln.len - C.s) / 50, 0, 1); if (fade <= 0) continue;
         if (C.bike) { const sp = carSprite(C.c, fx >= 0 ? 'right' : 'left', C.hair, true); items.push({ z: y, drawPerson: g => { g.save(); g.globalAlpha = fade; g.drawImage(sp.c, x + sp.ox, y + sp.oy, sp.w, sp.h); g.restore(); } }); continue; }
-        const car = { x, y: y - 2, h, color: C.c, v: C.v, night: night > .2, brake: stop, crew: [{ p: null, fx: -6, fy: -4.6 }] };
-        items.push({ z: y + 6, drawPerson: g => { g.save(); g.globalAlpha = fade; g.translate(x, y - 2); g.scale(.62, .62); g.translate(-x, -(y - 2)); drawConvertible(g, car, t, (pp, bx, by) => { fillEll(g, bx, by - 3, 2.8, 3.2, '#e8c0a0'); fillEll(g, bx - .4, by - 4.4, 3, 2.2, C.hair); }); g.restore(); } });
+        const car = { x, y: y - 2, h, color: C.c, v: C.v, night: night > .2, brake: C.v > 1 && target < C.v - 3 || C.v < 1, top: wet ? 1 : 0, wipers: wet && C.v > 2, signal: C.pass || Math.abs(C.off - tOff) > 2 ? (tOff < C.off ? -1 : 1) : 0, crew: [{ p: null, fx: -6, fy: -4.6 }] };
+        items.push({ z: y + 6, drawPerson: g => { g.save(); g.globalAlpha = fade; drawCar(g, car, t, (pp, bx, by) => { fillEll(g, bx, by - 3, 2.8, 3.2, '#e8c0a0'); fillEll(g, bx - .4, by - 4.4, 3, 2.2, C.hair); }); g.restore(); } });
         if (night > .2) glow.push(g => headlights(g, x + fx * 4, y + 4, fx >= 0 ? 1 : -1, night * fade * (Math.abs(fx) > .5 ? 1 : .5))); }
       // ==== /MAP ====
       // ---- butterflies by day, fireflies on summer nights ----
