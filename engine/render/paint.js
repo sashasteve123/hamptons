@@ -45,8 +45,14 @@ export function hgradFill(g, x0, x1, c0, c1) { const G = g.createLinearGradient(
 export function vgradFill(g, y0, y1, c0, c1) { const G = g.createLinearGradient(0, y0, 0, y1); G.addColorStop(0, c0); G.addColorStop(1, c1); return G; }
 export function radial(g, x, y, r, c0, c1) { const G = g.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, c0); G.addColorStop(1, c1); return G; }
 
+// ==== SHADE ==== the realism pass's switch (`globalThis.__lookOff = true`, or { part: true }, turns it off for A/B tests)
+export const LOOK = { get on() { return !globalThis.__lookOff; }, off: k => { const o = globalThis.__lookOff; return o === true || !!(o && o[k]); } };
+// while an outdoor prop is painted (render/shade.js casts its real shadow along the sun), its painted shadow is only the
+// contact shade right under it: the ground darkening where the light can't reach, not a shadow thrown one fixed way
+export const SHADOWS = { cast: false };
+// ==== /SHADE ====
 // soft contact shadow under things (always cast slightly down and right: the sun is in the south-west... it is the sea)
-export function shadow(g, cx, cy, rx, ry, a = .28) { g.save(); g.fillStyle = radial(g, 0, 0, 1, `rgba(40,30,40,${a})`, 'rgba(40,30,40,0)'); g.translate(cx, cy); g.scale(rx, ry); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); }
+export function shadow(g, cx, cy, rx, ry, a = .28) { if (SHADOWS.cast) { cx *= .22; cy = Math.min(cy, 1.2) * .6; rx *= .64; ry *= .82; a = Math.min(.42, a * 1.15); } g.save(); g.fillStyle = radial(g, 0, 0, 1, `rgba(40,30,40,${a})`, 'rgba(40,30,40,0)'); g.translate(cx, cy); g.scale(rx, ry); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); }
 
 // fine speckle texture: dots of related colours, deterministic
 export function speckle(g, x, y, w, h, cols, density, seed = 0, size = 1) {
