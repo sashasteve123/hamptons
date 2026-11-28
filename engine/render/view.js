@@ -31,6 +31,7 @@ export function makeView(canvas, world) {
   const ambient = makeAmbient(world); // gulls, sails, surfers, kites, traffic, butterflies, fireflies
   const sky = SKY = view.sky = makeSky(world), waterFx = WATER = view.water = makeWater(world, sky); // SKY / WATER
   const bloom = makeBloom(world); // BLOOM: a summer that blooms (render/bloom.js, data world.bloom)
+  view.shade = SHD; // SHADE: for tests (tools/tests/look.mjs, benches)
   const blit = view.blit = makeBlit(), groundLayer = makeGroundLayer(); // SMOOTH: still pictures scaled to the screen once, then copied pixel for pixel (render/blit.js)
   // ---- smoothness: a governor watches how long frames really take. When they run slow it trims the costliest
   // passes first (the frame laid over itself, the heat shimmer), then refreshes the bloom less often, then draws at a

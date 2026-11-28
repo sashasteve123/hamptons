@@ -59,7 +59,7 @@ const NOCAST = new Set(['string_lights', 'bunting', 'net', 'volley_net', 'tennis
 function casters(sc) {
   if (sc._casters) return sc._casters; const out = [];
   for (const o of sc.objects) {
-    if (o.kind === 'building') { const { W, D, wallH, roofH, st } = buildingSize(o.b); out.push({ t: 'box', o, x0: o.x, y0: o.y - D, x1: o.x + W, y1: o.y, h: wallH + (st.roofType === 'flat' ? 2 : roofH * .42) }); continue; }
+    if (o.kind === 'building') { const { W, D, wallH, roofH, st } = buildingSize(o.b); out.push({ t: 'box', o, x0: o.x, y0: o.y - D, x1: o.x + W, y1: o.y, h: wallH + (st.roofType === 'flat' ? 2 : roofH * .3) }); continue; }
     if (o.kind !== 'prop' || o.flat) continue; const def = PROPS[o.t];
     if (o.t === 'run') { if (o.pts) out.push({ t: 'run', o, h: o.runH || 14, x0: o.x - 4, x1: o.x + (o.runW || 60), y0: o.y - (o.runD || 60), y1: o.y + 2 }); continue; }
     if (!def || def.water || NOCAST.has(o.t)) continue;
