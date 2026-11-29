@@ -48,7 +48,7 @@ blob('lawn', [[73.6, 22.4], [79.6, 22.2], [81, 25.6], [79.2, 28.2], [74.2, 28], 
 way('cobble', [[16, 17.6], [24, 17.6], [34, 17.9], [46, 17.6], [58, 17.4], [66, 18.6], [70, 21]], 3, { grassEdge: false });
 curve('terrace', [[23, 19.4], [34, 19.6], [46, 19.5], [58, 19.4], [64.2, 20.4]], 1, { quay: true });
 // the drawbridge over the channel to the west bank
-curve('bridge', [[23.6, 16.8], [19, 15], [13.6, 15]], 3, { rails: true });
+curve('bridge', [[23.6, 16.8], [19, 15], [13.6, 15]], 3, { rails: true, cap: 'butt' }); // (DRIVE: square ends where it meets the quay and the street)
 // the Long Wharf out into the bay from the head of the wharf; the platform at its end
 blob('cobble', [[51.4, 10], [58.6, 10], [59, 16.4], [51, 16.4]]);
 curve('boardwalk', [[55, 10.4], [55, 2.6]], 3, { rails: true });
@@ -194,7 +194,7 @@ export const TRAIL_SPRING = [[125.4, 18.6], [124, 13.6], [132, 12.6], [140, 15.6
 way('trail', TRAIL_SPRING, 1.4);
 export const TRAIL_GLADE = [[153.4, 18.6], [158, 20.4], [164, 19.4], [171, 22.4], [172.6, 28], [170.6, 33.4], [166, 39], [162, 42.4]];
 way('trail', TRAIL_GLADE, 1.1, { amp: 1.4 });
-export const TRAIL_STREAM = [[121, 43.6], [117, 45.4], [113, 46.6], [109.6, 48.8], [107.2, 52.4], [105.4, 56.4], [106.2, 60.6]];
+export const TRAIL_STREAM = [[118.4, 42.4], [116.4, 44.4], [113, 46.6], [109.6, 48.8], [107.2, 52.4], [105.4, 56.4], [102.6, 60.2]]; // (DRIVE: on the stream's west bank all the way, road to road: no footbridge beside the road bridges)
 way('trail', TRAIL_STREAM, 1.4);
 way('trail', [[136.6, 24.6], [137, 28.6], [140.4, 31.6], [143.6, 33.4]], 1.2, { cross: 'ford' });
 // the clearing in the woods (a fallen log, the light coming down), and the hidden glade (wildflowers, a swing)
@@ -235,16 +235,25 @@ cabinGround({ blob, curve, way });
 // ---- where the stream meets a road or a trail: a bridge across (stepping stones on the loop trail) ----
 const P = pts => { const s = smoothPts(pts, false, 2), out = []; for (let i = 0; i < s.length; i += 2) out.push([s[i] / 16, s[i + 1] / 16]); return out; };
 const SP = P(STREAM);
+// DRIVE: a road's bridge is a deck as wide as the road and a little for its rails, square at both ends where it meets the
+// road, long enough that the stream never reaches the road at either end however slant the crossing (the stream's half-width
+// and banks, and the road's half-width along the slant); the stream shows at its sides. A path that meets the stream close by
+// a road bridge doesn't get one of its own (walkers use the road's).
+const crossings = [];
 for (const r of roads) { const RR = P(r.pts);
   for (let i = 0; i < RR.length - 1; i++) for (let j = 0; j < SP.length - 1; j++) { const [ax, ay] = RR[i], [bx, by] = RR[i + 1], [cx, cy] = SP[j], [dx, dy] = SP[j + 1];
     const den = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!den) continue; const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / den, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / den;
     if (t < 0 || t > 1 || u < 0 || u > 1) continue; const x = ax + (bx - ax) * t, y = ay + (by - ay) * t, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L;
-    const kind = r.o.cross || 'bridge', roadish = r.t === 'road' || r.t === 'gravel';
-    // DRIVE: long enough that the stream never reaches the road at either end, however slant the crossing (the stream's
-    // half-width and its banks, and the road's own half-width along the slant), so a car crosses on boards all the way
     const SL = Math.hypot(dx - cx, dy - cy), sin = Math.abs(ux * (dy - cy) - uy * (dx - cx)) / SL, cos = Math.abs(ux * (dx - cx) + uy * (dy - cy)) / SL;
-    const half = roadish ? Math.max(2.1, (1.4 + (r.w / 2 + .3) * cos) / Math.max(.35, sin) + .6) : 2.1;
-    curve(kind, [[x - ux * half, y - uy * half], [x + ux * half, y + uy * half]], kind === 'ford' ? 1.2 : r.w + (roadish ? 1.2 : .3), kind === 'ford' ? {} : { rails: true, railC: roadish ? '#e8e2d6' : '#6a4a2e' }); } }
+    crossings.push({ r, x, y, ux, uy, sin, cos, roadish: r.t === 'road' || r.t === 'gravel', RR, at: i + t }); } }
+// the stretch of the road's own line either side of a crossing (so a bridge on a bend bends with the road)
+const stretch = (RR, at, half) => { const cum = [0]; for (let k = 1; k < RR.length; k++) cum.push(cum[k - 1] + Math.hypot(RR[k][0] - RR[k - 1][0], RR[k][1] - RR[k - 1][1]));
+  const i0 = Math.floor(at), s0 = cum[i0] + (at - i0) * (cum[Math.min(i0 + 1, RR.length - 1)] - cum[i0]), pt = sv => { let k = 1; while (k < RR.length - 1 && cum[k] < sv) k++; const f = Math.max(0, Math.min(1, (sv - cum[k - 1]) / ((cum[k] - cum[k - 1]) || 1))); return [RR[k - 1][0] + (RR[k][0] - RR[k - 1][0]) * f, RR[k - 1][1] + (RR[k][1] - RR[k - 1][1]) * f]; };
+  const out = [pt(s0 - half)]; for (let k = 0; k < RR.length; k++) if (cum[k] > s0 - half + .4 && cum[k] < s0 + half - .4 && k % 3 === 0) out.push(RR[k]); out.push(pt(s0 + half)); return out; };
+for (const c of crossings.sort((a, b) => b.roadish - a.roadish)) { const { r, x, y, ux, uy, sin, cos, roadish, RR, at } = c, kind = r.o.cross || 'bridge';
+  if (!roadish && crossings.some(o => o.roadish && Math.hypot(o.x - x, o.y - y) < 6)) continue;
+  const half = roadish ? Math.min(3.4, Math.max(2, (1.4 + (r.w / 2 + .3) * cos) / Math.max(.35, sin) + .4)) : kind === 'ford' ? Math.min(2.1, (.8 + (r.w / 2) * cos) / Math.max(.35, sin)) : 2.1; // (stepping stones: just across the water, not a channel of their own)
+  curve(kind, roadish ? stretch(RR, at, half) : [[x - ux * half, y - uy * half], [x + ux * half, y + uy * half]], kind === 'ford' ? 1.2 : r.w + (roadish ? .5 : .3), kind === 'ford' ? { cap: 'butt' } : { rails: true, railC: roadish ? '#e8e2d6' : '#6a4a2e', cap: 'butt' }); }
 
 // ---- the order the ground is laid in: the land first (water, sand, grass, lawns, the forest: soft, by tile), then the
 // made things over it (roads, lanes, trails, terraces, the square: smooth vector edges), then what sits in those

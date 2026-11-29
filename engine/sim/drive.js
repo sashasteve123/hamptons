@@ -62,13 +62,19 @@ export function makeDrive(G, D, F) {
     // never: water, a building, anything standing on the road (a tree, a lamp, a parked car: the props' own footprints)
     const bad = new Uint8Array(TW * TH);
     // (water drawn over the road, a stream, is water; the soft edge of a pond or a reed bed under a road's painted edge is road)
-    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const g = sc.ground[y][x], G0 = GROUND[g]; if (G0?.water && g !== BR && !(G0.soft && sc.vec)) bad[y * TW + x] = 1; }
+    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const g = sc.ground[y][x], G0 = GROUND[g]; if (G0?.water && g !== BR && !(G0.soft && sc.vec)) bad[y * TW + x] = 2; }
     for (const o of sc.objects) { if (o.kind === 'building' && o.b) { const b = o.b; for (let y = b.y; y < b.y + b.d; y++) for (let x = b.x; x < b.x + b.w; x++) if (x >= 0 && y >= 0 && x < TW && y < TH && sc.solid[y][x]) bad[y * TW + x] = 1; continue; } // (where its walls really stand: a road may run under the eaves)
       if (o.kind !== 'prop' || !o.p || o.p.walk || o.t === 'run') continue; const def = PROPS[o.t]; if (!def) continue; const foot = typeof def.foot === 'function' ? def.foot(o.p) : def.foot; if (!foot) continue;
       if (def.segment) continue; // (a fence along a run is the verge's business)
       const x0 = o.p.x * TS + 1, x1 = (o.p.x + foot[0]) * TS - 1, y1 = (o.p.y + foot[1]) * TS - 1, y0 = y1 - 13; // its base, where it stands
       for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++) for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) if (i >= 0 && j >= 0 && i < W && j < H) m[j * W + i] = 0; }
-    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if (bad[y * TW + x]) for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) m[(y * K + j) * W + x * K + i] = 0;
+    // a bridge's deck is drawn over the water: under it (inside its rails and its square ends), the boards are road
+    const deck = new Uint8Array(N); for (const sh of sc.vec?.shapes || []) { if (sh.type !== BR || sh.kind !== 'line') continue; const p = sh.pts, n = p.length / 2, hw = sh.hw - 1.5;
+      const x0 = 0, x1 = W - 1, y0 = 0, y1 = H - 1;
+      for (let k = 0; k < n - 1; k++) { const ax = p[k * 2], ay = p[k * 2 + 1], dx = p[k * 2 + 2] - ax, dy = p[k * 2 + 3] - ay, L2 = dx * dx + dy * dy || 1; // (along its own curve; square at the two ends)
+        const sx0 = Math.max(x0, Math.floor((Math.min(ax, ax + dx) - hw) / CELL)), sx1 = Math.min(x1, Math.ceil((Math.max(ax, ax + dx) + hw) / CELL)), sy0 = Math.max(y0, Math.floor((Math.min(ay, ay + dy) - hw) / CELL)), sy1 = Math.min(y1, Math.ceil((Math.max(ay, ay + dy) + hw) / CELL));
+        for (let j = sy0; j <= sy1; j++) for (let i = sx0; i <= sx1; i++) { const px = (i + .5) * CELL, py = (j + .5) * CELL; let t = ((px - ax) * dx + (py - ay) * dy) / L2; if ((k === 0 && t < 0) || (k === n - 2 && t > 1)) continue; t = clamp(t, 0, 1); if (Math.hypot(ax + dx * t - px, ay + dy * t - py) <= hw) deck[j * W + i] = 1; } } }
+    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if (bad[y * TW + x]) for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const c = (y * K + j) * W + x * K + i; if (bad[y * TW + x] === 2 && deck[c]) continue; m[c] = 0; }
     // the signed distance (chamfer 3-4, in and out), so the car knows how far it is from the edge and which way the road is
     const din = new Float32Array(N), dout = new Float32Array(N), BIG = 1e7; for (let i = 0; i < N; i++) { din[i] = m[i] ? BIG : 0; dout[i] = m[i] ? 0 : BIG; }
     for (const d of [din, dout]) { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; let v = d[k]; if (!v) continue; if (i > 0) v = Math.min(v, d[k - 1] + 3); if (j > 0) { v = Math.min(v, d[k - W] + 3); if (i > 0) v = Math.min(v, d[k - W - 1] + 4); if (i < W - 1) v = Math.min(v, d[k - W + 1] + 4); } d[k] = v; }
