@@ -2,6 +2,7 @@
 // the neck down is drawn here from the outfit's layers (see SCHEMA.md "How outfits are drawn"), so a
 // summer dress is a summer dress and nobody is wearing a Victorian gown to the beach.
 import { hexToRgb, clamp } from '../core/util.js';
+import { LOOK } from './paint.js'; // LOOK: the realism pass's switch
 
 // ---- what an outfit is, in shapes ----
 const SLEEVES = { tee: 'short', band_tee: 'short', polo: 'short', crop: 'short', camisole: 'none', bikini: 'none', leotard: 'none',
@@ -705,6 +706,12 @@ export function drawBody(g, spec, geo, skin) {
     if (outer.belt && (outer.open === false || k === 'trench' || k === 'robe' || k === 'kimono')) waistband({ t: k === 'robe' || k === 'kimono' ? 'tie' : 'belt', c: outer.c, c2: k === 'trench' ? rgb(outer.c, .7) : null });
   }
   if (spec.jewel && !back) jewel(g, spec.jewel, cx, shY, u, side);
+  // LOOK: the soft shade the chin throws down the neck (form, not outline)
+  if (LOOK.on && !LOOK.off('people') && !back) { const nx = cx + (side ? .3 * u : 0);
+    const nw = B.neck * u * (side ? .9 : 1) * .96; // (a plain rectangle the neck's width: the head is painted over its top, the collar or the body's own fill below)
+    const CG = g.createLinearGradient(0, ny - 3.2 * u, 0, shY + .6 * u); CG.addColorStop(0, 'rgba(96,40,36,.26)'); CG.addColorStop(.4, 'rgba(96,40,36,.08)'); CG.addColorStop(1, 'rgba(96,40,36,0)');
+    g.fillStyle = CG; g.fillRect(nx - nw, ny - 3.2 * u, nw * 2, shY - ny + 3.8 * u); if (side) { g.fillStyle = 'rgba(96,40,36,.1)'; g.fillRect(nx + .1 * u, ny - 3.2 * u, nw * .9, shY - ny + 3 * u); }
+  }
   // the arms in front of the body
   for (const ar of arms) if (!behind(ar)) drawArm(ar);
   // WARDROBE: a sweater over the shoulders, the sleeves knotted loosely at the chest (from behind, its body down the back);
