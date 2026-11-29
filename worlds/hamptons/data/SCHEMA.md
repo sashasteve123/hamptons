@@ -167,7 +167,12 @@ DUTIES added the places the days' work happens in: `lifeguard_chair` (up in the 
 Le Bleu's counter), `swim_lessons` (the shallow end of the club pool), `star_office` (the columnist's desk at the Star),
 `post_office` (the window at the back of the General Store), `garage_studio` (the Delacroix garage behind the Dune Club),
 `atelier_fittings` (the dress forms), `family_office` (the trust's ledgers on Grand Dune's reading table), `gd_dining_room`
-(the Benefit committee's table); `dune_spa` is now its own room (the gym and the treatment room, a door off the pool terrace).
+(the Benefit committee's table); `dune_spa` is now its own room (the gym and the treatment room, a door off the pool terrace),
+and `general_store` (behind the register and by the post window).
+Every venue (`menus.js`) and shop (`shop.js` `stores`) has someone at work in it for its whole opening hours: background staff
+with a `routine` of their own (shifts, every day of the season), whose role is in the venue's `roles` (or whose id is in a store's
+`keeper.ids`). A role's generic routine (out on Main Street) or `workAt` is not enough where the hours are long: Ondine is Teddy
+at lunch, Calvin at dinner and Lacey from half five; Dot's is Dot, Lacey at lunch and Jonah through the night.
 
 A place's spot is `[x, y, pose, face?]` (tiles) or the id of a piece of furniture (its spot is in front of it, or on it for a
 seat facing 'up', 'left' or 'right'; a dining table's faces it; a booth's id is its left bench and its first `alias` the right,
