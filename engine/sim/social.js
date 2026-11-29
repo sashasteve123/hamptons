@@ -27,7 +27,7 @@ export function makeSocial(G) {
   for (const g of world.relations.acquainted || []) if (!state.relAcq[g.id]) { state.relAcq[g.id] = 1; const A = g.members, B = g.and || g.members;
     for (const x of A) for (const y of B) if (x !== y) for (const [a, b] of [[x, y], [y, x]]) { const Q = rel(a, b); Q.met = 1; if (g.years) Q.years = 1; if (!AUTH.has(a + '|' + b)) Q.f = Math.max(Q.f, g.f || 0); } }
   for (const p of world.relations.pairs || []) if (p.with && !state.relWith[p.a + '|' + p.b]) { state.relWith[p.a + '|' + p.b] = 1; for (const [x, y] of [[p.a, p.b], [p.b, p.a]]) { const Q = rel(x, y); Q[p.with] = 1; Q.kissed = 1; Q.met = 1; } }
-  const bump = (a, b, df, dr = 0) => { const R = rel(a, b), S = rel(b, a); R.f = clamp(R.f + df, -100, 100); S.f = clamp(S.f + df * .8, -100, 100); R.r = clamp(R.r + dr, 0, 100); S.r = clamp(S.r + dr * .9, 0, 100); R.met = S.met = 1; };
+  const bump = (a, b, df, dr = 0) => { const R = rel(a, b), S = rel(b, a); if (dr > 0 && (R.fz || S.fz) && clock.dayIndex() - Math.max(R.fz || 0, S.fz || 0) < (L.justFriends?.days || 30)) dr = 0; /* FRIENDS ONLY: "just friends" holds */ R.f = clamp(R.f + df, -100, 100); S.f = clamp(S.f + df * .8, -100, 100); R.r = clamp(R.r + dr, 0, 100); S.r = clamp(S.r + dr * .9, 0, 100); R.met = S.met = 1; };
   const voice = p => p.def.voice || {}, L = world.lines;
   // their own words for the moment, only ones that make sense here and now (sensible, below); a chat now and then
   // comes from their nature (lines.nature.chat by trait), and a chat with nothing that fits falls back to small talk
@@ -70,7 +70,7 @@ export function makeSocial(G) {
     const rs = G.romance && b === G.me()?.id && !takenElsewhere(a, b) && !takenElsewhere(b, a) ? G.romance.stage(G.people[a], G.people[b]) : 0; // ROMANCE: where you are on the arc
     if (rs >= 2) return `${G.romance.stageWord(G.people[a], G.people[b])} ♥`;
     if (R.lovers || R.dating) return takenElsewhere(a, b) || takenElsewhere(b, a) ? (S.affair || 'a secret affair ♥') : R.lovers ? (S.lovers || 'in love ♥') : (S.dating || 'together ♥');
-    if (R.r >= 50) return rel(b, a).r >= 40 ? (S.sweethearts || 'sweethearts') : (S.crush || 'a crush'); if (R.r >= 20) return S.crush || 'a crush'; // one-sided love is a crush, not sweethearts
+    if (R.r >= 50) return rel(b, a).r >= 40 ? (S.sweethearts || 'sweethearts') : (S.crush || 'a crush'); if (R.r >= 20) { const fw = b === G.me()?.id && G.friends?.word?.(G.people[a], G.people[b]); return fw ? fw + ' · ' + (S.crush || 'a crush') : S.crush || 'a crush'; } // one-sided love is a crush, not sweethearts; a friend with a crush is still a friend
     if (R.f <= -50) return S.enemies || 'enemies'; if (R.f <= -20) return S.rivals || 'rivals';
     { const fw = b === G.me()?.id && G.friends?.word?.(G.people[a], G.people[b]); if (fw) return fw; } // FRIENDS: where you are as friends, in words
     if (R.f >= 70) return S.dearest || 'dearest friends'; if (R.f >= 35) return S.friends || 'friends';
@@ -185,7 +185,8 @@ export function makeSocial(G) {
     if (R.r >= 55 && !R.lovers && !R.engaged) o.push({ t: 'Say "I love you"', f: () => doLove(npc) });
     if (together && (takenElsewhere(me.id, npc.id) || takenElsewhere(npc.id, me.id))) o.push({ t: 'Arrange a secret meeting', f: () => doSecret(npc) });
     if (R.kissed && R.r >= 55 && night) o.push({ t: 'Stay the night', f: () => doNight(npc) });
-    if (together) o.push({ t: 'End it', f: () => doBreak(npc) });
+    if (together) o.push({ t: 'End it…', f: () => G.ui.converse(npc, 'neutral', [say(L.endAsk, { me: npc.short }) || '…'], [{ t: 'Stay friends: end it kindly', f: () => doJustFriends(npc, true) }, { t: 'End it, just end it', f: () => doBreak(npc) }, { t: 'Never mind', f: () => romanceMenu(npc) }]) });
+    else if (R.r >= 15 || Rm.r >= 15 || st >= 1) o.push({ t: 'Let\'s just be friends', f: () => doJustFriends(npc, false) });
     o.push(back(npc));
     G.ui.converse(npc, R.r >= 30 ? 'flirt' : moodOf(npc, me), [say(L.romanceAsk, { me: npc.short }) || '…'], o);
   }
@@ -193,6 +194,7 @@ export function makeSocial(G) {
     const me = G.me(), R = rel(npc.id, me.id), venue = G.venueHere?.();
     const o = [{ t: 'Argue with them', f: () => doArgue(npc) }, { t: 'Insult them', f: () => doInsult(npc) }];
     if (R.f < 0) o.push({ t: 'Apologise', f: () => doApologise(npc) });
+    if (R.f <= -10 || R.wasRival || rel(me.id, npc.id).f <= -10) o.push({ t: 'Call a truce', f: () => doTruce(npc) });
     if ((R.f <= -40 || rel(me.id, npc.id).f <= -40) && (venue || me.drunk > 30) && adult(me)) o.push({ t: 'Throw your drink at them', f: () => doThrow(npc) });
     o.push(back(npc));
     G.ui.converse(npc, 'neutral', [say(L.quarrelAsk, { me: npc.short }) || '…'], o);
@@ -352,6 +354,24 @@ export function makeSocial(G) {
     if (chance(clamp(p, .1, .95))) { R.dating = rel(me.id, npc.id).dating = 1; bump(npc.id, me.id, 5, 8); rumour(`${me.short} and ${npc.short} are together now`, [me.id, npc.id], [npc.id]); again(npc, 'smile', ['Yes. God, yes. Obviously.']); }
     else again(npc, 'neutral', ['Let\'s not put a name on it. Not yet.']);
   }
+  // FRIENDS ONLY: end the romance and keep the friendship. Both ways the romance falls away and stays away for a while; how they
+  // take it depends on how much they cared (relieved, gracious, a little hurt), and the friendship is never left in pieces.
+  function doJustFriends(npc, wasTogether) { const me = G.me(), R = rel(npc.id, me.id), M = rel(me.id, npc.id), cared = R.r, day = clock.dayIndex(), J = L.justFriends || {};
+    if (wasTogether) G.romance?.ended?.(npc);
+    for (const X of [R, M]) { X.dating = X.lovers = X.engaged = 0; X.r = Math.min(X.r, 8); X.fz = day; X.friendsOnly = 1; X.lcr = 0; }
+    const A = state.romance?.arc?.[npc.id < me.id ? npc.id + '|' + me.id : me.id + '|' + npc.id]; if (A) { A.st = 0; A.g = 0; A.d = 0; }
+    const sting = wasTogether ? 6 : cared >= 50 ? 3 : 0; for (const X of [R, M]) X.f = Math.max(Math.min(X.f, X.f - sting), Math.min(X.f, 15));
+    if (wasTogether) rumour(fill(pick(J.rumour || ['{a} and {b} have called it a day, and are still friends about it']), { a: me.short, b: npc.short }), [me.id, npc.id], [npc.id]);
+    G.memory?.note?.(npc.id, 'justfriends');
+    const k = wasTogether ? 'together' : cared >= 50 ? 'hurt' : cared >= 20 ? 'gracious' : 'relieved', own = voice(npc).justFriends?.[k];
+    again(npc, k === 'hurt' || k === 'together' ? 'sad' : 'smile', [fill(pick(own?.length ? own : J[k] || ['All right. Friends.']), { name: me.short, me: npc.short })]); }
+  // a truce: the rivalry ends, without anyone having to say sorry; a bitter enough rival needs time first
+  function doTruce(npc) { const me = G.me(), R = rel(npc.id, me.id), M = rel(me.id, npc.id), T = L.truce || {}, ok = R.f > -70 && chance(clamp(.75 + R.f / 200, .25, .95));
+    if (!ok) { bump(npc.id, me.id, 2); again(npc, 'cool', [pick(T.no || ['Not yet. Ask me again in a week.'])]); return; }
+    for (const X of [R, M]) { X.f = Math.max(X.f, 8); X.wasRival = 0; X.lx = 0; }
+    const fl = state.flags || {}; for (const k of Object.keys(fl)) if (k.includes('fallout') && k.includes(npc.id) && k.includes(me.id)) delete fl[k];
+    G.memory?.note?.(npc.id, 'truce');
+    again(npc, 'smile', [fill(pick(T.yes || ['Fine. Truce. Don\'t make it weird.']), { name: me.short, me: npc.short })]); }
   function doBreak(npc) { const me = G.me(), R = rel(npc.id, me.id); G.romance?.ended?.(npc); R.dating = rel(me.id, npc.id).dating = 0; R.lovers = rel(me.id, npc.id).lovers = 0; R.engaged = rel(me.id, npc.id).engaged = 0; bump(npc.id, me.id, -15, -20); rumour(`${me.short} ended it with ${npc.short}`, [me.id, npc.id], [npc.id]); again(npc, 'sad', ['Fine. Fine. I\'ll see you around, I guess.']); }
   function doGossip(npc) {
     const me = G.me(), vars = { name: me.short, me: npc.short };

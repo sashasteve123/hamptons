@@ -51,6 +51,8 @@ export function rasterShape(sh, W, H, set) {
     for (let ty = sy0; ty <= sy1; ty++) for (let tx = sx0; tx <= sx1; tx++) { const k = ty * W + tx; if (hit.has(k)) continue; if (segDist(ax, ay, bx, by, (tx + .5) * TS, (ty + .5) * TS) <= r + .01) hit.add(k); } }
   // a narrow line must still be one connected walk: fill the corner where two tiles only meet diagonally
   if (sh.connect) for (const k of [...hit]) { const tx = k % W, ty = (k / W) | 0; for (const [dx, dy] of [[1, 1], [-1, 1]]) { const k2 = (ty + dy) * W + tx + dx; if (ty + dy < H && tx + dx >= 0 && tx + dx < W && hit.has(k2) && !hit.has(ty * W + tx + dx) && !hit.has((ty + dy) * W + tx)) hit.add(ty * W + tx + dx); } }
+  if (sh.opts?.cap === 'butt' && n > 1) { const beyond = (cx, cy, i, j) => ((cx - p[i * 2]) * (p[j * 2] - p[i * 2]) + (cy - p[i * 2 + 1]) * (p[j * 2 + 1] - p[i * 2 + 1])) < 0; // DRIVE: square ends (a bridge's deck)
+    for (const k of [...hit]) { const cx = (k % W + .5) * TS, cy = (((k / W) | 0) + .5) * TS; if (beyond(cx, cy, 0, 1) || beyond(cx, cy, n - 1, n - 2)) hit.delete(k); } }
   for (const k of hit) set(k % W, (k / W) | 0, sh.type);
 }
 
@@ -79,7 +81,9 @@ export function shapeDist(sh, segs, x, y, W) {
   const P = sh.pts, n = P.length / 2; let best = 1e9, side = 0, bi = 0;
   for (let k = 0; k < segs.length; k++) { const i = segs[k], j = (i + 1) % n, d = segDist(P[i * 2], P[i * 2 + 1], P[j * 2], P[j * 2 + 1], x, y); if (d < best) { best = d; side = SD.side; bi = i; } }
   HIT.i = bi; HIT.c = best;
-  if (sh.kind === 'line') return (HIT.d = best - sh.hw);
+  if (sh.kind === 'line') { let d = best - sh.hw; // DRIVE: `cap: 'butt'` (a bridge's deck): square at both ends, not round
+    if (sh.opts?.cap === 'butt' && n > 1) { const e = (i, j) => { const ex = P[j * 2] - P[i * 2], ey = P[j * 2 + 1] - P[i * 2 + 1], L = Math.hypot(ex, ey) || 1; return ((x - P[i * 2]) * ex + (y - P[i * 2 + 1]) * ey) / L; }; d = Math.max(d, -e(0, 1), -e(n - 1, n - 2)); }
+    return (HIT.d = d); }
   if (best > TS) { const tx = Math.floor(x / TS), ty = Math.floor(y / TS); return (HIT.d = sh.inside?.[ty * W + tx] ? -best : best); }
   return (HIT.d = side < 0 ? -best : best);
 }

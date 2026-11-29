@@ -115,11 +115,12 @@ export function makeInventory(G, ui, root) {
       <h3>Everything else</h3><div class="facts">
         <div class="fact"><small>Wallet</small><b>${esc(G.money ? G.money(p) : '$' + p.money)}</b></div>
         <div class="fact"><small>Closet</small><b>${owned} bought</b><small>${p.def.wardrobe?.length || 0} outfits in all</small></div>
+        ${G.feel?.carThing?.(p) || '' /* DRIVE: your car lives here, not parked anywhere */}
         ${key ? `<div class="fact"><small>Waiting at home</small><b>${stash} ${stash === 1 ? 'piece' : 'pieces'}</b><small>in storage, for redecorating</small></div>` : ''}
       </div>`;
     const strip = ui.thingsStrip?.('bag'); if (strip) body.prepend(strip);
     ui.panel('Things', `What ${p.short} carries, and has.`, body);
-    body.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    body.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.car) { G.feel?.carAct?.(b.dataset.car); return; } // DRIVE
       if (b.dataset.h) { const a = b.dataset.h; if (a === 'away') { putAway(); open(); } else if (a === 'give') { const it = h.item; p.held = null; if (!bag.includes(it)) bag.push(it); giveTo(it); } else if (a === 'table') { const it = h.item; p.held = null; if (!bag.includes(it)) bag.push(it); setOnTable(it); open(); } return; }
       if (b.dataset.p2) { const pl = here[+b.closest('[data-pl]').dataset.pl]; if (b.dataset.p2 === 'eat') { ui.close(); eatPlate(pl, p); } else { plates().splice(plates().indexOf(pl), 1); bag.push({ id: 'dish:' + (pl.rid || 'own'), name: pl.name, kind: 'dish', food: pl.food, q: pl.q, drink: pl.drink, desc: 'Off a plate on a table.' }); open(); } return; }
       const row = b.closest('[data-i]'); if (!row) return; const it = bag[+row.dataset.i], a = b.dataset.a2; if (!it) return;

@@ -62,6 +62,18 @@ export default {
   flirtCold: ['"No. Absolutely not. Not you."', '{me} looks at you as if you were a stain.'],
   romanceAsk: ['{me} waits, a little smile at the corner of the mouth.', 'The room goes very quiet around the two of you.'],
   quarrelAsk: ['{me} folds both arms.', '"Go on, then. Say it."'],
+  // FRIENDS ONLY (social.js doJustFriends / doTruce): ending a romance and keeping the friend; a character's voice.justFriends
+  // { relieved, gracious, hurt, together } goes first. days: how long romance stays away after.
+  endAsk: ['{me} goes very still, as if bracing for weather.', '"Is this the talk? It feels like the talk."'],
+  justFriends: { days: 30,
+    relieved: ['Oh thank God. I thought I was the only one who thought it was weird. Friends. Good. Great.', 'Honestly? Same. You\'re much better as a friend. I mean that nicely.', 'Friends. Yes. Let\'s never speak of the hand-holding.'],
+    gracious: ['Okay. Friends. I can do friends. I\'m very good at friends.', 'That\'s fair. I\'m glad you said it out loud. Most people just stop calling.', 'All right. Still coming to the party Saturday, though. That\'s non-negotiable.'],
+    hurt: ['Right. No, of course. Friends. Give me a day to look at you normally again.', 'Okay. It stings a bit. It\'ll stop stinging. Don\'t be a stranger.', 'Friends. Sure. I\'m going to go and stand in the sea for a minute. I\'m fine.'],
+    together: ['I think I knew. I\'m glad it was you who said it, kindly. Friends?', 'Okay. We were good, for a while. Let\'s be good at this too.', 'Don\'t you dare disappear on me. Friends means I still get to call.'],
+    rumour: ['{a} and {b} have called it a day, and are still friends about it', '{a} and {b} are just friends now. Everyone is very confused by how nice it is'] },
+  truce: {
+    yes: ['Fine. Truce. Don\'t make it weird.', 'You know what? I\'m tired of this too. Truce.', 'All right. We start again. Hello. I\'m reasonable now.'],
+    no: ['A truce? Ask me again when I\'ve stopped being furious. Next week, maybe.', 'Not yet. I\'m not done being right about this.'] },
   gossipAsk: ['{me} leans in.', '"I am a vault. A leaky vault. Go on."'],
   // SPEECH: the latest you pass on (your words) and what they say to it; when there's nothing new
   gossipTell: ['Have you heard? {rumour}.', 'You didn\'t hear this from me, but {rumour}.', 'Apparently {rumour}. I\'m only the messenger.'],

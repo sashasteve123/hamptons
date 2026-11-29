@@ -27,7 +27,7 @@ export default {
     { kind: 'stroll', path: [[4, 104.2], [154, 103.8]], n: 16, dress: 'beach', hours: [7.5, 20.5], seasons: ['summer', 'spring', 'autumn'], wide: 14 },
     // the village: Front Street and the quay, Main Street, the green, the wharf, the bay beach, the point
     { kind: 'stroll', path: [[16, 17.4], [34, 17.4], [46, 17.2], [58, 17], [66, 18.4], [72, 22], [80, 25], [88, 26]], n: 16, dress: 'day', hours: [8, 22.5], wide: 18 },
-    { kind: 'stroll', path: [[8, 35.6], [22, 35.4], [36, 35.4], [50, 35.6], [62, 35.2], [70, 33.4]], n: 12, dress: 'day', hours: [8.5, 22] },
+    { kind: 'stroll', path: [[8, 35.4], [22, 34.4], [36, 34.4], [50, 34.6], [62, 34.2], [70, 32.4]], n: 12, dress: 'day', hours: [8.5, 22] }, // (DRIVE: on the north sidewalk, not a tile out in the road)
     { kind: 'stroll', path: [[55, 9.6], [55, 3]], n: 4, dress: 'day', hours: [9, 21.5], wide: 20 },
     { kind: 'stroll', path: [[22, 48.4], [40, 48.4], [62, 48.6]], n: 6, dress: 'day', hours: [8.5, 20.5] },
     { kind: 'stroll', path: [[26, 49.4], [38, 52], [44, 52.6], [56, 56.6]], n: 4, dress: 'day', hours: [9, 20] },

@@ -6,20 +6,20 @@
 //   - a sailboat at a dock by the marina place: out alone or with people; steer by pointing (she turns toward the way you
 //     press, the wind matters: no sailing into it, fastest across it), the sail fills, a wake, drop anchor, swim off her,
 //     watch the sunset, sail her home or skip. G.feel.sail(opts); G.feel.race(opts) for a regatta round marks.
-//   - a convertible: parked by your house, driven along road (and gravel drive) tiles only, steering with lane keeping,
-//     stopping for people and traffic; a cruise along the road graph to anywhere on the map (the map offers it), roads off
-//     the map's edge carry on (east: Montauk, an interlude), parking by the door; passengers, their hair in the wind; a
-//     radio with stations (audio/radio.js). G.feel.drive(opts).
+//   - a convertible (sim/drive.js): in your inventory, not parked anywhere; it comes round to the kerb when you go
+//     somewhere by car, drives itself (or you take the wheel) along the roads, lets everyone out on the pavement and is
+//     gone; passengers, their hair in the wind; a radio with stations (audio/radio.js). G.feel.drive(opts).
 //   - hurricane week: warnings (radio, people, a toast a day), plywood and tape on the windows, shops shut, the power out
 //     at night (lamps off, candles on), everyone indoors (neighbours from weak homes shelter with friends), cozy beats by
 //     candlelight, a wild sea; then branches down and things washed up on the beach, and a bright washed morning.
-// State: state.feel = { cars: { personId: { x, y, h } }, radio, hur: { d0, said, found: [ids] } } (small, pruned).
+// State: state.feel = { radio, hur: { d0, said, found: [ids] } } (small, pruned).
 import { TS, clamp, hash, strHash, pick, fill, dist } from '../core/util.js';
 import { GROUND } from '../render/ground.js';
 import { findPath } from '../world/path.js';
 import { WX } from '../render/weather.js';
-import { drawSailboat, drawWake, drawMark, drawConvertible, drawBoards, drawTape, drawClosed, drawDebris, drawTreasure, drawBreakers } from '../render/vehicles.js';
+import { drawSailboat, drawWake, drawMark, drawBoards, drawTape, drawClosed, drawDebris, drawTreasure, drawBreakers } from '../render/vehicles.js';
 import { drawBust } from './people.js';
+import { makeDrive } from './drive.js'; // DRIVE: the car, from your inventory to the kerb and back
 
 const TOPS = { dining_table: 9, table: 13, coffee_table: 6, side_table: 14, desk: 18, counter: 17, bar: 18, booth: 13.5, island: 17, kitchen_island: 17, nightstand: 12, dresser: 18, piano: 20 }; // where a candle stands (like ui/inventory.js)
 const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -254,138 +254,8 @@ export function makeFeel(G, D) {
     else { ui.inner(fill(SA.race?.say?.done || '', { place: ord(rank) })); ui.toast(`${R.name}: ${ord(rank)} of ${of}`, ''); }
     R.opts.onEnd?.({ rank, of, results: R.finish.map(p => p.id) }); setTimeout(() => { if (race === R) { race = null; } }, 25000); }
 
-  // =============================================================== the convertible
-  let CAR = null, drv = null, exits = null;
-  const DRIVE = new Set(['road', 'gravel', 'bridge']); // a road's bridge over the stream is road too (trail bridges join nothing drivable)
-  function driveGrid() { if (drv) return drv; const sc = out(), solid = []; for (let y = 0; y < sc.h; y++) { const r = []; for (let x = 0; x < sc.w; x++) r.push(!DRIVE.has(sc.ground[y][x])); solid.push(r); }
-    drv = { id: 'feel-drive', w: sc.w, h: sc.h, solid };
-    // roads that run off the edge of the map: runs of drivable border tiles, by side
-    exits = []; const side = (x, y) => x === 0 ? 'west' : x === sc.w - 1 ? 'east' : y === 0 ? 'north' : 'south', seen = new Set();
-    const border = []; for (let x = 0; x < sc.w; x++) border.push([x, 0], [x, sc.h - 1]); for (let y = 1; y < sc.h - 1; y++) border.push([0, y], [sc.w - 1, y]);
-    for (const [x, y] of border) { if (solid[y][x] || seen.has(x + ',' + y) || sc.ground[y][x] !== 'road') continue; const run = [], q = [[x, y]]; seen.add(x + ',' + y);
-      while (q.length) { const [a, b] = q.pop(); run.push([a, b]); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = a + dx, ny = b + dy; if (nx < 0 || ny < 0 || nx >= sc.w || ny >= sc.h || seen.has(nx + ',' + ny) || solid[ny][nx]) continue; if (!(nx === 0 || ny === 0 || nx === sc.w - 1 || ny === sc.h - 1) || side(nx, ny) !== side(x, y)) continue; seen.add(nx + ',' + ny); q.push([nx, ny]); } }
-      const cx = run.reduce((s, r) => s + r[0], 0) / run.length, cy = run.reduce((s, r) => s + r[1], 0) / run.length; exits.push({ side: side(x, y), tiles: run, x: cx, y: cy, area: G.areaOf?.(Math.round(cx), Math.round(cy)) || '' }); }
-    return drv; }
-  const drivable = (x, y) => { const g = driveGrid(), tx = C(x), ty = C(y); return tx >= 0 && ty >= 0 && tx < g.w && ty < g.h && !g.solid[ty][tx]; };
-  const kindAt = (x, y) => { const sc = out(), tx = C(x), ty = C(y), g = groundAt(sc, tx, ty); if (g === 'gravel') return 'gravel'; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (groundAt(sc, tx + dx, ty + dy) === 'path') return 'town'; return 'road'; };
-  const carColour = p => DR.colours?.[p.id] || (DR.palette || ['#b8282e'])[strHash(p.id) % (DR.palette?.length || 1)];
-  function parkingNear(tx, ty, prefer = 'gravel') { const sc = out(), g = driveGrid(); let best = null, bd = 1e9;
-    for (let r = 0; r <= 12; r++) { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = tx + dx, y = ty + dy; if (x < 0 || y < 0 || x >= g.w || y >= g.h || g.solid[y][x]) continue;
-      const kind = sc.ground[y][x], d = Math.hypot(dx, dy) + (kind === prefer ? 0 : 3) + (sc.solid[y][x] ? 50 : 0); if (d < bd) { bd = d; best = [x, y]; } } if (r > 3 && best && bd < r) break; }
-    if (!best) return null; const [x, y] = best, run = (dx, dy) => { let n = 0; for (let k = 1; k < 8; k++) { if (g.solid[y + dy * k]?.[x + dx * k] !== false) break; n++; } return n; }, horiz = run(1, 0) + run(-1, 0) >= run(0, 1) + run(0, -1); return { x: (x + .5) * TS, y: (y + .5) * TS, h: horiz ? 0 : Math.PI / 2 }; }
-  function myCar(p = me()) { const s = S(), cars = (s.cars ||= {}); let c = cars[p.id];
-    if (!c) { const hs = p.def.home?.scene, d = G.outdoor.doors.find(d => d.to === hs) || G.outdoor.doors.find(d => G.scene(d.to)?.home?.links && Object.values(G.scene(d.to).home.links).some(l => l.to === hs));
-      const spot = d ? parkingNear(d.x, d.y + 1) : null; if (!spot) return null; c = cars[p.id] = { x: Math.round(spot.x), y: Math.round(spot.y), h: spot.h }; }
-    return c; }
-  function canDrive(quiet) { const w = wx(), h = hp(); const why = CAR ? 'You’re already driving.' : (w.storm > .5 || (h && h.phase === 'landfall' && clock.hour() > 11)) ? DR.say?.storm : null; if (why && !quiet) ui.inner(why); return !why; }
-  function carMenu() { const m = me(), c = myCar(); if (!c) return; const comp = companions(3).filter(p => p.follow !== m.id), fol = G.peopleHere().filter(p => p.follow === m.id);
-    const opts = [{ t: 'Just drive, the top down', f: () => drive({ with: fol }) }, { t: 'Drive to…', f: () => { pickDrive = { with: fol }; ui.openMap(); } }, { t: `Drive out to ${DR.montauk?.name || 'the end of the road'}`, f: () => drive({ with: fol, to: 'montauk' }) }];
-    for (const p of comp.slice(0, 2)) opts.push({ t: `Ask ${p.short} to come for a drive`, f: () => invite(p, () => drive({ with: [...fol, p] })) });
-    opts.push({ t: 'Not now', f: () => {} });
-    const own = G.ride?.(m) === 'car'; ui.look(own ? 'Your convertible' : 'The convertible', `${own ? 'Yours' : fill(DR.borrowed || 'Borrowed', {})}: ${dark() > .5 ? 'chrome catching the streetlight' : 'the leather warm from the sun'}.${fol.length ? ` ${fol.map(p => p.short).join(' and ')} ${fol.length > 1 ? 'are' : 'is'} coming.` : ''}`, opts); }
-  function invite(p, then) { const m = me(), R = G.social.rel(p.id, m.id); if (R.f >= 12 || R.r >= 12 || p.core && R.f >= 0) { G.say(p, pick(['I thought you’d never ask.', 'Shotgun!', 'Top down? Then yes.', 'Where are we going? Never mind. Yes.'])); then(); } else { G.say(p, pick(['Another time.', 'I don’t really know you.', 'Not today, thanks.'])); } }
-  let pickDrive = null;
-  function drive(opts = {}) {
-    if (!canDrive()) return false; const m = me(), c = myCar(); if (!c) { ui.toast('No car', ''); return false; }
-    const far = m.scene !== out().id || dist(m.x, m.y, c.x, c.y) > 3 * TS, mins = far ? Math.round(2 + dist(...(G.outdoorPos(m) || [c.x / TS, c.y / TS]).map(v => v * TS), c.x, c.y) / TS / 4) : 0;
-    const go = () => { const crew = [m, ...[].concat(opts.with || []).filter(p => p && p !== m)].slice(0, 4), seats = [[-5, -4.8], [-5, 4.8], [-15.5, -4.8], [-15.5, 4.8]];
-      for (const p of crew) { if (p !== m) { p.hold = true; } p.aboard = 'car'; p.scene = p === m ? out().id : null; p.pose = 'stand'; p.path = null; p.moving = false; }
-      CAR = { x: c.x, y: c.y, h: c.h, v: 0, color: carColour(m), crew: crew.map((p, i) => ({ p, fx: seats[i][0], fy: seats[i][1] })), top: wx().rain > .2 ? 1 : 0, path: null, opts, t0: st().time, djT: now() + 9000, mode: 'free' };
-      m.sitting = false; G.sound?.fx?.('door'); setTimeout(() => G.sound?.fx?.('engine'), 450);
-      const who = crew[1]; say(who ? DR.say?.startWith : DR.say?.start, { who: who?.short || '' }); ui.toast(G.ride?.(m) === 'car' ? 'Your convertible' : 'The convertible', 'Arrows steer · E for the car · 1-4 the radio');
-      if (S().radio == null) S().radio = 0; stationIdent(); D.ui?.radio(true);
-      if (opts.to === 'montauk') toEdge('east'); else if (opts.to) cruiseTo(opts.to); };
-    if (far) { ui.fade(() => { st().time += mins; G.place(m, out().id, C(c.x), C(c.y) - 1); go(); }, () => mins > 3 && ui.toast(fill(DR.say?.far || '', { mins }), ''), 700); }
-    else go();
-    return true;
-  }
-  const tileOfPl = pl => pl.door ? [pl.door[0], pl.door[1] + 1] : pl.tile ? [pl.tile[0], pl.tile[1] + 1] : [Math.round(pl.x), Math.round(pl.y) + 1];
-  function plan(tx, ty) { // a route over road and gravel; if the two are not joined on the map, round by the roads that leave it
-    const g = driveGrid(), cost = (x, y) => out().ground[y][x] === 'gravel' ? 1.5 : 0, sx = C(CAR.x), sy = C(CAR.y);
-    const direct = findPath(g, sx, sy, tx, ty, { cost }); if (direct) return [direct];
-    let best = null; for (const A of exits) for (const B of exits) { if (A === B || A.side !== B.side) continue; const a = A.tiles[A.tiles.length >> 1], b = B.tiles[B.tiles.length >> 1];
-      const p1 = findPath(g, sx, sy, a[0], a[1], { cost }); if (!p1) continue; const p2 = findPath(g, b[0], b[1], tx, ty, { cost }); if (!p2) continue; const L = p1.length + p2.length + 60; if (!best || L < best.L) best = { L, legs: [p1, { portal: [A, B] }, p2] }; }
-    return best?.legs || null; }
-  function cruiseTo(pl) { const [tx, ty] = tileOfPl(pl), spot = parkingNear(tx, ty); if (!spot) return ui.toast('No road goes there', ''); const legs = plan(C(spot.x), C(spot.y)); if (!legs) return ui.toast('No road goes there', '');
-    CAR.mode = 'cruise'; CAR.dest = { pl, spot }; CAR.legs = legs; CAR.leg = 0; setPath(); ui.toast(`To ${pl.label || pl.name}`, 'Cruising: press an arrow to take the wheel.'); }
-  function toEdge(side) { let best = null; const g = driveGrid(); for (const e of exits) { if (e.side !== side) continue; const t = e.tiles[e.tiles.length >> 1], p = findPath(g, C(CAR.x), C(CAR.y), t[0], t[1]); if (p && (!best || p.length < best.p.length)) best = { p, e }; }
-    if (!best) return ui.toast('No road out that way', ''); CAR.mode = 'cruise'; CAR.dest = { edge: best.e }; CAR.legs = [best.p]; CAR.leg = 0; setPath(); ui.toast(`Towards ${DR.edges?.[side]?.name || side}`, ''); }
-  function setPath() { const L = CAR.legs?.[CAR.leg]; CAR.path = L && !L.portal && !L.done ? L.map(([x, y]) => [(x + .5) * TS, (y + .5) * TS]) : null; CAR.pi = 0;
-    if (CAR.path) { let bi = 0, bd = 1e9; CAR.path.forEach(([x, y], i) => { const d = dist(x, y, CAR.x, CAR.y); if (d < bd) { bd = d; bi = i; } }); CAR.pi = bi; } } // pick up the route where the car is
-  function laneTarget(Cr) { // pure pursuit along the path, held to the right-hand side of the road
-    const P = Cr.path; if (!P) return null; while (Cr.pi < P.length - 1 && dist(Cr.x, Cr.y, ...P[Cr.pi]) < 30) Cr.pi++;
-    const i = Math.min(P.length - 1, Cr.pi + 1), [px, py] = P[i], [qx, qy] = P[Math.max(0, i - 2)], seg = Math.atan2(py - qy, px - qx) || Cr.h, [a, b] = extents(px, py, seg), w = a + b + 8;
-    const off = (Cr.stuck > 1.2 ? 0 : (b - a) / 2 + (w >= 28 ? w / 4 - 3 : 0)); return [px - Math.sin(seg) * off, py + Math.cos(seg) * off, Cr.pi >= P.length - 2]; } // the middle of the road, then the right-hand half of it
-  function extents(x, y, h) { const nx = -Math.sin(h), ny = Math.cos(h); let a = 0, b = 0; for (let k = 4; k < 48; k += 4) { if (drivable(x + nx * k, y + ny * k)) b = k; else break; } for (let k = 4; k < 48; k += 4) { if (drivable(x - nx * k, y - ny * k)) a = k; else break; } return [a, b]; }
-  function roadWidth(x, y, h) { const [a, b] = extents(x, y, h); return a + b + 8; }
-  function carUpdate(dt) {
-    const Cr = CAR, m = me(), [dx, dy] = D.input.dir(); let desired = null, throttle = 0;
-    if (Cr.busy) { Cr.v = 0; m.x = Cr.x; m.y = Cr.y; m.moving = false; if (!ui.blocking() && now() - (Cr.busyAt || 0) > 5000) { Cr.busy = false; if (Cr.lastEdge) { placeAtExit(Cr.lastEdge); Cr.mode = 'free'; Cr.dest = null; } } return; } // (a choice waved away: turn round) // at the edge of the map, or between roads: waiting on a choice or a fade
-    if (dx || dy) { if (Cr.mode === 'cruise') { Cr.mode = 'free'; Cr.path = null; Cr.dest = null; } desired = Math.atan2(dy, dx); throttle = 1; Cr.tapAim = null; }
-    else if (Cr.tapAim) { desired = Math.atan2(Cr.tapAim[1] - Cr.y, Cr.tapAim[0] - Cr.x); throttle = .6; if (dist(Cr.x, Cr.y, ...Cr.tapAim) < 24) Cr.tapAim = null; }
-    let limit = DR.speed?.[kindAt(Cr.x, Cr.y)] || 100;
-    if (Cr.mode === 'cruise') { const L = Cr.legs?.[Cr.leg];
-      if (L?.portal) { portal(L.portal[0], L.portal[1]); return; }
-      const T = laneTarget(Cr); if (T) { desired = Math.atan2(T[1] - Cr.y, T[0] - Cr.x); throttle = 1; const ahead = Math.abs(wrap(desired - Cr.h)); limit = Math.min(limit, 36 + 110 * Math.max(0, 1 - ahead / 1.2));
-        if (Cr.dest?.edge && (C(Cr.x) <= 2 || C(Cr.y) <= 2 || C(Cr.x) >= out().w - 3 || C(Cr.y) >= out().h - 3) && Cr.pi >= Cr.path.length - 4) { edgeReached(Cr.dest.edge); return; }
-        if (T[2] && dist(Cr.x, Cr.y, T[0], T[1]) < 26) { if (Cr.leg < Cr.legs.length - 1) { Cr.leg++; setPath(); } else if (Cr.dest?.edge) { edgeReached(Cr.dest.edge); return; } else { arrive(); return; } } } }
-    else if (desired != null) { // lane keeping: on a straight bit of road, a gentle pull to the right-hand side
-      const w = roadWidth(Cr.x, Cr.y, Cr.h), diff = wrap(desired - Cr.h); if (Math.abs(diff) < .3 && w >= 28 && w < 80) { const nx = -Math.sin(Cr.h), ny = Math.cos(Cr.h); let a = 0; for (let k = 4; k < 48; k += 4) { if (drivable(Cr.x - nx * k, Cr.y - ny * k)) a = k; else break; } const lat = (w / 4 - 2) - (w / 2 - 4 - a); desired = Cr.h + clamp(-lat * .012, -.18, .18) + diff; } }
-    // turning: easier slow; a car can't spin on the spot
-    if (desired != null) { const diff = wrap(desired - Cr.h), rate = .5 + Math.min(1.6, Math.abs(Cr.v) / 50); Cr.h += clamp(diff, -rate * dt, rate * dt); if (Math.abs(diff) > 1.2) limit = Math.min(limit, 30); }
-    // stop for people and for the car ahead
-    const fx = Math.cos(Cr.h), fy = Math.sin(Cr.h), blockAt = (x, y, r) => { const ax = x - Cr.x, ay = y - Cr.y, along = ax * fx + ay * fy, lat = Math.abs(-ax * fy + ay * fx); return along > 10 && along < r && lat < 14; };
-    if (G.peopleHere().some(p => !p.aboard && p !== m && blockAt(p.x, p.y, 54)) || (WX.cars?.() || []).some(o => o.d * fx > .3 && o.x > 3 * TS && o.x < (out().w - 3) * TS && blockAt(o.x, o.y, 74))) { limit = 0; Cr.brake = true; } else Cr.brake = throttle === 0;
-    const target = throttle ? limit * throttle : 0; Cr.v += (target - Cr.v) * dt * (target < Cr.v ? 2.4 : 1.5);
-    const nx = Cr.x + Math.cos(Cr.h) * Cr.v * dt, ny = Cr.y + Math.sin(Cr.h) * Cr.v * dt;
-    Cr.stuck = throttle && Math.abs(Cr.v) < 4 && limit > 0 ? (Cr.stuck || 0) + dt : 0; // stuck against a verge: aim at the road itself for a moment
-    if (drivable(nx, ny) && (drivable(nx + fx * 18, ny + fy * 18) || Cr.v < 26)) { Cr.x = nx; Cr.y = ny; }
-    else { Cr.v *= .3; if (now() - (Cr.offT || 0) > 4000 && Cr.mode === 'free') { Cr.offT = now(); ui.inner(DR.say?.offroad || ''); } }
-    // off the edge of the map: the road carries on
-    const sc = out(), tx = C(Cr.x), ty = C(Cr.y); if (Cr.mode === 'free' && (tx <= 0 || ty <= 0 || tx >= sc.w - 1 || ty >= sc.h - 1)) { const e = exits.find(e => e.tiles.some(([a, b]) => Math.abs(a - tx) <= 1 && Math.abs(b - ty) <= 1)); if (e) { edgeReached(e); return; } }
-    Cr.top += ((wx().rain > .2 ? 1 : 0) - Cr.top) * dt * .8; if (wx().rain > .2 && Cr.top < .2 && once('top', 60)) say([DR.say?.rain]);
-    Cr.night = dark() > .35;
-    m.x = Cr.x; m.y = Cr.y; m.moving = false; m.pose = 'stand';
-    for (const c of Cr.crew) { c.p.x = Cr.x; c.p.y = Cr.y; if (c.p !== m) c.p.scene = null; }
-    G.look.x += (Math.cos(Cr.h) * Cr.v * .45 - G.look.x) * Math.min(1, dt * 1.5); G.look.y += (Math.sin(Cr.h) * Cr.v * .35 - G.look.y) * Math.min(1, dt * 1.5);
-    if (now() > Cr.djT) { Cr.djT = now() + 70000 + Math.random() * 50000; djLine(); }
-  }
-  function edgeReached(e) { const Cr = CAR; if (Cr.busy) return; Cr.busy = true; Cr.busyAt = now(); Cr.lastEdge = e; Cr.v = 0; const free = f => () => { Cr.busy = false; f(); }; const E = DR.edges?.[e.side] || {}, others = exits.filter(x => x.side === e.side && x !== e);
-    const loop = x => ui.fade(() => { Cr.busy = false; st().time += 14 + Math.round(Math.random() * 8); placeAtExit(x); if (Cr.dest?.pl || Cr.opts?.back) { const pl = Cr.dest?.pl; if (pl) cruiseTo(pl); } else Cr.mode = 'free'; }, () => ui.inner(fill(DR.say?.loop || '', { road: x.area || 'the other road' })), 800);
-    if (Cr.mode === 'cruise' && Cr.dest?.edge === e && E.far === 'montauk') return montauk(e);
-    const opts = []; if (E.far === 'montauk') opts.push({ t: `On to ${DR.montauk?.name || E.name} (${DR.montauk?.mins || 45} min)`, f: () => montauk(e) });
-    for (const x of others) opts.push({ t: `Loop back by ${x.area || 'the other road'}`, f: () => loop(x) });
-    opts.push({ t: 'Turn round', f: free(() => { placeAtExit(e); Cr.mode = 'free'; }) });
-    ui.choose(E.name || 'The road goes on', `${E.name ? E.name + ' is that way.' : ''} The road leaves the map here.`, opts); }
-  function placeAtExit(e) { const Cr = CAR, sc = out(), t = e.tiles[e.tiles.length >> 1], inward = e.side === 'east' ? Math.PI : e.side === 'west' ? 0 : e.side === 'north' ? Math.PI / 2 : -Math.PI / 2;
-    Cr.x = (t[0] + .5 + Math.cos(inward) * 2) * TS; Cr.y = (t[1] + .5 + Math.sin(inward) * 2) * TS; Cr.h = inward; Cr.v = 30; void sc; }
-  function portal(A, B) { const Cr = CAR; if (Cr.busy) return; Cr.busy = true; Cr.busyAt = now(); Cr.lastEdge = null; ui.fade(() => { Cr.busy = false; st().time += 14; placeAtExit(B); Cr.leg++; setPath(); }, () => ui.inner(fill(DR.say?.loop || '', { road: B.area || 'the other road' })), 700); Cr.legs[Cr.leg] = { done: true }; }
-  function montauk(e) { const Cr = CAR, M = DR.montauk || {}, crew = Cr.crew.map(c => c.p).filter(p => p !== me());
-    ui.fade(() => { st().time += M.mins || 45; Cr.v = 0; }, () => D.ui?.montauk(M, crew, Cr.color, (res) => ui.fade(() => { Cr.busy = false; st().time += M.mins || 45; placeAtExit(e); Cr.mode = 'free'; Cr.dest = null; Cr.montauk = res; }, () => { if (Cr.opts?.back) cruiseTo(Cr.opts.back); }, 800)), 1000); }
-  function arrive() { const Cr = CAR, pl = Cr.dest?.pl; Cr.x = Cr.dest.spot.x; Cr.y = Cr.dest.spot.y; park(pl); }
-  function park(pl) { const Cr = CAR; if (!Cr) return; const m = me(), sc = out(); Cr.v = 0; S().cars[m.id] = { x: Math.round(Cr.x), y: Math.round(Cr.y), h: Cr.h }; CAR = null; D.ui?.radio(false); G.sound?.fx?.('door');
-    const free = []; for (let r = 1; r < 5 && free.length < 5; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = C(Cr.x) + dx, y = C(Cr.y) + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) === r && sc.solid[y]?.[x] === false && !driveGrid().solid[y]?.[x] && free.length < 5) free.push([x, y]); }
-    if (!free.length) for (let r = 1; r < 4 && !free.length; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = C(Cr.x) + dx, y = C(Cr.y) + dy; if (sc.solid[y]?.[x] === false) free.push([x, y]); }
-    Cr.crew.forEach((c, i) => { const p = c.p, [x, y] = free[i] || free[0] || [C(Cr.x), C(Cr.y) + 1]; p.aboard = null; p.scene = sc.id; p.x = (x + .5) * TS; p.y = (y + .5) * TS + 4; p.pose = 'stand'; p.moving = false; p.path = null;
-      if (p !== m) { p.hold = false; if (!p.follow) { p.follow = m.id; } p.goalKey = null; } });
-    G.place(m, sc.id, ...(free[0] || [C(Cr.x), C(Cr.y) + 1])); G.look.x = G.look.y = 0; say(DR.say?.park);
-    const res = { mins: Math.round(st().time - Cr.t0), montauk: Cr.montauk, with: Cr.crew.map(c => c.p).filter(p => p !== m) }; Cr.opts?.onEnd?.(res);
-    if (pl?.door) setTimeout(() => G.journeyTo?.(pl, 'walk'), 600); }
-  function carHere() { const Cr = CAR, opts = [], stn = DR.stations || [];
-    if (Cr.mode === 'cruise' && Cr.dest?.pl) opts.push({ t: 'Take the wheel', f: () => { Cr.mode = 'free'; Cr.path = null; } });
-    opts.push({ t: 'Drive to…', f: () => { pickDrive = { live: true }; ui.openMap(); } });
-    if (Cr.mode !== 'cruise') opts.push({ t: `Out to ${DR.montauk?.name || 'the end of the road'}`, f: () => toEdge('east') });
-    opts.push({ t: 'Pull over and park', f: () => { if (!drivable(Cr.x, Cr.y)) return; const sp = parkingNear(C(Cr.x), C(Cr.y)); if (sp && dist(sp.x, sp.y, Cr.x, Cr.y) < 4 * TS) { Cr.x = sp.x; Cr.y = sp.y; } park(null); } });
-    opts.push({ t: S().radio >= 0 ? 'Turn the radio off' : 'Turn the radio on', f: () => setStation(S().radio >= 0 ? -1 : 0) });
-    stn.forEach((s2, i) => { if (i !== S().radio) opts.push({ t: `Radio: ${s2.name} · ${s2.tag}`, f: () => setStation(i) }); });
-    opts.push({ t: 'Keep driving', f: () => {} });
-    ui.look(G.ride?.(me()) === 'car' ? 'Your convertible' : 'The convertible', `${Cr.v > 60 ? 'The wind loud in your ears.' : 'The engine idling.'} ${S().radio >= 0 ? `On the radio: ${stn[S().radio]?.name}.` : 'The radio off.'}`, opts); }
-  function setStation(i) { S().radio = i; G.sound?.fx?.('static'); stationIdent(); D.ui?.radio(!!CAR); }
-  function stationIdent() { const s2 = (DR.stations || [])[S().radio]; if (s2) setTimeout(() => ui.toast(s2.name, pick(s2.dj) || s2.tag), 350); }
-  function djLine() { const s2 = (DR.stations || [])[S().radio]; if (!s2) return; const h = hp(), ph = h && HU.phases?.[h.phase];
-    if (ph?.radio) return ui.toast(s2.name, fill(pick(ph.radio), { storm: h.name }));
-    if (Math.random() < .35 && G.forecast) return ui.toast(s2.name, fill(pick(DR.weather || ['{forecast}']), { forecast: G.forecast() }));
-    ui.toast(s2.name, pick(s2.dj) || s2.tag); }
+  // =============================================================== the convertible (sim/drive.js: it lives in your inventory)
+  const DRV = makeDrive(G, D, { DR, HU, say, once, wx, hp, dark, S, out, me, now, ui, clock, st, companions, bust: (...a) => bust(...a) });
 
   // =============================================================== hurricane week
   const HD = W.weather?.hurricane || {};
@@ -470,7 +340,7 @@ export function makeFeel(G, D) {
   function items(sc, list, vs, time) {
     if (!vs?.player || sc !== out()) return list; const m = me(), t = time / 1000, cx = G.view.cam?.x ?? m.x - 300, cy = G.view.cam?.y ?? m.y - 200, VW = (G.view.VW || 400) / (G.view.zoom || 1), VH = (G.view.VH || 225) / (G.view.zoom || 1);
     const inV = (x, y, mg = 120) => x > cx - mg && x < cx + VW + mg && y > cy - mg && y < cy + VH + mg * 1.4;
-    const hide = [BOAT, CAR].filter(Boolean); const L = hide.length ? list.filter(o => !(o.drawPerson && hide.some(v => o.x === v.x && o.y === v.y))) : list.slice(), add = o => L.push(o);
+    const CAR = DRV.driving(), hide = [BOAT, CAR].filter(Boolean); const L = hide.length ? list.filter(o => !(o.drawPerson && hide.some(v => o.x === v.x && o.y === v.y))) : list.slice(), add = o => L.push(o);
     if (BOAT) { const B = BOAT, w = wx().wind; for (const c of B.crew) c.wind = Math.min(1, B.v / 70 + w * .3);
       add({ z: B.y - 30, x: B.x, y: B.y - 30, drawPerson: g => drawWake(g, B.wake, now()) }); add({ z: B.y, x: B.x, y: B.y, feel: true, drawPerson: (g, tm) => { B._lamp = drawSailboat(g, B, tm / 1000, bust(g, tm)).lamp; } }); }
     if (!BOAT) { const s2 = slip(); if (s2 && !s2.prop && inV(s2.x, s2.y, 160)) { const Mo = s2._moored ||= { x: s2.x, y: s2.y, h: s2.away, v: 0, side: 1, boom: 0, heel: 0, furled: true, hull: SA.boat?.hull, deck: SA.boat?.deck, sail: SA.boat?.sail, trim: SA.boat?.trim, crew: [], seed: 3 };
@@ -478,9 +348,7 @@ export function makeFeel(G, D) {
     if (race) { for (const b of race.boats) { if (b.gone > 3) continue; if (inV(b.x, b.y, 200)) { add({ z: b.y - 30, x: b.x, y: b.y, drawPerson: g => drawWake(g, b.wake, now()) }); add({ z: b.y, x: b.x, y: b.y, feel: true, drawPerson: (g, tm) => drawSailboat(g, b, tm / 1000, bust(g, tm)) }); } }
       race.marks.forEach(([x, y], i) => inV(x, y) && add({ z: y, x, y, drawPerson: g => drawMark(g, x, y, t, i === race.me.next ? '#f8b030' : '#f08a2a') }));
       for (const p of [race.a, race.b]) if (inV(...p)) add({ z: p[1], x: p[0], y: p[1], drawPerson: g => drawMark(g, p[0], p[1], t, '#e8e2d4', true) }); }
-    if (CAR) { const Cr = CAR; for (const c of Cr.crew) c.wind = Cr.top > .3 ? 0 : Math.min(1, Cr.v / 110);
-      add({ z: Cr.y + 4, x: Cr.x, y: Cr.y, feel: true, drawPerson: (g, tm) => { Cr._lamps = drawConvertible(g, Cr, tm / 1000, bust(g, tm)); } }); }
-    else if (m.scene === sc.id) { const c = S().cars?.[m.id]; if (c && inV(c.x, c.y)) { const P = { ...c, color: carColour(m), crew: [], top: wx().rain > .2 ? 1 : 0, v: 0 }; add({ z: c.y + 4, x: c.x, y: c.y, feel: true, drawPerson: (g, tm) => drawConvertible(g, P, tm / 1000) }); } }
+    DRV.items(add); // DRIVE: the car you're in (and one pulling away)
     // hurricane: boards, tape, the closed cards; the leftovers; the wild sea; things flying
     const h = hp();
     if (h) { const shut = shutNow(); for (const o of sc.objects) { if (o.kind !== 'building' || !o.glows || !inV(o.x + o.b.w * 8, o.y, 220)) continue; const house = G.isHouse?.(o.b), k = boardsK(o);
@@ -499,8 +367,7 @@ export function makeFeel(G, D) {
     if (sc !== out()) return; const t = time / 1000, night = clamp(dark() / .55, 0, 1);
     const glow = (x, y, r, c, a) => { const G2 = ctx.createRadialGradient(x, y, 0, x, y, r); G2.addColorStop(0, `rgba(${c},${a})`); G2.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = G2; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    if (CAR?._lamps && night > .2) { const { head, front: [fx, fy] } = CAR._lamps, nx = -fy, ny = fx; ctx.fillStyle = `rgba(255,240,200,${.16 * night})`; ctx.beginPath(); ctx.moveTo(head[0] + nx * 6, head[1] + ny * 6); ctx.lineTo(head[0] + fx * 110 + nx * 34, head[1] + fy * 110 + ny * 34); ctx.lineTo(head[0] + fx * 110 - nx * 34, head[1] + fy * 110 - ny * 34); ctx.lineTo(head[0] - nx * 6, head[1] - ny * 6); ctx.closePath(); ctx.fill();
-      for (const k of [-1, 1]) glow(head[0] + nx * 6 * k, head[1] + ny * 6 * k, 9, '255,246,215', .7 * night); glow(CAR._lamps.tail[0], CAR._lamps.tail[1], 8, '255,50,40', (CAR.brake ? .55 : .3) * night); }
+    DRV.overlay(ctx, night, glow); // DRIVE: headlights
     if (BOAT?._lamp && night > .2) { glow(BOAT._lamp[0], BOAT._lamp[1], 14, '255,226,160', .55 * night); ctx.fillStyle = `rgba(255,240,200,${night})`; ctx.fillRect(BOAT._lamp[0] - .6, BOAT._lamp[1] - .6, 1.2, 1.2); }
     ctx.restore();
     if (race && BOAT && !race.me.finished) { const tgt = race.me.next < race.marks.length ? race.marks[race.me.next] : race.mid, a = Math.atan2(tgt[1] - BOAT.y, tgt[0] - BOAT.x), r = 30 + Math.sin(t * 4) * 2;
@@ -509,17 +376,15 @@ export function makeFeel(G, D) {
 
   // =============================================================== sound
   function soundState(s) { if (!s || s.title) return s; const F = {}, h = hp();
-    if (CAR) { const stn = (DR.stations || [])[S().radio], night = clock.hour() >= 20 || clock.hour() < 5;
-      F.music = stn ? { style: night && stn.night ? stn.night : stn.style, level: .9, tone: 'car' } : null; F.beds = { road: { level: .7, density: Math.abs(CAR.v) / 120 }, ...(stn?.beds || {}) }; F.scale = .55; F.force = true; }
+    if (DRV.driving()) DRV.sound(F);
     else if (BOAT) { F.beds = { hull: { level: .8, density: Math.abs(BOAT.v) / 80 } }; F.musicScale = .6; }
     if (h && s.outdoor && (h.phase === 'landfall' || (h.phase === 'warning' && wx().wind > .7))) { F.beds = { ...(F.beds || {}), gale: { level: h.phase === 'landfall' ? clamp(wx().wind, .4, 1) : .45 } }; F.musicScale = .3; }
     else if (h?.phase === 'landfall' && !s.outdoor && shelterNow()) { F.beds = { ...(F.beds || {}), gale: { level: .45, bright: .12 }, rainwindow: .8 }; }
-    if (powerOut() && !s.outdoor && !CAR) F.music = null; // no record player without the power
+    if (powerOut() && !s.outdoor && !DRV.driving()) F.music = null; // no record player without the power
     return Object.keys(F).length ? { ...s, feel: F } : s; }
 
   // =============================================================== the frame: movement, E, the hint, taps
-  function move(dt) { const m = me(); if (!m || ui.blocking()) { if (m && (CAR || BOAT)) m.moving = false; return !!(CAR || BOAT || sea.plunge); }
-    if (CAR) { carUpdate(dt); return true; }
+  function move(dt) { const m = me(); if (DRV.frame(dt)) return true; if (!m || ui.blocking()) { if (m && BOAT) m.moving = false; return !!(BOAT || sea.plunge); }
     if (BOAT) { if (sea.offBoat) { offBoatMove(dt); boatUpdate(BOAT, dt, false); } else { boatUpdate(BOAT, dt, true); m.x = BOAT.x; m.y = BOAT.y; m.moving = false; m.pose = 'stand';
       G.look.x += (Math.cos(BOAT.h) * BOAT.v * .5 - G.look.x) * Math.min(1, dt * 1.2); G.look.y += (Math.sin(BOAT.h) * BOAT.v * .4 - G.look.y) * Math.min(1, dt * 1.2); }
       for (const c of BOAT.crew) if (c.p.aboard === 'boat') { c.p.x = BOAT.x; c.p.y = BOAT.y; if (c.p !== m) c.p.scene = null; }
@@ -530,54 +395,44 @@ export function makeFeel(G, D) {
     if (m.swim?.mode === 'float') { const [dx, dy] = D.input.dir(); if (dx || dy) m.swim = null; else { m.moving = false; return true; } }
     return false; }
   function act() { const m = me(); if (!m) return false;
-    if (CAR) { carHere(); return true; } if (BOAT) { boatHere(); return true; }
+    if (DRV.driving()) { DRV.getOut(null); return true; } if (BOAT) { boatHere(); return true; } // DRIVE: E gets out (the car's menu: tap the car, or Car… on the bar)
     const tg = D.target?.(), idle = !tg || tg.decor || tg.obj?.overhead;
     const tr = nearTreasure(m); if (tr && (idle || dist(tg.x, tg.y, m.x, m.y) > 14)) { takeTreasure(tr); return true; }
     if (m.pose === 'swim' && idle) { swimMenu(); return true; }
     const s = G.scene(m.scene) === out() && slip(); if (s && s.prop && tg?.obj === s.prop) { boatMenu(); return true; }
     if (s && idle && !s.prop && dist(m.x, m.y, (s.dock[0] + .5) * TS, (s.dock[1] + .5) * TS) < 24) { boatMenu(); return true; }
-    const c = G.scene(m.scene) === out() && S().cars?.[m.id]; if (c && dist(m.x, m.y - 4, c.x, c.y) < 30 && (idle || tg.isPerson === undefined && dist(tg.x, tg.y, m.x, m.y) > 18)) { carMenu(); return true; }
     if (idle && shelterNow() && G.scene(m.scene)?.inside) { shelterMenu(); return true; }
     return false; }
   function hint(text) { const m = me(); if (!m || ui.blocking()) return undefined;
-    if (CAR) return CAR.mode === 'cruise' ? `Cruising to ${CAR.dest?.pl?.label || CAR.dest?.pl?.name || (DR.edges?.[CAR.dest?.edge?.side]?.name ?? 'the edge of the map')}…` : 'The car…';
+    { const h = DRV.hint(); if (h) return h; }
     if (BOAT) return sea.offBoat ? (dist(m.x, m.y, BOAT.x, BOAT.y) < 34 ? 'Climb aboard…' : 'In the water…') : race && !race.done ? `Round mark ${Math.min(race.me.next + 1, race.marks.length)} · ${race.me.next >= race.marks.length ? 'to the line!' : 'E for the boat'}` : `${SA.boat?.name || 'The boat'}…`;
     if (nearTreasure(m) && !text) return 'Pick it up';
     { const s2 = !text && !m.moving && G.scene(m.scene) === out() && slip(); if (s2 && !s2.prop && dist(m.x, m.y, (s2.dock[0] + .5) * TS, (s2.dock[1] + .5) * TS) < 24) return `${SA.boat?.name || 'The boat'}…`; }
     if (m.pose === 'swim' && !text && !m.moving) return 'In the water…';
-    const c = G.scene(m.scene) === out() && S().cars?.[m.id]; if (c && !text && !m.moving && dist(m.x, m.y - 4, c.x, c.y) < 30) return G.ride?.(m) === 'car' ? 'Your car…' : 'The convertible…';
     if (!text && !m.moving && shelterNow() && G.scene(m.scene)?.inside) return 'Wait out the storm…';
     return undefined; }
-  function tap(p) { const m = me(); if (!m || ui.blocking()) return; if (CAR) { CAR.tapAim = [p.x, p.y]; if (CAR.mode === 'cruise') { CAR.mode = 'free'; CAR.path = null; } return; } if (BOAT && !sea.offBoat) { BOAT.tapAim = [p.x, p.y]; BOAT.auto = null; return; }
+  function tap(p) { const m = me(); if (!m || ui.blocking()) return; if (DRV.tap(p)) return; if (BOAT && !sea.offBoat) { BOAT.tapAim = [p.x, p.y]; BOAT.auto = null; return; }
     const tr = treasures.find(t => !t.taken && dist(t.x, t.y, p.x, p.y) < 12); if (tr && dist(tr.x, tr.y, m.x, m.y) < 40) takeTreasure(tr); }
-  function key(k) { if (!CAR) return false; const n = /^num(\d)$/.exec(k || '')?.[1]; if (n == null) return false; const i = +n - 1, L = DR.stations || []; if (i >= 0 && i < L.length) setStation(i); return true; }
-  // the map, choosing a place: drive there yourself (and the usual ways)
-  function trip(pl) { if (CAR) { pickDrive = null; ui.close(); cruiseTo(pl); return true; }
-    if (pickDrive) { const P = pickDrive; pickDrive = null; ui.close(); if (CAR) cruiseTo(pl); else G.feel.drive({ with: P.with, to: pl }); return true; }
-    const m = me(); if (!myCar(m) || !canDrive(true) || G.journey?.()) return false; const trips = G.tripsTo(pl), c = myCar(m), far = m.scene !== out().id || dist(m.x, m.y, c.x, c.y) > 3 * TS;
-    const fol = G.peopleHere().filter(p => p.follow === m.id); const d = Math.round(4 + dist(c.x / TS, c.y / TS, pl.x, pl.y) / 7);
-    if (ui.goSheet) { ui.goSheet(pl, [{ k: 'drive', t: 'Drive there yourself', sub: `the top down · about ${d} min${far ? ' (from the car)' : ''}`, c: `Drive yourself, the top down · ${d} min`, mins: d, f: () => G.feel.drive({ with: fol, to: pl }) }], { back: () => ui.openMap() }); return true; } // EASE: one sheet, the map left open
-    ui.choose(pl.label || pl.name, 'How would you like to go?', [{ t: `Drive there yourself, the top down · about ${d} min${far ? ' (from where the car is)' : ''}`, f: () => G.feel.drive({ with: fol, to: pl }) },
-      ...trips.flatMap(t => t.mode === 'walk' ? [{ t: `Walk there and watch · about ${t.mins} min`, f: () => G.journeyTo(pl, 'walk') }, { t: `Walk there, skip ahead · arrive in ${t.mins} min`, f: () => G.travelTo(pl, false, t) }] : [{ t: `${t.label}, skip ahead · arrive in ${t.mins} min${t.fare ? ` · ${G.price(t.fare)}` : ''}`, f: () => G.travelTo(pl, false, t) }]),
-      { t: 'Back to the map', f: () => ui.openMap() }]); return true; }
-  function travelled(pl, trip) { if (trip?.mode !== 'car') return; const m = me(), [tx, ty] = tileOfPl(pl), sp = parkingNear(tx, ty); if (sp) (S().cars ||= {})[m.id] = { x: Math.round(sp.x), y: Math.round(sp.y), h: sp.h }; } // skipping ahead by car: the car is there too
+  const key = k => DRV.key(k);
+  const trip = pl => DRV.trip(pl); // the map, choosing a place: drive there (DRIVE)
 
   // =============================================================== the tick
   let slowT = 0;
   function tick(dt) { const m = me(); if (!m) return; leftovers();
-    if ((slowT += dt) > 1) { slowT = 0; drying(); power(); hurTick(); if ((heatT += 1) > (SW.heat?.every || 3) * 4) { heatT = 0; heatSwim(); } const cs = S().cars; if (cs) for (const id in cs) if (!G.people[id]?.core && id !== m.id) delete cs[id]; } }
+    if ((slowT += dt) > 1) { slowT = 0; drying(); power(); hurTick(); if ((heatT += 1) > (SW.heat?.every || 3) * 4) { heatT = 0; heatSwim(); } } }
   // on load: never left stranded in deep water (a save made mid-sail)
-  function init() { const m = me(), sc = G.scene(m?.scene); if (!m || !sc?.outdoor) return; const tx = C(m.x), ty = C(m.y - 4); if (sc.solid[ty]?.[tx] && isWaterT(sc, tx, ty)) { const s = slip(); if (s) G.place(m, sc.id, s.dock[0], s.dock[1]); else G.unstick?.(m, true); } m.aboard = null; }
+  function init() { DRV.init(); const m = me(), sc = G.scene(m?.scene); if (!m || !sc?.outdoor) return; const tx = C(m.x), ty = C(m.y - 4); if (sc.solid[ty]?.[tx] && isWaterT(sc, tx, ty)) { const s = slip(); if (s) G.place(m, sc.id, s.dock[0], s.dock[1]); else G.unstick?.(m, true); } m.aboard = null; }
 
   const api = {
-    depth, depthAt, move, after: afterMove, act, hint, tap, key, tick, items, overlay, sound: soundState, init, trip, travelled,
+    depth, depthAt, move, after: afterMove, act, hint, tap, key, tick, items, overlay, sound: soundState, init, trip, beforeTravel: t => DRV.beforeTravel(t),
     shelter: shelterDecide, venueShut: () => shutNow(),
-    sail: (opts = {}) => sail({ ...opts, with: [].concat(opts.with || []) }), race: raceStart, drive: (opts = {}) => { const t = { kind: 'drive', pl: opts.to && typeof opts.to === 'object' ? opts.to : null, opts }; const go = t => (t.result = drive({ ...t.opts, with: [].concat(t.opts.with || []) })); if (G.hooks) G.hooks.passage('beforeTravel', t, go); else go(t); return t.result ?? true; }, // HOOKS: a drive to a place asks first (GLAM)
-    sailing: () => BOAT, driving: () => CAR, racing: () => race, station: () => (DR.stations || [])[S().radio], setStation, stations: () => DR.stations || [],
+    sail: (opts = {}) => sail({ ...opts, with: [].concat(opts.with || []) }), race: raceStart, drive: (opts = {}) => { const t = { kind: 'drive', pl: opts.to && typeof opts.to === 'object' ? opts.to : null, opts }; const go = t => (t.result = DRV.drive({ ...t.opts, with: [].concat(t.opts.with || []) })); if (G.hooks) G.hooks.passage('beforeTravel', t, go); else go(t); return t.result ?? true; }, // HOOKS: a drive to a place asks first (GLAM)
+    car: DRV, carThing: p => DRV.thing(p), carAct: a => DRV.thingAct(a), getOut: () => DRV.getOut(null), arrive: () => DRV.skipArrive(), takeWheel: () => DRV.takeWheel(), carMenu: () => DRV.carHere(), // DRIVE
+    sailing: () => BOAT, driving: () => DRV.driving(), racing: () => race, station: () => (DR.stations || [])[S().radio], setStation: i => DRV.setStation(i), stations: () => DR.stations || [],
     // tests and the cheats: hurricane('watch'|'warning'|'landfall'|'after'|'off') makes today that day of one
     hurricane(phase) { const PH = ['watch', 'warning', 'landfall', 'after'], k = PH.indexOf(phase); G.wx?.forceHurricane?.(k < 0 ? null : clock.dayIndex() - k); leftFor = null; },
-    status: () => ({ hurricane: hp(), shut: shutNow(), power: !powerOut(), shelter: shelterNow(), boat: BOAT && { x: BOAT.x | 0, y: BOAT.y | 0, v: BOAT.v | 0, h: +BOAT.h.toFixed(2), anchored: BOAT.anchored }, car: CAR && { x: CAR.x | 0, y: CAR.y | 0, v: CAR.v | 0, mode: CAR.mode }, debris: debris.length, treasures: treasures.filter(t => !t.taken).length }),
-    _debug: { slip, exits: () => (driveGrid(), exits), shoreY, windFrom, treasures: () => treasures },
+    status: () => ({ hurricane: hp(), shut: shutNow(), power: !powerOut(), shelter: shelterNow(), boat: BOAT && { x: BOAT.x | 0, y: BOAT.y | 0, v: BOAT.v | 0, h: +BOAT.h.toFixed(2), anchored: BOAT.anchored }, car: DRV.status(), debris: debris.length, treasures: treasures.filter(t => !t.taken).length }),
+    _debug: { slip, exits: () => DRV.exits(), shoreY, windFrom, treasures: () => treasures },
   };
   return api;
 }

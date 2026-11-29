@@ -83,11 +83,24 @@ export function drawMark(g, x, y, t, col = '#f08a2a', label) {
 // ---- the convertible ----
 const BODY = [[24.5, -9], [26, -6], [26.6, 0], [26, 6], [24.5, 9], [16, 10.8], [-8, 11], [-21, 10.7], [-25.4, 8.6], [-26.2, 0], [-25.4, -8.6], [-21, -10.7], [-8, -11], [16, -10.8]];
 const CH = 8.4;
-// C = { x, y, h, color, top 0..1 (the hood up), crew: [{ p, fx, fy }], brake, night }
+// DRIVE: every car in the world is drawn at one scale (yours, the traffic, the parked ones in props.js): people here are
+// drawn larger than life against the roads (a 1.7 m figure stands ~38 units; a two-lane road is 2 tiles, 32 units), so a
+// car is sized to the road, not to the figure: two pass on a two-lane road, one fits a drive or a bridge with room to spare.
+// CAR_LEN, CAR_WID: the body (bumper to bumper, side to side; ~37 x 15.4 units): what traffic keeps clear of.
+export const CAR_SCALE = .7, CAR_LEN = 53 * CAR_SCALE, CAR_WID = 22 * CAR_SCALE;
+// a car at the shared scale, anchored on its centre (the plan of drawConvertible); people aboard a little larger than the
+// car's own scale so a face still reads. Returns the lamps in world units (for the headlights' glow).
+export function drawCar(g, C, t, bust, k = CAR_SCALE) {
+  g.save(); g.translate(C.x, C.y); g.scale(k, k); g.translate(-C.x, -C.y);
+  const L = drawConvertible(g, C, t, bust && ((p, x, y, h, m) => { g.save(); g.translate(x, y); g.scale(1.15, 1.15); bust(p, 0, 0, h, m); g.restore(); }));
+  g.restore(); const W = ([x, y]) => [C.x + (x - C.x) * k, C.y + (y - C.y) * k];
+  return { head: W(L.head), tail: W(L.tail), front: L.front };
+}
+// C = { x, y, h, color, top 0..1 (the hood up), crew: [{ p, fx, fy }], brake, night, signal -1|0|1 (blinking), wipers, alpha }
 export function drawConvertible(g, C, t, bust) {
   const c = Math.cos(C.h), s = Math.sin(C.h), P = plane({ x: C.x, y: C.y }, c, s), col = C.color || '#b8282e', light = parseInt(col.slice(1, 3), 16) + parseInt(col.slice(3, 5), 16) > 380;
   const leather = light ? '#a8323e' : '#efe2c8', v = C.v || 0, shake = v > 5 ? Math.sin(t * 31) * .12 : 0;
-  g.save(); g.translate(0, shake);
+  g.save(); g.translate(0, shake); if (C.alpha != null && C.alpha < 1) g.globalAlpha *= Math.max(0, C.alpha);
   g.fillStyle = 'rgba(36,22,36,.3)'; poly(g, P, BODY, 0, 2.5, 3); g.fill();
   // tyres
   g.fillStyle = '#1a1618'; for (const [fx, fy] of [[16, -10.4], [16, 10.4], [-16.5, -10.4], [-16.5, 10.4]]) { poly(g, P, [[fx + 4.6, fy - 2], [fx + 4.6, fy + 2], [fx - 4.6, fy + 2], [fx - 4.6, fy - 2]], 0); g.fill(); }
@@ -99,7 +112,8 @@ export function drawConvertible(g, C, t, bust) {
   g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = .4; g.beginPath(); { const [x, y] = P(24, 0, CH); g.moveTo(x, y); const [x2, y2] = P(9, 0, CH); g.lineTo(x2, y2); } g.stroke(); // the crease down the hood
   // lamps
   g.fillStyle = C.night ? '#fff6d8' : '#f4f0e4'; for (const k of [-1, 1]) { const [x, y] = P(25.4, k * 6.6, CH - 2.6); g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
-  g.fillStyle = C.brake ? '#ff3a30' : '#a8202a'; for (const k of [-1, 1]) { const [x, y] = P(-25.8, k * 7.6, CH - 2.4); g.beginPath(); g.arc(x, y, 1.15, 0, 7); g.fill(); }
+  g.fillStyle = C.brake ? '#ff3a30' : '#a8202a'; for (const k of [-1, 1]) { const [x, y] = P(-25.8, k * 7.6, CH - 2.4); g.beginPath(); g.arc(x, y, C.brake ? 1.5 : 1.15, 0, 7); g.fill(); }
+  if (C.signal && (t * 1.6) % 1 < .5) { g.fillStyle = '#ffb030'; for (const fx of [24.6, -25.2]) { const [x, y] = P(fx, C.signal * 9.4, CH - 2.4); g.beginPath(); g.arc(x, y, 1.2, 0, 7); g.fill(); } } // DRIVE: the indicator, front and back
   // the cockpit: leather, the seat backs, the wheel
   g.fillStyle = shade(leather, .8); poly(g, P, [[6, -8.6], [6, 8.6], [-16, 8.9], [-17, 0], [-16, -8.9]], CH); g.fill();
   for (const fx of [-3.5, -14.5]) for (let k = 0; k < 3.2; k += .8) { g.fillStyle = shade(leather, .9 + k * .05); poly(g, P, [[fx + 1.3, -8.2], [fx + 1.3, 8.2], [fx - 1.3, 8.2], [fx - 1.3, -8.2]], CH + k); g.fill(); }
@@ -112,6 +126,7 @@ export function drawConvertible(g, C, t, bust) {
   // the hood up, in the rain
   if ((C.top || 0) > .02) { const k = C.top, Hh = 9 * k; g.fillStyle = '#2e2a2c'; for (let u = 0; u <= Hh; u += 1) { g.fillStyle = shade('#3a3436', .8 + u / 30); poly(g, P, [[5, -8.8], [5, 8.8], [-15.5, 9], [-16.5, 0], [-15.5, -9]], CH + u); g.fill(); }
     g.fillStyle = 'rgba(160,190,210,.4)'; poly(g, P, [[-12, -5], [-12, 5], [-15, 5], [-15, -5]], CH + Hh); g.fill(); }
+  if (C.wipers) { const a = Math.sin(t * 4.2) * .9; g.strokeStyle = 'rgba(30,30,34,.8)'; g.lineWidth = .6; for (const k of [-1, 1]) { const [x0, y0] = P(7.8, k * 6 - 3, CH + .5), [x1, y1] = P(7.8 + Math.sin(a) * 1.5, k * 6 - 3 + Math.cos(a) * 7, CH + 3.5); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } } // DRIVE: wipers in the rain
   g.restore();
   return { head: P(27, 0, CH - 2.6), tail: P(-26, 0, CH - 2.4), front: [c, s] };
 }
