@@ -51,6 +51,7 @@ import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim
 import { makeGames } from './sim/games.js'; import { makeGamesUI } from './ui/games.js'; // GAMES
 import { makeConverse } from './sim/converse.js'; // TALK
 import { makeTidy } from './sim/tidy.js'; // TIDY
+import { makeDays } from './sim/days.js'; // DAYS
 import { makeKin } from './sim/kin.js'; import { makeOwn } from './sim/own.js'; import { makeUndercurrent } from './sim/undercurrent.js'; // DEEP
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
@@ -872,7 +873,8 @@ export async function startGame(world, mount) {
         view.draw(G.outdoor, { x: (world.map.spots?.title || [118, 74])[0] * TS, y: (world.map.spots?.title || [118, 74])[1] * TS }, /* MAP: the map's own view */ [], { season: clock.season(), darkness: clock.darkness(), grade: clock.grade(), hour: clock.hour(), weather: 'clear', drunk: 0, hangover: 0, day: clock.day(), bloom: true, golden: clock.golden() }, t);
         if ((frame.snd = (frame.snd || 0) + dt) > .25) { frame.snd = 0; sound.update(hooks.filter('sound', { title: true, outdoor: true, sceneId: world.map.id, place: '', hour: clock.hour(), darkness: clock.darkness(), season: clock.season(), weather: 'clear', nearWater: 0 })); }
         requestAnimationFrame(frame); return; }
-      if (!G.paused) { tick(dt); journeyStep(); moveMe(dt); drama.tick(dt); hooks.emit('tick', dt); } // HOOKS: everyone else's tick, in the order they joined
+      const sdt = dt * (G.speed || 1); // SPEED: the play speed (the ▶ button): everything runs faster, as in the Sims
+      if (!G.paused) { tick(sdt); journeyStep(); moveMe(sdt); drama.tick(sdt); hooks.emit('tick', sdt); } // HOOKS: everyone else's tick, in the order they joined
       const sc = scenes[me.scene];
       target = !ui.blocking() && !me.moving ? nearest(me) : null; ui.hint(target ? useLabel(target, me) : null);
       { const h = clock.hour(), dk = clock.darkness(), u = (h - 6) / 14; // the sun: shadows lie the way the buildings' do, longest early and late
@@ -1137,6 +1139,12 @@ export async function startGame(world, mount) {
   // ui/invite.js as G.inviteUI; data world.invite). Joins through hooks: decide, tick, beforeTravel, now, diary; the venue chip.
   if (world.invite) { G.invite = makeInvite(G); G.inviteUI = makeInviteUI(G, ui, uiRoot); }
   // ==== /INVITE ====
+  // ==== DAYS ==== days as full as the nights (sim/days.js as G.days, ui/days.js, ui/play/days.js, render/days.js; data world.days):
+  // things to do outdoors and to be pampered by, with whoever you ask; day trips beyond the map; a daytime calendar; and
+  // everyone else out surfing, riding, golfing and lunching too. Joins through hooks (decide, tick, draw, act, hint, move,
+  // blocking, back, now, diary, journal, talkMenu) and the venue chip.
+  if (world.days) G.days = makeDays(G);
+  // ==== /DAYS ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);

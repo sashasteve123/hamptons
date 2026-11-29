@@ -907,6 +907,7 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `remembered` | emit `(npcId, kind, data)` | `G.memory.note` | MINDS (a date's verdict onto its evening, the inner voice's events), FRIENDS (a friend covers for you, takes your side; a close friend is hurt) |
 | `now` | emit `{ add, out, me }` | the Now card's `lines()` (ui/ease.js) | OUTINGS (someone you like is out with someone: Go), CALM SCREEN (Let time pass · Wait, when you're settled) |
 | `leanIn` | filter `(true, live)` | drama.js `play()`, before a generated or staged scene takes the camera | CALM SCREEN (`false`: it plays in place, `live.quiet`) |
+| `journal` | filter `[tabs]` | `ui.openNotes` | OWN (their diary), DAYS (Days out) |
 | `bubble` | filter `(b, list)` | game.js `addBubble` (every speech bubble, `G.say` included); `false` drops it | CALM SCREEN (queued in a full room, shortened) |
 
 `talk` (claim) also has MINDS listening first (priority 50): it only notes when you last spoke to someone, and never claims.
@@ -1662,6 +1663,45 @@ ui/venue.js (an act marked `keep` always shows on the place card).
   meet me there from the map's chooser (they arrive about when she does) and a change of plan, home (Have someone over, Host a
   party…) and Grant's house (ask the host first), and an iPhone-sized screen with touch. Screenshots `inv-*`.
 <!-- ==== /INVITE ==== -->
+<!-- ==== DAYS ==== -->
+## Days as full as the nights (`sim/days.js` as `G.days`, `ui/days.js`, `ui/play/days.js`, `render/days.js`; data `world.days`)
+
+Joins through hooks (`decide` 14 and 6, `tick`, `draw` 6, `act` 9, `hint` 8, `move`, `blocking`, `back` 13, `now`, `diary`, `journal`,
+`talkMenu` 3) and the venue chip; one marked line each in game.js (the module), render/props.js (the new props) and world.js.
+- **Things to do** (`acts`): offered by E at the thing (a surf rack, the kayak rack, the tee, the mounting block, the net, Bikes &
+  Boards), on the place card, the Journal's **Days out**, the Now card (when nothing else is on) and the talk menu's **Let's do
+  something…** (they answer by how they feel; yes: they come along, and it starts when you get there). `why(id)` says why not: the
+  hour, the season, the weather (no surfing in a storm, no picnic in the rain, no paddleboard in a wind), daylight, energy, money,
+  membership (golf and the club's tennis: members, or a member with you). Whoever follows you comes too (up to three).
+  `start(id)`: everyone is dressed for it (their own clothes if they fit `wear`, else the data's kit, lent; a wetsuit in cold water;
+  changed back after), put where it happens on a **rig** (`p._day`, drawn by the `draw` hook with the person's own figure: on a
+  surfboard sitting out the back or standing up a wave's face with its crest and spray; on a paddleboard with its paddle; in a kayak;
+  on a horse at the walk, trot or canter, their leg down its side; on a bicycle, pedals going round; on the tee with a club and the
+  ball's flight; at the net with the ball in the air; on a blanket with the hamper; on the spa's loungers; at a table in the sun), the
+  camera leaning in (or following a ride). A card low on the screen: the opening; **do it properly** (a little game in the GAMES frame:
+  `wave`, `balance`, `swing`, `stroke`, `rally`, `post`, `yoga`) or the easy way (by your skill and a little luck, seen happening); a
+  moment with whoever came (a choice by style, landing by their nature, mood and feeling for you, answered in their voice); again, or
+  call it a day. The end: time passes; needs, drink, skills, money, closeness (romantic if it is), a `day` memory, FRIENDS' shared
+  things, a line in the diary (OWN `played`), and a painted summary with their words. Brunch and long lunches take a real table
+  (`G.venues.pickSeats`, plates, the bill); the spa is a menu of treatments; the salon is GLAM's own with a friend in the next chair;
+  trying things on is the boutique's fitting room (you drawn in each, their verdict, buy it); a manicure picks a colour.
+- **Everyone else**: a daily roster from each act's `npc` (by trait, role or name; `not` roles never) gives people a slot; the
+  `decide` claim (6) sends them there dressed for it, and in view they go onto the same rigs (surfers wait for a wave and take it,
+  golfers swing, riders go round the paddock, a game at the net).
+- **Day trips** (`trips`): `planTrip(id)` asks who comes (a picker with their likely answer in words; they answer at once). Now, inside
+  the hours, or tomorrow morning (the Now card: "Montauk with Celeste · Set off"). `goTrip()`: they're away with you, a big card with a
+  painting per moment (the sky as it is, the place, you and them in it), choices that cost, feed, give things (bag, closet, your house's
+  storage) and land with them; home in the golden hour, placed at your door (or where you set off) with them beside you.
+- **By day** (`events`): every week by weekday and season; the `decide` claim (14) brings the guests and a share of the town at their
+  hours to their zones, dressed for it; mats under the yoga class, riders round the jumps, castles growing on the sand; invitations by
+  note; a line at its hour; arrival words. E with nothing in front of you (or the place card's "What's on…") opens what there is to do:
+  buy, eat, drink, look at the work, buy a piece, pledge, the tennis draw (`G.games.play('tennis')` a round), the hack class (`post`),
+  a sandcastle (LOOPS' builder, judged at its hour), **sell something of your own** (`sell`, and `G.days.sellers` for other features).
+  The Journal (Days out; the diary's "By day" and its week) and the Now card list them; NIGHTS' polo is listed too (`alsoCalendar`).
+- Saved: `state.days = { sent, did, nails, trip, ev, won, pend, last }` (bounded). Rigs and runs aren't saved. `G.days.debug` for
+  tests; play-test `node tools/tests/days.mjs [port] [outDir]` (screenshots `d-*`, desktop and a phone).
+<!-- ==== /DAYS ==== -->
+
 <!-- ==== LOOK ==== -->
 ## Realism: one sun, materials, things that touch the ground (`render/shade.js`, `render/material.js`; the LOOK pass)
 
@@ -1747,3 +1787,17 @@ All optional and gentle; nothing locked for long, skill (foraging, fishing, maki
   covered gardens, compost and storms, seed saved from veg), props.js and furniture.js (the nature pieces registered).
 - Saved as `state.nature` (see the header of sim/nature.js). Play-test: `node tools/tests/nature.mjs [port] [outDir]`.
 <!-- ==== /NATURE ==== -->
+
+
+## Ending things kindly, a truce, and time (social.js FRIENDS ONLY; ui.js SPEED; cheats)
+- **Let's just be friends** (Romance…, whenever there's romance either way): both romances fall to 8 and can't grow again for
+  `lines.justFriends.days` (30) days (`R.fz`, held in `bump`); the friendship stays (a small sting if they cared a lot, never
+  below 15 when it was above). They answer by how much they cared: `relieved` | `gracious` | `hurt` (a character's
+  `voice.justFriends` first). **End it…** when together: "Stay friends: end it kindly" (the same, with a gentle rumour) or the
+  clean break (doBreak, as before).
+- **Call a truce** (Quarrel…, with a rival or a falling-out): the rivalry ends without an apology (both at least 8, feud flags
+  cleared); a very bitter rival (below -70) says not yet.
+- **Play speed**: the ▶ button next to pause (or the Cheats' Time relativity row) runs everything 1×, 2× or 3× (`G.speed`).
+  **Time relativity**: how long a day lasts (20 to 120 real minutes; Settings or Cheats → World).
+- **Cheats → People → with you** now set the history the stages are read from (FRIENDS shared things and best friends; ROMANCE
+  dates and the arc), so the label says what the cheat said; a friend with a crush reads "close friends · a crush".
