@@ -1040,7 +1040,7 @@ export async function startGame(world, mount) {
 
   // ==== FEEL ==== being there (sim/feel.js as G.feel, ui/feel.js, render/vehicles.js; data world.feel, world.weather.hurricane):
   // the sea (wade, swim, float, dive, splash, wet hair after), a sailboat (G.feel.sail, G.feel.race), a convertible with a radio
-  // (G.feel.drive; the map offers "Drive there yourself"), hurricane week (boards, shops shut, the power out, everyone indoors).
+  // (G.feel.drive, sim/drive.js: the car lives in your inventory; the map offers "Drive there"), hurricane week (boards, shops shut, the power out, everyone indoors).
   // It moves you while you're in a car or a boat, adds what it draws to the depth-sorted list, and answers E first when it can.
   { const feel = G.feel = makeFeel(G, { input, blocked, isWater, dress, target: () => target || nearest(G.me()), ui: makeFeelUI(G, ui, uiRoot) });
     G.on('move', dt => feel.move(dt), { name: 'feel' }); G.on('moved', dt => feel.after(dt), { name: 'feel' }); // in a car or a boat, it moves you
@@ -1050,8 +1050,8 @@ export async function startGame(world, mount) {
     G.on('draw', (list, sc, s, t) => feel.items(sc, list, s, t), { priority: 10, name: 'feel' }); // people aboard go with the boat or the car
     G.on('overlay', (ctx, t, sc) => feel.overlay(ctx, t, sc), { name: 'feel' });
     G.on('sound', s => feel.sound(s), { priority: 10, name: 'feel' });
-    input.on('tap', p => feel.tap(p)); input.on('key', k => feel.key(k));
-    G.on('trip', pl => feel.trip(pl), { name: 'feel' }); // the map: "Drive there yourself"
+    input.on('tap', p => feel.tap(p)); input.on('key', k => feel.key(k)); input.on('move', () => feel.car?.cancelPend?.()); // DRIVE: a key while walking out to the car: never mind
+    G.on('trip', pl => feel.trip(pl), { name: 'feel' }); // the map: "Drive there" (DRIVE)
     G.on('beforeTravel', t => { feel.beforeTravel(t); }, { priority: 20, name: 'feel' }); // DRIVE: a trip by car after a drink goes by taxi
     G.on('decide', (p, force) => feel.shelter(p, force), { priority: 20, name: 'feel:shelter' }); // hurricane night: everyone indoors
     G.on('hours', h => (feel.venueShut() ? [0, 0] : h), { name: 'feel' }); } // shut for the storm

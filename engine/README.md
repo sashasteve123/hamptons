@@ -739,15 +739,49 @@ Everything is read off the ground, so a redrawn map keeps working; the only outd
   (autopilot over a water route, tacking) or skip ahead. Night, storms and winter keep her in. `G.feel.race({ rivals, n, name,
   prize, onEnd({ rank, of, results }) })`: a regatta off the marina: a start line, the gun, marks to round in order (an arrow
   points to the next), rivals that tack for themselves, the finish, the prize.
-- **The convertible.** Each player's car is parked by their house (`state.feel.cars[id]`), drawn at any heading, top down
-  (up in the rain), passengers' hair streaming. E by it: just drive, drive to… (the map), out to Montauk, ask someone along.
-  Driving keeps to road and gravel tiles; the car turns toward the way you press, keeps to the right-hand side of the road,
-  stops for people and the traffic ahead (render/ambient.js exposes `WX.cars`), and slows in town (a sidewalk beside the road)
-  and on gravel. Cruise: an A* route over road and gravel (`findPath` on a drive grid); where the map's roads don't join, the
-  route leaves by one road off the edge and comes back by another (a fade, a few minutes). Off an edge by hand: a choice (east:
-  on to Montauk Point, a painted interlude with things to do; or loop back by another road; or turn round). Parking: the gravel
-  nearest the door, then you walk in. The map's place card offers "Drive there yourself" (via `G.cheatTrip`); skipping ahead
-  by car leaves the car at the other end. `G.feel.drive({ with, to: place | 'montauk', onEnd })`.
+- **The car** (`sim/drive.js`, DRIVE). The rules it keeps:
+  - *Who has one*: only someone who owns a car (`G.ride(p) === 'car'`, the rich). Everyone else walks, cycles, takes a taxi,
+    or rides with a friend who drives (the map's sheet offers "{who} drives" when someone with a car is with you).
+  - *Where it is*: in your inventory, like a car in The Sims: Things lists it ("Your car", the colour) with **Go for a drive**
+    and **Drive to…**. No player car is ever parked on the map (old saves' `state.feel.cars` are dropped silently on load).
+  - *Going somewhere*: choose a place (the map's sheet "Drive there", Things, the car's own Drive to…). Indoors you're walked
+    out of the building's door first. The car comes round to the kerb nearest you (if the road is a short walk off you walk to
+    it; further, a fade), you and whoever is with you (up to three, followers first) get in, and it drives itself along the
+    roads; steer (keys, the stick, a tap) and it's yours, **Take the wheel** / **Arrive ⏩** on the bar. At the place it pulls
+    up on the right-hand side of the road nearest the door (`drive.stops` names a stop where the door is far from any road:
+    the marina), everyone steps out onto the pavement on the door's side (never into the road), the car pulls away and fades
+    (back in Things), and you walk in. Skipping ahead by car (`travelTo` mode `car`) is the same, without the drive.
+  - *Getting out anywhere*: **E** (or Get out on the bar): the car stops, everyone steps onto the nearest pavement or verge,
+    and it is gone. Tapping the car (or Car… on the bar) opens its menu: out here, arrive, take the wheel, drive to, Montauk,
+    the radio.
+  - *After a few drinks* (`drunk > drive.drunkAt`): no lecture, just the sensible ways: a taxi (with its fare), or a sober
+    friend at the wheel (your car or theirs); "By car, skip ahead" quietly becomes a taxi (`beforeTravel`).
+  - *Where it goes*: roads and gravel drives only, read as a smooth mask (4-unit cells) from the map's own road and gravel
+    curves and shapes (so a diagonal lane is as smooth as it's drawn), plus road and gravel tiles; a bridge only where a road
+    crosses it (a footbridge stays a footbridge); never water drawn over the road (a stream), a building's walls, or anything
+    standing on it (a tree, a lamp, a parked car: each prop's base). A signed distance to the edge of that mask tells the car how
+    much road it has and which way the road is. Never the sea, the beach, a lawn or a doorway.
+  - *Never stuck*: the move into the verge is taken away and the nose eases round along the edge (a slide, slower head-on);
+    near the edge and heading out it is softly turned back and slowed; pressing on and getting nowhere for a moment, it is
+    nudged toward open road; a self-driving car that stops making progress plans again, then hops on a little way along its
+    route. `G.feel.car.stats()` counts nudges, re-plans, hops and snaps (tests).
+  - *Controls*: keys ↑/W go, ↓/S brake then reverse, ←/→ steer, sharper slow and gentler fast (never on the spot); ↑ alone keeps
+    to the right-hand lane round the bends (lane assist). The thumb stick (phones): point where to go, pull back to reverse.
+    A tap or click on the road: it drives itself there. E out, 1-4 the radio. The bar (bottom middle, thumb-sized on phones):
+    Arrive ⏩, Take the wheel, Get out, Car….
+  - *On the road*: keeps right (the traffic too: `render/ambient.js` lanes are on the right of the way they go), brakes for
+    the traffic ahead (`WX.vehicles()`), waits for passers-by and asks people in the road to step aside (they do), slows for
+    bends (self-driving: by the turn ahead), on gravel, in town (a sidewalk beside the road) and over bridges
+    (`drive.speed`: road 92, town 60, gravel 34, bridge 44, reverse 24 world units a second; a walk is ~50). The camera leads a
+    little the way you're going. Indicators when it turns, brake lights, headlights after dark, the top up and the wipers in
+    the rain, passengers' hair streaming with the top down.
+  - *One size*: every car is drawn at `CAR_SCALE` (render/vehicles.js `drawCar`: yours, the traffic, the parked ones in
+    props.js). People here are drawn larger than life against the roads (a 1.7 m figure stands ~38 units, a two-lane road is
+    32), so a car is sized to the road (`CAR_LEN` x `CAR_WID`, ~37 x 15.4): two pass each other, one fits a drive or a bridge.
+  - *Traffic* (`render/ambient.js`): each car keeps its lane (bicycles by the verge), keeps its distance from whatever is in its
+    path (another car or bicycle, yours, someone in the road: `WX.onRoad`), passes a bicycle or a stopped car when the other
+    side is clear for a good way, keeps over a little for an oncoming car, and one held up far too long out of sight goes on
+    past. `G.feel.drive({ with, to: place | 'montauk', driver, date, onStart, onSunset, onEnd })`.
 - **The radio** (only while driving): `world.feel.drive.stations`, each a music style from `audio/radio.js` (softrock,
   girlgroup, tide) or music.js (jazz; ballad at night), through a car-radio tone, with the station's own bed (the sea under
   Night Tide). 1-4 or the walnut dial (bottom right), static between stations, DJ lines, the forecast, hurricane bulletins.
@@ -764,7 +798,7 @@ Everything is read off the ground, so a redrawn map keeps working; the only outd
 - Drawing goes into the depth-sorted list (the `draw` hook; people aboard are taken out of the scene's crowd and drawn
   with the boat or car); headlights and the masthead lamp in `view.overlay`. Particles are counted down at quality ≥ 2; no new
   full-screen passes. Sound: `sound.update` gets `state.feel` (music override, beds `road`/`hull`/`gale`); `sound.fx(name)`.
-- Saved: `state.feel = { cars: { id: { x, y, h } } (the cast only), radio, hur: { d0, said, found } }`; `state.wx.hur` (a forced
+- Saved: `state.feel = { radio, hur: { d0, said, found } }` (the car is not saved anywhere: it's in your inventory); `state.wx.hur` (a forced
   hurricane, pruned). Sailing and driving are not saved: a save mid-sail loads on the dock.
 <!-- ==== /FEEL ==== -->
 <!-- ==== LOOPS ==== -->
@@ -884,8 +918,8 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `tick` | emit `(dt)` | the frame, after `drama.tick` (not while paused) | SKILLS, VENUES, CHEATS (quiet), INVENTORY, ROMANCE, COZY, TOWN, OUTINGS, MOODS, FEEL, LOOPS, LORE, EASE (when you last ate, your usual places), TIDY |
 | `draw` | filter `(list, sc, state, time)` | `view.items` at the start of `view.draw` | FEEL 10 (boats, cars, people aboard), VENUES (plates, glasses, trays) |
 | `overlay` | emit `(ctx, time, sc)` | `view.overlay` | SKILLS 10 (string lights), EASE 5 (your route, dotted), the game (names, door pills, bubbles, the marker), build mode, CHEATS (secrets' glow), FEEL, debug −10 |
-| `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (where the car was left), CHEATS 10 (instant travel), INVITE −5 (going somewhere other than where your guests are coming: a change of plan) |
-| `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (Drive there yourself): both add their way to `ui.goSheet` |
+| `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (DRIVE: by car after a few drinks becomes a taxi), CHEATS 10 (instant travel), INVITE −5 (going somewhere other than where your guests are coming: a change of plan) |
+| `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (DRIVE: Drive there, or a friend drives, or a taxi after drinks): all add their way to `ui.goSheet` |
 | `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), INVITE 18 (someone you asked: on the way, to you, a seat or the floor beside you), SKILLS 10 (your guests), OUTINGS 8 (out with someone), MOODS 7 (an hour alone by the water, drifting over to someone) / build mode's seats |
 | `talk` | claim `(npc, phone)` | `G.social.talk` | TOWN (news or a question first) |
 | `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), OUTINGS 14 (what they did, or heard), MOODS 13 (their face wears the mood; "You seem far away"), ARCS 12, NIGHTS 12, FRIENDS 11, LOOPS 10 (ask for a recipe, the fair), TALK 9 (Chat becomes a conversation now and then), SKILLS (charm); then `ui.converse` hands the whole list to `G.converse.shape` (TALK: the few first, More… for the rest). MOODS and OUTINGS add only to the main menu (`G.converse.isMain`) |

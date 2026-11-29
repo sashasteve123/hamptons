@@ -206,7 +206,8 @@ export function makeDrive(G, D, F) {
     // along a road the route follows, the road's own curve (smooth, in lane); at a junction or off the end of it, the route
     const here = lane(Cr.x, Cr.y, at(R, s)[2]); if (here && here.al > .93 && rem > La + 12) { const [ax, ay, ux, uy] = laneAhead(here, La); if (ux * Math.cos(th) + uy * Math.sin(th) > .9 && Math.hypot(ax - tx, ay - ty) < here.hw + 6) { tx = ax; ty = ay; th = Math.atan2(uy, ux); } }
     // the right-hand lane where the road is wide enough, easing to the kerb at the end
-    const ln = lane(tx, ty, th); if (ln && ln.al > .8) { let off = (laneOff(ln.hw) + (now() - (Cr.squeeze || 0) < 600 && ln.hw >= 13 ? 2.5 : 0)) * clamp((rem - 10) / 40, 0, 1); while (off > 0 && room(tx - Math.sin(th) * off, ty + Math.cos(th) * off) < SOFT + 1) off -= 2; if (off > 0) { tx -= Math.sin(th) * off; ty += Math.cos(th) * off; } }
+    if (Cr.dodge) { tx -= Math.sin(th) * Cr.dodge; ty += Math.cos(th) * Cr.dodge; } // round someone standing in the road
+    const ln = lane(tx, ty, th); if (ln && ln.al > .8) { let off = (laneOff(ln.hw) + (ln.hw >= 13 ? Cr.squeeze || 0 : 0)) * clamp((rem - 10) / 40, 0, 1); while (off > 0 && room(tx - Math.sin(th) * off, ty + Math.cos(th) * off) < SOFT + 1) off -= 2; if (off > 0) { tx -= Math.sin(th) * off; ty += Math.cos(th) * off; } }
     // slow for the bends ahead, and to stop at the end
     let turn = 0; for (const d of [30, 60, 95]) { const [, , h2] = at(R, s + d); turn = Math.max(turn, Math.abs(wrap(h2 - th)) * (1 - d / 140)); }
     const corner = turn > .2 ? Math.max(26, SP.road - 70 * Math.min(1, turn / 1.1)) : 1e9, stop = Math.sqrt(2 * 70 * Math.max(0, rem - 2)) + 4;
@@ -214,8 +215,8 @@ export function makeDrive(G, D, F) {
   // a self-driving car that stops getting anywhere: plan again from here; still nothing: on a little way along its route
   function progressWatch(Cr) { const R = Cr.route; if (!R) return; if (R.s > R.best + 6) { R.best = R.s; R.bestT = now(); R.tries = 0; return; } if (Cr.waitFor) { R.bestT = now(); return; }
     if (now() - R.bestT < 2600) return; R.bestT = now();
-    if (R.tries++ < 1) { stats.replans++; const L = Cr.legs[Cr.leg]; const k = Cr.dest?.spot || (L && L[L.length - 1] && [(L[L.length - 1][0] + .5) * TS, (L[L.length - 1][1] + .5) * TS]); if (k) { const p = findPath(field().grid, C(Cr.x), C(Cr.y), C(k[0]), C(k[1]), { cost, limit: 60000 }); if (p) { Cr.legs[Cr.leg] = p; setRoute(); Cr.route.tries = 1; } } return; }
-    stats.hops++; const [x, y, h] = at(R, R.s + 40); Cr.x = x; Cr.y = y; Cr.h = h; Cr.v = Math.min(Cr.v, 20); R.tries = 0; R.best = R.s + 40; snapToRoad(Cr); }
+    if (R.tries++ < 1) { stats.replans++; const L = Cr.legs[Cr.leg]; const k = Cr.dest?.spot || (L && L[L.length - 1] && [(L[L.length - 1][0] + .5) * TS, (L[L.length - 1][1] + .5) * TS]); if (k) { const p = findPath(field().grid, C(Cr.x), C(Cr.y), C(k[0]), C(k[1]), { cost, limit: 60000 }); if (p) { Cr.legs[Cr.leg] = p; setRoute(); Cr.route.tries = 1; } } stats.replanAt = [C(Cr.x), C(Cr.y), Cr.dbg]; return; }
+    stats.hops++; stats.hopAt = [C(Cr.x), C(Cr.y), Cr.dbg]; const [x, y, h] = at(R, R.s + 40); Cr.x = x; Cr.y = y; Cr.h = h; Cr.v = Math.min(Cr.v, 20); R.tries = 0; R.best = R.s + 40; snapToRoad(Cr); }
 
   // ================================================================== the car, a frame
   function carUpdate(dt) {
@@ -236,7 +237,7 @@ export function makeDrive(G, D, F) {
       progressWatch(Cr); }
     // lane assist: ↑ alone (or the stick along the road) keeps to the lane round the bends
     if (!Cr.out && Cr.mode === 'free' && throttle > 0 && !steer && Cr.v > 4) { const ln = lane(Cr.x, Cr.y, Cr.h);
-      if (ln && ln.al > .6) { const [ax, ay, ux, uy] = laneAhead(ln, 22 + Cr.v * .4), off = laneOff(ln.hw), tx = ax - uy * off, ty = ay + ux * off, want = Math.atan2(ty - Cr.y, tx - Cr.x);
+      if (ln && ln.al > .6) { const [ax, ay, ux, uy] = laneAhead(ln, 22 + Cr.v * .4), off = laneOff(ln.hw) + (Cr.dodge || 0) + (ln.hw >= 13 ? Cr.squeeze || 0 : 0), tx = ax - uy * off, ty = ay + ux * off, want = Math.atan2(ty - Cr.y, tx - Cr.x);
         if (desired == null) desired = want; else if (Math.abs(wrap(want - desired)) < .55) desired = want; } }
     // steering: sharper slow, gentler fast; never on the spot
     const sp = Math.abs(Cr.v), agility = clamp(sp / 26, .35, 1) * (1 - .4 * clamp((sp - 55) / 50, 0, 1)), rate = 2.2 * agility, rev = Cr.v < -1 || (throttle < 0 && Cr.v < 3);
@@ -282,13 +283,22 @@ export function makeDrive(G, D, F) {
   // the free road ahead (the way the car is going): people (who step aside), the passers-by, the traffic
   function clearAhead(Cr, dt) { const m = me(), sc = out(), d = Cr.v < -1 ? -1 : 1, fx = Math.cos(Cr.h) * d, fy = Math.sin(Cr.h) * d, rx = -fy, ry = fx, half = CAR_LEN / 2; let free = 1e9; Cr.waitFor = null;
     const rel = (x, y) => { const ax = x - Cr.x, ay = y - Cr.y; return [ax * fx + ay * fy, ax * rx + ay * ry]; };
-    for (const p of G.peopleHere()) { if (p === m || p.aboard || p.pose === 'swim') continue; const [al, lt] = rel(p.x, p.y - 3); if (al < 0 || al > half + 60 || Math.abs(lt) > CAR_WID / 2 + 7) continue; if (room(p.x, p.y - 3) < -4) continue;
+    // people: whoever can steps aside; someone who stays put (chatting in the road, a passer-by), the car steers round if the
+    // road allows (a little to one side, slowly), and only waits if it doesn't
+    let dodge = 0, sq = 0; const peds = [];
+    for (const p of G.peopleHere()) { if (p === m || p.aboard || p.pose === 'swim') continue; const [al, lt] = rel(p.x, p.y - 3); if (al < 0 || al > half + 60 || Math.abs(lt - (Cr.dodge || 0)) > CAR_WID / 2 + 7) continue; if (room(p.x, p.y - 3) < -4) continue;
       const still = p.sitting || ['sit', 'lie', 'sleep'].includes(p.pose) || p.hold; if (!still && !p.playing) { const s = lt >= 0 ? 1 : -1, k = 46 * dt, nx = p.x + rx * s * k, ny = p.y + ry * s * k; if (!D.blocked(sc, nx, ny)) { p.x = nx; p.y = ny; p.face = Math.abs(rx * s) > Math.abs(ry * s) ? (rx * s > 0 ? 'right' : 'left') : (ry * s > 0 ? 'down' : 'up'); } } // they step aside
-      free = Math.min(free, al - half - 5); Cr.waitFor = p; }
-    for (const e of G._crowdNow || []) { if (e.pose === 'swim' || e.pose === 'lie') continue; const [al, lt] = rel(e.x, e.y - 3); if (al > 0 && al < half + 50 && Math.abs(lt) < CAR_WID / 2 + 5 && room(e.x, e.y - 3) > -3) { free = Math.min(free, al - half - 5); Cr.waitFor = e; } }
-    for (const o of WX.vehicles?.() || []) { const [al, lt] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; if (al < 0 || al > 160) continue; if (opp && al < 110 && lt < 0 && lt > -(CAR_WID + (o.wid || 8)) / 2 - 4) Cr.squeeze = now(); // an oncoming car close by: keep over a little
+      peds.push([al, lt, p]); }
+    for (const e of G._crowdNow || []) { if (e.pose === 'swim' || e.pose === 'lie') continue; const [al, lt] = rel(e.x, e.y - 3); if (al > 0 && al < half + 50 && Math.abs(lt - (Cr.dodge || 0)) < CAR_WID / 2 + 6 && room(e.x, e.y - 3) > -3) peds.push([al, lt, e]); }
+    if (d > 0 && !Cr.out) for (const [al, lt] of peds) { const need = lt >= 0 ? lt - (CAR_WID / 2 + 6) : lt + (CAR_WID / 2 + 6); if (Math.abs(need) > Math.abs(dodge) && Math.abs(need) < 22) dodge = need; }
+    if (dodge) { const ok = [half, half + 30, half + 60].every(a => room(Cr.x + fx * a + rx * dodge, Cr.y + fy * a + ry * dodge) >= 4) && !(WX.vehicles?.() || []).some(o => { const [al, lt] = rel(o.x, o.y); return al > -20 && al < 140 && Math.abs(lt - dodge) < (CAR_WID + (o.wid || 8)) / 2 + 1; }); if (!ok) dodge = 0; }
+    Cr.dodgeT = dodge; Cr.dodge = (Cr.dodge || 0) + clamp(dodge - (Cr.dodge || 0), -18 * dt, 18 * dt);
+    for (const [al, lt, p] of peds) { const clearOf = Math.abs(lt - Cr.dodge) > CAR_WID / 2 + 4; if (clearOf) { free = Math.min(free, Math.max(al - half - 5, 0) + 30); continue; } free = Math.min(free, al - half - 5); Cr.waitFor = p; } // steering round: slow, not stopped
+    for (const o of WX.vehicles?.() || []) { const [al, lt] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; if (al < 0 || al > 160) continue;
+      if (o.yieldMe && !(Math.cos(o.h) * fx + Math.sin(o.h) * fy > .8 && Math.abs(lt) < 8)) continue; // it's waiting for you (a junction): go on if (opp && al > -20 && al < 130 && lt < 0) { const need = (CAR_WID + (o.wid || 8)) / 2 + 3 + lt; if (need > 0) { sq = Math.max(sq, Math.min(need, 8)); } } // an oncoming car close by: keep over as far as it takes
       if (Math.abs(lt) > (CAR_WID + (o.wid || 8)) / 2 + (opp ? -2.5 : 1.5)) continue; // (an oncoming car in its own lane is no obstacle)
       const g = al - (CAR_LEN + (o.len || 20)) / 2 - 4; if (g < free) { free = g; Cr.blk = { al: Math.round(al), lt: Math.round(lt), opp, bike: o.bike }; if (g < 40) Cr.waitFor = o; } }
+    Cr.squeezeT = sq; Cr.squeeze = (Cr.squeeze || 0) + clamp(sq - (Cr.squeeze || 0), -10 * dt, 16 * dt);
     return free; }
   function takeWheel() { const Cr = CAR; if (!Cr || Cr.chauffeur) return; Cr.mode = 'free'; Cr.route = null; Cr.legs = null; Cr.dest = null; Cr.busy = false; D.ui?.drivebar?.(true); }
 
@@ -383,7 +393,8 @@ export function makeDrive(G, D, F) {
   function frame(dt) { const m = me(); if (!m) return false; ghostTick(dt); if (pend) pendTick(); if (!CAR) { WX.me = null; return false; } if (ui.blocking()) { m.moving = false; return true; } carUpdate(dt); return true; }
   function hint() { if (!CAR) return undefined; const Cr = CAR; return Cr.chauffeur ? fill(SAY.chauffeurT || '{who} at the wheel', { who: Cr.chauffeur.short }) + ' · E: out' : Cr.mode === 'cruise' ? `To ${Cr.dest?.pl?.label || Cr.dest?.pl?.name || (DR.edges?.[Cr.dest?.edge?.side]?.name ?? 'the edge of the map')}… · E: out` : 'E: out'; }
   // a save from before the car lived in your inventory: the parked cars go (silently)
-  function init() { const s = S(); if (s.cars) delete s.cars; const m = me(); if (m?.aboard === 'car') m.aboard = null; for (const p of Object.values(G.people)) if (p.aboard === 'car') { p.aboard = null; p.hold = false; } }
+  function init() { const s = S(); if (s.cars) delete s.cars; // (the road is read once, when the game is idle, not as you first get in)
+    if (!RF) { const go = () => { try { field(); } catch (e) { console.error(e); } }; if (typeof requestIdleCallback === 'function') setTimeout(() => requestIdleCallback(go, { timeout: 8000 }), 6000); else setTimeout(go, 6000); } const m = me(); if (m?.aboard === 'car') m.aboard = null; for (const p of Object.values(G.people)) if (p.aboard === 'car') { p.aboard = null; p.hold = false; } }
   const cancelPend = () => { if (pend) { pend = null; ui.toast('Never mind', '', { key: 'arrive' }); } };
 
   return { drive, frame, hint, tap, key, trip, items, overlay, sound, init, thing, thingAct, beforeTravel, carHere, getOut, skipArrive, takeWheel, cancelPend,

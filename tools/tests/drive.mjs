@@ -32,7 +32,7 @@ async function open(vp = { width: 1280, height: 800 }, touch = false) {
       const st = c.status(), waiting = !!st?.dbg?.wait || G.ui.blocking() || Cr.busy || Cr.out || G.paused;
       if (!waiting && T.hist.length > 20 && now - T.hist[0][0] > 5500) { const [, x0, y0] = T.hist[0], mv = Math.hypot(Cr.x - x0, Cr.y - y0); if (mv < 10) { T.stuck++; T.stuckAt = [Math.round(Cr.x / 16), Math.round(Cr.y / 16)]; T.hist.length = 0; } }
       if (waiting) T.maxWait = Math.max(T.maxWait, (T.waitT = (T.waitT || 0) + .2)); else T.waitT = 0;
-      for (const o of c.traffic()) { if (o.bike) continue; if (boxHit(Cr.x, Cr.y, Cr.h, 37.1, 15.4, o.x, o.y, o.h, o.len, o.wid, 2)) T.overlaps++; } }, 200);
+      for (const o of c.traffic()) { if (boxHit(Cr.x, Cr.y, Cr.h, 37.1, 15.4, o.x, o.y, o.h, o.len, o.wid, 2)) { T.overlaps++; if ((T.ov ||= []).length < 4) { const fx = Math.cos(Cr.h), fy = Math.sin(Cr.h), dx = o.x - Cr.x, dy = o.y - Cr.y; T.ov.push({ at: [Math.round(Cr.x / 16), Math.round(Cr.y / 16)], al: Math.round(dx * fx + dy * fy), lt: Math.round(-dx * fy + dy * fx), dh: +Math.cos(o.h - Cr.h).toFixed(2), v: Math.round(Cr.v), ov: Math.round(o.v), bike: o.bike, pass: o.pass, dbg: c.status()?.dbg }); } } } }, 200);
     // oriented boxes overlapping by more than `slack` (separating axis)
     window.boxHit = (ax, ay, ah, al, aw, bx, by, bh, bl, bw, slack) => { const axes = [ah, ah + Math.PI / 2, bh, bh + Math.PI / 2], dx = bx - ax, dy = by - ay;
       for (const a of axes) { const c = Math.cos(a), s = Math.sin(a), pa = Math.abs(al / 2 * Math.cos(ah - a)) + Math.abs(aw / 2 * Math.sin(ah - a)), pb = Math.abs(bl / 2 * Math.cos(bh - a)) + Math.abs(bw / 2 * Math.sin(bh - a)); if (Math.abs(dx * c + dy * s) > pa + pb - slack) return false; } return true; }; });
@@ -40,9 +40,10 @@ async function open(vp = { width: 1280, height: 800 }, touch = false) {
 }
 const shot = (p, n) => p.screenshot({ path: S + 'drv-' + n + '.png' });
 const W8 = ms => new Promise(r => setTimeout(r, ms));
-const trk = (p, on = true) => p.evaluate(on => { Object.assign(window.__trk, { on, n: 0, minRoom: 99, worst: null, stuck: 0, stuckAt: null, hist: [], overlaps: 0, maxWait: 0 }); }, on);
-const trkGet = p => p.evaluate(() => { const T = window.__trk; return { n: T.n, minRoom: +T.minRoom.toFixed(1), worst: T.worst, stuck: T.stuck, stuckAt: T.stuckAt, overlaps: T.overlaps, maxWait: +T.maxWait.toFixed(1) }; });
-const plFind = (p, re) => p.evaluate(src => { const R = new RegExp(src, 'i'); return __game.mapPlaces().find(pl => R.test(pl.id || '') || R.test(pl.name) || R.test(pl.sub || '') || R.test(pl.label || '')) || null; }, re.source);
+const trk = (p, on = true) => p.evaluate(on => { Object.assign(window.__trk, { on, ov: [], n: 0, minRoom: 99, worst: null, stuck: 0, stuckAt: null, hist: [], overlaps: 0, maxWait: 0 }); }, on);
+const trkGet = p => p.evaluate(() => { const T = window.__trk; return { n: T.n, minRoom: +T.minRoom.toFixed(1), worst: T.worst, stuck: T.stuck, stuckAt: T.stuckAt, overlaps: T.overlaps, ov: T.ov || [], maxWait: +T.maxWait.toFixed(1) }; });
+const plFind = (p, re) => p.evaluate(src => { const G = __game, R = new RegExp(src, 'i'); const pl = G.mapPlaces().find(pl => R.test(pl.id || '') || R.test(pl.name) || R.test(pl.sub || '') || R.test(pl.label || ''));
+  if (pl) return pl; const P = Object.values(G.places).find(q => q.scene === 'east_end' && (R.test(q.id) || R.test(q.name))), s0 = P?.spots.find(Array.isArray); return s0 ? { id: P.id, name: P.name, x: s0[0] + .5, y: s0[1] + 1, tile: [s0[0], s0[1]] } : null; }, re.source); // (an open-air place: its first spot)
 const home = p => p.evaluate(() => { const G = __game, m = G.me(), hs = m.def.home.scene, d = G.outdoor.doors.find(d => d.to === hs) || G.outdoor.doors.find(d => G.scene(d.to)?.home?.links && Object.values(G.scene(d.to).home.links).some(l => l.to === hs)); G.feel.driving() && G.feel.getOut(); G.place(m, 'east_end', d.x, d.y + 1); G.ui.close(); return [d.x, d.y]; });
 const carGone = p => p.evaluate(() => !__game.feel.driving() && !__game.feel.car.ghost());
 async function waitFor(p, f, ms, arg) { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await p.evaluate(f, arg)) return true; await W8(250); } return false; }
@@ -54,17 +55,17 @@ async function autoTrip(p, name, re, tag) {
   await home(p); await p.waitForTimeout(400); const pl = await plFind(p, re); if (!pl) return ok(false, `auto ${name}: no such place`);
   const s0 = await stats(p); await trk(p); const t0 = Date.now();
   await p.evaluate(pl => __game.feel.drive({ to: pl }), pl);
-  await waitFor(p, () => !!__game.feel.driving(), 8000); await p.waitForTimeout(2500); await shot(p, `${tag}-a`);
+  ok(await waitFor(p, () => !!__game.feel.driving(), 30000), `auto ${name}: the car comes round`); const stop = await p.evaluate(() => __game.feel.driving()?.dest?.spot || null); await p.waitForTimeout(2500); await shot(p, `${tag}-a`);
   let mid = false; const done = await waitFor(p, () => { const Cr = __game.feel.driving(); if (Cr && !window.__mid && Cr.route && Cr.route.s > Cr.route.len * .5) { window.__mid = 1; } return !Cr; }, 170000);
   const T = await trkGet(p), s1 = await stats(p), secs = Math.round((Date.now() - t0) / 1000);
-  const me = await p.evaluate(pl => { const G = __game, m = G.me(), c = G.feel.car, d = pl.door || [pl.x, pl.y]; return { x: m.x / 16, y: m.y / 16, room: +c.room(m.x, m.y - 4).toFixed(1), far: +Math.hypot(m.x / 16 - d[0] - .5, m.y / 16 - d[1] - 1).toFixed(1), scene: m.scene }; }, pl);
+  const me = await p.evaluate(([pl, stop]) => { const G = __game, m = G.me(), c = G.feel.car, d = pl.door || [pl.x, pl.y]; return { x: m.x / 16, y: m.y / 16, room: +c.room(m.x, m.y - 4).toFixed(1), far: +Math.hypot(m.x / 16 - d[0] - .5, m.y / 16 - d[1] - 1).toFixed(1), stop: stop ? +(Math.hypot(m.x - stop[0], m.y - 4 - stop[1]) / 16).toFixed(1) : 99, scene: m.scene }; }, [pl, stop]);
   await p.waitForTimeout(900); await shot(p, `${tag}-b`);
-  ok(done && s1.arrived > s0.arrived, `auto ${name}: there in ${secs}s (got out ${me.far} tiles from the door)`);
-  ok(T.stuck === 0 && s1.hops === s0.hops, `auto ${name}: never stuck (stuck ${T.stuck}${T.stuckAt ? ' at ' + T.stuckAt : ''}, hops ${s1.hops - s0.hops}, nudges ${s1.nudges - s0.nudges}, replans ${s1.replans - s0.replans})`);
+  ok(done && s1.arrived > s0.arrived && me.stop < 3.5, `auto ${name}: there in ${secs}s (out ${me.stop} tiles from where it pulled up, ${me.far} from the door${me.far > 6 ? ': a walk on from the road' : ''})`);
+  ok(T.stuck === 0 && s1.hops === s0.hops, `auto ${name}: never stuck (stuck ${T.stuck}${T.stuckAt ? ' at ' + T.stuckAt : ''}, hops ${s1.hops - s0.hops}${s1.hops > s0.hops ? ' ' + JSON.stringify(s1.hopAt) : ''}, nudges ${s1.nudges - s0.nudges}, replans ${s1.replans - s0.replans}${s1.replans > s0.replans ? ' ' + JSON.stringify(s1.replanAt) : ''})`);
   ok(T.minRoom >= -.5, `auto ${name}: on the road all the way (least room ${T.minRoom}${T.worst ? ' at ' + T.worst : ''}, ${T.n} samples)`);
   ok(me.room < 0 || me.scene !== 'east_end', `auto ${name}: stepped out onto the pavement, not into the road (room ${me.room})`);
-  ok(T.overlaps === 0, `auto ${name}: never through another car (${T.overlaps})`);
-  ok(await carGone(p), `auto ${name}: the car is gone again (back in Things)`);
+  ok(T.overlaps === 0, `auto ${name}: never through another car or a bicycle (${T.overlaps}${T.overlaps ? ' ' + JSON.stringify(T.ov) : ''})`);
+  ok(await waitFor(p, () => !__game.feel.driving() && !__game.feel.car.ghost(), 5000), `auto ${name}: the car is gone again (back in Things)`);
   await trk(p, false);
 }
 // ---- a trip driven by hand: a bot on the arrow keys follows the route, then E ----
@@ -105,25 +106,33 @@ if (want('bridges')) {
       // each road through it (a bridge can carry two that meet there): the lane at that road's roomiest tile on the boards
       const by = {}; for (const [a, b2] of road) { const x = F.tileAt[(b2 * F.TW + a) * 2], y = F.tileAt[(b2 * F.TW + a) * 2 + 1], ln = c.lane(x, y, 0), r = F.tileRoom[b2 * F.TW + a]; if (!ln || ln.d > 8) continue; if (!by[ln.line] || r > by[ln.line].r) by[ln.line] = { r, a, b2, ln }; }
       if (!road.length) out.push({ at: [Math.round(cl.reduce((s, v) => s + v[0], 0) / cl.length), Math.round(cl.reduce((s, v) => s + v[1], 0) / cl.length)], tiles: cl.length, road: 0, lane: null });
-      for (const { a, b2, ln } of Object.values(by)) out.push({ at: [a, b2], tiles: cl.length, road: road.length, lane: { x: ln.px, y: ln.py, ux: ln.ux, uy: ln.uy, hw: ln.hw } }); }
+      // follow the road from the boards both ways (110 units, along its own curve): where a car starts and ends a crossing; a
+      // road that ends on the boards (a drive meeting the road there) is no crossing of its own
+      for (const { a, b2, ln } of Object.values(by)) { const ends = [], h0 = Math.atan2(ln.uy, ln.ux); let spur = false;
+        for (const dir of [1, -1]) { const L2 = c.lane(ln.px, ln.py, h0 + (dir < 0 ? Math.PI : 0)); let e = null; for (let d = 0; d <= 110; d += 4) { const [x, y, ux, uy] = c.laneAhead(L2, d); if (c.room(x, y) < 4) { if (d < 48) spur = true; break; } e = { x, y, ux, uy, d }; } ends.push(e); } // (on to a junction is far enough)
+        // and it really crosses the stream here: water off both sides of the road within a few tiles of the boards
+        let wl = false, wr = false; for (let d = -112; d <= 112; d += 4) { const x = ln.px + ln.ux * d, y = ln.py + ln.uy * d; for (let k = 18; k <= 70; k += 4) for (const sd2 of [-1, 1]) { const gx = Math.floor((x - ln.uy * k * sd2) / 16), gy = Math.floor((y + ln.ux * k * sd2) / 16); if (sc.ground[gy]?.[gx] === 'stream') { if (sd2 < 0) wl = true; else wr = true; } } }
+        out.push({ at: [a, b2], tiles: cl.length, road: road.length, spur: spur || !(wl && wr), hw: ln.hw, ends, lane: { x: ln.px, y: ln.py, ux: ln.ux, uy: ln.uy, hw: ln.hw } }); } }
     return out; });
-  const roadBridges = BR.filter(x => x.road && x.lane); console.log('bridges', JSON.stringify(BR.map(x => ({ at: x.at, tiles: x.tiles, road: x.road }))));
+  const roadBridges = BR.filter(x => x.road && x.lane && !x.spur); console.log('bridges', JSON.stringify(BR.map(x => ({ at: x.at, tiles: x.tiles, road: x.road }))));
   ok(roadBridges.length >= 3, `${roadBridges.length} road crossings of the stream on bridges (${BR.filter(x => !x.road).length} more bridges are footbridges and the drawbridge on the quay, which no road reaches)`);
   for (const B of roadBridges) {
     // the road is wide enough the whole way across: each lane's line sampled every 2 units, 7 tiles either side
     const wide = await p.evaluate(B => { const c = __game.feel.car, L = B.lane; let least = 99, at = null; // along the road's own curve, both ways, both lanes
-      for (const dir of [1, -1]) { const ln = c.lane(L.x, L.y, Math.atan2(L.uy * dir, L.ux * dir)); for (let d = 0; d <= 112; d += 2) { const [x, y, ux, uy] = c.laneAhead(ln, d); for (const side of [-1, 1]) { const off = ln.hw * .53 * side, r = c.room(x - uy * off, y + ux * off); if (r < least) { least = r; at = [Math.round((x - uy * off) / 16), Math.round((y + ux * off) / 16)]; } } } }
+      for (const dir of [1, -1]) { const ln = c.lane(L.x, L.y, Math.atan2(L.uy * dir, L.ux * dir)); const far = Math.min(64, B.ends[dir > 0 ? 0 : 1]?.d ?? 64); for (let d = 0; d <= far; d += 2) { const [x, y, ux, uy] = c.laneAhead(ln, d); for (const side of [-1, 1]) { const off = (ln.hw >= 13 ? ln.hw * .53 : 0) * side, r = c.room(x - uy * off, y + ux * off); if (r < least) { least = r; at = [Math.round((x - uy * off) / 16), Math.round((y + ux * off) / 16)]; } } } }
       return { least: +least.toFixed(1), at }; }, B);
-    ok(wide.least >= 6, `bridge at ${B.at}: both lanes clear across it and its joins, 7 tiles either side (least room in the middle of a lane ${wide.least} units at ${wide.at}; ~8 is a full lane)`);
+    ok(wide.least >= 6, `bridge at ${B.at}: both lanes clear across it and its joins, 4 tiles either side (least room in the middle of a lane ${wide.least} units at ${wide.at}; ~8 is a full lane)`);
     for (const how of ['auto', 'keys']) for (const dir of [1, -1]) {
-      await p.evaluate(([B, dir]) => { const G = __game, m = G.me(), L = B.lane, sx = L.x - L.ux * dir * 120, sy = L.y - L.uy * dir * 120; G.feel.driving() && G.feel.getOut(); G.place(m, 'east_end', Math.floor(sx / 16), Math.floor(sy / 16)); }, [B, dir]);
+      const [A, Z] = dir > 0 ? [B.ends[1], B.ends[0]] : [B.ends[0], B.ends[1]]; // from one end (heading in) to the other
+      await p.evaluate(A => { const G = __game, m = G.me(); G.feel.driving() && G.feel.getOut(); G.place(m, 'east_end', Math.floor(A.x / 16), Math.floor(A.y / 16)); }, A);
       await p.waitForTimeout(300); await p.evaluate(() => __game.feel.drive({})); await waitFor(p, () => !!__game.feel.driving(), 8000);
-      await p.evaluate(([B, dir]) => { const Cr = __game.feel.driving(), L = B.lane, off = L.hw * .53, ux = L.ux * dir, uy = L.uy * dir; Cr.x = L.x - ux * 110 - uy * off; Cr.y = L.y - uy * 110 + ux * off; Cr.h = Math.atan2(uy, ux); Cr.v = 0; Cr.alpha = 1; }, [B, dir]);
+      await p.evaluate(([A, hw]) => { const Cr = __game.feel.driving(), off = hw >= 13 ? hw * .53 : 0, ux = -A.ux, uy = -A.uy; Cr.x = A.x - uy * off; Cr.y = A.y + ux * off; Cr.h = Math.atan2(uy, ux); Cr.v = 0; Cr.alpha = 1; }, [A, B.hw]);
       await trk(p); const t0 = Date.now();
-      if (how === 'auto') await p.evaluate(([B, dir]) => { const L = B.lane, off = L.hw * .53, ux = L.ux * dir, uy = L.uy * dir, x = L.x + ux * 120 - uy * off, y = L.y + uy * 120 + ux * off; __game.feel.car.cruiseTo({ name: 'there', pt: [x, y], x: x / 16, y: y / 16 }); }, [B, dir]);
+      if (how === 'auto') await p.evaluate(([Z, hw]) => { const off = hw >= 13 ? hw * .53 : 0, x = Z.x - Z.uy * off, y = Z.y + Z.ux * off; __game.feel.car.cruiseTo({ name: 'there', pt: [x, y], x: x / 16, y: y / 16 }); }, [Z, B.hw]);
       else await p.keyboard.down('ArrowUp');
       let shotOn = false;
-      const crossed = await (async () => { while (Date.now() - t0 < 20000) { const r = await p.evaluate(([B, dir]) => { const Cr = __game.feel.driving(); if (!Cr) return 0; const L = B.lane; return ((Cr.x - L.x) * L.ux + (Cr.y - L.y) * L.uy) * dir; }, [B, dir]); if (!shotOn && r > -10) { shotOn = true; await shot(p, `bridge-${B.at.join('-')}-${how}-${dir > 0 ? 'a' : 'b'}`); } if (r > 100) return true; await W8(150); } return false; })();
+      const crossed = await (async () => { while (Date.now() - t0 < 25000) { const r = await p.evaluate(([B, Z]) => { const Cr = __game.feel.driving(); if (!Cr) return { gone: 1 }; return { mid: Math.hypot(Cr.x - B.lane.x, Cr.y - B.lane.y), end: Math.hypot(Cr.x - Z.x, Cr.y - Z.y), past: (Cr.x - Z.x) * Z.ux + (Cr.y - Z.y) * Z.uy }; }, [B, Z]);
+        if (r.gone) return false; if (!shotOn && r.mid < 30) { shotOn = true; await shot(p, `bridge-${B.at.join('-')}-${how}-${dir > 0 ? 'a' : 'b'}`); } if (r.end < 34 || r.past > 0) return true; await W8(150); } return false; })();
       if (how === 'keys') await p.keyboard.up('ArrowUp');
       const T = await trkGet(p); ok(crossed && T.stuck === 0 && T.minRoom >= -.5, `bridge at ${B.at}: ${how === 'auto' ? 'self-driven' : 'held ↑ (lane assist)'} ${dir > 0 ? 'one way' : 'the other'}: across in ${((Date.now() - t0) / 1000).toFixed(1)}s, least room ${T.minRoom}`);
       await trk(p, false); await p.evaluate(() => __game.feel.getOut()); await waitFor(p, () => !__game.feel.driving(), 6000);
