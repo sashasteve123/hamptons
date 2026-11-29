@@ -1,5 +1,6 @@
 // The game: one world pack running on the shared engine. Moving, doors, using things, the clock,
 // drinking and mornings after, money, plans and invitations, playing as anyone, saving.
+import { peopleSun } from './render/shade.js'; // SHADE
 import { TS, clamp, pick, fill, hash, strHash, dist, chance } from './core/util.js';
 import { ACTS, DECOR, NAMES } from './render/furniture.js';
 import { livedIn, thingsAt, CANDLE_TIPS } from './render/furniture.js'; import { paintFurniture } from './world/scene.js'; // COZY
@@ -873,7 +874,8 @@ export async function startGame(world, mount) {
       const sc = scenes[me.scene];
       target = !ui.blocking() && !me.moving ? nearest(me) : null; ui.hint(target ? useLabel(target, me) : null);
       { const h = clock.hour(), dk = clock.darkness(), u = (h - 6) / 14; // the sun: shadows lie the way the buildings' do, longest early and late
-        G.sun = sc.outdoor && u > 0 && u < 1 && dk < .4 ? { ang: .3 + (u - .5) * .5, len: 14 + 34 * (1 - Math.sin(u * Math.PI)), a: Math.min(1, (1 - dk / .4)) * Math.min(1, Math.sin(u * Math.PI) * 4) * (['clear', 'heat', 'wind'].includes(state.weather) ? 1 : .25) } : null; }
+        const ps = sc.outdoor ? peopleSun(h, clock.season(), dk, state.weather) : null; /* SHADE: the same sun as the shadows on the ground (render/shade.js) */
+        G.sun = ps !== undefined ? ps : sc.outdoor && u > 0 && u < 1 && dk < .4 ? { ang: .3 + (u - .5) * .5, len: 14 + 34 * (1 - Math.sin(u * Math.PI)), a: Math.min(1, (1 - dk / .4)) * Math.min(1, Math.sin(u * Math.PI) * 4) * (['clear', 'heat', 'wind'].includes(state.weather) ? 1 : .25) } : null; }
       if ((frame.face = (frame.face || 0) + dt) > .6) { frame.face = 0; turnToTalk(G.peopleHere()); comeOver(frame.cv = (frame.cv || 0) + .6); slowDance(G.peopleHere()); }
       const here = G.peopleHere(), crowd = extras.here(sc, dt, clock, state.weather === 'storm' ? 'rain' : state.weather, here); // WILD: a storm empties the beach like rain
       if (sc.outdoor) footprints(sc, here.concat(crowd)); G._crowdCount = crowd.length;

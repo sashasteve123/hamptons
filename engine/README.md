@@ -1648,3 +1648,45 @@ Joins through hooks (`decide` 14 and 6, `tick`, `draw` 6, `act` 9, `hint` 8, `mo
 - Saved: `state.days = { sent, did, nails, trip, ev, won, pend, last }` (bounded). Rigs and runs aren't saved. `G.days.debug` for
   tests; play-test `node tools/tests/days.mjs [port] [outDir]` (screenshots `d-*`, desktop and a phone).
 <!-- ==== /DAYS ==== -->
+
+<!-- ==== LOOK ==== -->
+## Realism: one sun, materials, things that touch the ground (`render/shade.js`, `render/material.js`; the LOOK pass)
+
+Everything here is baked into cached pictures (sprites, ground chunks, the ground layer), so it costs (almost) nothing a
+frame; `globalThis.__lookOff = true` (or `{ shadows, materials, foliage, people, ao, air }`) turns it, or a part, off for
+A/B pictures and measurements (baked parts need a fresh scene, `G.setSeason(se)`, to repaint).
+- **The sun's shadows outdoors** (`shade.js`): `sunAt(hour, season, darkness, wx)` gives the direction shadows fall (the
+  sun from the east in the morning: they lean left; high at noon: short, a little down and right, as the painted light has
+  always come from the upper left; from the west in the evening: long to the right, longest in the golden hour), the length
+  per unit of height (from the sun's elevation by season, capped at 2.7) and the strength (fading at sunrise and sunset,
+  under cloud, fog and rain), in 64 steps a day. Props cast their own silhouette: the sprite made opaque and softened once
+  (`silhouette`, 1 px a unit, a tree's dappled with holes of sun) and sheared along the sun, so a lamp post throws a line, an
+  umbrella a disc, a tree its crown; a prop whose picture is mostly depth (a lounger, a car seen from above) is shortened
+  (`CAST_K`). Buildings, hedges, fences and walls cast their footprint pushed up to their height (a prism's hull); curved
+  runs (`scene.js` gives each piece its `pts`) cast quads along them, fences only their rails. The shadows are drawn per
+  ground chunk into a small picture as one opaque union (no darker overlaps) and laid into the view's ground layer at the
+  sun's strength (`.36`, a cool violet); the layer's key carries the step and strength, so a frame costs nothing. A new
+  step's chunks are built ~1-2 ms a frame and swapped in when all in view are ready; the ring just off screen is built
+  ahead (`SH.warm`). While an outdoor prop is painted, `paint.js shadow()` draws only its contact shade (`SHADOWS.cast`);
+  buildings and runs drop their old fixed down-right shadows, and the ground's canopy shade (`ground.js canopyShade`) is
+  the soft shade right under the crown. People's shadows (`G.sun`, game.js) follow the same sun (`peopleSun`).
+- **Grounded**: people stand in a soft pool with a dark core under the feet (`footShadow`, one small picture); furniture
+  gets a tight occlusion line where it meets the floor and a little at its sides (view.js `contactShadow`, in the ground layer).
+- **Materials** (`material.js`): small seamless tiles at the sprites' resolution (weave, linen, wood grain, wool pile, fine
+  grain) laid inside the current path (`inside(g, kind, colour, box)`, stronger on darker colours), `sheen` (varnish: a
+  soft band of reflected light) and `creases` (soft folds in cloth). Hooked into furniture.js `box` (every block: grain and
+  sheen), `cushion` (weave, and the cushion rounding away underneath), the dining and coffee tables, `rug` (pile, a fringe)
+  and `bed` (linen, creases). Floors and outdoor grounds in `ground.js pixel` (`MATS`): knots, pores, board ends and wax on
+  wood; bevelled tiles and grout; handmade terracotta; carpet pile; slab joints on the checker; aggregate and hairline cracks
+  in the road; pebbles in gravel; weathered boardwalk planks; brick by brick; limestone terraces. Roofs: `buildings.js
+  shakes2` (cedar shakes each their own width and tone, grain, keyways, the butt's light and shadow, silvered drifts, moss
+  and lichen in clumps toward the eaves); walls weather (drifts, the damp splash line). Cars: a clear coat.
+- **Foliage** (`props.js canopy`, `drawHedge`, `runs.js`): crowns as clumps of leaves, back to front, each lit on the sun's
+  side and shaded where it sits on the one below, lobed outlines, dark gaps, glints; hedges with leaves, pockets and a
+  rounded lit top.
+- **People** (`dress.js`): a soft shade under the chin down the neck (the neck logic in restyle.js is untouched).
+- **Air** (view.js `haze`, inside the existing small picture: free): aerial perspective by day (the top of the frame a breath
+  cooler and paler, less in the golden hour), and warm bounce light from the windows' side in rooms.
+- Pictures: `PORT=… node tools/tests/look.mjs [outDir] [tag] [names]` (rooms, the outdoors, close-ups at deviceScaleFactor 2,
+  the cast walking and seated, portraits); works on an old build for the "before" set.
+<!-- ==== /LOOK ==== -->

@@ -3,7 +3,8 @@
 // so anyone walking behind a house is hidden by it. Everything is driven by data:
 // { style, w, d, storeys, wall, trim, roof, roofType, door, porch, dormers, chimneys, gables, ... }
 import { TS, hash, shade, mix, rgba, clamp } from '../core/util.js';
-import { rrect, ell, fillEll, vgradFill, hgradFill, radial, courses } from './paint.js';
+import { rrect, ell, fillEll, vgradFill, hgradFill, radial, courses, LOOK } from './paint.js';
+import { fbm } from './ground.js'; // LOOK: weathering in drifts
 
 export const STYLES = {
   shingle: { wall: '#a8a49c', trim: '#f7f3ea', roof: '#6c6a6c', roofType: 'gable', siding: 'shingle', storeys: 2, porch: true },
@@ -43,8 +44,10 @@ export function drawBuilding(g, b, se) {
   const glows = [];
   const snow = se === 'winter';
   // ---- ground shadow, cast down and right ----
-  g.fillStyle = 'rgba(46,34,56,.26)'; g.beginPath(); g.moveTo(W, -D * .2); g.lineTo(W + 14, -D * .2 + 8); g.lineTo(W + 14, 9); g.lineTo(6, 9); g.lineTo(0, 0); g.lineTo(W, 0); g.fill();
-  g.fillStyle = 'rgba(46,34,56,.18)'; g.fillRect(0, 0, W + 10, 5);
+  const castSun = LOOK.on && !LOOK.off('shadows'); // SHADE: the sun's shadow is cast by render/shade.js; here only the contact shade at the foot
+  if (!castSun) { g.fillStyle = 'rgba(46,34,56,.26)'; g.beginPath(); g.moveTo(W, -D * .2); g.lineTo(W + 14, -D * .2 + 8); g.lineTo(W + 14, 9); g.lineTo(6, 9); g.lineTo(0, 0); g.lineTo(W, 0); g.fill();
+    g.fillStyle = 'rgba(46,34,56,.18)'; g.fillRect(0, 0, W + 10, 5); }
+  else { g.fillStyle = vgradFill(g, 0, 4, 'rgba(46,34,56,.3)', 'rgba(46,34,56,0)'); g.fillRect(-1, 0, W + 2, 4); }
 
   const eave = -wallH;
   // ---- roof (drawn first; the wall covers its lower edge) ----
@@ -116,11 +119,15 @@ function wallFace(g, st, x, y, w, h, se) {
   else if (st.siding === 'brick') { courses(g, x, y, w, h, base, 2, { tile: 4.4, jitter: .14, line: '#d8c8b8', seed: 9 }); }
   else if (st.siding === 'chrome') { g.fillStyle = vgradFill(g, y, y + h, '#fafafa', '#b8bcc4'); g.fillRect(x, y, w, h); for (let k = 0; k < h; k += 2.4) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x, y + k, w, .5); } g.fillStyle = st.trim; g.fillRect(x, y + h * .58, w, 2.4); }
   else { g.fillStyle = vgradFill(g, y, y + h, shade(base, 1.04), shade(base, .9)); g.fillRect(x, y, w, h); for (let i = 0; i < w * h / 20; i++) { g.fillStyle = rgba(shade(base, .9), .3); g.fillRect(x + hash(i, 1, 4) * w, y + hash(i, 2, 4) * h, 1, 1); } }
+  if (LOOK.on && !LOOK.off('materials') && st.siding !== 'glass' && st.siding !== 'chrome') { // LOOK: weather on the walls: drifts of silvering and damp (shingles and boards), the splash line darker at the foot
+    if (st.siding === 'shingle' || st.siding === 'boards' || st.siding === 'brick') for (let i = 0; i < w * h / 90; i++) { const px = x + hash(i, 11, 5) * w, py = y + hash(i, 12, 5) * h, n = fbm(px / 18, py / 12, 51); if (n < .56) continue; g.fillStyle = rgba(n > .66 ? shade(base, .78) : mix(base, '#c8c4bc', .6), .16); g.beginPath(); g.ellipse(px, py, 3 + n * 5, 1.4 + n * 2, 0, 0, 7); g.fill(); }
+    g.fillStyle = vgradFill(g, y + h - 6, y + h, 'rgba(40,30,30,0)', 'rgba(40,30,30,.16)'); g.fillRect(x, y + h - 6, w, 6); }
 }
 
 function drawRoof(g, st, W, D, eave, roofH, snow, glows) {
   const R0 = st.roof, ov = 4;
   const shinRoof = (x, y, w, h, c, compress = 1) => {
+    if (LOOK.on && !LOOK.off('materials')) return shakes2(g, x, y, w, h, c, 2.8 * compress, st.roofWarm ?? .32, (st.seed || 0) + Math.round(W + D)); // LOOK
     shakes(g, x, y, w, h, c, 2.8 * compress, st.roofWarm ?? .32);
     // weathering: long streaks of silver and warm brown, lichen and moss toward the eaves
     for (let i = 0; i < w / 5; i++) { const sx = x + hash(i, 3, 41) * w, sw = 2 + hash(i, 4, 41) * 6; g.fillStyle = rgba(hash(i, 5, 41) > .5 ? shade(c, 1.18) : shade(c, .86), .22); g.fillRect(sx, y, sw, h); }
@@ -175,6 +182,31 @@ function drawRoof(g, st, W, D, eave, roofH, snow, glows) {
 }
 // Cedar shakes, the Hamptons roof: courses of split shingles, each its own width and its own weathering,
 // silver mixed with honey-brown (warm: how much brown), a dark shadow under every course, the odd new shake.
+// ==== LOOK ==== cedar shakes as they really lie: staggered rows of split shakes, each its own width and tone (fresh honey
+// cedar to silver), a grain down each, dark keyways between them, the butt of each row catching the light and throwing a
+// soft shadow on the row below; weathering in broad drifts (silvered where the sun and salt hit, darker where it's damp),
+// moss and lichen gathering toward the eaves in clumps, never evenly
+function shakes2(g, x, y, w, h, c, rowH, warm, seed) {
+  const cedar = '#8a6a4e', silver = '#b4b0a8';
+  g.fillStyle = shade(c, .55); g.fillRect(x, y, w, h); const grain = [], butt = [];
+  for (let r = 0, yy = y; yy < y + h; r++, yy += rowH) {
+    let xx = x - hash(r, 2, 77 + seed) * 4;
+    while (xx < x + w) { const sw = 1.8 + hash(Math.round(xx * 3), r, 78) * 3.6, v = hash(Math.round(xx * 3), r, 79), k = hash(Math.round(xx * 3), r, 80);
+      const drift = fbm((xx - x) / 34, (yy - y) / 22, 41 + seed), age = clamp((drift - .35) * 2.2, 0, 1); // silvered drifts
+      let col = mix(c, cedar, warm * (.25 + v * .9)); col = mix(col, silver, age * .5); col = shade(col, .8 + k * .32 - (1 - (yy - y) / h) * .04);
+      if (k > .985) col = mix(c, '#c8a070', .6); if (k < .015) col = shade(c, .6);
+      const x0 = Math.max(x, xx + .25), ww = Math.min(sw - .45, x + w - xx - .25);
+      if (ww > 0) { g.fillStyle = col; g.fillRect(x0, yy, ww, rowH - .35);
+        grain.push(x0 + ww * (.3 + v * .4), yy + .3, .22, rowH - .9); butt.push(x0, yy + rowH - .75, ww, .4); } // the grain; the butt catching the light (drawn a row at a time)
+      xx += sw; }
+    for (const [L, c] of [[grain, 'rgba(30,20,20,.16)'], [butt, 'rgba(255,246,228,.2)']]) { g.fillStyle = c; g.beginPath(); for (let k = 0; k < L.length; k += 4) g.rect(L[k], L[k + 1], L[k + 2], L[k + 3]); g.fill(); L.length = 0; }
+    g.fillStyle = vgradFill(g, yy, yy + rowH * .55, 'rgba(24,14,22,.42)', 'rgba(24,14,22,0)'); g.fillRect(x, yy, w, rowH * .55); // the shadow of the row above
+  }
+  // moss and lichen: clumps toward the eaves and on the shady side, a few pale lichen rosettes
+  for (let i = 0; i < w * h / 26; i++) { const mx = x + hash(i, 6, 41 + seed) * w, my = y + h * (.35 + hash(i, 7, 41) * .65), n = fbm(mx / 9, my / 7, 47 + seed); if (n < .58) continue;
+    fillEll(g, mx, my, .7 + (n - .58) * 6, .5 + (n - .58) * 3, rgba(['#6e7e44', '#8a9450', '#5e6e3a'][i % 3], .3 + (n - .58) * .9)); }
+  for (let i = 0; i < w * h / 120; i++) { const lx = x + hash(i, 8, 43 + seed) * w, ly = y + hash(i, 9, 43) * h; fillEll(g, lx, ly, .5, .4, 'rgba(214,214,168,.45)'); }
+}
 function shakes(g, x, y, w, h, c, rowH, warm) {
   const cedar = '#8a6a4e'; g.fillStyle = shade(c, .7); g.fillRect(x, y, w, h);
   for (let r = 0, yy = y; yy < y + h; r++, yy += rowH) {
