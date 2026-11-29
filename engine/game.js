@@ -873,7 +873,8 @@ export async function startGame(world, mount) {
         view.draw(G.outdoor, { x: (world.map.spots?.title || [118, 74])[0] * TS, y: (world.map.spots?.title || [118, 74])[1] * TS }, /* MAP: the map's own view */ [], { season: clock.season(), darkness: clock.darkness(), grade: clock.grade(), hour: clock.hour(), weather: 'clear', drunk: 0, hangover: 0, day: clock.day(), bloom: true, golden: clock.golden() }, t);
         if ((frame.snd = (frame.snd || 0) + dt) > .25) { frame.snd = 0; sound.update(hooks.filter('sound', { title: true, outdoor: true, sceneId: world.map.id, place: '', hour: clock.hour(), darkness: clock.darkness(), season: clock.season(), weather: 'clear', nearWater: 0 })); }
         requestAnimationFrame(frame); return; }
-      if (!G.paused) { tick(dt); journeyStep(); moveMe(dt); drama.tick(dt); hooks.emit('tick', dt); } // HOOKS: everyone else's tick, in the order they joined
+      const sdt = dt * (G.speed || 1); // SPEED: the play speed (the ▶ button): everything runs faster, as in the Sims
+      if (!G.paused) { tick(sdt); journeyStep(); moveMe(sdt); drama.tick(sdt); hooks.emit('tick', sdt); } // HOOKS: everyone else's tick, in the order they joined
       const sc = scenes[me.scene];
       target = !ui.blocking() && !me.moving ? nearest(me) : null; ui.hint(target ? useLabel(target, me) : null);
       { const h = clock.hour(), dk = clock.darkness(), u = (h - 6) / 14; // the sun: shadows lie the way the buildings' do, longest early and late

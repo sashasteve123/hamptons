@@ -220,8 +220,17 @@ export function makeCheats(G, ui) {
     const pl = G.places[place], act = place === 'home' ? 'sit' : place.startsWith('visit:') ? 'chat' : pl?.swim ? 'swim' : 'stroll';
     if (G.wants?.force) G.wants.force(p, place, act, mins, { kind: 'pastime' }); else { p.goalKey = null; G.life?.decide?.(p, true); }
     const g = p.goal; if (now && g && G.scene(g.scene)) { p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose || 'stand'; p.face = g.face || p.face; p.path = null; p.route = null; p.moving = false; if (p.scene === m.scene) G.unstick?.(p, true); } }
-  function withYou(p, f, r, flag) { const m = me(); for (const [a, b] of [[p.id, m.id], [m.id, p.id]]) { const R = G.social.rel(a, b); R.met = 1; if (f != null) R.f = f;
-      if (r != null) { R.r = r; R.lovers = flag === 'lovers' || flag === 'engaged' ? 1 : 0; R.dating = flag === 'dating' || flag === 'lovers' || flag === 'engaged' ? 1 : 0; R.engaged = flag === 'engaged' ? 1 : 0; if (r >= 55) R.kissed = 1; } } }
+  // how p stands with you, set for real: the feelings both ways, and the history the stages are read from (FRIENDS: shared
+  // things and best friends; ROMANCE: dates and where the arc is), so the label in People says what the cheat said
+  function withYou(p, f, r, flag) { const m = me(), key = p.id < m.id ? p.id + '|' + m.id : m.id + '|' + p.id;
+    for (const [a, b] of [[p.id, m.id], [m.id, p.id]]) { const R = G.social.rel(a, b); R.met = 1; if (f != null) R.f = f;
+      if (r != null) { R.r = r; R.lovers = flag === 'lovers' || flag === 'engaged' ? 1 : 0; R.dating = flag === 'dating' || flag === 'lovers' || flag === 'engaged' ? 1 : 0; R.engaged = flag === 'engaged' ? 1 : 0; R.kissed = r >= 55 ? 1 : 0; } }
+    if (f != null) { const FS = (G.state.friends ||= {}), A = ((FS.arc ||= {})[key] ||= { n: 0, k: {}, jokes: [] }); A.hurt = null; A.ended = 0;
+      if (f >= 85) { A.best = A.best > 0 ? A.best : clock.dayIndex() + 1; A.n = Math.max(A.n || 0, 6); A.k = { ...A.k, summer: 1, years: 1, secrets: 1, night: 1 }; }
+      else { A.best = 0; A.n = f >= 60 ? Math.max(A.n || 0, 3) : Math.min(A.n || 0, f >= 30 ? 1 : 0); } }
+    if (r != null) { const RS = (G.state.romance ||= {}), A = ((RS.arc ||= {})[key] ||= { d: 0, g: 0 });
+      if (r <= 0) { A.d = 0; A.g = 0; A.st = 0; } else if (r < 50) { A.g = 0; A.st = 1; } else if (!flag) { A.d = Math.max(A.d || 0, 2); A.g = Math.max(A.g || 0, 2); A.st = 3; } else { A.d = Math.max(A.d || 0, 3); A.g = Math.max(A.g || 0, 3); A.st = 5; } }
+  }
   const fk = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
   // how any two people stand, both ways (G.social.rel) and the flags other people's lives use (sim/lives.js)
   function pair(kind, a, b) {
@@ -247,6 +256,10 @@ export function makeCheats(G, ui) {
   function worldTab(pane) {
     const t = section('Time', `${G.clock.weekdayName?.() || ''} ${G.clock.clockStr?.() || ''}`.trim());
     t.appendChild(chips([['+1 hour', () => G.skip(60)], ['+6 hours', () => G.skip(360)], ['Tomorrow', () => G.skip(1440)], ['Morning (8am)', () => G.jumpTo(8)], ['Noon', () => G.jumpTo(12)], ['Golden hour', () => G.jumpTo(19)], ['Midnight', () => G.jumpTo(24)]].map(([l, f]) => btn(l, () => { f(); t.querySelector('.cht-sub').textContent = `${G.clock.weekdayName?.() || ''} ${G.clock.clockStr?.() || ''}`; done(l, ''); }))));
+    // time relativity (the Sims 3 name): how long a whole day lasts, in real minutes (Settings has the same choice)
+    const tr = section('Time relativity', 'How long a whole day lasts, in real minutes. Longer days, more time for everything.');
+    tr.appendChild(chips([20, 30, 45, 60, 90, 120].map(m => { const b = btn(m + ' min', () => { G.state.settings.dayMinutes = m; G.saveNow?.(); done('A day', 'now lasts ' + m + ' minutes.'); render(pane); }); if ((G.state.settings.dayMinutes || 30) === m) b.classList.add('on'); return b; })));
+    tr.appendChild(chips([['Normal speed', 1], ['Faster', 2], ['Fastest', 3]].map(([l, s]) => { const b = btn(l, () => { ui.cycleSpeed?.(s); render(pane); }); if ((G.speed || 1) === s) b.classList.add('on'); return b; }))); tr.lastChild.style.marginTop = '6px';
     const se = section('Season', G.state.seasonOverride ? `Held at ${G.state.seasonOverride}.` : `As the calendar says: ${clock.season()}.`);
     se.appendChild(chips(['spring', 'summer', 'autumn', 'winter', null].map(s => { const b = btn(s ? cap(s) : 'As the calendar says', () => { G.setSeason(s); done('Season', s ? cap(s) : 'as the calendar says'); render(pane); }); if ((G.state.seasonOverride || null) === s) b.classList.add('on'); return b; })));
     const wx = section('Weather', `Now: ${G.state.weather}. It holds for the rest of the day.`);
@@ -257,7 +270,7 @@ export function makeCheats(G, ui) {
     go.appendChild(el('h4', '', 'A place on the map')); go.appendChild(chips(s1, btn('Go', () => { const p = mp[+s1.value]; if (!p) return; ui.close(); G.travelTo(p, true); }, 'chip go')));
     const ids = sceneIds(), s2 = select(ids.map(id => [id, sceneLabel(id)]).sort((a, b) => a[1].localeCompare(b[1])), G.here(), 'Any room');
     go.appendChild(el('h4', '', 'Any room, any house')); go.appendChild(chips(s2, btn('Go', () => goScene(s2.value), 'chip go')));
-    pane.append(t, se, wx, go);
+    pane.append(t, tr, se, wx, go);
   }
   function goScene(id, near) { const sc = G.scene(id), m = me(); if (!sc) return; ui.close(); const e = (G.edges?.[id] || [])[0], s0 = Object.values(sc.spots || {}).find(Array.isArray);
     let t = near || e?.arrive || e?.tile || s0 || [Math.floor(sc.w / 2), Math.floor(sc.h / 2)]; if (!near && e?.tile && !e.arrive) t = [e.tile[0], e.tile[1] - 1]; const [x, y] = freeNear(id, t[0], t[1]); G.place(m, id, x, y); G.unstick?.(m, true); }

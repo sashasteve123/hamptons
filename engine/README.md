@@ -1749,3 +1749,17 @@ All optional and gentle; nothing locked for long, skill (foraging, fishing, maki
   covered gardens, compost and storms, seed saved from veg), props.js and furniture.js (the nature pieces registered).
 - Saved as `state.nature` (see the header of sim/nature.js). Play-test: `node tools/tests/nature.mjs [port] [outDir]`.
 <!-- ==== /NATURE ==== -->
+
+
+## Ending things kindly, a truce, and time (social.js FRIENDS ONLY; ui.js SPEED; cheats)
+- **Let's just be friends** (Romance…, whenever there's romance either way): both romances fall to 8 and can't grow again for
+  `lines.justFriends.days` (30) days (`R.fz`, held in `bump`); the friendship stays (a small sting if they cared a lot, never
+  below 15 when it was above). They answer by how much they cared: `relieved` | `gracious` | `hurt` (a character's
+  `voice.justFriends` first). **End it…** when together: "Stay friends: end it kindly" (the same, with a gentle rumour) or the
+  clean break (doBreak, as before).
+- **Call a truce** (Quarrel…, with a rival or a falling-out): the rivalry ends without an apology (both at least 8, feud flags
+  cleared); a very bitter rival (below -70) says not yet.
+- **Play speed**: the ▶ button next to pause (or the Cheats' Time relativity row) runs everything 1×, 2× or 3× (`G.speed`).
+  **Time relativity**: how long a day lasts (20 to 120 real minutes; Settings or Cheats → World).
+- **Cheats → People → with you** now set the history the stages are read from (FRIENDS shared things and best friends; ROMANCE
+  dates and the arc), so the label says what the cheat said; a friend with a crush reads "close friends · a crush".
