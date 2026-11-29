@@ -70,12 +70,13 @@ export default {
       for: ['sleep'], season: 'summer',
       layers: [{ k: 'dress', cut: 'nightgown', c: '#dfe8f0', ruffle: 1, texture: 'eyelet' }, { k: 'shoes', type: 'barefoot' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'barn_studio', 'train'], [11, 'barn_studio', 'sit'], [13, 'cafe_lila', 'sketch'], [17, 'village_theatre', 'train'], [20.5, 'wharf', 'sketch'], [22, 'home', 'paint'], [23.5, 'home', 'sleep']],
-    weekend: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'cafe_lila', 'sketch'], [13, 'beach', 'sketch'], [17, 'wharf', 'sit'], [19, 'home', 'dress'], [21, 'party', 'drink']],
-    wed: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'barn_studio', 'train'], [12, 'cafe_lila', 'sketch'], [15, 'gallery', 'stroll'], [18, 'home', 'dress'], [19.5, 'dune_club_bar', 'drink'], [23, 'home', 'sleep']],
-    mon: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'beach', 'sketch'], [13, 'ice_cream', 'sit'], [15, 'bookshop', 'read'], [18, 'home', 'eat'], [20.5, 'cinema', 'sit'], [23, 'home', 'sleep']],
-    fri: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'barn_studio', 'train'], [12, 'cafe_lila', 'eat'], [14, 'village_theatre', 'train'], [19.5, 'village_theatre', 'dance'], [22.5, 'dots_diner', 'eat']],
+  routine: { // DUTIES: physio at eight and barre at the barn, painting at Café Lila in the afternoon, rehearsals at the village theatre from
+    // five (dark on Mondays); Milo on Monday afternoon; a light barre on Saturday
+    weekday: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'barn_studio', 'train'], [11, 'bookshop', 'read'], [13, 'cafe_lila', 'sketch'], [16.5, 'home', 'eat'], [17, 'village_theatre', 'train'], [20.25, 'wharf', 'sketch'], [22, 'home', 'paint'], [23.5, 'home', 'sleep']],
+    mon: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'barn_studio', 'train'], [11, 'cafe_lila', 'eat'], [12.75, 'home', 'sit'], [16.5, 'ice_cream', 'sit'], [18, 'home', 'dress'], [19, 'home', 'eat'], [20.5, 'cinema', 'sit'], [23, 'home', 'sleep']],
+    wed: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'barn_studio', 'train'], [11.5, 'cafe_lila', 'eat'], [12.5, 'cafe_lila', 'sketch'], [15, 'gallery', 'stroll'], [17, 'village_theatre', 'train'], [20.25, 'dune_club_bar', 'drink'], [23, 'home', 'sleep']],
+    fri: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'barn_studio', 'train'], [11.5, 'cafe_lila', 'eat'], [12.5, 'cafe_lila', 'sketch'], [15.5, 'boutique', 'shop'], [17, 'village_theatre', 'train'], [20.25, 'dots_diner', 'eat'], [22.5, 'party', 'drink']],
+    weekend: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [9.5, 'barn_studio', 'train'], [10.75, 'home', 'sit'], [12, 'cafe_lila', 'sketch'], [14, 'beach', 'sketch'], [17, 'wharf', 'sit'], [19, 'home', 'dress'], [21, 'party', 'drink']],
     sun: [[0, 'home', 'sleep'], [9.5, 'home', 'dress'], [10.5, 'farm_stand', 'shop'], [12, 'springs', 'sketch'], [16, 'dunes_hollow', 'sit'], [19, 'home', 'eat'], [21, 'party', 'drink']],
   },
   traits: ['dreamy', 'sensitive', 'guilty', 'hands-busy', 'falls-fast'],

@@ -927,6 +927,7 @@ turn; a handler may hold it by returning `true` and call `trip.go()` later). `G.
 | `overlay` | emit `(ctx, time, sc)` | `view.overlay` | SKILLS 10 (string lights), EASE 5 (your route, dotted), the game (names, door pills, bubbles, the marker), build mode, CHEATS (secrets' glow), FEEL, debug −10 |
 | `beforeTravel` | passage `{ kind: 'travel'\|'journey'\|'drive', pl, instant, trip, mode, opts }` | `G.travelTo`, `G.journeyTo`, `G.feel.drive` | GLAM 30 (Change first? holds the trip), FEEL 20 (DRIVE: by car after a few drinks becomes a taxi), CHEATS 10 (instant travel), INVITE −5 (going somewhere other than where your guests are coming: a change of plan) |
 | `trip` | claim `(pl)` | `G.cheatTrip` (the map's place card) | CHEATS 10 (Be there now), FEEL (DRIVE: Drive there, or a friend drives, or a taxi after drinks): all add their way to `ui.goSheet` |
+| `routine` | filter `(habit, p)` | `G.routineNow` (and `needs.js` `choose`) | DUTIES (sim/own.js: a skipped go-see, running late) |
 | `decide` / `decided` | claim / emit `(p, force)` | `life.decide` | LOOPS 30 (the fair), FEEL 20 (hurricane shelter), INVITE 18 (someone you asked: on the way, to you, a seat or the floor beside you), SKILLS 10 (your guests), OUTINGS 8 (out with someone), MOODS 7 (an hour alone by the water, drifting over to someone) / build mode's seats |
 | `talk` | claim `(npc, phone)` | `G.social.talk` | TOWN (news or a question first) |
 | `talkMenu` | emit `{ npc, mood, lines, choices }` | `ui.converse` | LORE 15 (their stories, opinions, a chat's aside), OUTINGS 14 (what they did, or heard), MOODS 13 (their face wears the mood; "You seem far away"), ARCS 12, NIGHTS 12, FRIENDS 11, LOOPS 10 (ask for a recipe, the fair), TALK 9 (Chat becomes a conversation now and then), SKILLS (charm); then `ui.converse` hands the whole list to `G.converse.shape` (TALK: the few first, More… for the rest). MOODS and OUTINGS add only to the main menu (`G.converse.isMain`) |
@@ -1546,6 +1547,43 @@ lays out the sheet's own cells, so a figure first drawn before that no longer si
 Play-test: `node tools/tests/deep.mjs [port] [outDir]` (a letter and a visit, four people a day each with their diary, the
 anniversary, a family dinner; screenshots `deep-*`).
 <!-- ==== /DEEP ==== -->
+<!-- ==== DUTIES ==== -->
+## Everyone's day: duties for the people you don't play (`sim/own.js` on everyone; data `world.own.people[id].duties`)
+
+The duties a private life gives whoever you play (OWN, above) now shape the days of everyone else too, from the same data.
+- **Where they are**: their routine (data) takes them to the duty at its hours (the routine and the duty are kept in step by
+  hand; `tools/tests/duties.mjs` checks both). A duty with `must` pulls harder than a swim or a nap (`G.own.mustNow(p)`, read by
+  `needs.js` `choose`: the habit scores 7 instead of 4.2; a workaholic's 9 and a sick day stand). Plans with you and the decide
+  claims (the calendar's nights, a family dinner, an outing) still come first: the duty yields, and missing it is the consequence.
+- **Skipping and running late** (the 'routine' filter on `G.routineNow`, so every reader of the habit agrees): `skip` is the
+  chance a day (by a hash of who, which and the day, so it's the same all day) that they do `instead` (Alix on the beach, Max
+  asleep); `late: { odds, mins, do }` keeps them at home dressing for the first `mins` (Theo).
+- **Being seen at it**: `doing` is what Who's this, the People panel and the Now card say (`G.own.doingOf(p)`, which
+  `G.wants.wants` asks first): "At the law office until 6pm"; `skipped` or `lateText` while they aren't; "On the way" while they
+  travel. `look` goes on their goal (the `decided` hook) and `people.js` draws it: `decks` (headphones over the head, notes rising,
+  a nod to the beat), `flash` (a camera's flash every few seconds, a new pose with it), `barre` (pliés while standing), and in the
+  hand `papers`, `portfolio` (both drawn as a book), `sketch`, `glass`, `book` (`LOOK_ACT`). A desk's work is seen from behind at
+  the desk (perched, like writing). A prop with `perch` (the lifeguard chair, 27) seats someone up on it, drawn in front of it.
+- **Talked about**: `say.before` (within `lead` hours, default 3), `during` (at it), `after` (kept, within three hours), `skip`
+  (while skipping), `missed` and `forYou` (missed, and your plan was why), at most one every `pace.dutyTalk` game minutes per
+  person, added to their lines when you talk (the `talkMenu` hook, priority 5, main menu only); `arrive` is said aloud as they get
+  there, when you're near and the room isn't busy (`G.calm` 'overheard').
+- **What it costs**: each duty is kept (there for `need` of it, default half) or missed; a `must` duty missed is noted with why
+  (`plan` with someone, a `night`, a `skip`, or `away`) and whoever is in `miss.from` cools by `npcF` (default 1). Duties that
+  start before anyone was looking (a new game) are counted from then; across a skip, the hours are credited where their day
+  would have had them (quarter-hour samples of the habit).
+- `notOnNights` keeps a duty (and a kin table) off a day the calendar has a set piece over those hours (`G.nights.clash(a, b)`).
+  `npc: false` is only for when you play them, `me: false` only theirs (a table kin.js already puts in your diary and Now card).
+- For the one you play nothing changes but the words: places may be several (`places`) or tonight's party (`'party'`), and a
+  boss who isn't a person here writes from away (`miss.from: 'away:<key>'`, a name and a signature in `world.kin.away`).
+- Kin tables (`world.kin.dinners`) take `act` (a committee's papers instead of a meal), `mind` (the card's word), `expected` (the
+  Now card's), `quiet` (no diary or Now line of their own) and `notOnNights`, and dress the diners for the table (an evening for
+  dinner at eight). Venues let go of anyone held at a counter for more than 100 game minutes (a skip, an order never served).
+- Saved in `state.own.npc` (`<who>:<duty>:<day>` → `{ min, from, kept, miss, plan, night, hi, told }`, a week kept).
+  `G.own.debug.npc()`, `npcTick()`, `skips(who, duty, day)`, `late(who, duty, day)`; `G.own.doingOf(p)`, `activeDuty(id)`,
+  `dutyLine(p, me)`, `duties(id)`.
+- Play-test: `node tools/tests/duties.mjs [port] [outDir]` (screenshots `duties-*`).
+<!-- ==== /DUTIES ==== -->
 <!-- ==== BLOOM ==== -->
 ## Light in the rooms, and a summer that blooms (`render/roomlight.js`, `render/bloom.js`; data `world.bloom`)
 

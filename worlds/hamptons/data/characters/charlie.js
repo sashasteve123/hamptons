@@ -68,13 +68,18 @@ export default {
     { id: 'tartan_dressing_gown', name: 'a tartan dressing gown over the pyjamas', desc: 'Red Stewart tartan, a silk cord belt, leather slippers. He reads the paper in it with a pot of tea at six.',
       for: ['sleep'], season: 'winter',
       layers: [{ k: 'top', type: 'pyjama', c: '#e8ecf2', pat: 'stripe', patC: '#1f2e52' }, { k: 'bottom', type: 'pyjama', c: '#e8ecf2', pat: 'stripe', patC: '#1f2e52' }, { k: 'outer', type: 'robe', c: '#a8283a', pat: 'tartan', patC: '#1f3a2e' }, { k: 'shoes', type: 'slippers', c: '#5a3a24' }] },
+    // DUTIES: the bank's figures at the desk under the family tree
+    { id: 'shirtsleeves_figures', name: 'shirtsleeves and a striped tie, for the figures', desc: 'A blue Oxford shirt, sleeves turned back twice, the regimental tie loosened exactly one inch, grey trousers. The jacket is on the back of the chair, where it can see him.',
+      for: ['work', 'day'], season: 'all',
+      layers: [{ k: 'top', type: 'shirt', c: '#c8d8ec', sleeves: 'rolled' }, { k: 'neck', type: 'tie', c: '#1f2e52' }, { k: 'bottom', type: 'trousers', c: '#6a6a70' }, { k: 'shoes', type: 'loafers', c: '#5a3a2a' }, { k: 'wrist', type: 'watch', c: '#d8b04a' }] },
   ],
-  routine: {
+  routine: { // DUTIES: the bank's figures from home eight till eleven and three till six, polo practice at eleven, the Linden Hill committee
+    // on Tuesday, wedding plans with Bianca on Thursday at five (the wedding itself is always next year)
     weekday: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'home', 'work'], [11, 'polo_field', 'play'], [13.5, 'linden_club', 'eat'], [15, 'home', 'work'], [18, 'linden_club', 'drink'], [20, 'grand_dune_hall', 'eat'], [22, 'dune_club_bar', 'drink'], [23.5, 'home', 'sleep']],
+    tue: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'home', 'work'], [11, 'linden_club', 'work'], [13, 'linden_club', 'eat'], [15, 'home', 'work'], [18, 'home', 'dress'], [19.5, 'ondine', 'eat'], [22, 'home', 'sleep']],
+    thu: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'home', 'work'], [11, 'polo_field', 'play'], [13.5, 'linden_club', 'eat'], [15, 'home', 'work'], [16.75, 'grand_dune_hall', 'sit'], [18.5, 'linden_club', 'sit'], [20.5, 'village_theatre', 'sit'], [23, 'home', 'sleep']],
     weekend: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'polo_field', 'play'], [13, 'linden_club', 'eat'], [15, 'linden_tennis', 'play'], [18, 'home', 'dress'], [20, 'party', 'drink']],
     sun: [[0, 'home', 'sleep'], [8, 'church', 'sit'], [11, 'linden_club', 'eat'], [14, 'polo_field', 'play'], [18, 'home', 'dress'], [19.5, 'grand_dune_hall', 'eat'], [22, 'home', 'sleep']],
-    tue: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'home', 'work'], [10, 'marina', 'sail'], [13.5, 'linden_club', 'eat'], [15, 'linden_croquet', 'play'], [18, 'home', 'dress'], [19.5, 'ondine', 'eat'], [22, 'home', 'sleep']],
-    thu: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [8, 'home', 'work'], [11, 'polo_field', 'play'], [13.5, 'linden_club', 'eat'], [15, 'home', 'work'], [18, 'linden_club', 'sit'], [20.5, 'village_theatre', 'sit'], [23, 'home', 'sleep']],
   },
   traits: ['stiff', 'proper', 'dutiful', 'polite', 'sentimental'],
   personality: ['sporty', 'snob', 'kind', 'early_riser', 'outdoorsy'], // how they live (sim/needs.js, sim/lives.js), from the bible

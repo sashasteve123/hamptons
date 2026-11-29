@@ -164,6 +164,16 @@ The routine is what they do on their own. Plans and the player override it.
 `model_studio`, `linden_club`, `linden_tennis`, `linden_croquet`, `polo_field`,
 `grand_dune_lawn`, `grand_dune_pool`, `grand_dune_hall`, `villa_sole_party`, `glass_house_pool`,
 `dunn_farm`, `farm_stand`, `motel`, `springs`, `hardware_store`, `seawatch`.
+DUTIES added the places the days' work happens in: `lifeguard_chair` (up in the chair on Main Beach), `le_bleu_bar` (behind
+Le Bleu's counter), `swim_lessons` (the shallow end of the club pool), `star_office` (the columnist's desk at the Star),
+`post_office` (the window at the back of the General Store), `garage_studio` (the Delacroix garage behind the Dune Club),
+`atelier_fittings` (the dress forms), `family_office` (the trust's ledgers on Grand Dune's reading table), `gd_dining_room`
+(the Benefit committee's table); `dune_spa` is now its own room (the gym and the treatment room, a door off the pool terrace),
+and `general_store` (behind the register and by the post window).
+Every venue (`menus.js`) and shop (`shop.js` `stores`) has someone at work in it for its whole opening hours: background staff
+with a `routine` of their own (shifts, every day of the season), whose role is in the venue's `roles` (or whose id is in a store's
+`keeper.ids`). A role's generic routine (out on Main Street) or `workAt` is not enough where the hours are long: Ondine is Teddy
+at lunch, Calvin at dinner and Lacey from half five; Dot's is Dot, Lacey at lunch and Jonah through the night.
 
 A place's spot is `[x, y, pose, face?]` (tiles) or the id of a piece of furniture (its spot is in front of it, or on it for a
 seat facing 'up', 'left' or 'right'; a dining table's faces it; a booth's id is its left bench and its first `alias` the right,
@@ -884,6 +894,8 @@ anyone else is a letter (`away`).
   [[who|'host', words, [who, reply]?]], left: [a note if you were out] }]`.
 - `dinners: [{ id, name, short, where, scene, table?, days, at, until, family, host: [castIds], guests?, guestOdds? (in 10),
   notOnAnniversary?, quorum?, invite?: { hour, f, r, text, by: { castId: text } }, sitText, take, stand, sitMine, takeMine,
+  act? (DUTIES: what they do at the table, default 'eat': a committee's 'study'), mind? (the card's word: `mind.<key>`), expected? (the Now
+  card's line when it's yours), quiet? (no diary or Now line: own.js duties already say it), notOnNights? (not on a set piece's day),
   beats: [[[who|'host'|'inner', words], ...], ...] (one set a week, in turn), step: { title, text, options }, as: { castId: { beats,
   step } }, after?, missed?: { from, f, text: [] }, inner }]`. An option: `{ t, k: 'side'|'peace'|'quiet'|'keep'|'tell', f: { id|'host': n },
   mem: { id: kind }, rep, trust, flag, mood, say: [who, words], inner, diary }`.
@@ -909,9 +921,20 @@ themselves.
   - `money: { allowance?: { amt, day|days, hour, from: id | 'away:<key>', need?, text, toast?, sub? }, debt?: { amt, to, from: dutyId,
     share, worry, clear }, send?: { day, hour, until, title, text, options: [{ t, amt, mood, say, diary }] }, rent?: { day, hour, amt, to,
     paid, sub, owed, owedSub }, low?: { below, text } }`.
-  - `worry: [lines]` ({money}), `duties: [{ id, t, days, at, until, place | 'home', pay? | payRange?, must?, need?, with?, nudge, done,
-    missed, miss?: { from, f, text: [first, again], money? } }]` (hours before midnight), `ahead: { any, <weekday> }` (a morning thought),
-    `expect: [lines]`.
+  - `worry: [lines]` ({money}), `duties: [{ id, t, days, at, until, place | 'home' | 'party', places?, pay? | payRange?, must?, need?, with?,
+    nudge, done, missed, miss?: { from: id | 'away:<key>', f, text: [first, again], money? } }]` (hours before midnight), `ahead: { any,
+    <weekday> }` (a morning thought), `expect: [lines]`.
+  - DUTIES: the same duties shape the day of everyone you don't play (their `routine` takes them there; keep the two in step). More
+    fields: `places` (more rooms that count: the atelier's fitting room, Maison Blanche for fabric), `doing` (the words on Who's this,
+    the People panel and the Now card, read as "{doing} until {until}"; a list, or `{ placeId: [..], _: [..] }`), `look` (how it's drawn:
+    `decks` headphones and a nod to the beat, `flash` a camera's flash, `barre` pliés, `papers`/`portfolio` papers in hand, `sketch`,
+    `glass`, `book`), `skip` (the chance a day they don't go) with `instead: [place, act]` and `skipped` (words), `late: { odds, mins,
+    do: [place, act] }` with `lateText`, `ends` (when it really ends, past midnight: 28 is 4am; `until` stays the bookkeeping),
+    `notOnNights` (not on a day the calendar's set piece takes those hours), `npc: false` (only when you play them), `me: false` (only
+    theirs: a table kin.js already puts in your diary), `npcF` (how much `miss.from` cools when they miss it themselves, default 1), and
+    `say: { before, during, after, skip, missed, forYou, arrive, lead }` (their words about it: in the talk box once every few hours,
+    `arrive` as a bubble when they get there and you're near; `forYou` when it was your plan that kept them; {time} {until} {place}
+    {name}). `pace.dutyTalk`: game minutes between two of those lines from one person.
 
 ## undercurrent.js (world.undercurrent): the absence, felt
 

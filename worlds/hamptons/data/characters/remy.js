@@ -18,7 +18,7 @@ export default {
       for: ['day', 'work'], season: 'all',
       layers: [{ k: 'top', type: 'tee', c: '#27344f' }, { k: 'outer', type: 'hoodie', c: '#8aa0b8' }, { k: 'bottom', type: 'jeans', c: '#6d86a8' }, { k: 'shoes', type: 'flipflops', c: '#e8dcc8' }, { k: 'neck', type: 'cross', c: '#c8c6c0' }] },
     { id: 'lifeguard_reds', name: 'lifeguard reds and a whistle', desc: "Dune Club red, a whistle on a cord, sunscreen white on her nose. Her mother's silver cross tucked under the strap.",
-      for: ['work', 'swim', 'beach'], season: 'summer',
+      for: ['work', 'swim', 'beach'], season: 'summer', at: ['lifeguard_chair', 'lifeguard_stand', 'dune_club_pool', 'swim_lessons'], acts: ['lifeguard', 'work'],
       layers: [{ k: 'swimsuit', cut: 'sport', c: '#b0242e' }, { k: 'bottom', type: 'shorts', c: '#f2ebe0' }, { k: 'shoes', type: 'flipflops', c: '#f2ebe0' }, { k: 'neck', type: 'cross', c: '#c8c6c0' }, { k: 'head', type: 'cap', c: '#f2ebe0' }] },
     { id: 'speedo_navy', name: 'a navy Speedo racing suit', desc: "Dawn-laps navy, thin straps, goggles pushed up. The suit she's worn since fourteen.",
       for: ['swim'], season: 'summer',
@@ -66,13 +66,15 @@ export default {
       for: ['day'], season: 'winter',
       layers: [{ k: 'top', type: 'sweater', c: '#ece3d0', texture: 'cable' }, { k: 'bottom', type: 'jeans', c: '#4f6688', cuff: 1 }, { k: 'shoes', type: 'wellies', c: '#3a2a20' }, { k: 'head', type: 'beanie', c: '#b0242e' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [4.5, 'beach_swim', 'swim'], [7, 'home', 'eat'], [10, 'dune_club_pool', 'lifeguard'], [16, 'dune_club_pool', 'work'], [18, 'home', 'eat'], [20.5, 'home', 'read'], [21, 'home', 'sleep']],
-    weekend: [[0, 'home', 'sleep'], [4.5, 'beach_swim', 'swim'], [8, 'home', 'dress'], [9, 'church', 'sit'], [11, 'dune_club_pool', 'lifeguard'], [18, 'wharf', 'sit'], [20, 'party', 'drink'], [22, 'home', 'sleep']],
-    tue: [[0, 'beach_swim', 'swim'], [1.5, 'home', 'sleep'], [4.5, 'beach_swim', 'swim'], [7, 'home', 'eat'], [10, 'dune_club_pool', 'lifeguard'], [16, 'dune_club_pool', 'work'], [18, 'home', 'eat'], [21, 'home', 'sleep']],
-    fri: [[0, 'home', 'sleep'], [4.5, 'beach_swim', 'swim'], [10, 'dune_club_pool', 'lifeguard'], [16, 'dune_club_pool', 'work'], [18, 'wharf', 'sit'], [20.5, 'model_studio', 'stroll'], [22, 'home', 'sleep']],
-    wed: [[0, 'home', 'sleep'], [4.5, 'beach_swim', 'swim'], [7, 'home', 'eat'], [10, 'dune_club_pool', 'lifeguard'], [16, 'dune_club_pool', 'work'], [18.5, 'dunes_hollow', 'sit'], [21, 'home', 'sleep']],
-    thu: [[0, 'home', 'sleep'], [4.5, 'beach_swim', 'swim'], [7, 'home', 'eat'], [10, 'dune_club_pool', 'lifeguard'], [16, 'dune_club_pool', 'work'], [18, 'ice_cream', 'sit'], [19.5, 'cinema', 'sit'], [22, 'home', 'sleep']],
+  routine: { // DUTIES: a training swim at half five; up in the lifeguard chair on Main Beach ten till four, then the children's swim lessons at
+    // the club pool till six; supper and the dishes with Mom; home by ten; church on Sunday
+    weekday: [[0, 'home', 'sleep'], [5.5, 'beach_swim', 'swim'], [6.75, 'home', 'eat'], [9.5, 'home', 'dress'], [10, 'lifeguard_chair', 'lifeguard'], [16, 'swim_lessons', 'work'], [18, 'home', 'cook'], [19.5, 'home', 'eat'], [20.5, 'home', 'read'], [21.5, 'home', 'sleep']],
+    tue: [[0, 'beach_swim', 'swim'], [1.5, 'home', 'sleep'], [5.5, 'beach_swim', 'swim'], [6.75, 'home', 'eat'], [9.5, 'home', 'dress'], [10, 'lifeguard_chair', 'lifeguard'], [16, 'swim_lessons', 'work'], [18, 'home', 'cook'], [19.5, 'home', 'eat'], [21, 'home', 'sleep']],
+    wed: [[0, 'home', 'sleep'], [5.5, 'beach_swim', 'swim'], [6.75, 'home', 'eat'], [9.5, 'home', 'dress'], [10, 'lifeguard_chair', 'lifeguard'], [16, 'swim_lessons', 'work'], [18, 'home', 'cook'], [19.5, 'dunes_hollow', 'sit'], [21.5, 'home', 'sleep']],
+    thu: [[0, 'home', 'sleep'], [5.5, 'beach_swim', 'swim'], [6.75, 'home', 'eat'], [9.5, 'home', 'dress'], [10, 'lifeguard_chair', 'lifeguard'], [16, 'swim_lessons', 'work'], [18, 'home', 'cook'], [19.25, 'ice_cream', 'sit'], [20, 'cinema', 'sit'], [21.75, 'home', 'sleep']],
+    fri: [[0, 'home', 'sleep'], [5.5, 'beach_swim', 'swim'], [6.75, 'home', 'eat'], [9.5, 'home', 'dress'], [10, 'lifeguard_chair', 'lifeguard'], [16, 'swim_lessons', 'work'], [18, 'home', 'cook'], [19.5, 'wharf', 'sit'], [20.5, 'model_studio', 'stroll'], [21.75, 'home', 'sleep']],
+    weekend: [[0, 'home', 'sleep'], [5.5, 'beach_swim', 'swim'], [7, 'home', 'eat'], [9.5, 'home', 'dress'], [10, 'lifeguard_chair', 'lifeguard'], [15, 'wharf', 'sit'], [18, 'home', 'cook'], [19.5, 'party', 'drink'], [21.75, 'home', 'sleep']],
+    sun: [[0, 'home', 'sleep'], [6, 'beach_swim', 'swim'], [8, 'home', 'dress'], [9, 'church', 'sit'], [11, 'beach', 'lounge'], [14, 'ice_cream', 'sit'], [16, 'home', 'sit'], [18, 'home', 'eat'], [19.5, 'home', 'read'], [21.5, 'home', 'sleep']],
   },
   traits: ['earnest', 'romantic', 'loyal', 'people-pleaser', 'shy'],
   personality: ['sporty', 'early_riser', 'kind', 'romantic', 'outdoorsy'], // how they live (sim/needs.js, sim/lives.js), from the bible

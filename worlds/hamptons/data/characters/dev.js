@@ -63,11 +63,12 @@ export default {
       for: ['sleep'], season: 'summer',
       layers: [{ k: 'top', type: 'tee', c: '#f7f3ec' }, { k: 'bottom', type: 'pyjama', c: '#e2d6c0', texture: 'linen' }, { k: 'shoes', type: 'barefoot' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [12, 'glass_house_pool', 'swim'], [13.5, 'home', 'work'], [17.5, 'main_street', 'stroll'], [19, 'ondine', 'eat'], [21.5, 'party', 'drink'], [23.5, 'home', 'sleep']],
+  routine: { // DUTIES: the company from the glass house seven till twelve and two till half five, a swim at noon, and on Wednesday lunch at
+    // Linden Hill with Nick Ashby, who might get him in
+    weekday: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [12, 'glass_house_pool', 'swim'], [13, 'home', 'eat'], [14, 'home', 'work'], [17.5, 'main_street', 'stroll'], [19, 'ondine', 'eat'], [21.5, 'party', 'drink'], [23.5, 'home', 'sleep']],
     weekend: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'glass_house_pool', 'swim'], [12, 'polo_field', 'sit'], [15, 'linden_club', 'stroll'], [18, 'home', 'dress'], [20, 'party', 'drink']],
-    fri: [[0, 'home', 'sleep'], [7, 'home', 'work'], [12, 'glass_house_pool', 'swim'], [14, 'home', 'work'], [18, 'dune_club_bar', 'drink'], [20.5, 'ondine', 'eat'], [23, 'party', 'drink']],
-    wed: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [12, 'glass_house_pool', 'swim'], [14, 'gallery', 'shop'], [16, 'home', 'work'], [19, 'dots_diner', 'eat'], [21, 'saint', 'dance']],
+    fri: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [12, 'glass_house_pool', 'swim'], [13, 'home', 'eat'], [14, 'home', 'work'], [18, 'dune_club_bar', 'drink'], [20.5, 'ondine', 'eat'], [23, 'party', 'drink']],
+    wed: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [12, 'glass_house_pool', 'swim'], [12.75, 'linden_club', 'eat'], [14.75, 'home', 'work'], [17.5, 'gallery', 'shop'], [19, 'dots_diner', 'eat'], [21, 'saint', 'dance']],
     sun: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'glass_house_pool', 'swim'], [13, 'le_bleu', 'eat'], [16, 'polo_field', 'sit'], [19, 'home', 'eat'], [21, 'home', 'sit'], [23, 'home', 'sleep']],
   },
   traits: ['ambitious', 'patient', 'guarded', 'quiet', 'proud'],

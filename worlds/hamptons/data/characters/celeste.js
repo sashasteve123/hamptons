@@ -51,7 +51,7 @@ export default {
       for: ['day'], season: 'summer',
       layers: [{ k: 'dress', cut: 'shirtdress', len: 'midi', c: '#f6d8dc', pat: 'check', patC: '#e48aa0', sleeves: 'short', waistC: '#1f2e52' }, { k: 'shoes', type: 'flats', c: '#1f2e52' }, { k: 'neck', type: 'pearls' }, { k: 'head', type: 'headband', c: '#1f2e52' }, { k: 'hand', type: 'kelly', c: '#1f2e52' }] },
     { id: 'atelier_smock', name: 'her black atelier smock, pins at the collar', desc: 'Plain black cotton with a smocked yoke, a pincushion on her wrist, a tape measure round her neck. In here she is never wrong.',
-      for: ['work'], season: 'all', at: ['atelier'],
+      for: ['work'], season: 'all', at: ['atelier', 'atelier_fittings'],
       layers: [{ k: 'dress', cut: 'smock', c: '#1d1a1c' }, { k: 'shoes', type: 'flats', c: '#1d1a1c' }, { k: 'head', type: 'headband', c: '#1d1a1c' }, { k: 'neck', type: 'pearls' }] },
     { id: 'peony_strapless', name: 'a peony silk strapless with a bow at the waist', desc: 'Peony pink, boned to the waist, a black velvet bow. She cut it on the bias at two in the morning and hemmed it by hand at five.',
       for: ['night'], season: 'summer',
@@ -72,13 +72,14 @@ export default {
       for: ['sleep'], season: 'winter',
       layers: [{ k: 'top', type: 'pyjama', c: '#d5d3d0', sheen: 1, piping: '#1f2e52' }, { k: 'bottom', type: 'pyjama', c: '#d5d3d0', sheen: 1, patC: '#1f2e52' }, { k: 'outer', type: 'robe', c: '#a9a6a3', sheen: 1, texture: 'quilted' }, { k: 'shoes', type: 'slippers', c: '#1f2e52' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [9, 'atelier', 'work'], [12.5, 'ondine', 'eat'], [14.5, 'atelier', 'work'], [17.5, 'linden_club', 'sit'], [19.5, 'dune_club_bar', 'drink'], [21.5, 'party', 'dance'], [23.5, 'home', 'read']],
-    weekend: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [10, 'cafe_lila', 'eat'], [12, 'linden_club', 'eat'], [15, 'linden_croquet', 'play'], [18, 'home', 'dress'], [20, 'party', 'dance'], [23.5, 'home', 'read']],
-    fri: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [9, 'atelier', 'work'], [12.5, 'ondine', 'eat'], [15, 'boutique', 'shop'], [18, 'linden_club', 'sit'], [20.5, 'party', 'dance'], [23.5, 'home', 'read']],
-    mon: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [9, 'atelier', 'work'], [13, 'cafe_lila', 'eat'], [14.5, 'atelier', 'work'], [19, 'home', 'eat'], [21, 'home', 'read'], [23, 'home', 'sleep']],
-    wed: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [9, 'atelier', 'work'], [12.5, 'jewellers', 'shop'], [14.5, 'atelier', 'work'], [17.5, 'gallery', 'stroll'], [20, 'ondine', 'eat'], [22.5, 'dune_club_bar', 'drink']],
-    sun: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'cafe_lila', 'eat'], [12, 'linden_club', 'eat'], [15, 'linden_tennis', 'play'], [18, 'home', 'dress'], [19.5, 'grand_dune_hall', 'eat'], [22.5, 'home', 'read']],
+  routine: { // DUTIES: the atelier nine to six (sketching, fittings, fabric), lunch at Ondine to be seen; Monday the housekeeper's list and
+    // Mother's inspection at seven; Sunday the flowers and the week's menus for the Hart house
+    weekday: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [9, 'atelier', 'work'], [12.5, 'ondine', 'eat'], [14, 'atelier_fittings', 'work'], [18, 'linden_club', 'sit'], [19.5, 'dune_club_bar', 'drink'], [21.5, 'party', 'dance'], [23.5, 'home', 'read']],
+    mon: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [7.75, 'home', 'write'], [9, 'atelier', 'work'], [12.5, 'ondine', 'eat'], [14, 'atelier_fittings', 'work'], [18, 'home', 'dress'], [19, 'home', 'sit'], [21, 'home', 'read'], [23, 'home', 'sleep']],
+    wed: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [9, 'atelier', 'work'], [12.5, 'ondine', 'eat'], [14, 'atelier', 'work'], [16, 'boutique', 'shop'], [18, 'gallery', 'stroll'], [20, 'ondine', 'eat'], [22.5, 'dune_club_bar', 'drink']],
+    fri: [[0, 'home', 'sleep'], [7, 'home', 'dress'], [9, 'atelier', 'work'], [12.5, 'ondine', 'eat'], [14, 'atelier_fittings', 'work'], [17.5, 'home', 'dress'], [18.5, 'home', 'sit'], [20.5, 'party', 'dance'], [23.5, 'home', 'read']],
+    weekend: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [10, 'cafe_lila', 'eat'], [11, 'atelier_fittings', 'work'], [13, 'linden_club', 'eat'], [15, 'linden_croquet', 'play'], [18, 'home', 'dress'], [20, 'party', 'dance'], [23.5, 'home', 'read']],
+    sun: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [9, 'florist', 'shop'], [9.75, 'home', 'write'], [12, 'linden_club', 'eat'], [15, 'linden_tennis', 'play'], [18, 'home', 'dress'], [19.5, 'grand_dune_hall', 'eat'], [22.5, 'home', 'read']],
   },
   traits: ['controlling', 'dramatic', 'scheming', 'romantic', 'petty'],
   personality: ['ambitious', 'snob', 'jealous', 'workaholic', 'artistic'], // how they live (sim/needs.js, sim/lives.js), from the bible

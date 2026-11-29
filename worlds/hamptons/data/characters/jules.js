@@ -67,12 +67,11 @@ export default {
       for: ['work'], season: 'all',
       layers: [{ k: 'top', type: 'shirt', c: '#f7f3ec', sleeves: 'rolled' }, { k: 'outer', type: 'waistcoat', c: '#4a4a50' }, { k: 'bottom', type: 'trousers', c: '#4a4a50' }, { k: 'shoes', type: 'loafers', c: '#2a1a3a' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [5.5, 'home', 'work'], [10, 'home', 'dress'], [12, 'ondine', 'eat'], [14, 'marina', 'sit'], [17, 'dune_club_bar', 'drink'], [20, 'villa_sole_party', 'drink'], [23, 'saint', 'dance']],
-    weekend: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'dune_club_pool', 'lounge'], [14, 'polo_field', 'sit'], [17, 'home', 'dress'], [20, 'villa_sole_party', 'drink']],
-    fri: [[0, 'home', 'sleep'], [5.5, 'home', 'work'], [11, 'home', 'dress'], [13, 'ondine', 'eat'], [16, 'home', 'dress'], [19, 'villa_sole_party', 'drink'], [23, 'villa_sole_party', 'dance']],
-    sat: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [13, 'le_bleu', 'drink'], [17, 'home', 'dress'], [19.5, 'villa_sole_party', 'drink'], [23, 'villa_sole_party', 'dance']],
-    tue: [[0, 'home', 'sleep'], [5.5, 'home', 'work'], [11, 'home', 'dress'], [12, 'dots_diner', 'eat'], [14, 'home', 'work'], [18, 'wharf', 'smoke'], [20, 'dune_club_bar', 'drink'], [23, 'saint', 'dance']],
+  routine: { // DUTIES: the markets from Villa Sole half five till ten, client lunches at Ondine (mostly gossip), his parties on Friday and Saturday
+    weekday: [[0, 'home', 'sleep'], [5.5, 'home', 'work'], [10, 'home', 'dress'], [12.5, 'ondine', 'eat'], [14.5, 'marina', 'sit'], [17, 'dune_club_bar', 'drink'], [20, 'villa_sole_party', 'drink'], [23, 'saint', 'dance']],
+    tue: [[0, 'home', 'sleep'], [5.5, 'home', 'work'], [10, 'home', 'dress'], [12.5, 'ondine', 'eat'], [15, 'home', 'sit'], [18, 'wharf', 'smoke'], [20, 'dune_club_bar', 'drink'], [23, 'saint', 'dance']],
+    fri: [[0, 'home', 'sleep'], [5.5, 'home', 'work'], [10, 'home', 'dress'], [12.5, 'ondine', 'eat'], [15, 'home', 'dress'], [19, 'villa_sole_party', 'drink'], [23, 'villa_sole_party', 'dance']],
+    weekend: [[0, 'villa_sole_party', 'dance'], [3, 'home', 'sleep'], [11, 'home', 'dress'], [13, 'le_bleu', 'drink'], [17, 'home', 'dress'], [19.5, 'villa_sole_party', 'drink'], [23, 'villa_sole_party', 'dance']],
     sun: [[0, 'villa_sole_party', 'dance'], [4, 'home', 'sleep'], [14, 'home', 'dress'], [15, 'dune_club_pool', 'lounge'], [18, 'wharf', 'sit'], [20, 'dots_diner', 'eat'], [22, 'home', 'sleep']],
   },
   traits: ['sardonic', 'vain', 'scheming', 'devoted-to-Celeste', 'collector'],

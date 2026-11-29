@@ -89,7 +89,7 @@ export async function startGame(world, mount) {
   G.loadSource = name => { if (G.srcs.has(name)) return; G.srcs.set(name, { ready: false }); G.restyle.load(name).then(d => { if (d) G.srcs.set(name, { ready: true, data: d }); }).catch(e => console.warn('person art', name, e)); };
   G.me = () => people[state.cur];
   G.here = () => G.me()?.scene;
-  G.routineNow = p => routineNow(p, clock);
+  G.routineNow = p => hooks.filter('routine', routineNow(p, clock), p); // DUTIES: the habit of the hour, as a day's duties shape it (sim/own.js: a skipped go-see, running late)
   for (const p of Object.values(people)) {
     const s = state.people[p.id]; if (s) Object.assign(p, s);
     if (!s) { const wl = p.core ? WEALTH[p.id] : ROLE_WEALTH[p.def.role]; p.money = world.money.start[wl || 'modest']; }
@@ -198,7 +198,7 @@ export async function startGame(world, mount) {
   G.give = n => { G.me().money += n; };
   G.setDrunk = n => { const me = G.me(); me.drunk = n; me.peak = Math.max(me.peak, n); };
   // when time jumps, everyone is already wherever the hours took them (nobody is still in a taxi)
-  const settle = () => { G._bakeNext = true; G.venues?.afterSkip?.(); G.drama?.skipped?.(); bubble.length = 0; /* SENSE: what was being said before the skip isn't still being said after it; diners seated before the skip have gone; a scene that was gathering is over */ /* SMOOTH: hours went by (behind a fade): everyone in view dressed afresh is drawn at once next frame */ for (const p of Object.values(people)) { if (p.playing) continue; if (p.approach) p.approach = 0; /* SENSE: nobody is still on their way over after hours */ life.decide(p, true); const g = p.goal; if (!g) continue; p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; } };
+  const settle = () => { G._bakeNext = true; G.venues?.afterSkip?.(); G.drama?.skipped?.(); bubble.length = 0; /* SENSE: what was being said before the skip isn't still being said after it; diners seated before the skip have gone; a scene that was gathering is over */ /* SMOOTH: hours went by (behind a fade): everyone in view dressed afresh is drawn at once next frame */ for (const p of Object.values(people)) { if (p.playing) continue; if (p.approach) p.approach = 0; /* SENSE: nobody is still on their way over after hours */ if (p.hold === 'venue' && state.time - (p._vheld ?? state.time) > 100) G.venues?.letGo?.(p); /* DUTIES: not frozen at a counter across a skip */ life.decide(p, true); const g = p.goal; if (!g) continue; p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; } };
   G.skip = m => { state.time += m; settle(); };
   G.jumpTo = h => { const t = clock.at(clock.day(), h % 24) + (h >= 24 ? 1440 : 0); state.time = t > state.time ? t : t + 1440; settle(); };
   G.setSeason = se => { state.seasonOverride = se || null; for (const sc of Object.values(scenes)) sc.chunks.clear(); };
