@@ -11,6 +11,13 @@ Serve the repo root first (`python3 -m http.server 8765` from the repo root, or 
 - `minds`: the inner voice (every line with its hour and place), Lola and Grant's dinner played through to the bill and goodnight, the morning after, a stood-up plan, then who notices you walking into Ondine, tonight's party, Café Lila (a queue), Dot's at 1 am, the beach and Front Street (screenshots `m-*`).
 - `games` (`node tools/tests/games.mjs [port] [outDir]`): plays each little game well and badly with simulated keys, taps and drags (tennis, croquet, dancing at Saint, a cocktail, plating, the helm), then hosts a dinner: the table set, guests dragged to chairs, the evening and the verdict; desktop and phone (screenshots `g-*`).
 - `scenic-water` (`node tools/tests/scenic-water.mjs [port] [outDir] [tag] [names]`): water and sky photographed: the harbour (day, golden hour, night), a pool, the beach at noon, golden hour, dusk, the moon, dawn fog, a storm coming and overhead, heat lightning, the lighthouse at night, a winter sea, a kitchen in the rain (day and night); desktop 1280x800 and hero shots at deviceScaleFactor 2. Works on an old build for "before" pictures.
+- `drive` (`PORT=8765 OUT=dir node tools/tests/drive.mjs [bridges|auto|manual|weather|things|who|handling|traffic|phone]`): the car
+  (sim/drive.js) driven for real: every road bridge over the stream, self-driven and on held ↑ (lane assist), both ways, and
+  its lanes clear across; from the Hart beach house to Saint, Ondine, the Dune Club, Main Street and the marina, self-driven
+  and by a bot on the arrow keys (never stuck, never off the road, out on the pavement, the car gone again); rain (top, wipers)
+  and night (headlights), Arrive; Things → Go for a drive, E; Drive from indoors; an old save's parked cars; someone without a
+  car; after drinks (a taxi); people stepping aside, reverse, the verge; the traffic watched for a couple of game hours (nothing
+  still 20s, no overlaps); a phone (the bar, the thumb stick, a tap on the road). Screenshots `drv-*`. About 20 minutes.
 - `inv`, `dragtest`, `panels`, `stuck`, `home`, `smoke3`: the bag, drag-to-look, panels and keys, unsticking, going home, new systems.
 - `lore`: their stories told day by day as closeness rises (in order, once, one a day), What do you think of…, a background life, a memory while playing someone.
 - `arcs` (`[port]`): their own summers fast-forwarded and driven to different endings (helped, tempted, told on), dilemmas in the talk and staged as scenes and what comes back days later, the reputation in words and the People panel line (screenshots `arcs-*`); `arcs-props`: photographs the things their summers leave about (`props-*`).

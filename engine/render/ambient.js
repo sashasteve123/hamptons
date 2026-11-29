@@ -55,7 +55,7 @@ export function makeAmbient(world) { _world = world;
   // ==== FEEL ==== where the traffic is, so a car you drive (sim/feel.js) can brake behind it
   WX.cars = () => cars.filter(c => !c.bike).map(c => ({ x: c.x, y: (c.lane.y + 1) * T - 3, d: c.lane.dir }));
   // DRIVE: every vehicle on the curving roads (where, which way, how big), so the car you drive brakes for them
-  WX.vehicles = () => pcars.filter(c => !c.parked && c.x != null).map(c => ({ id: pcars.indexOf(c), x: c.x, y: c.y, h: c.h, v: c.v, len: c.bike ? 14 : CAR_LEN, wid: c.bike ? 5 : CAR_WID, bike: c.bike, wait: c.waitT || 0, pass: !!c.pass, yieldMe: !!c.yieldMe, why: c.why }));
+  WX.vehicles = () => pcars.filter(c => !c.parked && c.x != null && (c.fade ?? 1) > .5).map(c => ({ id: pcars.indexOf(c), x: c.x, y: c.y, h: c.h, v: c.v, len: c.bike ? 14 : CAR_LEN, wid: c.bike ? 5 : CAR_WID, bike: c.bike, wait: c.waitT || 0, pass: !!c.pass, yieldMe: !!c.yieldMe, why: c.why, fade: c.fade ?? 1 }));
   // ==== /FEEL ====
   const spr = new Map(); // car sprites, by colour and direction
   const carSprite = (c, face, hair, bike) => { const key = c + face + hair + bike; let s = spr.get(key); if (s) return s;
@@ -133,7 +133,7 @@ export function makeAmbient(world) { _world = world;
       // DRIVE: each keeps its lane (cars a little right of the middle, bicycles by the verge), keeps its distance from
       // whatever is ahead in its path (a car, a bicycle, your car, someone in the road), and passes a slow or stopped one
       // when the other side is clear; one held up a long while goes on past (never stuck nose to tail)
-      const veh = pcars.filter(c => !c.parked && c.x != null).map(c => ({ c, x: c.x, y: c.y, h: c.h, v: c.v, len: c.bike ? 14 : CAR_LEN, wid: c.bike ? 5 : CAR_WID, bike: c.bike }));
+      const veh = pcars.filter(c => !c.parked && c.x != null && (c.fade ?? 1) > .5).map(c => ({ c, x: c.x, y: c.y, h: c.h, v: c.v, len: c.bike ? 14 : CAR_LEN, wid: c.bike ? 5 : CAR_WID, bike: c.bike }));
       if (WX.me) veh.push({ c: null, me: true, x: WX.me.x, y: WX.me.y, h: WX.me.h, v: Math.abs(WX.me.v), len: WX.me.len, wid: WX.me.wid });
       const onRoad = WX.onRoad || (() => true);
       for (const C of pcars) { const ln = C.lane, parked = C.seed % 3 === 2 && quiet < 1, want = parked ? 0 : (C.bike ? 15 : ln.L.speed), base = C.bike ? (ln.L.bikeOff ?? 12.5) : (ln.L.off ?? 8.5);
@@ -147,10 +147,10 @@ export function makeAmbient(world) { _world = world;
         // a crossing (a junction, a car turning in, yours): if the road just ahead would run it into another vehicle it waits;
         // two that would meet: the one first in the list goes (yours always has the way); a tangle held a long while unknots
         C.yieldMe = false; let junc = null;
-        if (!parked && !(C.unknot > t)) { const pr = 6 + C.v * .5, ci = pcars.indexOf(C);
+        if (!parked) { const knot = C.unknot > t, pr = knot ? 2 : 6 + C.v * .5, ci = pcars.indexOf(C); // (a tangle: it creeps on, but never into anyone)
           for (const o of veh) { if (o.c === C || (o.c && o.c === C.pass) || (o.me && C.pass === 'me') || Math.abs(o.x - x) > 90 || Math.abs(o.y - y) > 90) continue; const [a] = rel(o.x, o.y); if (a < -len / 2) continue;
             if (!boxHit(x + fx * pr / 2, y + fy * pr / 2, h, len + pr, wid + 2, o.x, o.y, o.h, o.len, o.wid)) continue;
-            let yieldIt = true; if (!o.me) { const opr = 6 + o.v * .5; if (boxHit(o.x + Math.cos(o.h) * opr / 2, o.y + Math.sin(o.h) * opr / 2, o.h, o.len + opr, o.wid + 2, x, y, h, len, wid)) yieldIt = pcars.indexOf(o.c) < ci; }
+            let yieldIt = true; if (!o.me && !knot) { const opr = 6 + o.v * .5; if (boxHit(o.x + Math.cos(o.h) * opr / 2, o.y + Math.sin(o.h) * opr / 2, o.h, o.len + opr, o.wid + 2, x, y, h, len, wid)) yieldIt = pcars.indexOf(o.c) < ci; }
             if (yieldIt) { if (o.me) C.yieldMe = true; junc = o; free = Math.min(free, 0); } } }
         if (junc && C.waitT > 15) C.unknot = t + 2.5;
         C.why = junc ? 'junction:' + (junc.me ? 'you' : pcars.indexOf(junc.c)) : blkP ? 'someone' : blk ? (blk.me ? 'you' : 'car:' + pcars.indexOf(blk.c)) : free < 1e8 ? 'other' : ''; // (tests)
@@ -165,7 +165,8 @@ export function makeAmbient(world) { _world = world;
         const target = Math.min(want, free < 1e8 ? Math.sqrt(2 * 90 * Math.max(0, free)) : want);
         C.v += (target - C.v) * Math.min(1, dt * (target < C.v ? 5 : 1.2)); C.waitT = want > 0 && C.v < 3 ? (C.waitT || 0) + dt : 0;
         if (C.waitT > 12 && !inView(x, y, 120)) { C.s += Math.max(0, free) + len + 60; C.waitT = 0; C.pass = null; } // held up far too long, out of sight: on past it
-        C.s += C.v * dt; if (C.s > ln.len) C.s -= ln.len; C.x = x; C.y = y; C.h = h;
+        C.s += C.v * dt; if (C.s > ln.len) C.s -= ln.len; // (round again from the start: faded out at the end, in at the start)
+        C.x = x; C.y = y; C.h = h; C.fade = clamp(Math.min(C.s, ln.len - C.s) / 50, 0, 1);
         if (want === 0 || !inView(x, y, 70)) continue; const fade = clamp(Math.min(C.s, ln.len - C.s) / 50, 0, 1); if (fade <= 0) continue;
         if (C.bike) { const sp = carSprite(C.c, fx >= 0 ? 'right' : 'left', C.hair, true); items.push({ z: y, drawPerson: g => { g.save(); g.globalAlpha = fade; g.drawImage(sp.c, x + sp.ox, y + sp.oy, sp.w, sp.h); g.restore(); } }); continue; }
         const car = { x, y: y - 2, h, color: C.c, v: C.v, night: night > .2, brake: C.v > 1 && target < C.v - 3 || C.v < 1, top: wet ? 1 : 0, wipers: wet && C.v > 2, signal: C.pass || Math.abs(C.off - tOff) > 2 ? (tOff < C.off ? -1 : 1) : 0, crew: [{ p: null, fx: -6, fy: -4.6 }] };

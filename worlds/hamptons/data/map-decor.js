@@ -65,7 +65,7 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
   Pp('topiary', 95.6, 24); Pp('topiary', 98.4, 24); Pp('planter', 93.4, 24.2, { c: '#1d1a1c', bloom: '#ffffff' }); Pp('lamp', 102.6, 24.6); // Maison Blanche on the lane
   // ---- Main Street ----
   each([[18, 35], [28, 35], [40, 35], [52, 35], [62, 35]], ([x, y]) => Pp('lamp', x, y)); each([[24, 38.4], [38, 38.4], [58, 38.4]], ([x, y]) => Pp('lamp', x, y));
-  Pp('car', 26, 37.6, { c: '#7fb6c8', face: 'right' }); Pp('car', 48, 37.6, { c: '#c8283a', face: 'right' });
+  Pp('car', 26, 37.9, { c: '#7fb6c8', face: 'right' }); Pp('car', 48, 37.9, { c: '#c8283a', face: 'right' }); // (DRIVE: up on the kerb, out of the eastbound lane)
   Pp('sign', 61.4, 35.4, { label: 'Tonight · The Seagull', c: '#7a2a3a' }); Pp('sign', 44.6, 35.4, { label: "Dot's · Open All Night", c: '#c8283a' }); Pp('planter', 31.4, 35, { bloom: '#e8506a' }); Pp('planter', 55, 35, { bloom: '#ffffff' });
   Pp('bench', 32.2, 28.2, { id: 'alley_bench_1', c: '#f2ede2' }); Pp('bench', 43.8, 28, { id: 'alley_bench_2', c: '#f2ede2', name: 'A bench by the boats', desc: 'At the end of the alley behind the gallery: the basin, the masts ticking, the sun on the shopfronts across the water.' });
   // ---- the green ----
@@ -126,7 +126,7 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
   each([22.6, 24.6], x => Pp('lounger', x, 86, { c: '#f4f2ee' })); each([23, 28, 33], x => Pp('topiary', x, 77.6)); Pp('car', 24.6, 87.6, { c: '#1d1a1c', face: 'right' }); Pp('pool_float', 31, 85.4, { kind: 'flamingo' });
   Pp('cabana', 52, 82.4, { c: '#2f7fb6' }); each([54, 56, 58, 60, 62], x => Pp('lounger', x, 85.6, { c: '#f4efe4' })); each([55, 59, 63], x => Pp('umbrella', x, 85.4, { c: '#2f7fb6' })); Pp('flag', 36.4, 83); Pp('flag', 64, 82.6);
   each([38, 42, 46], x => Pp('planter', x, 82.6, { bloom: '#e8506a' })); Pp('topiary', 47.6, 83); Pp('topiary', 51.6, 83); each([[36.6, 84.6, 'blue'], [38.6, 86.6, 'white'], [64, 84.4, 'blue']], ([x, y, color]) => Pp('hydrangea', x, y, { color }));
-  Pp('car', 81.9, 86.4, { c: '#e8d8b8', face: 'right' }); Pp('roses', 69.4, 83.6, { color: 'pink', climb: true }); Pp('roses', 80.4, 83.4, { color: 'white', climb: true }); tree(71, 87.4, 'black_pine', { seed: 3 }); tree(90, 81, 'apple', { seed: 8 }); Pp('hammock', 83, 76);
+  Pp('car', 81.9, 86.4, { c: '#e8d8b8', face: 'right' }); Pp('roses', 69.4, 83.6, { color: 'pink', climb: true }); Pp('roses', 80.4, 83.4, { color: 'white', climb: true }); tree(71, 87.4, 'black_pine', { seed: 3 }); tree(91, 80, 'apple', { seed: 8 }); /* DRIVE: on the verge, not the road's edge */ Pp('hammock', 83, 76);
   each([[66.6, 84, 'blue'], [83, 74, 'pink'], [89.6, 76, 'blue'], [83.2, 87.6, 'white']], ([x, y, color]) => Pp('hydrangea', x, y, { color, scale: 1.15, seed: x })); Pp('croquet', 73, 86.6); Pp('croquet', 76.6, 87.4); Pp('birdbath', 72, 86);
   Pp('tent', 110.6, 76, { w: 5, d: 3 }); bed(116, 83.2, 8, { colors: ['#f4a0b8', '#ffffff', '#e86a90', '#f6d2dc'], walk: true }); Pp('birdbath', 113, 74);
   each([74.6, 76.6, 78.6], y => Pp('lounger', 135.2, y, { c: '#f4efe4' })); Pp('umbrella', 135.4, 80.4, { c: '#e8506a' }); Pp('pool_float', 137.6, 75.6, { kind: 'flamingo' }); Pp('pool_float', 138, 78.4, { kind: 'donut' });

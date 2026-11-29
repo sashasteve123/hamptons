@@ -30,6 +30,11 @@ const touch = () => typeof matchMedia === 'function' && matchMedia('(pointer: co
 const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 const C = v => Math.floor(v / TS), CELL = 4, HARD = 2, SOFT = 7;
 
+// two oriented boxes (centre, heading, length, width) overlap (separating axes)
+function boxHit(ax, ay, ah, al, aw, bx, by, bh, bl, bw) { const dx = bx - ax, dy = by - ay;
+  for (const a of [ah, ah + Math.PI / 2, bh, bh + Math.PI / 2]) { const c = Math.cos(a), s = Math.sin(a), pa = Math.abs(al / 2 * Math.cos(ah - a)) + Math.abs(aw / 2 * Math.sin(ah - a)), pb = Math.abs(bl / 2 * Math.cos(bh - a)) + Math.abs(bw / 2 * Math.sin(bh - a)); if (Math.abs(dx * c + dy * s) > pa + pb) return false; }
+  return true; }
+
 export function makeDrive(G, D, F) {
   const { DR, say, once, wx, hp, dark, S, out, me, now, ui, clock, st, companions, bust } = F;
   const SP = { road: 92, town: 60, gravel: 34, bridge: 46, reverse: 24, ...(DR.speed || {}) }, SAY = DR.say || {};
@@ -92,11 +97,11 @@ export function makeDrive(G, D, F) {
   const onRoad = (x, y) => room(x, y) >= 0;
   function grad(x, y) { const gx = room(x + 2.5, y) - room(x - 2.5, y), gy = room(x, y + 2.5) - room(x, y - 2.5), L = Math.hypot(gx, gy); return L > 1e-4 ? [gx / L, gy / L] : [0, 0]; }
   // the road curve you're on, oriented the way you're facing: { px, py (nearest point), ux, uy, hw, lat (+: right of travel), al (alignment) }
-  function lane(x, y, h) { const F = field(), tx = C(x), ty = C(y); if (tx < 0 || ty < 0 || tx >= F.TW || ty >= F.TH) return null; const L = F.idx[ty * F.TW + tx]; if (!L) return null;
+  function lane(x, y, h, keep = -1) { const F = field(), tx = C(x), ty = C(y); if (tx < 0 || ty < 0 || tx >= F.TW || ty >= F.TH) return null; const L = F.idx[ty * F.TW + tx]; if (!L) return null;
     const hx = Math.cos(h), hy = Math.sin(h), S7 = F.segs; let best = null, bs = 1e9;
     for (const i of L) { const o = i * 7, ax = S7[o], ay = S7[o + 1], dx = S7[o + 2] - ax, dy = S7[o + 3] - ay, L2 = dx * dx + dy * dy || 1, hw = S7[o + 4]; let t = ((x - ax) * dx + (y - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
       const px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py); if (d > hw + 12) continue; const len = Math.sqrt(L2); let ux = dx / len, uy = dy / len, al = ux * hx + uy * hy, dir = 1; if (al < 0) { ux = -ux; uy = -uy; al = -al; dir = -1; }
-      const sc = d + (1 - al) * 46; if (sc < bs) { bs = sc; best = { px, py, ux, uy, hw, al, d, i, t, dir }; } }
+      const sc = d + (1 - al) * 46 - (S7[o + 5] === keep ? 10 : 0); if (sc < bs) { bs = sc; best = { px, py, ux, uy, hw, al, d, i, t, dir }; } }
     if (best) { best.lat = (x - best.px) * -best.uy + (y - best.py) * best.ux; best.line = S7[best.i * 7 + 5]; } return best; }
   function laneAhead(ln, d) { const F = field(), S7 = F.segs, Li = F.lines[S7[ln.i * 7 + 5]]; let i = ln.i, x = ln.px, y = ln.py, ux = ln.ux, uy = ln.uy, left = d;
     while (left > 0) { const o = i * 7, ex = ln.dir > 0 ? S7[o + 2] : S7[o], ey = ln.dir > 0 ? S7[o + 3] : S7[o + 1], rem = Math.hypot(ex - x, ey - y);
@@ -207,7 +212,7 @@ export function makeDrive(G, D, F) {
     const here = lane(Cr.x, Cr.y, at(R, s)[2]); if (here && here.al > .93 && rem > La + 12) { const [ax, ay, ux, uy] = laneAhead(here, La); if (ux * Math.cos(th) + uy * Math.sin(th) > .9 && Math.hypot(ax - tx, ay - ty) < here.hw + 6) { tx = ax; ty = ay; th = Math.atan2(uy, ux); } }
     // the right-hand lane where the road is wide enough, easing to the kerb at the end
     if (Cr.dodge) { tx -= Math.sin(th) * Cr.dodge; ty += Math.cos(th) * Cr.dodge; } // round someone standing in the road
-    const ln = lane(tx, ty, th); if (ln && ln.al > .8) { let off = (laneOff(ln.hw) + (ln.hw >= 13 ? Cr.squeeze || 0 : 0)) * clamp((rem - 10) / 40, 0, 1); while (off > 0 && room(tx - Math.sin(th) * off, ty + Math.cos(th) * off) < SOFT + 1) off -= 2; if (off > 0) { tx -= Math.sin(th) * off; ty += Math.cos(th) * off; } }
+    const ln = lane(tx, ty, th); if (ln && ln.al > .8) { let off = (laneOff(ln.hw) + (ln.hw >= 13 ? Cr.squeeze || 0 : 0)) * clamp((rem - 10) / 40, 0, 1); const need = Cr.squeeze > 1 ? 3 : SOFT + 1; while (off > 0 && room(tx - Math.sin(th) * off, ty + Math.cos(th) * off) < need) off -= 2; // (making room for an oncoming car: onto the verge's edge) if (off > 0) { tx -= Math.sin(th) * off; ty += Math.cos(th) * off; } }
     // slow for the bends ahead, and to stop at the end
     let turn = 0; for (const d of [30, 60, 95]) { const [, , h2] = at(R, s + d); turn = Math.max(turn, Math.abs(wrap(h2 - th)) * (1 - d / 140)); }
     const corner = turn > .2 ? Math.max(26, SP.road - 70 * Math.min(1, turn / 1.1)) : 1e9, stop = Math.sqrt(2 * 70 * Math.max(0, rem - 2)) + 4;
@@ -236,12 +241,12 @@ export function makeDrive(G, D, F) {
         if (T.rem < 7 && Math.abs(Cr.v) < 10) { if (Cr.leg < Cr.legs.length - 1) { Cr.leg++; setRoute(); } else if (Cr.dest?.edge) { edgeReached(Cr.dest.edge); return; } else { arrived(); return; } } }
       progressWatch(Cr); }
     // lane assist: ↑ alone (or the stick along the road) keeps to the lane round the bends
-    if (!Cr.out && Cr.mode === 'free' && throttle > 0 && !steer && Cr.v > 4) { const ln = lane(Cr.x, Cr.y, Cr.h);
-      if (ln && ln.al > .6) { const [ax, ay, ux, uy] = laneAhead(ln, 22 + Cr.v * .4), off = laneOff(ln.hw) + (Cr.dodge || 0) + (ln.hw >= 13 ? Cr.squeeze || 0 : 0), tx = ax - uy * off, ty = ay + ux * off, want = Math.atan2(ty - Cr.y, tx - Cr.x);
+    if (!Cr.out && Cr.mode === 'free' && throttle > 0 && !steer && Cr.v > 4) { const ln = lane(Cr.x, Cr.y, Cr.h, Cr.onLine ?? -1); // (the road you're on, straight through a junction)
+      if (ln && ln.al > .6) { Cr.onLine = ln.line; const [ax, ay, ux, uy] = laneAhead(ln, 22 + Cr.v * .4), off = laneOff(ln.hw) + (Cr.dodge || 0) + (ln.hw >= 13 ? Cr.squeeze || 0 : 0), tx = ax - uy * off, ty = ay + ux * off, want = Math.atan2(ty - Cr.y, tx - Cr.x);
         if (desired == null) desired = want; else if (Math.abs(wrap(want - desired)) < .55) desired = want; } }
     // steering: sharper slow, gentler fast; never on the spot
     const sp = Math.abs(Cr.v), agility = clamp(sp / 26, .35, 1) * (1 - .4 * clamp((sp - 55) / 50, 0, 1)), rate = 2.2 * agility, rev = Cr.v < -1 || (throttle < 0 && Cr.v < 3);
-    if (steer) Cr.h += steer * rate * dt * (Cr.v < -1 ? -1 : 1);
+    if (steer) { Cr.h += steer * rate * dt * (Cr.v < -1 ? -1 : 1); Cr.onLine = null; } // (a turn: whichever road you turn onto)
     else if (desired != null) { const diff = wrap(desired - (rev ? Cr.h + Math.PI : Cr.h)); Cr.h += clamp(diff, -rate * dt, rate * dt); if (Math.abs(diff) > 1.1) limit = Math.min(limit, 30); }
     // the verge: off the middle and heading out, the wheel comes back a little and the car slows
     const r0 = room(Cr.x, Cr.y), [gx, gy] = grad(Cr.x, Cr.y), fx = Math.cos(Cr.h), fy = Math.sin(Cr.h), outward = -(fx * gx + fy * gy) * Math.sign(Cr.v || 1);
@@ -295,8 +300,8 @@ export function makeDrive(G, D, F) {
     Cr.dodgeT = dodge; Cr.dodge = (Cr.dodge || 0) + clamp(dodge - (Cr.dodge || 0), -18 * dt, 18 * dt);
     for (const [al, lt, p] of peds) { const clearOf = Math.abs(lt - Cr.dodge) > CAR_WID / 2 + 4; if (clearOf) { free = Math.min(free, Math.max(al - half - 5, 0) + 30); continue; } free = Math.min(free, al - half - 5); Cr.waitFor = p; } // steering round: slow, not stopped
     for (const o of WX.vehicles?.() || []) { const [al, lt] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; if (al < 0 || al > 160) continue;
-      if (o.yieldMe && !(Math.cos(o.h) * fx + Math.sin(o.h) * fy > .8 && Math.abs(lt) < 8)) continue; // it's waiting for you (a junction): go on if (opp && al > -20 && al < 130 && lt < 0) { const need = (CAR_WID + (o.wid || 8)) / 2 + 3 + lt; if (need > 0) { sq = Math.max(sq, Math.min(need, 8)); } } // an oncoming car close by: keep over as far as it takes
-      if (Math.abs(lt) > (CAR_WID + (o.wid || 8)) / 2 + (opp ? -2.5 : 1.5)) continue; // (an oncoming car in its own lane is no obstacle)
+      if (o.yieldMe) { const pr = 8 + Math.abs(Cr.v) * .5; if (!boxHit(Cr.x + fx * pr / 2, Cr.y + fy * pr / 2, Math.atan2(fy, fx), CAR_LEN + pr, CAR_WID + 2, o.x, o.y, o.h, o.len || 20, o.wid || 8)) continue; } // it's waiting for you (a junction): go on, unless you'd run into it if (opp && al > -20 && al < 130 && lt < 0) { const need = (CAR_WID + (o.wid || 8)) / 2 + 3 + lt; if (need > 0) { sq = Math.max(sq, Math.min(need, 8)); } } // an oncoming car close by: keep over as far as it takes
+      if (Math.abs(lt) > (CAR_WID + (o.wid || 8)) / 2 + (opp ? -1 : 1.5)) continue; // (an oncoming car in its own lane is no obstacle)
       const g = al - (CAR_LEN + (o.len || 20)) / 2 - 4; if (g < free) { free = g; Cr.blk = { al: Math.round(al), lt: Math.round(lt), opp, bike: o.bike }; if (g < 40) Cr.waitFor = o; } }
     Cr.squeezeT = sq; Cr.squeeze = (Cr.squeeze || 0) + clamp(sq - (Cr.squeeze || 0), -10 * dt, 16 * dt);
     return free; }
@@ -304,10 +309,10 @@ export function makeDrive(G, D, F) {
 
   // ================================================================== arriving, getting out
   function arrived() { const Cr = CAR; if (!Cr) return; const pl = Cr.dest?.pl; stats.arrived++; if (pl?.pt) { Cr.mode = 'free'; Cr.route = null; Cr.dest = null; D.ui?.drivebar?.(true); return; } getOut(pl || null); }
-  function getOut(pl) { const Cr = CAR; if (!Cr || Cr.out) return; Cr.out = { pl, t0: now() }; Cr.mode = 'free'; Cr.route = null; }
+  function getOut(pl) { const Cr = CAR; if (!Cr || Cr.out) return; if (Cr.busy) { Cr.busy = false; ui.close?.(); } /* (at the map's edge, a choice open: out here instead) */ Cr.out = { pl, t0: now() }; Cr.mode = 'free'; Cr.route = null; }
   // everyone steps out onto the pavement (the side nearest the door), never into the road; the car pulls away and is gone
   function dropTiles(Cr, toward) { const sc = out(), L = []; for (let r = 0; r <= 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = C(Cr.x) + dx, y = C(Cr.y) + dy;
-      if (sc.solid[y]?.[x] !== false || GROUND[sc.ground[y][x]]?.water) continue; const cx = (x + .5) * TS, cy = (y + .5) * TS, rr = room(cx, cy); const d = dist(cx, cy, Cr.x, Cr.y) + (rr > -3 ? 60 + rr * 2 : 0) + (toward ? dist(cx, cy, toward[0], toward[1]) * .35 : 0); L.push({ x, y, d }); }
+      if (sc.solid[y]?.[x] !== false || GROUND[sc.ground[y][x]]?.water) continue; const cx = (x + .5) * TS, cy = (y + .5) * TS, rr = room(cx, cy), gr = sc.ground[y][x]; const d = dist(cx, cy, Cr.x, Cr.y) + (rr > -3 ? (gr === 'gravel' ? 14 : 70) + Math.max(0, rr) * 2 : 0) + (toward ? dist(cx, cy, toward[0], toward[1]) * .35 : 0); L.push({ x, y, d }); } // the pavement, a verge; a forecourt at a pinch; the road never if there's anything else
     return L.sort((a, b) => a.d - b.d); }
   function unload(pl) { const Cr = CAR; if (!Cr) return; const m = me(), sc = out(), door = pl ? tileOfPl(pl).map(v => (v + .5) * TS) : null, spots = dropTiles(Cr, door), mins = Math.round(st().time - Cr.t0);
     CAR = null; WX.me = null; D.ui?.radio(false); D.ui?.drivebar?.(false); G.sound?.fx?.('door');

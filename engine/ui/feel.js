@@ -29,7 +29,7 @@ const CSS = `
 .feel-drive button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,230,190,.3);background:rgba(255,245,228,.12);color:#fbeed6;font:600 14px var(--f-body);cursor:pointer;white-space:nowrap}
 .feel-drive button.go{background:#fbeed6;color:#3a2a22}
 .feel-drive small{font-size:12px;opacity:.75;padding:0 8px 0 4px;white-space:nowrap}
-@media (max-width:640px){.feel-drive{bottom:calc(84px + env(safe-area-inset-bottom,0px));gap:5px;padding:5px}.feel-drive small{display:none}.feel-drive button{min-height:44px;padding:0 16px}}
+@media (max-width:640px){.feel-drive{left:max(10px,env(safe-area-inset-left,0px));transform:none;bottom:calc(132px + env(safe-area-inset-bottom,0px));gap:5px;padding:5px}.feel-drive.off{transform:translateY(10px)}.feel-drive small{display:none}.feel-drive button{min-height:44px;padding:0 16px}}
 @media (pointer:coarse){.feel-drive small{display:none}}
 .feel-card canvas{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 8px 24px rgba(60,30,20,.25)}
 .feel-card p{font:italic 18px/1.4 var(--f-body);margin:12px 4px 10px;min-height:2.8em}
