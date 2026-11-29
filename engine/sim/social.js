@@ -313,6 +313,10 @@ export function makeSocial(G) {
     const can = t.lines.filter(fits), fr = withPlayer && G.voice?.fresh ? can.filter(v => v.every(([w, s]) => w || G.voice.fresh(a, fill(s, { a: a.short, b: b.short })))) : []; // SPEECH: not the exchange they just had with you
     return pick(fr.length ? fr : can).map(([w, s]) => [w, fill(s, { a: a.short, b: b.short })]);
   }
+  // SENSE: two people know each other if they've met, live under one roof, or work in the same place
+  const workPlaces = p => new Set(Object.values(p.def.routine || {}).flat().filter(e => /work|cook/.test(e?.[2] || '')).map(e => e[1]));
+  function knows(a, b, R) { if (R.met || rel(b.id, a.id).met) return true; const ha = a.def.home?.scene, hb = b.def.home?.scene; if (ha && ha === hb) return true;
+    const wa = workPlaces(a); for (const w of workPlaces(b)) if (wa.has(w)) return true; return false; }
   function tagsFor(a, b) {
     const T = new Set(), R = rel(a.id, b.id), h = clock.hour(), sc = G.scene(a.scene), pl = G.places?.[a.goal?.place];
     T.add(clock.season()); T.add(h >= 5 && h < 11 ? 'morning' : h < 17 ? 'afternoon' : h < 22 ? 'evening' : 'late');
@@ -323,7 +327,7 @@ export function makeSocial(G) {
     if (!phone && pl?.offers?.length) T.add('bar'); if (!phone && (pid === G.partyPlace?.() || pl?.party)) T.add('party');
     if (R.engaged || R.lovers || R.dating) T.add('lovers'); else if (R.r >= 20) T.add('crush');
     const kin = G.kin?.kinOf?.(a.id, b.id) || G.kin?.kinOf?.(b.id, a.id); if (kin) T.add('kin'); if (R.years || rel(b.id, a.id).years) T.add('years'); // SPEECH: family, and the crowd who've known each other for years
-    if (R.f <= -20) T.add('rivals'); else if (R.f >= 50) T.add('close'); else if (R.f >= 10 || kin || R.years) T.add('friends'); else T.add('strangers');
+    if (R.f <= -20) T.add('rivals'); else if (R.f >= 50) T.add('close'); else if (R.f >= 10 || kin || R.years) T.add('friends'); else if (!knows(a, b, R)) T.add('strangers'); // SENSE: "Have we met?" is never asked by two bellhops who work the same lobby
     if (a.drunk > 45 || b.drunk > 45) T.add('drunk'); if (a.hangover > 30 || b.hangover > 30) T.add('hungover');
     if (state.weather) T.add(state.weather);
     return T;

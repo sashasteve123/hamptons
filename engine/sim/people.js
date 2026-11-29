@@ -18,7 +18,8 @@ export function buildPeople(world) {
   const people = {}, kits = world.roles.kits || {}, roles = world.roles.roles || {};
   for (const c of world.characters) people[c.id] = person(c, true);
   for (const b of world.background) {
-    const role = roles[b.role] || {}, sex = b.look?.sex === 'm' ? 'm' : 'f';
+    const role0 = roles[b.role] || {}, sex = b.look?.sex === 'm' ? 'm' : 'f';
+    const role = b.workAt && role0.routine ? { ...role0, routine: atWork(role0.routine, b.workAt) } : role0; // SENSE: their own shop, not the role's street
     const kit = (kits[b.style] || kits[role.kit] || kits.local || {})[sex] || [];
     people[b.id] = person({ ...b, wardrobe: (b.wardrobe || kit).map(o => varyOutfit(o, b.id, world.roles.vary)), routine: b.routine || (STAFF_ROLES.has(b.role) ? vary(role.routine, b.id, {}, { dayOff: world.dayOff, offAlts: world.routineVariety }) : vary(role.routine, b.id, world.routineVariety, { evening: world.eveningOut })), voice: b.voice || roleVoice(role.lines || {}, b.lines) }, false);
   }
@@ -39,6 +40,9 @@ export function buildPeople(world) {
   return people;
 }
 
+// SENSE: a background person's own workplace (`workAt`: a place id): the role's working hours are spent there (the florist
+// in the florist's, the ice cream girl at the stand), not at the role's generic place (out on Main Street)
+const atWork = (R, at) => Object.fromEntries(Object.entries(R).map(([d, L]) => [d, L.map(([h, pl, act]) => [h, act === 'work' ? at : pl, act])]));
 function person(def, core) {
   const sex = def.look?.sex === 'm' ? 'm' : 'f';
   return { id: def.id, def, core, sex, name: def.name, short: def.short || def.name.split(' ')[0],
@@ -144,7 +148,8 @@ export function makeLife(G) {
     if (pid === 'home' || pid === 'spare' || !places[pid]) {
       const scId = homeScene(p), sc = G.scene(scId); if (!sc) return null;
       const bed = sc.spots[bedId(p)];
-      if ((act === 'sleep' || act === 'nap') && bed) { const sh = p.def.home?.shared ? 1 : 0; return { scene: scId, x: bed[0] + sh, y: bed[1] - 1, pose: 'sleep', place: 'home', bed: bedId(p) }; } // a nap is in their own bed too; moved in with someone: their side of it
+      if ((act === 'sleep' || act === 'nap') && bed) { const sh = p.def.home?.shared ? 1 : 0, at = inBed(sc, scId, bedId(p), p); if (at) return { scene: scId, x: at[0], y: at[1], pose: 'sleep', place: 'home', bed: bedId(p) };
+        return { scene: scId, x: bed[0] + sh, y: bed[1] - 1, pose: 'sleep', place: 'home', bed: bedId(p) }; } // a nap is in their own bed too; moved in with someone: their side of it
       const room = bed ? sc.roomOf(bed[0], bed[1]) : null, r = room?.rect;
       if (r) { const k = strHash(p.id + act), x = r[0] + 1 + (k % Math.max(1, r[2] - 2)), y = r[1] + 2 + ((k >> 4) % Math.max(1, r[3] - 3)); if (!sc.solid[y]?.[x]) return { scene: scId, x, y, pose: act === 'dress' ? 'stand' : 'stand', place: 'home' }; }
       if (bed) return { scene: scId, x: bed[0], y: bed[1], pose: 'stand', place: 'home' };
@@ -152,9 +157,13 @@ export function makeLife(G) {
     }
     const pl = places[pid], sc = G.scene(pl.scene); if (!sc) return null;
     const occ = (occupied[pid] ||= {}), n = pl.spots.length, start = strHash(p.id) % n;
+    // SENSE: a place's 'work' spots (behind the counter, at the ticket stand) are for whoever works there, first; everyone else takes the rest
+    const isWork = s => (Array.isArray(s) ? s[2] : sc.spots[s]?.[2]) === 'work', order = [...Array(n).keys()].map(i => (start + i) % n);
+    if (pl.spots.some(isWork)) order.sort((a, b) => ((isWork(pl.spots[b]) ? 1 : 0) - (isWork(pl.spots[a]) ? 1 : 0)) * (act === 'work' ? 1 : -1));
     for (let i = 0; i < n; i++) {
-      const idx = (start + i) % n; if (occ[idx] && occ[idx] !== p.id && G.people[occ[idx]]?.goal?.place === pid) continue; // a seat is only taken while its sitter is still here
+      const idx = order[i]; if (occ[idx] && occ[idx] !== p.id && G.people[occ[idx]]?.goal?.place === pid) continue; // a seat is only taken while its sitter is still here
       let s = pl.spots[idx]; if (typeof s === 'string') { const sp = sc.spots[s]; if (!sp) continue; s = [sp[0], sp[1], poseOfUse(sp[2]), sp[3]]; } else s = freeNear(sc, s);
+      if (Object.values(G.people || {}).some(o => o !== p && !o.playing && o.goal?.scene === pl.scene && Math.abs(o.goal.x - s[0]) < .6 && Math.abs(o.goal.y - s[1]) < .6)) continue; // SENSE: a night, a plan or a scene already put someone on that very seat
       for (const k in occ) if (occ[k] === p.id) delete occ[k];
       occ[idx] = p.id;
       return { scene: pl.scene, x: s[0], y: s[1], pose: s[2] || 'stand', face: s[3], place: pid, swim: pl.swim };
@@ -166,6 +175,13 @@ export function makeLife(G) {
       if (sc.solid[y]?.[x] === false && !Object.values(G.people || {}).some(o => o !== p && o.goal?.scene === pl.scene && o.goal.x === x && o.goal.y === y)) return { scene: pl.scene, x, y, pose: pl.party || pid === partyPlace() ? 'dance' : 'stand', place: pid }; }
     return { scene: pl.scene, x: sp[0], y: sp[1] + 1, pose: 'stand', place: pid };
   }
+  // SENSE: where a sleeper's head goes: on the bed itself (its foot row), not on the tile you'd walk up to it from (a cot
+  // against the wall had them asleep on the floor beside it); two in one bed (a couple's double, or someone moved in) one each side
+  function inBed(sc, scId, id, p) { const o = sc.objects?.find(o => o.f && (o.f.id === id || (o.f.alias || []).includes(id))); if (!o) return null;
+    const f = o.f, w = f.w || 1, d = f.d || 1, names = [f.id, ...(f.alias || [])].filter(Boolean);
+    const two = names.length > 1 || Object.values(G.people || {}).some(q => q !== p && q.def.home?.scene === scId && names.includes(q.def.home?.bed));
+    if (!two || w < 2) return [f.x + Math.floor(w / 2), f.y + d - 1];
+    const side = (Math.max(0, names.indexOf(id)) + (p.def.home?.shared ? 1 : 0)) % 2; return [f.x + Math.floor((w - 1) / 2) + side, f.y + d - 1]; }
   // a spot written as a coordinate should never land someone inside a lifeguard chair or a hedge
   function freeNear(sc, s) {
     const [x, y] = s, ok = (x, y) => sc.solid[y] && sc.solid[y][x] === false;
@@ -196,7 +212,11 @@ export function makeLife(G) {
     let g = spotFor(p, r.place, r.act); if (!g) return;
     g = G.wants?.useWorld(p, g, r) || g; // where they are, they use what's there: the piano, the stove, an armchair, the pool
     p.goal = { ...g, act: g.act || r.act };
-    const occ = occasionFor(r.act, places[g.place], clock.hour()), dk = occ === 'sport' ? occ + ':' + g.place : occ; if (occ !== p.occasion || dk !== p.dressKey) { p.occasion = occ; p.dressKey = dk; if (!p.dressedByPlayer) dress(p, occ, clock.season(), { place: g.place, act: r.act, day: clock.day(), weather: G.state?.weather }); }
+    const occ = occasionFor(r.act, places[g.place], clock.hour()), dk = occ === 'sport' ? occ + ':' + g.place : occ; if (occ !== p.occasion || dk !== p.dressKey) { p.occasion = occ; p.dressKey = dk; const ctx = { place: g.place, act: r.act, day: clock.day(), weather: G.state?.weather };
+      p._dressLater = null; if (!p.dressedByPlayer) { const bld = id => { const S = G.scene(id); return S?.home?.building || id; }, atHome = p.scene && p.def.home?.scene && bld(p.scene) === bld(p.def.home.scene);
+        if ((occ === 'sleep' || r.act === 'bath') && p.scene && p.scene !== g.scene) p._dressLater = [occ, ctx, 'scene'];
+        else if ((occ === 'swim' || occ === 'beach') && !atHome) p._dressLater = [occ, ctx, 'spot'];
+        else dress(p, occ, clock.season(), ctx); } } // SENSE: night things (or a bath) once they're home, swimwear once they're on the sand: not across town
     if (g.pose === 'swim') p.wet = true;
     // somewhere else entirely: leave on foot if you can be seen, otherwise be on the way
     if (p.scene !== g.scene) {
@@ -209,11 +229,12 @@ export function makeLife(G) {
   // arrive (off screen) or walk (on screen)
   function update(p, dt) {
     if (p.playing || p.hold) return;
+    if (p._dressLater && p.scene && p.goal && p.scene === p.goal.scene && (p._dressLater[2] !== 'spot' || (!p.moving && Math.abs(p.x - centre(p.goal.x)) < 12 && Math.abs(p.y - centre(p.goal.y) - 4) < 12))) { if (!p.dressedByPlayer && p.occasion === p._dressLater[0]) dress(p, p._dressLater[0], clock.season(), p._dressLater[1]); p._dressLater = null; } // SENSE: home now (into night things), or there now (into the swimsuit)
     const here = G.here();
     if (!p.scene) {
       if (clock.time < (p.transitUntil || 0) || !p.goal) return;
       p.scene = p.goal.scene;
-      if (p.scene === here && G.seenArrive) { const e = G.entranceTo(p.scene, p.goal); if (e) { p.x = centre(e[0]); p.y = centre(e[1]) + 4; p.path = null; return; } }
+      if (p.scene === here && G.seenArrive) { const e = G.entranceTo(p.scene, p.goal); if (e) { p.x = centre(e[0]); p.y = centre(e[1]) + 4; p.path = null; p.pose = 'stand'; return; } } // SENSE: in at the door on their feet (not still lying as they were when they left)
       p.x = centre(p.goal.x); p.y = centre(p.goal.y) + 4; p.pose = p.goal.pose; p.face = p.goal.face || 'down'; return;
     }
     if (p.scene !== here) { if (p.goal && p.scene === p.goal.scene) { p.x = centre(p.goal.x); p.y = centre(p.goal.y) + 4; p.pose = p.goal.pose; } else if (p.goal) { p.route = null; p.path = null; p.moving = false; p.scene = null; p.transitUntil = clock.time + travelMinutes(p, p.goal); } return; } // left mid-walk when you went elsewhere: finish the trip off screen

@@ -61,7 +61,10 @@ curve('path', [[37, 16.2], [37, 12.6]], 1.6);
 curve('steps', [[37, 12.6], [37, 10.2]], 1.6);
 // Main Street, the through road, along the basin's south side (the Montauk Highway east of the square)
 export const MAIN = [[-2, 38.6], [10, 37.6], [22, 36.6], [36, 36.6], [50, 36.8], [62, 36.4], [70, 34.6], [78, 33.8], [88, 34], [98, 35.6], [110, 39], [124, 42], [140, 43.4], [158, 43], [178, 42]];
-way('road', MAIN, 2, { line: 'centre', walk: 1 });
+// SENSE: brick sidewalks along the village stretch only (to just past Saint); east of it the highway runs on through the woods
+// with grass verges, no pavement. The sidewalk follows the road's own smoothed curve, cut where the village ends.
+{ const s = smoothPts(MAIN, false, 3), pts = []; for (let i = 0; i < s.length; i += 2) if (s[i] / 16 <= 103.5) pts.push([s[i] / 16, s[i + 1] / 16]); curve('path', pts, 4, { kerb: false }); }
+way('road', MAIN, 2, { line: 'centre' });
 // West Water Street on the west bank: from the drawbridge down to Main Street; a lane west to the Moreau rental
 way('path', [[13.6, 15.6], [12, 20], [12.4, 28], [13.4, 35.6]], 2);
 way('path', [[12.4, 23.6], [6, 24.2], [0, 24]], 1.6);

@@ -528,6 +528,7 @@ export default [
   age: 55,
   role: "shopkeeper",
   title: "Remy's father, runs the hardware store",
+  workAt: "hardware_store", // SENSE: where they work
   personality: ["workaholic", "devout", "early_riser"],
   home: {
    scene: "calloway_cottage",
@@ -554,6 +555,7 @@ export default [
   age: 53,
   role: "local",
   title: "Remy's mother, the hymn-piano",
+  workAt: "hardware_store", // SENSE: where they work
   personality: ["devout", "musical", "homebody"],
   home: {
    scene: "calloway_cottage",
@@ -580,6 +582,7 @@ export default [
   age: 52,
   role: "local",
   title: "Tatiana's mother, a former Bolshoi dancer who drills her at dawn",
+  workAt: "barn_studio", // SENSE: where they work
   personality: ["early_riser", "ambitious", "hothead"],
   home: {
    scene: "ballet_cottage",
@@ -656,8 +659,13 @@ export default [
   name: "Ada Dunn",
   short: "Gran Dunn",
   age: 79,
-  role: "family_elder",
+  role: "farmer",
   title: "Luke's grandmother",
+  // SENSE: the farm is her whole world: the yard, the stand, church on Sunday (not Margaret's lawn and the Linden Hill Club)
+  routine: {
+   weekday: [[0, "home", "sleep"], [5.5, "home", "dress"], [6.5, "dunn_farm", "sit"], [10, "farm_stand", "sit"], [12.5, "home", "eat"], [14, "home", "read"], [16.5, "dunn_farm", "sit"], [18.5, "home", "eat"], [20.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [6, "home", "dress"], [9, "church", "sit"], [11, "farm_stand", "sit"], [13, "home", "eat"], [15, "dunn_farm", "sit"], [18.5, "home", "eat"], [20.5, "home", "sleep"]]
+  },
   personality: ["early_riser", "homebody", "hothead"],
   home: {
    scene: "dunn_farm",
@@ -984,6 +992,7 @@ export default [
   age: 39,
   role: "older_man",
   title: "a washed-up movie star",
+  looks: "a film star", // SENSE: everyone grew up on his films: a stranger knows what he is at a glance
   personality: ["night_owl", "flirt", "vain"],
   home: {
    scene: "montauk_house",
@@ -1166,6 +1175,11 @@ export default [
   age: 78,
   role: "family_elder",
   title: "Dev's grandmother",
+  // SENSE: new money: never on Margaret's lawn, never at the Linden Hill Club (they turned Dev down twice)
+  routine: {
+   weekday: [[0, "home", "sleep"], [7, "home", "dress"], [8, "home", "sit"], [10, "home", "read"], [12.5, "home", "eat"], [15, "main_street", "stroll"], [17, "home", "sit"], [19, "home", "eat"], [21.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8, "home", "dress"], [10.5, "cafe_lila", "eat"], [12.5, "home", "sit"], [16, "wharf", "sit"], [19, "home", "eat"], [21.5, "home", "sleep"]]
+  },
   personality: ["early_riser", "foodie", "homebody"],
   home: {
    scene: "glass_house",
@@ -1352,6 +1366,7 @@ export default [
   age: 70,
   role: "shopkeeper",
   title: "the bookshop's elderly owner",
+  workAt: "bookshop", // SENSE: where they work
   personality: ["bookworm", "homebody", "kind"],
   home: {
    scene: "bookshop",
@@ -1378,6 +1393,7 @@ export default [
   age: 19,
   role: "shopkeeper",
   title: "the ice cream girl",
+  workAt: "ice_cream", // SENSE: where they work
   personality: ["social_butterfly", "foodie", "kind"],
   home: {
    scene: "dots_diner",
@@ -1404,6 +1420,7 @@ export default [
   age: 44,
   role: "shopkeeper",
   title: "the florist",
+  workAt: "florist", // SENSE: where they work
   personality: ["early_riser", "artistic"],
   home: {
    scene: "florist",
@@ -1430,6 +1447,7 @@ export default [
   age: 62,
   role: "shopkeeper",
   title: "the pharmacist who knows everyone's prescriptions",
+  workAt: "pharmacy", // SENSE: where they work
   personality: ["early_riser", "kind"],
   home: {
    scene: "pharmacy",
@@ -1456,6 +1474,7 @@ export default [
   age: 66,
   role: "local",
   title: "the cinema projectionist",
+  workAt: "cinema", // SENSE: where they work
   personality: ["loner", "night_owl"],
   home: {
    scene: "cinema",
@@ -1950,6 +1969,7 @@ export default [
   age: 45,
   role: "local",
   title: "the casting director",
+  workAt: "model_studio", // SENSE: where they work
   personality: ["snob", "workaholic", "gossip"],
   home: {
    scene: "model_house",
@@ -2105,7 +2125,8 @@ export default [
   short: "Kenji",
   age: 22,
   role: "refugee",
-  title: "a young adult from the refugee motel",
+  title: "from the refugee motel, waiting tables at Le Bleu",
+  workAt: "le_bleu", // SENSE: where he works
   personality: ["workaholic", "romantic"],
   home: {
    scene: "motel",
@@ -2131,7 +2152,8 @@ export default [
   short: "Alma",
   age: 21,
   role: "refugee",
-  title: "a young adult from the refugee motel",
+  title: "from the refugee motel, behind the counter at Café Lila",
+  workAt: "cafe_lila", // SENSE: where she works
   personality: ["kind", "homebody"],
   home: {
    scene: "motel",

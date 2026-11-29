@@ -86,9 +86,16 @@ export function makeNights(G) {
     for (const [i, who] of m) if (who === id) return tiles[i];
     for (const [i, who] of [...m]) { const q = P(who); if (!q || ((q.goalKey?.indexOf('night:') !== 0 || !q.goalKey.includes(':' + zone + ':')) && q.nightSlot !== k)) m.delete(i); } // let go of slots nobody stands in
     let start = near0 != null ? near0 : strHash(id + L.key) % tiles.length;
-    for (let j = 0; j < tiles.length; j++) { const i = (start + j) % tiles.length; if (!m.has(i)) { m.set(i, id); return tiles[i]; } }
+    for (let j = 0; j < tiles.length; j++) { const i = (start + j) % tiles.length; if (!m.has(i) && !sitsThere(L, id, tiles[i])) { m.set(i, id); return tiles[i]; } }
     const t = tiles[strHash(id) % tiles.length], sc = G.scene(L.scene), [x, y] = free(sc, t[0] + (strHash(id) % 3) - 1, t[1] + ((strHash(id) >> 3) % 2)); return [x, y, t[2] === 'sit' ? 'stand' : t[2], t[3]]; // a crowd fills round it
   }
+  // SENSE: someone not on the list (come by their own routine) already has that tile
+  const sitsThere = (L, id, t) => Object.values(G.people).some(q => q.id !== id && !q.playing && q.goal?.scene === L.scene && Math.abs(q.goal.x - t[0]) < .6 && Math.abs(q.goal.y - t[1]) < .6); // (or is on the way to it)
+  // SENSE: a companion sits beside their lead: that seat (or the other side) claimed like any slot, else a slot of their own
+  function besideLead(L, zone, id, lt, dx) { const tiles = tilesOf(L, zone), k = L.key + ':' + zone, m = taken.get(k) || new Map(); taken.set(k, m);
+    for (const [i, who] of m) if (who === id) return tiles[i];
+    for (const d of [dx, -dx]) { const i = tiles.findIndex(q => q[0] === lt[0] + d && q[1] === lt[1]); if (i >= 0 && !m.has(i) && !sitsThere(L, id, tiles[i])) { m.set(i, id); return tiles[i]; } }
+    return null; }
   function goalFor(L, p, g) {
     const n = L.n, ph = phaseOf(L), h = L.h; let zone = g.zone, pose = null, face = null, act = 'chat';
     if (g.role === 'photographer') zone = g.zone;
@@ -103,7 +110,9 @@ export function makeNights(G) {
     // the Fourth: everyone on their own blanket
     if (L.kind === 'picnic' && (zone === 'blankets' || zone === 'sand' || !ph || ph.zone === 'blankets')) { const b = blanketOf(L, p.id); if (b) { const off = [[-.6, -.2], [.6, -.2], [0, .45], [-.9, .4]][b.k % 4]; return { x: b.at[0] + off[0], y: b.at[1] + off[1], pose: 'sit', face: 'down', zone: 'blanket' + b.i, act: 'chat' }; } zone = 'sand'; }
     if (n.zones?.[zone] == null) zone = firstZone(n);
-    let t; if (g.lead && P(g.lead)) { const lt = slot(L, zone, g.lead); if (lt) { const sc = G.scene(L.scene), dx = g.i % 2 ? 1 : -1, [x, y] = lt[2] === 'sit' ? [lt[0] + dx, lt[1]] : free(sc, lt[0] + dx, lt[1]); t = [x, y, lt[2], lt[3]]; } }
+    let t; if (g.lead && P(g.lead)) { const lt = slot(L, zone, g.lead); if (lt) { const sc = G.scene(L.scene), dx = g.i % 2 ? 1 : -1;
+      if (lt[2] === 'sit') t = besideLead(L, zone, p.id, lt, dx); // SENSE: the seat beside their lead, if it is free (two never share a seat)
+      else { const [x, y] = free(sc, lt[0] + dx, lt[1]); t = [x, y, lt[2], lt[3]]; } } }
     t ||= slot(L, zone, p.id); if (!t) return null;
     pose = t[2] || 'stand'; face = t[3] || null;
     if (!face && L.n.face) face = L.n.face; if (!face) face = L.kind === 'polo' ? 'up' : L.kind === 'regatta' ? 'up' : null;
@@ -338,7 +347,7 @@ export function makeNights(G) {
     const lean = (x, y, ms) => { if (!ui.blocking() && !G.momentView?.()) G.moment((x + .5) * TS, (y + .5) * TS, ms, 1.05); };
     if (L.h >= st && L.h < st + .2 && !raceSeen[k + 'g']) { raceSeen[k + 'g'] = 1; G.sound?.fx?.('horn', { gain: .5 }); lean(cr.start[0][0] + 6, (cr.start[0][1] + cr.start[1][1]) / 2, 7000); sayIn(W.gun, { story: true }); }
     if (L.h >= st + (fin - st) * .45 && L.h < fin && !raceSeen[k + 'm']) { raceSeen[k + 'm'] = 1; sayIn(W.mark); }
-    if (L.h >= fin - .05 && !raceSeen[k + 'f']) { raceSeen[k + 'f'] = 1; const o = results(L); G.sound?.fx?.('horn', { gain: .6 }); G.sound?.fx?.('cheer', { gain: .4 }); lean(cr.start[0][0], (cr.start[0][1] + cr.start[1][1]) / 2, 6000); sayIn(fill(W.finish, { first: o[0].name, second: o[1].name }));
+    if (L.h >= fin - .05 && !raceSeen[k + 'f']) { raceSeen[k + 'f'] = 1; if (L.h > fin + .6) return; /* SENSE: the finish is seen at the finish, not when you turn up at eleven at night */ const o = results(L); G.sound?.fx?.('horn', { gain: .6 }); G.sound?.fx?.('cheer', { gain: .4 }); lean(cr.start[0][0], (cr.start[0][1] + cr.start[1][1]) / 2, 6000); sayIn(fill(W.finish, { first: o[0].name, second: o[1].name }));
       if (s.pick && !s.cheered) { s.cheered = 1; const place = o.findIndex(x => x.name === s.pick) + 1, mine = n.boats.find(b => b.name === s.pick), sk = mine?.who && P(mine.who), m = me();
         setTimeout(() => { if (place === 1) { sayIn(W.won); m.mood = clamp(m.mood + 8, 0, 100); } else sayIn(fill(W.lost, { first: o[0].name, place: ['', 'first', 'second', 'third', 'fourth', 'fifth'][place] })); if (sk) { G.social.bump(sk.id, m.id, 4, 0); setTimeout(() => { if (sk.scene === m.scene) { G.emote(sk, 'heart', 2200); sayIn(fill(pick(W.cheer), { who: sk.short })); } }, 9000); } }, 4200); } } }
   act.results = L => { const o = results(L), s = N_(L.key); const lines = s.crewed ? `You crewed and came ${['', 'first', 'second', 'third', 'fourth'][s.crewed] || 'home'}.` : o.map((b, i) => `${i + 1}. ${b.name}${b.who && P(b.who) ? ` (${P(b.who).short})` : ''}`).join('\n');
