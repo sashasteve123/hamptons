@@ -245,6 +245,14 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
     { kind: 'rail', pts: [[158.6, 94.2], [162, 96.6], [166, 96.8]], c: '#8a7458', solid: false },
   ];
 
+  // ==== DAYS ==== what places are for by day (data/days.js): the first tee and a putting green behind the club, a mounting
+  // block in the Dunns' yard, kayaks on their rack by the pond, paddleboards on the bay beach
+  Pp('tee_box', 15, 56.6, { name: 'The first tee', desc: 'Two white markers, a ball washer, a bench for waiting, and the first fairway running away between the copper beeches. Members and their guests.' });
+  Pp('putting_green', 15.4, 51.2, { w: 2, d: 2, name: 'The putting green', desc: 'Close-mown, true as a billiard table. A red flag on the cup.' });
+  Pp('mounting_block', 88.4, 48.4, { name: 'The mounting block', desc: 'Three worn steps, a saddle on its rack, a bucket. The Dunns hire out the quiet horses by the hour.' });
+  Pp('kayak_rack', 92.2, 82.6, { name: 'Kayaks for the pond', desc: 'Three kayaks on a rack, paddles leaning. A painted sign: FOR ANYONE · PUT THEM BACK.' });
+  Pp('sup_rack', 116.4, 13.2, { name: 'Paddleboards', desc: 'Three boards standing in a rack on the sand, and paddles. Bikes & Boards keeps them here for the bay.' });
+  // ==== /DAYS ====
   // ---- the market on Saturday mornings, on the square ----
   const markets = [{ id: 'saturday', days: ['sat'], hours: [7.5, 13], name: 'The Saturday market', props: [
     { t: 'market_stall', x: 68, y: 20.4, w: 3, c: '#2f6a8a', goods: 'fish', goods2: 'fish', label: 'Day boat fish' },

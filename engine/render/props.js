@@ -4,6 +4,7 @@
 import { hash, shade, mix, rgba, clamp } from '../core/util.js';
 import { rrect, ell, fillEll, shadow, radial, vgradFill, hgradFill, speckle } from './paint.js';
 import { OUTDOOR_PROPS } from './props-outdoor.js';
+import { DAY_PROPS } from './days.js'; // DAYS: a kayak rack, paddleboards, the first tee, a putting green, a mounting block
 
 const LEAF = {
   spring: ['#5f9e3e', '#7cbb4e', '#9ad064', '#c4e488'], summer: ['#3f7f34', '#55973d', '#6fae47', '#94c75c'],
@@ -360,4 +361,5 @@ export const PROPS = {
   lilies: { draw: drawLilies, foot: null, flat: true, water: true, box: () => [28, 16] },
 };
 Object.assign(PROPS, OUTDOOR_PROPS); // beach life, gardens, the town and harbour (props-outdoor.js)
+Object.assign(PROPS, DAY_PROPS); // DAYS (render/days.js)
 
