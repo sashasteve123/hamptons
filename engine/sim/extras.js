@@ -107,7 +107,7 @@ export function makeExtras(G, world) {
           // MINDS: walking together: beside the one they're with, at their pace (the lead goes first in the list)
           const L = e.lead && e.lead._f === frameNo && e.lead.crowd === C ? e.lead : null; if (L) { e.s = clamp(L.s - L.dir * (e.side < 0 ? 13 : 6), 0, len); e.dir = L.dir; }
           [x, y, dx, dy] = at(e.s); const lane = L ? clamp(L.lane + e.side * 10, -(C.wide || 8) / 2 - 5, (C.wide || 8) / 2 + 5) : (hash(e.k, 5, 9) - .5) * (C.wide || 8); e.lane = lane; e.dodge = (e.dodge || 0) * .96; x += -dy * (lane + e.dodge); y += dx * (lane + e.dodge);
-          const nx = x + dx * e.dir * 12, ny = y + dy * e.dir * 12, blocked = !L && people.some(p => p !== e && Math.abs(p.x - nx) < 9 && Math.abs(p.y - ny) < 7);
+          const nx = x + dx * e.dir * 12, ny = y + dy * e.dir * 12, blocked = !L && people.some(p => p !== e && !p.aboard && Math.abs(p.x - nx) < 9 && Math.abs(p.y - ny) < 7); // DRIVE: someone in a car is the car's to mind (it waits, or goes round)
           // another passer-by in the way: step aside a little and pass (never through them); a person: wait for them
           if (!L && !blocked) for (const o of C._out) if (o !== e.lead && o.lead !== e && Math.abs(o.x - nx) < 8 && Math.abs(o.y - ny) < 6) { e.dodge = clamp(e.dodge + (lane >= o.lane ? 1 : -1) * 40 * dt, -10, 10); break; }
           if (L) { e.moving = L.moving; e.step = L.step + .5; }

@@ -543,9 +543,12 @@ New layer options: `top`/`dress` take `neck` (`v`, `scoop`, `square`, `sweethear
   comes from: 0 east, 90 south, 180 west, 270 north), `windSwing`, `race` `{ name, course, laps, rivals, prize, colours:
   [[hull, sail]], say }`, `say` (cast, castWith, irons, bump, anchor, swimOff, climb, sunset, sunsetAlone, home, dark, storm,
   night, rough, winter, busy). `{who}` is the other person.
-- `drive`: `colours` (by person id), `palette`, `borrowed`, `speed` `{ road, town, gravel }` (world units a second), `edges`
-  `{ east|west|north|south: { name, far: 'montauk' } }`, `say` (start, startWith, park, rain, storm, offroad, loop `{road}`,
-  far `{mins}`), `montauk` `{ name, mins, caption, acts: [{ t, mins, price, food, mood, sunset, say, sayWith }] }`, `stations`
+- `drive` (the car lives in your inventory: engine/README.md, "The car"): `colours` (by person id), `palette`, `borrowed`,
+  `thingLabel`, `thingName`, `goDrive`, `driveSub` (its words in Things and on the travel sheet), `colourWords` (colour → words),
+  `speed` `{ road, town, gravel, bridge, reverse }` (world units a second), `stops` `{ placeId: [x, y] }` (where to pull up
+  for a place whose door is far from any road), `drunkAt`, `drunk` `{ title, ask, friend '{who}', taxi, not, taxiSay }`,
+  `edges` `{ east|west|north|south: { name, far: 'montauk' } }`, `say` (start, startWith, park, arrive, rain, storm, offroad,
+  loop `{road}`, toRoad, noCar, noRoad, cruise, help, helpTouch, chauffeur / chauffeurT / chauffeurHelp `{who}`, outHere), `montauk` `{ name, mins, caption, acts: [{ t, mins, price, food, mood, sunset, say, sayWith }] }`, `stations`
   `[{ id, name, tag, style (softrock|girlgroup|tide|jazz|… any music style), night (style after dark), beds, color, dj }]`,
   `weather` (`{forecast}`).
 - `hurricane`: `phases` `{ watch|warning|landfall|after: { title, toast, radio, say } }` (`{storm}` is its name), `shelter`

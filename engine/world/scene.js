@@ -98,7 +98,7 @@ export function addProp(sc, p) {
 // ==== MAP ==== ------------------------------------------------------------------------------------------------
 // ['curve', type, [[x, y], ...], width, opts]: a smooth line (a road, a lane, a trail, a stream, a boardwalk), in
 // tiles; opts: { line: 'centre'|'double', kerb, edges, walk: sidewalk width each side (walkType), amp: wobble of
-// the edge, vec: false to lay it on the tiles only, minR, connect }. ['blob', type, [[x, y], ...], opts]: a smooth
+// the edge, vec: false to lay it on the tiles only, minR, connect, cap: 'butt' for square ends (a bridge's deck) }. ['blob', type, [[x, y], ...], opts]: a smooth
 // closed shape (a lawn, a cove, a pond, a terrace, a square). Hard grounds are also kept as vectors (exact edges).
 const VEC = new Set(['road', 'path', 'gravel', 'terrace', 'trail', 'boardwalk', 'dock', 'bridge', 'steps', 'cobble', 'flag', 'stream', 'ford']);
 const BRIDGING = new Set(['boardwalk', 'dock', 'bridge', 'ford', 'steps']);
