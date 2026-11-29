@@ -654,7 +654,7 @@ export async function startGame(world, mount) {
   });
   input.on('move', () => { const me = G.me(); if (me?.sitting || (me && ['sleep', 'lie', 'sit'].includes(me.pose))) { me.sitting = false; me.pose = 'stand'; G.unstick(me, true); } tapTarget = null; if (me) me.path = null; });
   input.on('tap', (p, e) => {
-    if (ui.blocking() || !G.me()) return; const me = G.me();
+    if (ui.blocking() || !G.me() || G.feel?.driving?.()) return; const me = G.me(); // DRIVE: a tap while driving is the car's (sim/drive.js)
     if (me.sitting || ['sleep', 'lie', 'sit'].includes(me.pose)) { me.sitting = false; me.pose = 'stand'; G.unstick(me, true); }
     let hit = thingAt(p, e?.pointerType === 'touch'); // CALM SCREEN: a finger is given a little more room, and the person nearest it wins
     if (hit && seatLike(hit)) hit = { ...hit, direct: true }; // CALM SCREEN: a tap on a seat sits you in it (the long press, or E, offers the rest)
@@ -882,7 +882,7 @@ export async function startGame(world, mount) {
         G.sun = ps !== undefined ? ps : sc.outdoor && u > 0 && u < 1 && dk < .4 ? { ang: .3 + (u - .5) * .5, len: 14 + 34 * (1 - Math.sin(u * Math.PI)), a: Math.min(1, (1 - dk / .4)) * Math.min(1, Math.sin(u * Math.PI) * 4) * (['clear', 'heat', 'wind'].includes(state.weather) ? 1 : .25) } : null; }
       if ((frame.face = (frame.face || 0) + dt) > .6) { frame.face = 0; turnToTalk(G.peopleHere()); comeOver(frame.cv = (frame.cv || 0) + .6); slowDance(G.peopleHere()); }
       const here = G.peopleHere(), crowd = extras.here(sc, dt, clock, state.weather === 'storm' ? 'rain' : state.weather, here); // WILD: a storm empties the beach like rain
-      if (sc.outdoor) footprints(sc, here.concat(crowd)); G._crowdCount = crowd.length;
+      if (sc.outdoor) footprints(sc, here.concat(crowd)); G._crowdCount = crowd.length; G._crowdNow = crowd; /* DRIVE: the car waits for passers-by */
       const list = [...here, ...crowd].map(p => ({ z: p.y + (p.pose === 'lie' || p.pose === 'sleep' ? 6 : 0) + (p.pose === 'sit' && p._seatZ && p._seatZ.x === p.x && p._seatZ.y === p.y ? p._seatZ.z - p.y : 0) /* LIVES: behind a dining table, after it */, drawPerson: (ctx, time) => { whoRing(ctx, p, time); drawFigure(ctx, p, time); }, x: p.x, y: p.y }));
       G._bakeNow = frame.sc !== me.scene || G._bakeNext; G._bakeNext = false; frame.sc = me.scene; G._inFrame = true; // SMOOTH: the first frame somewhere new (behind the fade) bakes every sheet in view at once
       const mo = build.camera() || G.momentView(); // a moment: the camera leans in on it (or build mode frames the room)
@@ -1048,7 +1048,7 @@ export async function startGame(world, mount) {
 
   // ==== FEEL ==== being there (sim/feel.js as G.feel, ui/feel.js, render/vehicles.js; data world.feel, world.weather.hurricane):
   // the sea (wade, swim, float, dive, splash, wet hair after), a sailboat (G.feel.sail, G.feel.race), a convertible with a radio
-  // (G.feel.drive; the map offers "Drive there yourself"), hurricane week (boards, shops shut, the power out, everyone indoors).
+  // (G.feel.drive, sim/drive.js: the car lives in your inventory; the map offers "Drive there"), hurricane week (boards, shops shut, the power out, everyone indoors).
   // It moves you while you're in a car or a boat, adds what it draws to the depth-sorted list, and answers E first when it can.
   { const feel = G.feel = makeFeel(G, { input, blocked, isWater, dress, target: () => target || nearest(G.me()), ui: makeFeelUI(G, ui, uiRoot) });
     G.on('move', dt => feel.move(dt), { name: 'feel' }); G.on('moved', dt => feel.after(dt), { name: 'feel' }); // in a car or a boat, it moves you
@@ -1058,9 +1058,9 @@ export async function startGame(world, mount) {
     G.on('draw', (list, sc, s, t) => feel.items(sc, list, s, t), { priority: 10, name: 'feel' }); // people aboard go with the boat or the car
     G.on('overlay', (ctx, t, sc) => feel.overlay(ctx, t, sc), { name: 'feel' });
     G.on('sound', s => feel.sound(s), { priority: 10, name: 'feel' });
-    input.on('tap', p => feel.tap(p)); input.on('key', k => feel.key(k));
-    G.on('trip', pl => feel.trip(pl), { name: 'feel' }); // the map: "Drive there yourself"
-    G.on('beforeTravel', t => { if (t.kind === 'travel') feel.travelled(t.pl, t.trip); }, { priority: 20, name: 'feel' });
+    input.on('tap', p => feel.tap(p)); input.on('key', k => feel.key(k)); input.on('move', () => feel.car?.cancelPend?.()); // DRIVE: a key while walking out to the car: never mind
+    G.on('trip', pl => feel.trip(pl), { name: 'feel' }); // the map: "Drive there" (DRIVE)
+    G.on('beforeTravel', t => { feel.beforeTravel(t); }, { priority: 20, name: 'feel' }); // DRIVE: a trip by car after a drink goes by taxi
     G.on('decide', (p, force) => feel.shelter(p, force), { priority: 20, name: 'feel:shelter' }); // hurricane night: everyone indoors
     G.on('hours', h => (feel.venueShut() ? [0, 0] : h), { name: 'feel' }); } // shut for the storm
   // ==== /FEEL ====

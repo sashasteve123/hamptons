@@ -114,9 +114,10 @@ blob('gravel', [[61.6, 49.6], [65, 49.6], [65, 53], [61.6, 53]]);
 // the pond, walled in old stone (a stile where the path goes over)
 blob('field', [[64.2, 59], [69.4, 58.6], [72.6, 65], [70, 68.8], [64.2, 68.6]]);
 blob('meadow', [[80.4, 61.4], [86, 61.6], [96, 61.4], [96.6, 64.8], [92.4, 69.6], [86, 70.2], [80.6, 69.4]]);
-export const MEADOW_PATH = [[63.4, 52.4], [66.4, 54.6], [69.4, 58.6], [73.6, 62.6], [77.4, 65.6], [80.4, 66.6], [85, 65.4], [90, 66.6], [94.6, 68.6]];
-way('trail', MEADOW_PATH.slice(0, 6), 1.2);
-curve('lawn', MEADOW_PATH.slice(4), 1.6, { vec: true, amp: 1.2 }); // mown through the long grass
+// (DRIVE: beside Ocean Road, then straight across it to the stile; it used to run down the road itself, mown lawn and pines on the tarmac)
+export const MEADOW_PATH = [[63.4, 52.4], [66.2, 54.8], [68.4, 59.2], [71.4, 62.8], [74.3, 66.3], [77.8, 63.1], [80.4, 66.6], [85, 65.4], [90, 66.6], [94.6, 68.6]];
+way('trail', MEADOW_PATH.slice(0, 7), 1.2);
+curve('lawn', MEADOW_PATH.slice(6), 1.6, { vec: true, amp: 1.2 }); // mown through the long grass
 // the inland houses on Further Lane: a tall white colonial far up its drive, a long low shingle house close to the lane,
 // a saltbox in its cottage garden, a modern house at the end of its own lane
 blob('lawn', [[112.6, 46.6], [127, 46.6], [127, 60.6], [112.6, 60.6]]);
@@ -144,7 +145,7 @@ curve('gravel', [[50, 82.6], [50, 86], [48.4, 88.2]], 3);
 lot('meadow', 65.6, 73, 91.4);
 blob('terrace', [[70, 83.4], [80.4, 83.4], [80.4, 84.8], [70, 84.8]]);
 curve('gravel', [[79.6, 89.2], [80.6, 87], [78, 85.4], [75.4, 84]], 2); // the Hart house's drive up through the long grass
-curve('gravel', [[88, 85.4], [88.4, 89]], 2);
+curve('gravel', [[85.5, 85.4], [85.7, 89]], 2); // the atelier's apron down to Dune Road
 lot('lawn', 110.6, 72.4, 140.2);
 blob('terrace', [[116, 83.6], [135, 83.6], [135, 85], [116, 85]]);
 blob('terrace', [[134.6, 73.4], [140, 73.4], [140, 80.6], [134.6, 80.6]]);
@@ -237,9 +238,13 @@ const SP = P(STREAM);
 for (const r of roads) { const RR = P(r.pts);
   for (let i = 0; i < RR.length - 1; i++) for (let j = 0; j < SP.length - 1; j++) { const [ax, ay] = RR[i], [bx, by] = RR[i + 1], [cx, cy] = SP[j], [dx, dy] = SP[j + 1];
     const den = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (!den) continue; const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / den, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / den;
-    if (t < 0 || t > 1 || u < 0 || u > 1) continue; const x = ax + (bx - ax) * t, y = ay + (by - ay) * t, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, half = 2.1;
+    if (t < 0 || t > 1 || u < 0 || u > 1) continue; const x = ax + (bx - ax) * t, y = ay + (by - ay) * t, L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L;
     const kind = r.o.cross || 'bridge', roadish = r.t === 'road' || r.t === 'gravel';
-    curve(kind, [[x - ux * half, y - uy * half], [x + ux * half, y + uy * half]], kind === 'ford' ? 1.2 : r.w + (roadish ? .6 : .3), kind === 'ford' ? {} : { rails: true, railC: roadish ? '#e8e2d6' : '#6a4a2e' }); } }
+    // DRIVE: long enough that the stream never reaches the road at either end, however slant the crossing (the stream's
+    // half-width and its banks, and the road's own half-width along the slant), so a car crosses on boards all the way
+    const SL = Math.hypot(dx - cx, dy - cy), sin = Math.abs(ux * (dy - cy) - uy * (dx - cx)) / SL, cos = Math.abs(ux * (dx - cx) + uy * (dy - cy)) / SL;
+    const half = roadish ? Math.max(2.1, (1.4 + (r.w / 2 + .3) * cos) / Math.max(.35, sin) + .6) : 2.1;
+    curve(kind, [[x - ux * half, y - uy * half], [x + ux * half, y + uy * half]], kind === 'ford' ? 1.2 : r.w + (roadish ? 1.2 : .3), kind === 'ford' ? {} : { rails: true, railC: roadish ? '#e8e2d6' : '#6a4a2e' }); } }
 
 // ---- the order the ground is laid in: the land first (water, sand, grass, lawns, the forest: soft, by tile), then the
 // made things over it (roads, lanes, trails, terraces, the square: smooth vector edges), then what sits in those
@@ -297,7 +302,7 @@ const buildings = [
   B('halloway_house', 'The Halloway house', 'glass', 22, 79, 11, 6, { storeys: 1, doors: [{ dx: 5 }] }),
   B('dune_club', 'The Dune Club', 'hotel', 36, 72, 28, 10, { roof: '#5f8a80', gables: [[10, 8]], dormers: 0, chimneys: 2, flags: true, awnings: '#2f6f8f', doors: [{ dx: 14, double: true }] }),
   B('hart_house', 'The Hart beach house', 'georgian', 68, 74, 14, 9, { roof: '#5a6070', wall: '#efe6cc', peel: true, shutters: '#4a5a54', doors: [{ dx: 7, double: true }], wing: { side: 'left', w: 3, storeys: 1, back: 1 } }),
-  B('atelier', "Celeste's atelier", 'barn', 85, 80, 6, 5, { wall: '#efe9dd', trim: '#1d1a1c', roof: '#4a4a52', doors: [{ dx: 3, wide: true }] }),
+  B('atelier', "Celeste's atelier", 'barn', 83, 80, 5, 5, { wall: '#efe9dd', trim: '#1d1a1c', roof: '#4a4a52', doors: [{ dx: 2, wide: true }] }), // DRIVE: clear of Ocean Road (it stood across its west lane)
   B('gd_boathouse', 'The Grand Dune boathouse', 'boathouse', 109, 79, 5, 4, { doors: [{ dx: 3 }] }),
   B('grand_dune', 'Grand Dune', 'shingle_grand', 115, 73, 19, 10, { roof: '#77706c', gables: [[1, 4], [14, 4]], dormers: 3, chimneys: 2, roses: true, roseColor: '#f4a0b8', doors: [{ dx: 12, double: true }] }),
   B('gd_pool_house', 'The Grand Dune pool house', 'pool_house', 135, 81, 5, 3, { storeys: 1, doors: [{ dx: 2 }] }),

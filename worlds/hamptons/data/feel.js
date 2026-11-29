@@ -85,20 +85,36 @@ export default {
     colours: { alix: '#f1e6cf', celeste: '#b8282e', harper: '#7fb8b0', theo: '#1f3a62', jules: '#e8b0b8', charlie: '#2f4a3a', dev: '#1d1a1c', max: '#c8a040', grant: '#5a6a7a', noor: '#f6f2ea' },
     palette: ['#b8282e', '#f1e6cf', '#7fb8b0', '#1f3a62', '#e8b0b8', '#2f4a3a'],
     borrowed: 'a borrowed convertible',
-    // how fast (world units a second) on each kind of road
-    // (in town: wherever there's a sidewalk beside the road; gravel: drives and forecourts)
-    speed: { road: 132, town: 84, gravel: 44 },
+    // the car lives in your inventory (Things): its words there, and the colour by name
+    thingLabel: 'Your car', thingName: 'The convertible', goDrive: 'Go for a drive', driveSub: 'the car comes round · steer, or let it drive',
+    colourWords: { '#f1e6cf': 'cream, tan leather', '#b8282e': 'cherry red', '#7fb8b0': 'sea-glass green', '#1f3a62': 'navy', '#e8b0b8': 'shell pink', '#2f4a3a': 'racing green', '#1d1a1c': 'black', '#c8a040': 'old gold', '#5a6a7a': 'gunmetal', '#f6f2ea': 'white' },
+    // how fast (world units a second; the walk is ~50) on each kind of road (town: a sidewalk beside the road; gravel: drives
+    // and forecourts; a bridge: slow over the boards); reverse
+    speed: { road: 92, town: 60, gravel: 34, bridge: 44, reverse: 24 },
+    // where to pull up for a place whose door is far from any road (tiles; otherwise the road nearest the door)
+    stops: { marina: [55, 36], main_street: [42, 37] },
+    // after a few drinks: the sensible ways, never a lecture (a taxi, or a sober friend at the wheel)
+    drunkAt: 40,
+    drunk: { title: 'The car', ask: ['You’ve had a few. The car will keep till tomorrow.', 'Not after those. The keys stay in your bag tonight.'], friend: '{who} drives', taxi: 'Take a taxi', not: 'Not tonight',
+      taxiSay: ['The keys stay in your bag tonight. A taxi, and the window down.', 'Not after those. A taxi comes, and the driver knows the way.'] },
     // the roads that run off the edge of the map carry on out of sight: east to Montauk (a place of its own), west to Southampton
     edges: { east: { name: 'Montauk', far: 'montauk' }, west: { name: 'Southampton' }, north: { name: 'the North Fork ferry' }, south: { name: 'the sea' } },
     say: {
       start: ['The engine catches, the radio comes on, and the road opens out ahead.', 'Top down, sunglasses on. The air smells of cut grass and the sea.'],
       startWith: ['{who} slides in beside you and kicks off their shoes.', '{who} puts their feet up on the dash. You let it go.'],
-      park: ['You pull in and the engine ticks as it cools.', 'Parked. The leather is hot and the radio dies mid-song.'],
+      park: ['You pull over and step out onto the verge. The radio dies mid-song.', 'Out, and the door shut behind you. The leather was hot anyway.'],
       rain: 'You stop and put the top up. The rain drums on the canvas.',
       storm: 'Nobody is driving in this. The roads are closed.',
       offroad: 'Cars stay on the road.',
+      arrive: ['You pull up at the kerb. Everyone climbs out, and the car purrs away.', 'At the door. The engine ticks, the doors clunk, and you’re on the pavement.'],
+      toRoad: 'Out to the road: the car is coming round',
+      noCar: 'No car of your own: walk, cycle, take a taxi, or ask someone who drives.',
+      noRoad: 'No road comes near here.',
+      cruise: 'It drives itself. Steer, and it’s yours.',
+      help: '↑ go · ↓ brake, reverse · ←→ steer · tap the road: drive there · E out · 1-4 radio',
+      helpTouch: 'Thumb: point the way · tap the road: drive there · Get out on the bar',
+      chauffeur: ['{who} takes the wheel and finds a station without asking.', '{who} drives with one hand and talks with the other.'], chauffeurT: '{who} at the wheel', chauffeurHelp: 'Sit back. Get out on the bar, or E.', outHere: 'Out here, thanks',
       loop: 'The long way round: out by the potato fields and back along {road}.',
-      far: 'Your car is where you left it, {mins} minutes away on foot.',
     },
     // the drive to Montauk: the end of the island
     montauk: { name: 'Montauk Point', mins: 45, caption: 'The end of the island. The lighthouse, the bluffs, and nothing after it but the Atlantic.',
