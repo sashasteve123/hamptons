@@ -5,6 +5,7 @@ import { findPath, routeScenes, tileOf, centre } from '../world/path.js';
 import { outfitColours, SEAT_FB } from '../render/restyle.js';
 import { outfitSpec, hatsOff } from '../render/dress.js';
 import { drawPerson as drawVector, FIG_W } from '../render/people.js';
+import { footShadow } from '../render/shade.js'; // LOOK
 
 const STAFF_ROLES = new Set(['staff_hotel', 'housekeeper', 'waitress', 'night_manager', 'bartender', 'chef']);
 
@@ -286,7 +287,7 @@ export function makeDrawer(G) {
     if (fit?.behind != null) { ctx.beginPath(); ctx.rect(p.x - 40, fit.behind - 90, 80, 90); ctx.clip(); } // behind a dining table: the cloth hides the lap
     if (pose !== 'swim' && !perched) { // a soft contact shadow, and outdoors the sun's: longer in the morning and the golden hour
       if (G.sun && G.sun.a > .02 && pose !== 'sit') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(G.sun.ang); const L = G.sun.len * (H / 38), gr = ctx.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, `rgba(40,26,50,${.3 * G.sun.a})`); gr.addColorStop(1, 'rgba(40,26,50,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(L * .45, 0, L * .55, 3.2, 0, 0, 7); ctx.fill(); ctx.restore(); }
-      ctx.fillStyle = 'rgba(40,24,40,.22)'; ctx.beginPath(); ctx.ellipse(p.x + 1 + (fit?.dx || 0), p.y + (fit && !fit.ground ? fit.dy + 2 : 0), 6.5, 2.2, 0, 0, 7); ctx.fill(); }
+      if (!footShadow(ctx, p.x + .5 + (fit?.dx || 0), p.y + (fit && !fit.ground ? fit.dy + 2 : 0) - .2, H / 38)) { ctx.fillStyle = 'rgba(40,24,40,.22)'; ctx.beginPath(); ctx.ellipse(p.x + 1 + (fit?.dx || 0), p.y + (fit && !fit.ground ? fit.dy + 2 : 0), 6.5, 2.2, 0, 0, 7); ctx.fill(); } } // LOOK: grounded (render/shade.js)
     // two people in a moment together: they close the gap and lean in (a hug, a kiss, a slow dance, a toast), or one recoils (a slap)
     const pr = p.pair && p.pair.until > time ? p.pair : null; let px = 0;
     if (pr) { const q = pr.with, d = Math.sign(q.x - p.x) || 1, k = { hug: 4.2, kiss: 5, dance: 3.2, toast: 1.6, slap: pr.lead ? 2.4 : -1.2 }[pr.kind] || 0, ph = Math.min(1, (time - pr.from) / 500);

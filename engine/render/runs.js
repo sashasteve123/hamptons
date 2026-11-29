@@ -4,7 +4,7 @@
 // Kinds: hedge (clipped privet, with a lit top and a leafy face), picket (white pickets on two rails), stone (a low
 // dry-stone wall), rail (a split-rail fence), rope (a sagging rope on posts, along the dune paths).
 import { hash, shade, mix, rgba } from '../core/util.js';
-import { fillEll } from './paint.js';
+import { fillEll, LOOK } from './paint.js';
 
 const HEDGE = { summer: ['#2f5a2e', '#3f7038', '#55893f', '#78a456'], spring: ['#3d6a32', '#4f8238', '#6aa044', '#94c464'], autumn: ['#4a5a2a', '#5e6a30', '#7a7a3a', '#a89a4a'], winter: ['#3a4a34', '#46583e', '#5a6a4c', '#76846a'] };
 function order(pts) { const n = pts.length / 2, idx = Array.from({ length: n }, (_, i) => i); return idx.sort((a, b) => pts[a * 2 + 1] - pts[b * 2 + 1]); }
@@ -12,14 +12,17 @@ export function drawRun(g, r, pts, se, seed) {
   const n = pts.length / 2, kind = r.kind || 'hedge', h = r.h || ({ hedge: 18, picket: 10, stone: 7, rail: 11, rope: 8 }[kind] || 12);
   const P = i => [pts[i * 2], pts[i * 2 + 1]];
   // a soft shadow along the foot, cast down and right
-  g.save(); g.fillStyle = 'rgba(40,30,40,.16)'; for (let i = 0; i < n; i++) { const [x, y] = P(i); g.beginPath(); g.ellipse(x + 3, y + 1.2, kind === 'hedge' ? 5 : 3, kind === 'hedge' ? 2.4 : 1.2, 0, 0, 7); g.fill(); } g.restore();
+  const sun = LOOK.on && !LOOK.off('shadows'); // SHADE: the sun's shadow is render/shade.js's; here only the contact shade at the foot
+  g.save(); g.fillStyle = sun ? 'rgba(40,30,40,.2)' : 'rgba(40,30,40,.16)'; for (let i = 0; i < n; i++) { const [x, y] = P(i); g.beginPath(); g.ellipse(x + (sun ? .6 : 3), y + (sun ? .5 : 1.2), kind === 'hedge' ? (sun ? 3.6 : 5) : sun ? 2 : 3, kind === 'hedge' ? (sun ? 1.6 : 2.4) : sun ? .9 : 1.2, 0, 0, 7); g.fill(); } g.restore();
   if (kind === 'hedge') {
     const C = r.c ? [shade(r.c, .7), shade(r.c, .85), r.c, shade(r.c, 1.25)] : HEDGE[se] || HEDGE.summer;
     const ord = order(pts);
     for (const i of ord) { const [x, y] = P(i), w = 2.6;
       // the face, darker toward the foot
       const G = g.createLinearGradient(0, y - h, 0, y); G.addColorStop(0, C[1]); G.addColorStop(1, shade(C[0], .85)); g.fillStyle = G; g.fillRect(x - w / 2 - .3, y - h, w + .6, h);
-      for (let k = 0; k < 3; k++) { const ly = y - h + hash(i + seed, k, 3) * h, lx = x + (hash(i + seed, k, 4) - .5) * w; fillEll(g, lx, ly, 1.1, .8, rgba(C[2], .55)); } }
+      for (let k = 0; k < 3; k++) { const ly = y - h + hash(i + seed, k, 3) * h, lx = x + (hash(i + seed, k, 4) - .5) * w; fillEll(g, lx, ly, 1.1, .8, rgba(C[2], .55)); }
+      if (LOOK.on && !LOOK.off('foliage')) { for (let k = 0; k < 5; k++) { const ly = y - h + hash(i + seed, k, 13) * h, lx = x + (hash(i + seed, k, 14) - .5) * w * 1.1, up = 1 - (y - ly) / h; fillEll(g, lx, ly, .8, .5, k % 3 ? rgba(mix(C[1], C[3], (1 - up) * .5), .6) : rgba(shade(C[0], .6), .5)); } // LOOK: leaves and dark pockets
+        const F = g.createLinearGradient(0, y - 4, 0, y); F.addColorStop(0, 'rgba(20,30,16,0)'); F.addColorStop(1, 'rgba(20,30,16,.3)'); g.fillStyle = F; g.fillRect(x - w / 2 - .3, y - 4, w + .6, 4); } }
     for (const i of ord) { const [x, y] = P(i); // the clipped top, catching the light from the upper left
       fillEll(g, x, y - h - 2.4, 2.8, 3.6, C[2]); fillEll(g, x - .6, y - h - 3.2, 1.9, 2.2, C[3]);
       if (hash(i + seed, 5, 6) > .6) fillEll(g, x + .8, y - h - 1.4, 1, .7, rgba(shade(C[0], .9), .6));
