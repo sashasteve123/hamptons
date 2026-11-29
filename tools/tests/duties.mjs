@@ -124,7 +124,7 @@ await goTo(dW + 2, 20.4); k = await look(['grant', 'lola']); const guests = awai
 console.log(`  Wed 8:25pm grant ${k.grant.place} (${k.grant.occ}) · ${k.grant.doing} | lola ${k.lola.place} (${k.lola.outfit}) · ${k.lola.doing} | at the table: ${guests.join(', ')}`);
 check(k.grant.place === 'kin' && k.lola.place === 'kin' && guests.length >= 4, 'Grant\'s business dinner: Grant, Lola as hostess, and his guests at the table');
 check(/Hostess/.test(k.lola.doing) && /night|formal/.test(k.lola.occ), 'Lola dressed for the evening, and Who\'s this says: hostess at Grant\'s dinner');
-await ev(() => { const G = __game; G.place(G.me(), 'halloway_house', 18, 15); }); await wait(2500);
+await ev(() => { const G = __game; G.place(G.me(), 'halloway_house', 24, 15); }); await wait(2500);
 for (let i = 0; i < 6; i++) { const bs = await ev(() => [...document.querySelectorAll('.dlg:not(.off) .choices button, .dlg:not(.off) [data-k]')].map(b => b.textContent)); if (bs.some(t => /Stay where you are/.test(t))) { await ev(() => [...document.querySelectorAll('.dlg:not(.off) .choices button, .dlg:not(.off) [data-k]')].find(b => /Stay where you are/.test(b.textContent))?.click()); break; } await wait(1000); }
 await wait(4500); await shot('lola-hosting'); await wait(3000); await closeAll();
 // Max in the booth at Saint (Thursday, eleven at night)
