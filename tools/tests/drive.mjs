@@ -69,6 +69,7 @@ async function autoTrip(p, name, re, tag) {
   ok(me.ground !== 'road', `auto ${name}: stepped out onto the pavement, not into the road (${me.ground}, room ${me.room})`);
   ok(T.overlaps === 0, `auto ${name}: never through another car or a bicycle (${T.overlaps}${T.overlaps ? ' ' + JSON.stringify(T.ov) : ''})`);
   ok(await waitFor(p, () => !__game.feel.driving() && !__game.feel.car.ghost(), 5000), `auto ${name}: the car is gone again (back in Things)`);
+  if (pl.door && me.far > 4) { const inside = await waitFor(p, door => { const G = __game, d = G.outdoor.doors.find(d => d.x === door[0] && d.y === door[1]); return !!d && G.me().scene === d.to; }, 60000, pl.door); await shot(p, `${tag}-in`); ok(inside, `auto ${name}: walked on from the car (${me.far} tiles) and in at the door`); }
   await trk(p, false);
 }
 // ---- a trip driven by hand: a bot on the arrow keys follows the route, then E ----
@@ -78,7 +79,7 @@ async function manualTrip(p, name, re, tag) {
   const R = await p.evaluate(pl => __game.feel.car._routeTo(pl), pl); if (!R) return ok(false, `manual ${name}: no route`);
   const s0 = await stats(p); await trk(p); const t0 = Date.now(); let keys = { ArrowUp: 0, ArrowLeft: 0, ArrowRight: 0, ArrowDown: 0 }, i = 0, done = false, shotMid = false;
   const set = async (k, on) => { if (!!keys[k] === on) return; keys[k] = on; if (on) await p.keyboard.down(k); else await p.keyboard.up(k); };
-  while (Date.now() - t0 < 190000) {
+  while (Date.now() - t0 < 290000) {
     const c = await status(p); if (!c) break; const [sx, sy] = R.stop, dEnd = Math.hypot(sx - c.x, sy - c.y);
     while (i < R.pts.length - 1 && Math.hypot(R.pts[i][0] - c.x, R.pts[i][1] - c.y) < 34) i++;
     let j = i; while (j < R.pts.length - 1 && Math.hypot(R.pts[j][0] - c.x, R.pts[j][1] - c.y) < 40) j++;
@@ -143,7 +144,7 @@ if (want('bridges')) {
   }
 }
 // ================================================================== trips from the Hart beach house
-const TRIPS = [['Saint', /^saint$/], ['Ondine', /ondine|dune club/], ['the Dune Club', /dune club/], ['Main Street', /main street/], ['the marina', /marina/]];
+const TRIPS = [['Saint', /^saint$/], ['Ondine', /ondine|dune club/], ['the Dune Club', /dune club/], ['Main Street', /main street/], ['the marina', /marina/], ['the cabin at Cedar Pond', /cabin at cedar/]].filter(([n]) => !process.env.TRIP || new RegExp(process.env.TRIP, 'i').test(n));
 if (want('auto')) for (const [n, re] of TRIPS) await autoTrip(p, n, re, 'auto-' + n.replace(/\W+/g, '').toLowerCase());
 if (want('manual')) for (const [n, re] of TRIPS) await manualTrip(p, n, re, 'keys-' + n.replace(/\W+/g, '').toLowerCase());
 
