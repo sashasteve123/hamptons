@@ -8,7 +8,7 @@ export default {
   pace: { letterGap: 2, approvalHour: 9, romance: 15, cool: -20, warm: 30, coolBy: 1.5, warmBy: 1 },
   words: { family: 'Family', expected: 'Your family expects you', asked: '{who} asked you', now: '{what} · {time}' },
   // what their card says when they're with family (merged into lines.nature.mind)
-  mind: { family: ['With family: {place}.', 'Family, {place}.'] },
+  mind: { family: ['With family: {place}.', 'Family, {place}.'], committee: ['On the Benefit committee: {place}.'], business: ['A business dinner: {place}.'], lunch: ['Lunch: {place}.'], appointment: ['An appointment: {place}.'] }, // DUTIES: committee, business, lunch, appointment
 
   // what the families see in whoever you are (tags their taste weighs), and by role for everyone else
   standing: {
@@ -138,7 +138,8 @@ export default {
       arrive: ['Caroline Vanderhalte crosses the lawn from the main house in a cardigan, as if it were a long journey, and stands in the pool house doorway reading the spines of Harper\'s books.'],
       lines: [['caroline', 'You\'ve made it very tidy. Too tidy. People will think you\'re unhappy.', ['host', 'People will think I\'m organised, Mother.']], ['caroline', 'Bianca says you watch her windows.', ['host', 'Bianca says a lot of things.']], ['caroline', 'Your grandmother asked if you\'re eating. I said you were being useful. She understood.'], ['caroline', 'Your father would have timed this conversation. He\'d have been disappointed in both of us.']],
       left: ['I came across. You were at the club bar with your books. Don\'t work so late, Harper. Be useful in daylight. Mother.'] },
-    { id: 'peter_theo', who: ['peter'], host: 'theo', scene: 'gd_boathouse', where: 'the boathouse', when: [['thu', 11, 12]], title: 'Uncle Peter is coming by with papers',
+    { id: 'peter_theo', who: ['peter'], host: 'theo', scene: 'gd_boathouse', where: 'the boathouse', when: [['thu', 13.25, 14.25]], // DUTIES: after the family office, so the papers come to the boathouse at lunch
+      title: 'Uncle Peter is coming by with papers',
       arrive: ['Uncle Peter comes down to the boathouse in a golf polo, carrying a folder he holds a little too carefully, and smiles at Theo the way men smile at a waiter.'],
       lines: [['peter', 'Sport! There he is. Just a few signatures. Where the little flags are.', ['host', 'I was going to read them first.']], ['peter', 'Reading\'s overrated, sport. Your grandmother reads everything. Look where it\'s got her.'], ['peter', 'Nice boat. Is that a boat? It\'s a boat. Lovely.'], ['host', 'Uncle Peter, is everything all right? At the office?', ['peter', 'Perfectly in order. Perfectly. Sign here.']]],
       left: ['Sport, came by with the papers. Left them on the crate. Flags where you sign. No need to read, it\'s all in order. P.'] },
@@ -162,10 +163,78 @@ export default {
       arrive: ['Lacey comes up the stairs after her Dune Club shift with a dress half sewn over her arm, kicks off her work shoes and takes the floor by the radiator, as she always does on Fridays.'],
       lines: [['lacey', 'Don\'t look. It\'s Celeste Arden\'s navy, from memory. I need the waist.', ['host', 'Your secret\'s safe. I don\'t know what a waist is.']], ['lacey', 'Your room floods at high tide, you know that? There\'s a tide table on your desk with hearts on it. That\'s new.'], ['lacey', 'Mom says the bank wrote. Mom says don\'t tell you. So I\'m telling you.']],
       left: ['Slept on your floor after my shift. You were out writing, or out. Took your good pillow. Left you a pie from the kitchen. L.'] },
+    // DUTIES: the days' obligations that are someone coming to you: Milo on a Monday afternoon, Bianca's fitting, the wedding plans
+    { id: 'milo_mon', who: ['milo'], host: 'isla', scene: 'ballet_cottage', where: 'the ballet cottage', when: [['mon', 13, 16.5]], title: 'Minding Milo this afternoon',
+      arrive: ['Milo arrives with a lacrosse stick and a list from Maman: lunch, his summer reading, no sugar, home by five. He has already eaten the list.'],
+      lines: [['milo', 'Swan. I am bored. I have been bored since I got here. That was four minutes ago.', ['host', 'Read your book, Milo.']], ['milo', 'Can we go to the ice cream stand? Maman said no sugar. Maman isn\'t here.', ['host', 'At four. If the reading is done.']], ['host', 'Milo, feet off the barre.', ['milo', 'It\'s a very good barre for feet.']]],
+      left: ['Swan, you weren\'t here, so I sat on the step and read nine pages. NINE. Maman came. Love, the lion (bored).'] },
+    { id: 'bianca_fitting', who: ['bianca'], host: 'celeste', scene: 'atelier', where: 'the atelier', when: [['tue', 15, 16]], title: 'Bianca Vanderhalte\'s fitting',
+      arrive: ['Bianca Vanderhalte comes into the atelier in sunglasses she does not take off, and stands on the little box as if it were a pedestal she had always owned.'],
+      lines: [['bianca', 'Higher at the hem, Celeste. I have very good knees. People should know.', ['host', 'People will know, Bianca.']], ['bianca', 'The pins are cold. Are they meant to be cold?'], ['host', 'Turn. Slowly. Breathe in.', ['bianca', 'I never breathe out in a fitting. It\'s how you win.']]],
+      left: ['Celeste, I came for my fitting and the door was locked. Tomorrow. Early. Don\'t make me ask twice. B.'] },
+    { id: 'charlie_bianca', who: ['charlie'], host: 'bianca', scene: 'grand_dune', where: 'the great hall', when: [['thu', 17, 18.5]], title: 'Charlie is coming about the wedding plans',
+      arrive: ['Charlie Ashby comes into the great hall with a folder of seating plans and the expression of a man arriving early for his own sentence.'],
+      lines: [['bianca', 'Peonies or garden roses, Charles. Choose.', ['charlie', 'Whichever you think best.']], ['bianca', 'Mother says September. Grandmother says never. I say a date in the diary, in ink.', ['charlie', 'Ink. Absolutely. Soon.']], ['charlie', 'Does the Ashby side of the church have to be the left?', ['bianca', 'It has always been the left. Everything has always been something.']]],
+      left: [] },
   ],
 
   // ---- family dinners: the family's own table, on its own days ----
   dinners: [
+    // DUTIES: tables that are obligations rather than family dinners (the same machinery: who sits where, a scene if you're in the
+    // room, a note if it's yours and you miss it). `act` what they're doing at it; `mind` the card's word; `expected` the Now card's;
+    // `quiet`: the day's duties already say so (no diary or Now line here); `notOnNights`: not on a day the calendar has a set piece then.
+    { id: 'benefit', name: 'Margaret\'s Benefit committee', short: 'the Benefit committee', where: 'the dining room at Grand Dune', scene: 'grand_dune', table: 'gd_dining', days: ['thu'], at: 16, until: 17.5,
+      act: 'study', mind: 'committee', notOnNights: true, expected: 'Margaret expects you on the committee', quorum: 4,
+      family: ['margaret', 'caroline', 'tessa', 'lydia', 'cordelia'], host: ['alix'], guests: ['bianca', 'blythe'], guestOdds: 6,
+      sitText: 'The dining table cleared of everything but the Benefit: seating plans, a box of place cards, the auction lots in Margaret\'s hand, and tea nobody drinks.', take: 'Sit in on the committee', takeMine: 'Take your place on the committee',
+      beats: [
+        [['margaret', 'The lots. The Steinway lesson, the week on the Riva, the portrait sitting. Alix, you will model the necklace.'], ['host', 'Of course, Margaret.'], ['cordelia', 'I could model the necklace. I have the neck for it.'], ['margaret', 'Alix will model the necklace.']],
+        [['margaret', 'The tables. The Ashbys at four, the Harts at six, and the Malhotras somewhere I can see them.'], ['tessa', 'Simon wants the gallery\'s table near the stage.'], ['margaret', 'Simon wants a great many things.'], ['inner', 'Alix doodles a seahorse in the margin of the seating plan. Margaret sees, and lets it stand.']],
+        [['caroline', 'The lifeboat people would like a speech this year.'], ['margaret', 'They shall have one. It will be short. I shall give it.'], ['lydia', 'Peter thinks we should auction a weekend at Grand Dune.'], ['margaret', 'Peter would.']],
+      ],
+      as: { alix: { beats: [[['margaret', 'Alix. The necklace. You will wear it at the Benefit and stand still while they bid. Can you stand still?'], ['inner', 'You can stand still. You just never see the point.'], ['cordelia', 'I can stand very still.']]],
+        step: { title: 'The Benefit committee', text: 'Margaret slides the seating plan across the table to you, and waits.', options: [
+          { t: 'Put Maman at a good table', k: 'side', f: { margaret: -1 }, mood: 3, inner: 'You write DELPHINE HART beside table two, in pencil, small. Margaret looks at it for a long moment and does not rub it out.', diary: 'Put Maman at table two at the Benefit, in pencil. Margaret didn\'t rub it out. That\'s practically a hug.' },
+          { t: 'Say it\'s perfect, and mean it', k: 'peace', f: { margaret: 3 }, inner: 'Margaret takes it back without a word, which from her is a medal.', diary: 'The committee. I said the seating was perfect. Margaret looked almost pleased.' },
+          { t: 'Draw a seahorse in the margin', k: 'quiet', f: { margaret: -1, cordelia: 1 }, mood: 2, inner: 'A small seahorse, very good. Margaret sees it and lets it stand, which is the strangest thing she has done all summer.', diary: 'Drew a seahorse on Margaret\'s seating plan. She let it stand. The committee is the only place anybody lets me draw.' } ] } } },
+      missed: { from: 'margaret', f: 1, text: ['The committee met at four, Alix. Your chair was empty. Cordelia offered to model the necklace. Do not make me accept. M.V.', 'Twice, Alix. The Benefit is for the lifeboat, not for you, and it will go on without you, which I should not like. M.V.'] },
+      inner: 'The Benefit committee at Grand Dune: tea, seating plans, and Margaret deciding everything while everyone pretends to vote.' },
+    { id: 'delphine_lunch', name: 'Lunch with Maman at Ondine', short: 'lunch with Maman', where: 'Ondine', scene: 'dune_club', table: 'ondine_window', days: ['wed'], at: 12.5, until: 14, act: 'eat', mind: 'lunch', quorum: 2,
+      expected: 'Maman is waiting at the window table', family: ['delphine'], host: ['alix'],
+      sitText: 'The window table at Ondine: Delphine Hart in a hat she wore in 1974, a glass of Sancerre she will not finish, and her daughter late.', take: 'Join them', takeMine: 'Sit with Maman',
+      beats: [
+        [['delphine', 'Ma chérie. You\'re late. You\'re always late. It suits you, it never suited me.'], ['host', 'Maman. You look lovely.'], ['delphine', 'I look like a woman who has been waiting. Sit.']],
+        [['delphine', 'Your father telephoned. He was charming. I hung up.'], ['host', 'Maman.'], ['delphine', 'Charmingly. I hung up charmingly.']],
+      ],
+      missed: { from: 'delphine', f: 1, text: ['I waited at the window table until the Sancerre was warm, chérie. It doesn\'t matter. Next Wednesday. Maman', 'Two Wednesdays. I am not cross. I am at the window, if you want me. Maman'] },
+      inner: 'Lunch with Maman at the window: she orders for you, as she always has, and is always right.' },
+    { id: 'halloway', name: 'Dinner at eight at the Halloway house', short: 'dinner at eight', where: 'the Halloway house', scene: 'halloway_house', days: ['mon', 'tue', 'thu'], at: 20, until: 21.25, quiet: true, notOnNights: true, quorum: 2,
+      family: ['grant'], host: ['lola'],
+      sitText: 'The long glass table, set for two at one end: a candle, the good china, and a bottle Grant has opened to breathe since six.', take: 'Sit down with them', takeMine: 'Take your place beside him',
+      beats: [
+        [['grant', 'You look lovely.'], ['host', 'I know. I mean, thank you.'], ['grant', 'Both are true.']],
+        [['grant', 'The city is still under water. My lawyers are not.'], ['host', 'Is that good?'], ['grant', 'It\'s expensive.']],
+      ],
+      inner: 'Dinner at eight at the Halloway house: two places at the end of a table for twelve.' },
+    { id: 'grant_business', name: 'Grant\'s Wednesday dinner', short: 'the business dinner', where: 'the Halloway house', scene: 'halloway_house', days: ['wed'], at: 20, until: 22, quiet: true, notOnNights: true, quorum: 4,
+      family: ['grant'], host: ['lola'], guests: ['brad', 'chip', 'tuck', 'simon', 'nick', 'winthrop', 'peter', 'raj'], guestOdds: 6,
+      sitText: 'Grant\'s Wednesday table: men who own things, a decanter that goes round the right way, cigars waiting on the sideboard, and Lola at the foot of it, lit like a painting.', take: 'Take the chair Lola points to', takeMine: 'Take your place at the foot of the table',
+      beats: [
+        [['grant', 'Gentlemen. Lola. The city is under water and the East End is not. That is the whole of the investment thesis.'], ['host', 'Grant makes it sound so romantic.'], ['inner', 'Lola laughs at exactly the right moment, and every man at the table thinks it was for him.']],
+        [['host', 'More wine? Brad, you\'re empty. That won\'t do.'], ['grant', 'Lola remembers everyone\'s glass. It\'s a gift.'], ['inner', 'She remembers everyone\'s wife\'s name too, and uses none of them.']],
+        [['grant', 'Seawall money. Federal, if the vote goes our way. It will go our way.'], ['host', 'Grant, darling, no business at the table.'], ['grant', 'There is nothing but business at this table. You\'re the exception.']],
+      ],
+      as: { lola: { beats: [[['grant', 'Gentlemen. Lola. The city is under water and the East End is not.'], ['inner', 'Smile. Pour. Remember every glass, every name, every wife you\'re not supposed to mention. Be the best thing at the table. You are.']]] } },
+      inner: 'Grant\'s Wednesday dinner: men who own things, and Lola making them feel they own the evening.' },
+    { id: 'dev_linden', name: 'Lunch at Linden Hill with Nick Ashby', short: 'lunch at Linden Hill', where: 'the Linden Hill Club', scene: 'linden_club', table: 'linden_table_2', days: ['wed'], at: 13, until: 14.5, act: 'eat', mind: 'lunch', quorum: 2, notOnNights: true,
+      expected: 'Nick Ashby is putting you up for lunch', family: ['nick'], host: ['dev'],
+      sitText: 'A table by the window at Linden Hill: Nick Ashby, a gin at one o\'clock, and the new money, very correct, very patient, being looked at by every table in the room.', take: 'Join them', takeMine: 'Sit down with Nick',
+      beats: [
+        [['nick', 'Kid. Sit. Order the sole, it\'s the only thing they can\'t ruin.'], ['host', 'Thank you for this.'], ['nick', 'Don\'t thank me. Thank Winthrop\'s gout. He isn\'t here to blackball you.']],
+        [['nick', 'They\'ll want to see you at the dance. In the right jacket. Not that one.'], ['host', 'What\'s wrong with this one?'], ['nick', 'Nothing. That\'s what\'s wrong with it.']],
+      ],
+      missed: { from: 'nick', f: 1, text: ['Kid. Lunch was at one. I ate the sole for both of us and the membership committee watched me do it. N.', 'Two Wednesdays, kid. Linden Hill has a long memory and very short patience. N.'] },
+      inner: 'Lunch at Linden Hill with Nick Ashby: every table pretending not to look at the new money, and failing.' },
     { id: 'grand_dune', name: 'Sunday dinner at Grand Dune', short: 'Sunday dinner at Grand Dune', where: 'the Grand Dune dining room', scene: 'grand_dune', table: 'gd_dining', days: ['sun'], at: 19.5, until: 21.5,
       notOnAnniversary: true, // on Labor Day nobody at Grand Dune sits down to dinner; nobody says why
       family: ['margaret', 'caroline', 'bianca', 'peter', 'lydia', 'simon', 'tessa'], host: ['harper', 'theo'], guests: ['charlie', 'tatiana', 'celeste', 'alix'], guestOdds: 8,
@@ -359,6 +428,10 @@ export default {
   // ---- letters and calls from home, to whoever you play (one every couple of days, in turn) ----
   // from: a person's id, or 'away:<key>' (someone not on the East End: a name and a signature, below); call: rings if you're home
   away: {
+    // DUTIES: the bosses who aren't on the East End in person, only on a note
+    ellery: { name: 'Mr Ellery, Ellery & Pratt', short: 'Mr Ellery', sign: 'J. Ellery', color: '#3a3a42', title: 'a note from the law office' },
+    harper_tutor: { name: 'Professor Adler, by telephone from the city', short: 'Professor Adler', sign: 'R. Adler (Columbia, in exile)', color: '#3a5a7a', title: 'a note from your tutor' },
+    star_editor: { name: 'The East End Star', short: 'The editor', sign: 'The Editor', color: '#1f3a52', title: 'a note from the Star' },
     celeste_papa: { name: 'Papa, in Paris', short: 'Papa', sign: 'Papa', color: '#6a7a9a', title: 'a letter from Paris' },
     coco_mom: { name: 'Mom, in Los Angeles', short: 'Mom', sign: 'Mom', color: '#c88aa0', title: 'a card from Los Angeles' },
     jules_father: { name: 'Marchetti & Co., New York', short: 'Father\'s office', sign: 'Dictated by Mr Marchetti and signed in his absence', color: '#3a3a42' },

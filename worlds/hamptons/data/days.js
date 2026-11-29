@@ -504,7 +504,7 @@ export default {
       blurb: 'The Garden Club’s seasonal lunch: a talk on roses, little sandwiches, a raffle for the church roof.',
       host: 'margaret', cause: 'the church roof',
       invite: { from: 'margaret', hour: 9, dayBefore: true, odds: .6, text: 'Dear {name}, the Garden Club lunches on Wednesday at half past twelve at Linden Hill. There will be a talk on roses, and a raffle for the church roof. Do come. M.V.' },
-      guests: [{ id: 'margaret', at: 12.2, leave: 14.6, role: 'host', seat: 1 }, { id: 'celeste', at: 12.4, leave: 14.2 }, { id: 'pamela', at: 12.4, leave: 14.5 }, { id: 'tessa', at: 12.5, leave: 14.5 }, { id: 'caroline', at: 12.4, leave: 14.4 }, { id: 'grace', at: 12.5, leave: 14.2 }, { id: 'delphine', at: 12.5, leave: 14.3 }],
+      guests: [{ id: 'margaret', at: 12.2, leave: 14.6, role: 'host', seat: 1 }, { id: 'celeste', at: 12.4, leave: 14.2 }, { id: 'pamela', at: 12.4, leave: 14.5 }, { id: 'tessa', at: 12.5, leave: 14.5 }, { id: 'caroline', at: 12.4, leave: 14.4 }, { id: 'grace', at: 12.5, leave: 14.2 }, { id: 'lydia', at: 12.5, leave: 14.3 }] /* DUTIES: Delphine lunches with Alix on Wednesdays (kin.js) */,
       seated: true,
       acts: [
         { id: 'sit', t: 'Find your place card', kind: 'sit' },

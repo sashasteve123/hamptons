@@ -64,12 +64,13 @@ export default {
       for: ['formal', 'night'], season: 'summer',
       layers: [{ k: 'top', type: 'shirt', c: '#f7f3ec' }, { k: 'outer', type: 'blazer', c: '#e2d6c0', texture: 'linen' }, { k: 'bottom', type: 'trousers', c: '#27344f' }, { k: 'neck', type: 'tie', c: '#6a2f3a' }, { k: 'shoes', type: 'loafers', c: '#3a2a20' }] },
   ],
-  routine: {
+  routine: { // DUTIES: the bookshop nine to five; the column due at the Star every Friday; the farm with Dad on Wednesday mornings and
+    // Saturdays, the farm stand on Sunday; poems at night
     weekday: [[0, 'home', 'write'], [1, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'bookshop', 'work'], [12.5, 'cafe_lila', 'eat'], [13.5, 'bookshop', 'work'], [17, 'dots_diner', 'eat'], [19, 'home', 'write'], [23, 'home', 'smoke']],
-    fri: [[0, 'home', 'write'], [1, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'bookshop', 'work'], [12.5, 'main_street', 'write'], [14, 'bookshop', 'write'], [17, 'main_street', 'write'], [20, 'dots_diner', 'write'], [23, 'home', 'smoke']],
-    weekend: [[0, 'home', 'sleep'], [9, 'dunn_farm', 'work'], [14, 'bookshop', 'read'], [17, 'wharf', 'smoke'], [19, 'home', 'write'], [22, 'party', 'drink']],
-    wed: [[0, 'home', 'write'], [1, 'home', 'sleep'], [7, 'dunn_farm', 'work'], [12, 'dunn_farm', 'eat'], [13.5, 'bookshop', 'work'], [18, 'cinema', 'sit'], [20.5, 'wharf', 'write'], [23, 'home', 'smoke']],
-    sun: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'springs', 'write'], [13, 'farm_stand', 'work'], [16, 'bookshop', 'read'], [19, 'dots_diner', 'eat'], [21, 'dunes_hollow', 'smoke'], [23.5, 'home', 'sleep']],
+    wed: [[0, 'home', 'write'], [1, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'dunn_farm', 'work'], [12, 'dunn_farm', 'eat'], [13.5, 'bookshop', 'work'], [17.5, 'wharf', 'write'], [19, 'home', 'write'], [23, 'home', 'smoke']],
+    fri: [[0, 'home', 'write'], [1, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'bookshop', 'work'], [12, 'star_office', 'work'], [17, 'main_street', 'stroll'], [19, 'dots_diner', 'eat'], [21, 'home', 'write'], [23, 'home', 'smoke']],
+    weekend: [[0, 'home', 'sleep'], [7.5, 'home', 'dress'], [8, 'dunn_farm', 'work'], [13, 'bookshop', 'read'], [17, 'wharf', 'smoke'], [19, 'home', 'write'], [22, 'party', 'drink']],
+    sun: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'springs', 'write'], [13, 'farm_stand', 'work'], [17, 'bookshop', 'read'], [19, 'dots_diner', 'eat'], [21, 'dunes_hollow', 'smoke'], [23.5, 'home', 'sleep']],
   },
   traits: ['neurotic', 'brooding', 'self-important', 'insecure', 'caffeinated'],
   personality: ['bookworm', 'romantic', 'artistic', 'loner', 'night_owl'], // how they live (sim/needs.js, sim/lives.js), from the bible

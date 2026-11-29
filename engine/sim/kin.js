@@ -15,6 +15,7 @@
 // Joins through hooks only: decide (priority 9: visitors and diners), tick, talk (47, never claims), talkMenu (7), diary, now.
 // Saved in state.kin = { met, ap, din, sent, post, left, miss, force, seen }, created when first needed (old saves have none).
 import { TS, pick, fill, clamp, strHash, esc } from '../core/util.js';
+import { dress, occasionFor } from './people.js'; // DUTIES: dressed for the table (a dinner at eight is an evening; a committee at four is the day)
 
 export function makeKin(G) {
   const { world, clock } = G, D = world.kin; if (!D) return null;
@@ -97,7 +98,7 @@ export function makeKin(G) {
 
   // ---- family dinners ----
   const DIN = D.dinners || [];
-  const offToday = d => !!(d.notOnAnniversary && G.under?.isAnniv?.()); // a day the family doesn't sit down
+  const offToday = d => !!(d.notOnAnniversary && G.under?.isAnniv?.()) || !!(d.notOnNights && G.nights?.clash?.(d.at - 1, d.until)); // a day the family doesn't sit down (DUTIES: nor a committee on the day of a set piece at that hour)
   function dinnerOn(d) { if (forced('din:' + d.id)) return true; const h = clock.hour(); if (offToday(d)) return false; return (d.days || []).includes(clock.weekday()) && IN(h, d.at - (d.early ?? .35), d.until); }
   const dinKey = d => `${d.id}:${day()}`;
   const TABLES = new Map();
@@ -147,12 +148,13 @@ export function makeKin(G) {
     if (!free(p)) return false;
     if (p.goalKey?.startsWith('kin:away:') && p.goal) { const d0 = DIN.find(x => 'kin:away:' + x.id === p.goalKey); if (d0 && dinnerOn(d0)) return true; } // sent away from the family's table: stays away until dinner's over
     let g = null;
-    const d = dinnerFor(p.id); if (d && !S().din[dinKey(d) + ':done']) { const s = dinnerSeat(d, p); if (s) g = { scene: d.scene, x: s.x, y: s.y, pose: 'sit', face: s.face, act: 'eat', place: 'kin', where: d.where || d.name, far: !!s.far, key: `kin:d:${d.id}:${s.x},${s.y}` }; }
+    const d = dinnerFor(p.id); if (d && !S().din[dinKey(d) + ':done']) { const s = dinnerSeat(d, p); if (s) g = { scene: d.scene, x: s.x, y: s.y, pose: 'sit', face: s.face, act: d.act || 'eat', place: 'kin', where: d.where || d.name, mind: d.mind, far: !!s.far, key: `kin:d:${d.id}:${s.x},${s.y}` }; }
     if (!g) { const v = visitOf(p.id) || visitHosting(p.id); if (v && !(v.host === p.id && G.work?.onShift?.(p))) { g = visitGoal(v, p); if (g) g.where = v.where || G.household?.(g.scene) || ''; } }
     if (!g) return false;
     const key = g.key; if (!force && p.goalKey === key && p.goal) return true;
     p.goalKey = key; p.goal = { scene: g.scene, x: g.x, y: g.y, pose: g.pose, face: g.face, act: g.act || 'sit', place: g.place, far: g.far, bed: g.bed };
-    p.mind = { r: { place: 'kin', act: g.act }, why: { kind: 'family', place: g.where || 'home' }, key, hk: '', wx: G.state.weather, at: clock.time, until: clock.time + 30, s: 99 };
+    if (!p.dressedByPlayer && !p.playing) { const occ = occasionFor(g.place === 'kin' ? g.act : 'sit', null, clock.hour()); /* a visitor comes dressed for the house, not the beach */ if (occ !== p.occasion) { p.occasion = occ; p.dressKey = occ; dress(p, occ, clock.season(), { day: clock.day(), weather: G.state.weather }); } } // DUTIES: dressed for the table, not in yesterday's swimsuit
+    p.mind = { r: { place: 'kin', act: g.act }, why: { kind: g.mind || 'family', place: g.where || 'home' }, key, hk: '', wx: G.state.weather, at: clock.time, until: clock.time + 30, s: 99 };
     go(p, g, key);
     return true;
   }
@@ -332,8 +334,8 @@ export function makeKin(G) {
   // ---- the diary and the Now card: dinners you're asked to or expected at, visits today ----
   const hh = h => `${((Math.floor(h) + 11) % 12) + 1}${h % 1 ? ':' + String(Math.round(h % 1 * 60)).padStart(2, '0') : ''}${h % 24 < 12 ? 'am' : 'pm'}`;
   function todays() { const m = me(), wd = clock.weekday(), out = []; if (!m) return out;
-    for (const d of DIN) { if (!(d.days || []).includes(wd) || offToday(d)) continue; const mine = (d.host || []).includes(m.id) || (d.family || []).includes(m.id), by = askedTo(d);
-      if (mine || by) out.push({ h: d.at, until: d.until, t: d.short ? cap(d.short) : d.name, s: mine ? (D.words?.expected || 'Your family expects you') : fillV(D.words?.asked || '{who} asked you', { who: P(by)?.short || '' }), scene: d.scene, d }); }
+    for (const d of DIN) { if (!(d.days || []).includes(wd) || offToday(d) || d.quiet) continue; const mine = (d.host || []).includes(m.id) || (d.family || []).includes(m.id), by = askedTo(d);
+      if (mine || by) out.push({ h: d.at, until: d.until, mine, t: d.short ? cap(d.short) : d.name, s: mine ? fillV(d.expected || D.words?.expected || 'Your family expects you', {}) : fillV(D.words?.asked || '{who} asked you', { who: P(by)?.short || '' }), scene: d.scene, d }); }
     for (const v of VIS) for (const [d0, a] of v.when || []) if (d0 === wd && v.host === m.id) out.push({ h: a, t: fillV(v.title || '{who} is coming over', { who: v.who.map(P).filter(Boolean).map(p => p.short).join(' and ') }), s: v.sub || '', scene: v.scene || m.def.home?.scene });
     return out.sort((a, b) => a.h - b.h); }
   G.on('diary', pane => { try { const L = todays(); if (!L.length) return; const sec = document.createElement('div');
@@ -341,7 +343,7 @@ export function makeKin(G) {
     sec.querySelectorAll('[data-kin]').forEach(b => b.addEventListener('click', () => { const e = L[+b.dataset.kin]; G.ui.close?.(); document.querySelector('.layer .panel .x')?.click(); G.goTo(e.scene); }));
     const first = pane.querySelector('h3'); if (first) pane.insertBefore(sec, first); else pane.appendChild(sec); } catch (e) { console.warn('kin diary', e); } }, { name: 'kin' });
   G.on('now', x => { try { const h = clock.hour(); for (const e of todays()) { if (!e.d || G.here() === e.scene || h < e.h - 1.5 || h > e.h + .4) continue;
-      x.add(e.s === (D.words?.expected || 'Your family expects you') ? 62 : 48, { k: 'kin' + e.d.id, t: fillV(D.words?.now || '{what} at {time}', { what: e.t, time: hh(e.h) }), s: e.s, a: 'Go', f: () => G.goTo(e.scene) }); } } catch (e) { console.warn('kin now', e); } }, { name: 'kin' });
+      x.add(e.mine ? 62 : 48, { k: 'kin' + e.d.id, t: fillV(D.words?.now || '{what} at {time}', { what: e.t, time: hh(e.h) }), s: e.s, a: 'Go', f: () => G.goTo(e.scene) }); } } catch (e) { console.warn('kin now', e); } }, { name: 'kin' });
   const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
   // memory lines for what's new (merged, never replacing the world's own)

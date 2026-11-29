@@ -69,12 +69,14 @@ export default {
       for: ['sleep'], season: 'summer',
       layers: [{ k: 'top', type: 'pyjama', c: '#f6dce0', pat: 'seersucker', patC: '#e48aa0', sleeves: 'short', piping: '#fbf6ec' }, { k: 'bottom', type: 'shorts', c: '#f6dce0', pat: 'seersucker', patC: '#e48aa0' }, { k: 'shoes', type: 'barefoot' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [5, 'marina', 'train'], [7, 'home', 'study'], [10, 'law_office', 'work'], [14, 'law_office', 'study'], [17, 'dune_club_bar', 'study'], [20, 'ondine', 'eat'], [22, 'home', 'drink'], [23.5, 'home', 'sleep']],
-    weekend: [[0, 'home', 'sleep'], [5.5, 'marina', 'train'], [8, 'linden_tennis', 'play'], [11, 'linden_club', 'eat'], [14, 'home', 'study'], [18, 'home', 'dress'], [20, 'party', 'drink']],
-    sun: [[0, 'home', 'sleep'], [6, 'marina', 'train'], [9, 'church', 'sit'], [12, 'linden_club', 'eat'], [17, 'grand_dune_hall', 'eat'], [21, 'home', 'drink'], [23, 'home', 'sleep']],
-    wed: [[0, 'home', 'sleep'], [5, 'marina', 'train'], [7, 'home', 'study'], [9.5, 'law_office', 'work'], [13, 'cafe_lila', 'eat'], [14, 'law_office', 'work'], [18, 'linden_tennis', 'play'], [20, 'home', 'eat'], [21, 'home', 'study'], [23.5, 'home', 'sleep']],
-    fri: [[0, 'home', 'sleep'], [5, 'marina', 'train'], [7, 'home', 'study'], [9.5, 'law_office', 'work'], [15, 'pharmacy', 'shop'], [16, 'law_office', 'work'], [19, 'ondine', 'eat'], [21.5, 'party', 'drink']],
+  routine: { // DUTIES: rowing at five; law with her tutor at home seven till half nine (Columbia is under water); clerking at Ellery & Pratt
+    // ten till six; evenings studying at the Dune Club's library bar; tennis on Wednesday and Saturday; one glass at ten
+    weekday: [[0, 'home', 'sleep'], [5, 'marina', 'train'], [6.75, 'home', 'dress'], [7, 'home', 'study'], [9.5, 'home', 'dress'], [10, 'law_office', 'work'], [13, 'cafe_lila', 'eat'], [13.75, 'law_office', 'work'], [18, 'ondine', 'eat'], [19.25, 'dune_club_bar', 'study'], [22, 'home', 'drink'], [23.5, 'home', 'sleep']],
+    tue: [[0, 'home', 'sleep'], [5, 'marina', 'train'], [6.75, 'home', 'dress'], [7, 'home', 'study'], [9.5, 'home', 'dress'], [10, 'law_office', 'work'], [13, 'cafe_lila', 'eat'], [13.75, 'law_office', 'work'], [18, 'home', 'sit'], [19.25, 'dune_club_bar', 'study'], [22, 'home', 'drink'], [23.5, 'home', 'sleep']],
+    wed: [[0, 'home', 'sleep'], [5, 'marina', 'train'], [6.75, 'home', 'dress'], [7, 'home', 'study'], [9.5, 'home', 'dress'], [10, 'law_office', 'work'], [13, 'cafe_lila', 'eat'], [13.75, 'law_office', 'work'], [18, 'linden_tennis', 'play'], [19.5, 'ondine', 'eat'], [20.5, 'dune_club_bar', 'study'], [22, 'home', 'drink'], [23.5, 'home', 'sleep']],
+    fri: [[0, 'home', 'sleep'], [5, 'marina', 'train'], [6.75, 'home', 'dress'], [7, 'home', 'study'], [9.5, 'home', 'dress'], [10, 'law_office', 'work'], [13, 'cafe_lila', 'eat'], [13.75, 'law_office', 'work'], [18, 'home', 'dress'], [19, 'ondine', 'eat'], [21.5, 'party', 'drink']],
+    weekend: [[0, 'home', 'sleep'], [5.5, 'marina', 'train'], [7.5, 'home', 'dress'], [8, 'linden_tennis', 'play'], [10.5, 'linden_club', 'eat'], [13, 'home', 'study'], [18, 'home', 'dress'], [20, 'party', 'drink']],
+    sun: [[0, 'home', 'sleep'], [6, 'marina', 'train'], [8, 'home', 'dress'], [9, 'church', 'sit'], [11, 'linden_club', 'eat'], [14, 'home', 'study'], [17, 'grand_dune_lawn', 'sit'], [19.5, 'grand_dune_hall', 'eat'], [21.5, 'home', 'drink'], [23, 'home', 'sleep']],
   },
   traits: ['perfectionist', 'sarcastic', 'snoop', 'competitive', 'approval-seeking'],
   personality: ['ambitious', 'sporty', 'early_riser', 'jealous', 'gossip'], // how they live (sim/needs.js, sim/lives.js), from the bible

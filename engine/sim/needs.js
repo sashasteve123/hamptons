@@ -118,7 +118,7 @@ export function makeNeeds(G) {
     const s = S(), from = s.t ?? clock.time, gap = clock.time - from; if (gap < 30) return; s.t = clock.time;
     const steps = Math.min(96, Math.floor(gap / 30)), save = G.state.time;
     for (let i = steps; i > 0; i--) { G.state.time = save - i * 30; const h = clock.hour();
-      for (const p of people()) { if (p.playing) continue; const r = routineNow(p, clock); apply(p, .5, r.act === 'party' ? 'dance' : r.act === 'dress' ? 'wash' : r.act, true, /* SENSE: getting dressed is when they wash: after a skip the whole town doesn't run a bath at once */ r.act === 'sleep' ? 'sleep' : ['sit', 'eat', 'read', 'lounge'].includes(r.act) ? 'sit' : 'stand', r.place === 'home' ? 0 : 2, h); } }
+      for (const p of people()) { if (p.playing) continue; const r = (G.routineNow ? G.routineNow(p) : routineNow(p, clock)); apply(p, .5, r.act === 'party' ? 'dance' : r.act === 'dress' ? 'wash' : r.act, true, /* SENSE: getting dressed is when they wash: after a skip the whole town doesn't run a bath at once */ r.act === 'sleep' ? 'sleep' : ['sit', 'eat', 'read', 'lounge'].includes(r.act) ? 'sit' : 'stand', r.place === 'home' ? 0 : 2, h); } }
     G.state.time = save; for (const p of people()) if (!p.playing) p.mind = null;
     if (clock.dayIndex() !== s.day) { s.day = clock.dayIndex(); payday(); }
     store();
@@ -154,14 +154,14 @@ export function makeNeeds(G) {
   function choose(p) {
     if (p.playing || p.extra) return null;
     if (clock.time - (S().t ?? clock.time) >= 30) catchUp();
-    const now = clock.time, h = clock.hour(), habit = routineNow(p, clock), hk = habit.place + ':' + habit.act, w = wx(), m = p.mind;
+    const now = clock.time, h = clock.hour(), habit = (G.routineNow ? G.routineNow(p) : routineNow(p, clock)), hk = habit.place + ':' + habit.act, w = wx(), m = p.mind;
     if (m && m.hk === hk && m.wx === w && now < m.until && !(now - m.at > 10 && unmet(p, m))) return m.r;
     const tr = T(p), has = t => tr.has(t), from = G.outdoorPos(p) || homePos(p), opts = [];
     const add = (r, s, why) => { if (s > -50) opts.push({ r, s: s + (m && m.key === r.place + ':' + r.act ? .25 : 0), why, key: r.place + ':' + r.act }); };
     const atHome = p.scene && p.scene === p.def.home?.scene;
     // the habit
     const job = isJob(habit), idleHome = habit.place === 'home' && !['sleep', 'dress'].includes(habit.act); let hs = idleHome ? 1.15 : 1.5, hw = { kind: 'habit' };
-    if (job) { if (has('workaholic')) hs = 9; else if (sick(p)) { hs = .1; hw = { kind: 'sick' }; } else hs = 4.2; if (hw.kind !== 'sick') hw = { kind: 'job' }; }
+    if (job) { if (has('workaholic')) hs = 9; else if ((G.own?.mustNow?.(p) || (habit.act === 'work' && G.venues?.isStaffPlace?.(habit.place))) && !sick(p)) hs = 7; /* DUTIES: a duty someone expects of them holds harder than a swim */ else if (sick(p)) { hs = .1; hw = { kind: 'sick' }; } else hs = 4.2; if (hw.kind !== 'sick') hw = { kind: 'job' }; }
     else if (habit.act === 'sleep') { hs = 1.4 + 3.2 * urg(p.energy) + night(p, h); hw = { kind: 'sleep' }; }
     else if (habit.act === 'dress') hs = 2.4;
     else hs += fills(p, habit.act === 'party' ? 'dance' : habit.act, .8);
@@ -261,8 +261,8 @@ export function makeNeeds(G) {
   function hobby(p, act, place) {
     const tr = T(p), k = strHash(p.id + ':' + Math.floor(clock.time / 90)) % 100, se = season();
     if (act === 'eat' && place === 'home') return tr.has('foodie') || tr.has('homebody') || k < 50 ? 'cook' : null;
-    if (act === 'work' && place === 'home') return 'write';
-    if (act === 'music' || act === 'paint' || act === 'read' || act === 'bath' || act === 'wash' || act === 'phone' || act === 'cook') return act === 'music' && (tr.has('musical') || k < 40) ? 'piano' : act;
+    if ((act === 'work' || act === 'study') && place === 'home') return 'write'; // DUTIES: studying at home is at the desk too
+    if (act === 'music' || act === 'paint' || act === 'read' || act === 'bath' || act === 'wash' || act === 'phone' || act === 'cook' || (act === 'write' && place === 'home')) /* DUTIES: writing at home is at the desk (the week's menus, the poems) */ return act === 'music' && (tr.has('musical') || k < 40) ? 'piano' : act;
     if (!IDLE.has(act)) return null;
     const L = [];
     if (tr.has('musical')) L.push('piano', 'piano', 'music'); if (tr.has('artistic')) L.push('paint', 'write'); if (tr.has('bookworm')) L.push('read', 'read');
@@ -303,7 +303,7 @@ export function makeNeeds(G) {
   const NAT = () => world.lines?.nature || {};
   const placeName = id => id === 'home' ? 'home' : String(id).startsWith('visit') ? 'a friend\'s' : G.places[id]?.name || String(id || '').replace(/_/g, ' ');
   function wants(p) {
-    if (p.playing || !p.goal) return null; const g = p.goal, m = p.mind || { why: { kind: 'habit' }, r: { place: g.place } }; // held by a scene or a waiter: say what they're doing
+    if (p.playing || !p.goal) return null; if (!p.hold) { const dt = G.own?.doingOf?.(p); if (dt) return dt; } /* DUTIES: on duty, in the duty's words ("At the law office until 6") */ const g = p.goal, m = p.mind || { why: { kind: 'habit' }, r: { place: g.place } }; // held by a scene or a waiter: say what they're doing
     const w = m.why || {}, act = g.act, N = NAT().mind || {}, who = w.who ? G.people[w.who]?.short : '', their = p.sex === 'm' ? 'his' : 'her';
     const vars = { place: placeName(w.place || m.r.place), who, their, trait: (NAT().names?.[w.trait] || w.trait || '').toLowerCase(), act };
     let k;
@@ -325,9 +325,9 @@ export function makeNeeds(G) {
   const traitsOf = p => (p.def.personality || []).map(t => NAT().names?.[t] || t.replace(/_/g, ' '));
 
   // for testing and the cheats: have someone go and do something now, for a while
-  function force(p, place, act, mins = 90, why = { kind: 'pastime' }) { if (typeof p === 'string') p = G.people[p]; if (!p) return; const r = { place, act }, hb = routineNow(p, clock);
+  function force(p, place, act, mins = 90, why = { kind: 'pastime' }) { if (typeof p === 'string') p = G.people[p]; if (!p) return; const r = { place, act }, hb = (G.routineNow ? G.routineNow(p) : routineNow(p, clock));
     p.mind = { r, why: { ...why, place }, key: place + ':' + act, hk: hb.place + ':' + hb.act, wx: wx(), at: clock.time, until: clock.time + mins, s: 99 }; p.goalKey = null; G.life.decide(p, true); }
 
   init();
-  return { force, tick, choose, useWorld, release, wants, say, traitsOf, catchUp, store, T, sense, beenToday, seatFree };
+  return { force, tick, choose, useWorld, release, wants, say, traitsOf, catchUp, store, T, sense, beenToday, seatFree, sick }; // DUTIES: sick, for a duty missed through illness
 }

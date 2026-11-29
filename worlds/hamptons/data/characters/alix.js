@@ -77,13 +77,19 @@ export default {
     { id: 'black_velvet_bustier', name: 'black velvet and a red lip', desc: 'A strapless velvet bustier dress, boned, to the knee. A red lip, a shearling over the top, and no plan for getting home.',
       for: ['night'], season: 'winter',
       layers: [{ k: 'dress', cut: 'bustier', len: 'knee', c: '#1d1a1c', sheen: 1 }, { k: 'outer', type: 'shearling', c: '#8a6a4a', open: 1 }, { k: 'shoes', type: 'heels', c: '#1d1a1c' }, { k: 'earrings', type: 'diamond' }] },
+    // DUTIES: for Anton, a go-see, a shoot
+    { id: 'shoot_shirt', name: 'a man\'s white shirt and bare feet, for Anton', desc: 'What Anton puts her in when he wants nothing between the camera and the face: a white shirt three sizes too big, black cigarette trousers, no shoes, gold at the ears.',
+      for: ['work'], season: 'all', at: ['model_studio'],
+      layers: [{ k: 'top', type: 'shirt', c: '#fbf8f2', oversized: 1, open: 1, sleeves: 'rolled' }, { k: 'bottom', type: 'cigarette', c: '#1d1a1c' }, { k: 'shoes', type: 'barefoot' }, { k: 'earrings', type: 'gold' }] },
   ],
-  routine: {
+  routine: { // DUTIES: a go-see on Monday and shoots with Anton on Tuesday and Thursday (she skips about one in three), lunch with Maman on
+    // Wednesday, Maman on Saturday, Margaret's Benefit committee on Thursday at four; otherwise the exception: noon, the beach
     weekday: [[0, 'home', 'sleep'], [12, 'home', 'dress'], [13, 'beach', 'lounge'], [16, 'le_bleu', 'drink'], [19, 'dune_club_bar', 'drink'], [22, 'saint', 'dance']],
     weekend: [[0, 'home', 'sleep'], [11.5, 'home', 'dress'], [12.5, 'le_bleu', 'lounge'], [17, 'beach_swim', 'swim'], [18, 'home', 'dress'], [21, 'party', 'dance']],
-    tue: [[0, 'home', 'sleep'], [10.5, 'model_studio', 'shoot'], [14, 'beach', 'lounge'], [19, 'ondine', 'eat'], [22.5, 'dots_diner', 'eat']],
-    mon: [[0, 'home', 'sleep'], [11, 'home', 'dress'], [12, 'cafe_lila', 'eat'], [14, 'gallery', 'stroll'], [16.5, 'beach', 'lounge'], [19.5, 'home', 'dress'], [21, 'cinema', 'sit'], [23.5, 'dots_diner', 'eat']],
-    thu: [[0, 'home', 'sleep'], [11.5, 'home', 'dress'], [13, 'atelier', 'stroll'], [15, 'dune_spa', 'train'], [17.5, 'le_bleu', 'drink'], [20, 'ondine', 'eat'], [22.5, 'saint', 'dance']],
+    mon: [[0, 'home', 'sleep'], [10.5, 'home', 'dress'], [11.5, 'model_studio', 'shoot'], [13, 'cafe_lila', 'eat'], [14.5, 'gallery', 'stroll'], [16.5, 'beach', 'lounge'], [19.5, 'home', 'dress'], [21, 'cinema', 'sit'], [23.5, 'dots_diner', 'eat']],
+    tue: [[0, 'home', 'sleep'], [9.5, 'home', 'dress'], [10.5, 'model_studio', 'shoot'], [13, 'cafe_lila', 'eat'], [14.5, 'beach', 'lounge'], [19, 'ondine', 'eat'], [22.5, 'dots_diner', 'eat']],
+    wed: [[0, 'home', 'sleep'], [11, 'home', 'dress'], [12.25, 'ondine', 'eat'], [14.5, 'beach', 'lounge'], [17, 'home', 'sit'], [19, 'dune_club_bar', 'drink'], [22, 'saint', 'dance']],
+    thu: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [11, 'model_studio', 'shoot'], [13.5, 'cafe_lila', 'eat'], [14.5, 'dune_spa', 'train'], [15.75, 'gd_dining_room', 'sit'], [17.5, 'le_bleu', 'drink'], [20, 'ondine', 'eat'], [22.5, 'saint', 'dance']],
     sun: [[0, 'home', 'sleep'], [11, 'home', 'dress'], [12, 'cafe_lila', 'eat'], [14, 'polo_field', 'sit'], [17, 'beach_swim', 'swim'], [19, 'home', 'dress'], [20, 'grand_dune_hall', 'eat'], [23, 'home', 'sleep']],
   },
   traits: ['careless', 'warm', 'late', 'generous', 'impulsive'],

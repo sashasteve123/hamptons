@@ -66,11 +66,12 @@ export default {
       for: ['sleep'], season: 'all',
       layers: [{ k: 'top', type: 'pyjama', c: '#1f2e52', sheen: 1, piping: '#f7f3ec' }, { k: 'bottom', type: 'pyjama', c: '#1f2e52', sheen: 1, patC: '#f7f3ec' }, { k: 'outer', type: 'robe', c: '#6a1f35', pat: 'paisley', patC: '#d8b070', sheen: 1 }, { k: 'shoes', type: 'slippers', c: '#1f2e52' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [13, 'ondine', 'eat'], [15, 'home', 'work'], [18, 'dune_club_bar', 'drink'], [20, 'home', 'eat'], [22, 'home', 'sit'], [23.5, 'home', 'sleep']],
-    weekend: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'linden_tennis', 'play'], [12, 'dune_club_pool', 'lounge'], [16, 'marina', 'sail'], [19, 'home', 'dress'], [20.5, 'party', 'drink']],
-    fri: [[0, 'home', 'sleep'], [7, 'home', 'work'], [12.5, 'ondine', 'eat'], [15, 'home', 'work'], [19, 'dune_club_bar', 'drink'], [21, 'party', 'drink'], [23.5, 'home', 'sleep']],
-    wed: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [12.5, 'linden_club', 'eat'], [14.5, 'polo_field', 'sit'], [17, 'home', 'work'], [19.5, 'ondine', 'eat'], [22, 'home', 'sit'], [23.5, 'home', 'sleep']],
+  routine: { // DUTIES: deals from seven, calls to the city three till six; dinner at eight with Lola, and on Wednesday the business dinner at
+    // home with guests at his table; tennis and sailing at the weekend
+    weekday: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [13, 'ondine', 'eat'], [15, 'home', 'work'], [18, 'dune_club_bar', 'drink'], [19.75, 'home', 'eat'], [22, 'home', 'sit'], [23.5, 'home', 'sleep']],
+    wed: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [12.5, 'linden_club', 'eat'], [15, 'home', 'work'], [18, 'home', 'dress'], [19.75, 'home', 'eat'], [22.5, 'home', 'sit'], [23.5, 'home', 'sleep']],
+    fri: [[0, 'home', 'sleep'], [6.5, 'home', 'dress'], [7, 'home', 'work'], [12.5, 'ondine', 'eat'], [15, 'home', 'work'], [18.5, 'dune_club_bar', 'drink'], [21, 'party', 'drink'], [23.5, 'home', 'sleep']],
+    weekend: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'linden_tennis', 'play'], [12, 'dune_club_pool', 'lounge'], [15, 'marina', 'sail'], [19, 'home', 'dress'], [20.5, 'party', 'drink']],
     sun: [[0, 'home', 'sleep'], [8, 'home', 'dress'], [9, 'church', 'sit'], [11, 'linden_club', 'eat'], [14, 'marina', 'sail'], [18, 'home', 'dress'], [19.5, 'grand_dune_hall', 'eat'], [23, 'home', 'sleep']],
   },
   traits: ['controlled', 'cold', 'generous-with-things', 'impatient', 'private'],

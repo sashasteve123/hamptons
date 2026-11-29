@@ -530,6 +530,10 @@ export default [
   title: "Remy's father, runs the hardware store",
   workAt: "hardware_store", // SENSE: where they work
   personality: ["workaholic", "devout", "early_riser"],
+  routine: { // DUTIES: the hardware store, eight to six, every day of the season (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [7, "home", "dress"], [7.75, "hardware_store", "work"], [18.25, "home", "eat"], [21.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [7, "home", "dress"], [7.75, "hardware_store", "work"], [18, "home", "eat"], [21.5, "home", "sleep"]],
+  },
   home: {
    scene: "calloway_cottage",
    bed: "frank_bed"
@@ -557,6 +561,10 @@ export default [
   title: "Remy's mother, the hymn-piano",
   workAt: "hardware_store", // SENSE: where they work
   personality: ["devout", "musical", "homebody"],
+  routine: { // DUTIES: the hardware store's till in the morning; supper at six with Remy helping, hymns on the piano (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [7, "home", "dress"], [8.5, "hardware_store", "work"], [12.5, "dots_diner", "eat"], [13.5, "hardware_store", "work"], [17.5, "home", "cook"], [19.5, "home", "eat"], [20.5, "home", "music"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8, "home", "dress"], [9, "church", "sit"], [11, "main_street", "stroll"], [15, "wharf", "sit"], [17.5, "home", "cook"], [19.5, "home", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "calloway_cottage",
    bed: "grace_bed"
@@ -584,6 +592,11 @@ export default [
   title: "Tatiana's mother, a former Bolshoi dancer who drills her at dawn",
   workAt: "barn_studio", // SENSE: where they work
   personality: ["early_riser", "ambitious", "hothead"],
+  routine: { // DUTIES: at the barre before Tatiana, counting; then the theatre's back row, watching
+   weekday: [[0, "home", "sleep"], [6, "home", "dress"], [6.75, "barn_studio", "work"], [10.25, "village_theatre", "sit"], [13, "dots_diner", "eat"], [14, "home", "sit"], [17, "barn_studio", "work"], [19, "home", "eat"], [22, "home", "sleep"]],
+   sat: [[0, "home", "sleep"], [6, "home", "dress"], [6.75, "barn_studio", "work"], [10, "village_theatre", "sit"], [13, "home", "eat"], [15, "wharf", "sit"], [19, "home", "eat"], [22, "home", "sleep"]],
+   sun: [[0, "home", "sleep"], [7.5, "home", "dress"], [8, "church", "sit"], [10, "barn_studio", "work"], [12.5, "home", "eat"], [15, "wharf", "sit"], [19, "home", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "ballet_cottage",
    bed: "irina_bed"
@@ -636,6 +649,10 @@ export default [
   role: "farmer",
   title: "Luke's mother",
   personality: ["kind", "workaholic", "early_riser"],
+  routine: { // DUTIES: the farm stand, eight to seven (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [6, "home", "dress"], [7.75, "farm_stand", "work"], [19.25, "home", "eat"], [21.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [6, "home", "dress"], [7.75, "farm_stand", "work"], [19.25, "home", "eat"], [21.5, "home", "sleep"]],
+  },
   home: {
    scene: "dunn_farm",
    bed: "ellen_bed"
@@ -693,6 +710,10 @@ export default [
   role: "waitress",
   title: "Luke's sister, who sews her own copies of the rich girls' dresses",
   personality: ["artistic", "workaholic", "romantic"],
+  routine: { // DUTIES: Dot's at lunch, Ondine from half five (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [9, "home", "dress"], [10, "dots_diner", "work"], [16.25, "home", "sit"], [17.25, "ondine", "work"], [23.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [9, "home", "dress"], [10, "dots_diner", "work"], [16.25, "home", "dress"], [17.25, "ondine", "work"], [23.5, "home", "sleep"]],
+  },
   home: {
    scene: "dunn_farm",
    bed: "lacey_bed"
@@ -745,6 +766,10 @@ export default [
   role: "socialite",
   title: "the jewellery heiress",
   personality: ["romantic", "vain", "night_owl"],
+  routine: { // DUTIES: the family's jewellers in the Dune Club, ten to six, then the evening (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [9, "home", "dress"], [9.75, "jewellers", "work"], [18.25, "dune_club_bar", "drink"], [20, "ondine", "eat"], [22, "party", "dance"]],
+   weekend: [[0, "home", "sleep"], [9, "home", "dress"], [9.75, "jewellers", "work"], [18.25, "dune_club_bar", "drink"], [20, "ondine", "eat"], [22, "party", "dance"]],
+  },
   home: {
    scene: "dune_penthouse",
    bed: "noor_bed"
@@ -967,6 +992,10 @@ export default [
   role: "photographer",
   title: "the photographer who makes and breaks girls",
   personality: ["artistic", "flirt", "night_owl"],
+  routine: { // DUTIES: the living-room studio at the model house all day on weekdays (Alix, Coco, Saskia, the agency's girls), then the town
+   weekday: [[0, "home", "sleep"], [8, "home", "dress"], [9, "model_studio", "shoot"], [16.75, "beach", "shoot"], [19, "main_street", "shoot"], [20, "party", "shoot"], [23.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [10, "home", "dress"], [11, "le_bleu", "shoot"], [16, "beach", "shoot"], [20, "party", "shoot"]],
+  },
   home: {
    scene: "anton_barn",
    bed: "anton_bed"
@@ -1259,6 +1288,10 @@ export default [
   role: "local",
   title: "the manager's husband",
   personality: ["outdoorsy", "kind", "homebody"],
+  routine: { // DUTIES: the steward at Linden Hill, nine to four (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [7.5, "home", "dress"], [8.5, "linden_club", "work"], [16.25, "wharf", "sit"], [18.5, "home", "eat"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [7.5, "home", "dress"], [8.5, "linden_club", "work"], [16.25, "wharf", "sit"], [18.5, "home", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "dune_club",
    bed: "harold_bed"
@@ -1337,9 +1370,9 @@ export default [
   role: "waitress",
   title: "owner of Dot's Diner",
   personality: ["workaholic", "kind"],
-  routine: { // her own diner, not the Dune Club: open all hours, so she keeps long ones
-   weekday: [[0, "home", "sleep"], [6, "home", "dress"], [6.5, "dots_diner", "work"], [15, "home", "sit"], [17, "dots_diner", "work"], [23.5, "home", "sleep"]],
-   weekend: [[0, "home", "sleep"], [7, "home", "dress"], [7.5, "dots_diner", "work"], [14, "wharf", "stroll"], [16, "dots_diner", "work"], [23.75, "home", "sleep"]],
+  routine: { // DUTIES: her own diner, from before six until eleven; Lacey covers lunch, Jonah the night (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [5, "home", "dress"], [5.75, "dots_diner", "work"], [13.5, "home", "sit"], [15, "dots_diner", "work"], [23, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [5, "home", "dress"], [5.75, "dots_diner", "work"], [13.5, "home", "sit"], [15, "dots_diner", "work"], [23, "home", "sleep"]],
   },
   home: {
    scene: "dots_diner",
@@ -1368,6 +1401,10 @@ export default [
   title: "the bookshop's elderly owner",
   workAt: "bookshop", // SENSE: where they work
   personality: ["bookworm", "homebody", "kind"],
+  routine: { // DUTIES: his own shop, in the dark, reading, from before nine until seven (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [7.5, "home", "dress"], [8.5, "bookshop", "work"], [19.25, "home", "eat"], [21.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [7.5, "home", "dress"], [8.5, "bookshop", "work"], [19.25, "home", "eat"], [21.5, "home", "sleep"]],
+  },
   home: {
    scene: "bookshop",
    bed: "ambrose_bed"
@@ -1395,6 +1432,10 @@ export default [
   title: "the ice cream girl",
   workAt: "ice_cream", // SENSE: where they work
   personality: ["social_butterfly", "foodie", "kind"],
+  routine: { // DUTIES: the ice cream stand by day (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [9.5, "home", "dress"], [10.75, "ice_cream", "work"], [17.25, "dots_diner", "eat"], [19, "wharf", "sit"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [9.5, "home", "dress"], [10.75, "ice_cream", "work"], [17.25, "dots_diner", "eat"], [19, "wharf", "sit"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "dots_diner",
    bed: "bonnie_bed"
@@ -1422,6 +1463,10 @@ export default [
   title: "the florist",
   workAt: "florist", // SENSE: where they work
   personality: ["early_riser", "artistic"],
+  routine: { // DUTIES: the florist's, eight to six (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [6.5, "home", "dress"], [7.75, "florist", "work"], [18.25, "home", "eat"], [21.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [6.5, "home", "dress"], [7.75, "florist", "work"], [18.25, "home", "eat"], [21.5, "home", "sleep"]],
+  },
   home: {
    scene: "florist",
    bed: "rosalind_bed"
@@ -1449,6 +1494,10 @@ export default [
   title: "the pharmacist who knows everyone's prescriptions",
   workAt: "pharmacy", // SENSE: where they work
   personality: ["early_riser", "kind"],
+  routine: { // DUTIES: the pharmacy, eight to eight (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [7, "home", "dress"], [7.75, "pharmacy", "work"], [20.25, "home", "eat"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [7, "home", "dress"], [7.75, "pharmacy", "work"], [20.25, "home", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "pharmacy",
    bed: "eli_bed"
@@ -1502,6 +1551,10 @@ export default [
   role: "local",
   title: "the postman",
   personality: ["gossip", "early_riser", "outdoorsy"],
+  routine: { // DUTIES: the post office window and the General Store's mornings (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [5.5, "home", "dress"], [6.75, "general_store", "work"], [13.25, "main_street", "stroll"], [15, "wharf", "sit"], [18.5, "home", "eat"], [21.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [5.5, "home", "dress"], [6.75, "general_store", "work"], [13.25, "main_street", "stroll"], [15, "wharf", "sit"], [18.5, "home", "eat"], [21.5, "home", "sleep"]],
+  },
   home: {
    scene: "springs_house",
    bed: "gus_bed"
@@ -1528,6 +1581,10 @@ export default [
   role: "bartender",
   title: "the man who makes the best martini on the East End",
   personality: ["night_owl", "workaholic", "kind"],
+  routine: { // DUTIES: the library bar from four until it closes (every open place has someone at work in it for its whole day)
+   weekday: [[0, "dune_club_bar", "work"], [2.25, "home", "sleep"], [12, "home", "dress"], [13, "dots_diner", "eat"], [14, "wharf", "sit"], [15.75, "dune_club_bar", "work"]],
+   weekend: [[0, "dune_club_bar", "work"], [2.25, "home", "sleep"], [12, "home", "dress"], [13, "dots_diner", "eat"], [14, "wharf", "sit"], [15.75, "dune_club_bar", "work"]],
+  },
   home: {
    scene: "dune_club",
    bed: "vincent_bed"
@@ -1554,6 +1611,10 @@ export default [
   role: "staff_hotel",
   title: "a Dune Club bellhop",
   personality: ["gossip", "social_butterfly"],
+  routine: { // DUTIES: the lunch shift at Ondine, noon to six (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [9.5, "home", "dress"], [10.5, "dune_club_lobby", "work"], [11.75, "ondine", "work"], [18, "dots_diner", "eat"], [19.5, "wharf", "sit"], [22.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [9.5, "home", "dress"], [10.5, "dune_club_lobby", "work"], [11.75, "ondine", "work"], [18, "dots_diner", "eat"], [19.5, "wharf", "sit"], [22.5, "home", "sleep"]],
+  },
   home: {
    scene: "dune_club",
    bed: "teddy_bed"
@@ -1580,6 +1641,10 @@ export default [
   role: "staff_hotel",
   title: "a Dune Club bellhop",
   personality: ["gossip", "flirt"],
+  routine: { // DUTIES: the dinner shift at Ondine, half five to midnight (every open place has someone at work in it for its whole day)
+   weekday: [[0, "ondine", "work"], [0.5, "home", "sleep"], [9.5, "home", "dress"], [10.5, "dune_club_lobby", "work"], [14.5, "beach", "lounge"], [17.25, "ondine", "work"]],
+   weekend: [[0, "ondine", "work"], [0.5, "home", "sleep"], [9.5, "home", "dress"], [10.5, "dune_club_lobby", "work"], [14.5, "beach", "lounge"], [17.25, "ondine", "work"]],
+  },
   home: {
    scene: "dune_club",
    bed: "calvin_bed"
@@ -1606,6 +1671,10 @@ export default [
   role: "staff_hotel",
   title: "the pool attendant",
   personality: ["sporty", "flirt", "outdoorsy"],
+  routine: { // DUTIES: the library bar at noon, the pool after (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [8, "home", "dress"], [8.5, "dune_club_pool", "work"], [11.75, "dune_club_bar", "work"], [16.25, "dune_club_pool", "work"], [20.5, "dots_diner", "eat"], [22.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8, "home", "dress"], [8.5, "dune_club_pool", "work"], [11.75, "dune_club_bar", "work"], [16.25, "dune_club_pool", "work"], [20.5, "dots_diner", "eat"], [22.5, "home", "sleep"]],
+  },
   home: {
    scene: "dune_club",
    bed: "mateo_bed"
@@ -1840,6 +1909,10 @@ export default [
   role: "socialite",
   title: "the DJ's girlfriend who dances alone",
   personality: ["party_animal", "night_owl", "romantic"],
+  routine: { // DUTIES: the ice cream stand in the evening, then dancing alone at Saint (every open place has someone at work in it for its whole day)
+   weekday: [[0, "saint", "dance"], [3, "home", "sleep"], [12, "home", "dress"], [13, "beach", "lounge"], [16.75, "ice_cream", "work"], [23.25, "saint", "dance"]],
+   weekend: [[0, "saint", "dance"], [3, "home", "sleep"], [12, "home", "dress"], [13, "beach", "lounge"], [16.75, "ice_cream", "work"], [23.25, "saint", "dance"]],
+  },
   home: {
    scene: "springs_cottage",
    bed: "mimi_bed"
@@ -1866,6 +1939,10 @@ export default [
   role: "surfer",
   title: "a dawn surfer",
   personality: ["early_riser", "sporty", "outdoorsy"],
+  routine: { // DUTIES: the surf at dawn, the bar at Le Bleu at night (every open place has someone at work in it for its whole day)
+   weekday: [[0, "le_bleu", "work"], [0.5, "home", "sleep"], [6, "beach_swim", "swim"], [9, "home", "sleep"], [14, "home", "dress"], [15, "beach", "lounge"], [16.75, "le_bleu", "work"]],
+   weekend: [[0, "le_bleu", "work"], [0.5, "home", "sleep"], [6, "beach_swim", "swim"], [9, "home", "sleep"], [14, "home", "dress"], [15, "beach", "lounge"], [16.75, "le_bleu", "work"]],
+  },
   home: {
    scene: "springs_trailer",
    bed: "kai_bed"
@@ -1892,6 +1969,10 @@ export default [
   role: "surfer",
   title: "a dawn surfer",
   personality: ["early_riser", "outdoorsy", "loner"],
+  routine: { // DUTIES: the night cook at Dot's, then the surf at dawn (every open place has someone at work in it for its whole day)
+   weekday: [[0, "dots_diner", "work"], [6.25, "beach_swim", "swim"], [8.5, "home", "sleep"], [17, "home", "dress"], [18, "wharf", "sit"], [22.5, "dots_diner", "work"]],
+   weekend: [[0, "dots_diner", "work"], [6.25, "beach_swim", "swim"], [8.5, "home", "sleep"], [17, "home", "dress"], [18, "wharf", "sit"], [22.5, "dots_diner", "work"]],
+  },
   home: {
    scene: "springs_trailer",
    bed: "jonah_bed"
@@ -1971,6 +2052,10 @@ export default [
   title: "the casting director",
   workAt: "model_studio", // SENSE: where they work
   personality: ["snob", "workaholic", "gossip"],
+  routine: { // DUTIES: the castings at the model house every weekday morning, from her desk in the agency room
+   weekday: [[0, "home", "sleep"], [7.5, "home", "dress"], [9, "model_studio", "work"], [13, "dots_diner", "eat"], [14, "home", "work"], [17.5, "wharf", "sit"], [19, "home", "eat"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8, "home", "dress"], [9, "church", "sit"], [11, "main_street", "stroll"], [15, "wharf", "sit"], [18, "dots_diner", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "model_house",
    bed: "marguerite_bed"
@@ -1997,6 +2082,10 @@ export default [
   role: "artist",
   title: "the stylist",
   personality: ["artistic", "gossip", "vain"],
+  routine: { // DUTIES: the stylist, lent to Maison Blanche: the shop floor, ten to seven (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [8, "home", "dress"], [9.75, "boutique", "work"], [19.25, "dune_club_bar", "drink"], [21, "party", "drink"], [23.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8, "home", "dress"], [9.75, "boutique", "work"], [19.25, "dune_club_bar", "drink"], [21, "party", "drink"], [23.5, "home", "sleep"]],
+  },
   home: {
    scene: "model_house",
    bed: "felix_bed"
@@ -2023,6 +2112,10 @@ export default [
   role: "artist",
   title: "a gallery assistant",
   personality: ["artistic", "social_butterfly"],
+  routine: { // DUTIES: the gallery, ten to seven (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [8, "home", "dress"], [9.75, "gallery", "work"], [19.25, "dune_club_bar", "drink"], [21.5, "party", "drink"], [23.5, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [8, "home", "dress"], [9.75, "gallery", "work"], [19.25, "dune_club_bar", "drink"], [21.5, "party", "drink"], [23.5, "home", "sleep"]],
+  },
   home: {
    scene: "gallery",
    bed: "juno_bed"
@@ -2075,6 +2168,10 @@ export default [
   role: "refugee",
   title: "a former Broadway dancer teaching at the church hall",
   personality: ["artistic", "kind", "early_riser"],
+  routine: { // DUTIES: her class at the church hall, then the afternoon at Café Lila (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [7, "home", "dress"], [9, "church", "work"], [11.5, "motel", "eat"], [12.75, "cafe_lila", "work"], [18.25, "motel", "eat"], [21, "motel", "smoke"], [23, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [7, "home", "dress"], [9, "church", "work"], [11.5, "motel", "eat"], [12.75, "cafe_lila", "work"], [18.25, "motel", "eat"], [21, "motel", "smoke"], [23, "home", "sleep"]],
+  },
   home: {
    scene: "motel",
    bed: "delia_bed"
@@ -2101,6 +2198,10 @@ export default [
   role: "refugee",
   title: "a chef cooking out of a food truck",
   personality: ["foodie", "workaholic", "kind"],
+  routine: { // DUTIES: the food truck by day, the Linden Hill dinners at night (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [5, "home", "dress"], [6, "main_street", "work"], [14, "motel", "sit"], [15.75, "linden_club", "work"], [23.25, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [5, "home", "dress"], [6, "main_street", "work"], [14, "motel", "sit"], [15.75, "linden_club", "work"], [23.25, "home", "sleep"]],
+  },
   home: {
    scene: "motel",
    bed: "tomasz_bed"
@@ -2128,6 +2229,10 @@ export default [
   title: "from the refugee motel, waiting tables at Le Bleu",
   workAt: "le_bleu", // SENSE: where he works
   personality: ["workaholic", "romantic"],
+  routine: { // DUTIES: Le Bleu by day (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [7.5, "home", "dress"], [9.75, "le_bleu", "work"], [17.25, "motel", "eat"], [19, "main_street", "stroll"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [7.5, "home", "dress"], [9.75, "le_bleu", "work"], [17.25, "motel", "eat"], [19, "main_street", "stroll"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "motel",
    bed: "kenji_bed"
@@ -2155,6 +2260,10 @@ export default [
   title: "from the refugee motel, behind the counter at Café Lila",
   workAt: "cafe_lila", // SENSE: where she works
   personality: ["kind", "homebody"],
+  routine: { // DUTIES: the morning at Café Lila (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [5.5, "home", "dress"], [6.75, "cafe_lila", "work"], [13, "motel", "eat"], [15, "dune_club_lobby", "work"], [19, "motel", "eat"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [5.5, "home", "dress"], [6.75, "cafe_lila", "work"], [13, "motel", "eat"], [15, "dune_club_lobby", "work"], [19, "motel", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "motel",
    bed: "alma_bed"
@@ -2181,6 +2290,10 @@ export default [
   role: "worker",
   title: "a landscaper",
   personality: ["outdoorsy", "workaholic"],
+  routine: { // DUTIES: a landscaper in the morning, the General Store's afternoons (every open place has someone at work in it for its whole day)
+   weekday: [[0, "home", "sleep"], [5.5, "home", "dress"], [6.5, "grand_dune_lawn", "work"], [12, "springs", "eat"], [13, "general_store", "work"], [20.25, "home", "eat"], [22, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [5.5, "home", "dress"], [6.5, "grand_dune_lawn", "work"], [12, "springs", "eat"], [13, "general_store", "work"], [20.25, "home", "eat"], [22, "home", "sleep"]],
+  },
   home: {
    scene: "springs_trailer",
    bed: "hector_bed"
@@ -2207,6 +2320,10 @@ export default [
   role: "worker",
   title: "a landscaper",
   personality: ["ambitious", "gossip"],
+  routine: { // DUTIES: a landscaper by afternoon, the bar at Saint at night (every open place has someone at work in it for its whole day)
+   weekday: [[0, "saint", "work"], [4.25, "home", "sleep"], [12, "home", "dress"], [13, "grand_dune_lawn", "work"], [18, "home", "eat"], [20.75, "saint", "work"]],
+   weekend: [[0, "saint", "work"], [4.25, "home", "sleep"], [12, "home", "dress"], [13, "grand_dune_lawn", "work"], [18, "home", "eat"], [20.75, "saint", "work"]],
+  },
   home: {
    scene: "springs_trailer",
    bed: "dmitri_bed"

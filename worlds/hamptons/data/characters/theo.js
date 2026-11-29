@@ -66,13 +66,15 @@ export default {
       for: ['swim', 'beach'], season: 'summer',
       layers: [{ k: 'bottom', type: 'swim_shorts', c: '#7aa8c8', pat: 'palm', patC: '#2a6a4a' }, { k: 'shoes', type: 'barefoot' }, { k: 'face', type: 'sunglasses', c: '#2a2220' }] },
   ],
-  routine: {
-    weekday: [[0, 'home', 'sleep'], [10.5, 'home', 'dress'], [11.5, 'marina', 'sail'], [14, 'grand_dune_hall', 'work'], [16, 'beach', 'lounge'], [18, 'marina', 'sail'], [20, 'dune_club_bar', 'drink'], [22, 'party', 'drink']],
-    weekend: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [11, 'marina', 'sail'], [16, 'beach', 'lounge'], [19, 'home', 'smoke'], [21, 'party', 'dance']],
-    sat: [[0, 'home', 'sleep'], [9, 'marina', 'sail'], [14, 'wharf', 'drink'], [17, 'home', 'dress'], [20, 'party', 'drink']],
-    mon: [[0, 'home', 'sleep'], [9.5, 'home', 'dress'], [10.5, 'grand_dune_hall', 'work'], [13, 'linden_club', 'eat'], [15, 'grand_dune_hall', 'work'], [18, 'marina', 'sail'], [20.5, 'ondine', 'eat'], [23, 'dune_club_bar', 'drink']],
-    wed: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [11, 'polo_field', 'play'], [14, 'linden_club', 'eat'], [16, 'beach', 'lounge'], [19, 'home', 'dress'], [21, 'saint', 'dance']],
-    sun: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'church', 'sit'], [12, 'grand_dune_lawn', 'sit'], [15, 'marina', 'sail'], [19.5, 'grand_dune_hall', 'eat'], [22.5, 'home', 'sleep']],
+  routine: { // DUTIES: the family office at Grand Dune Monday, Tuesday, Thursday ten till one (often late); crew practice Wednesday and
+    // Saturday; church and Grandmother's dinner on Sunday; the boat on Friday morning
+    weekday: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [9.5, 'home', 'work'], [11.5, 'marina', 'sail'], [14, 'linden_club', 'eat'], [16, 'beach', 'lounge'], [18, 'marina', 'sail'], [20, 'dune_club_bar', 'drink'], [22, 'party', 'drink']],
+    mon: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'family_office', 'work'], [13, 'linden_club', 'eat'], [15, 'beach', 'lounge'], [18, 'marina', 'sail'], [20.5, 'ondine', 'eat'], [23, 'dune_club_bar', 'drink']],
+    tue: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'family_office', 'work'], [13, 'linden_club', 'eat'], [15, 'beach', 'lounge'], [18, 'marina', 'sail'], [20, 'dune_club_bar', 'drink'], [22, 'party', 'drink']],
+    thu: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'family_office', 'work'], [13, 'home', 'sit'], [14.5, 'linden_club', 'eat'], [16, 'beach', 'lounge'], [18, 'marina', 'sail'], [20.5, 'dune_club_bar', 'drink'], [22.5, 'party', 'drink']],
+    wed: [[0, 'home', 'sleep'], [10, 'home', 'dress'], [11, 'polo_field', 'play'], [13, 'linden_club', 'eat'], [15, 'marina', 'sail'], [18, 'home', 'dress'], [21, 'saint', 'dance']],
+    weekend: [[0, 'home', 'sleep'], [8.5, 'home', 'dress'], [9, 'marina', 'sail'], [12.5, 'wharf', 'drink'], [16, 'beach', 'lounge'], [18, 'home', 'dress'], [20, 'party', 'drink']],
+    sun: [[0, 'home', 'sleep'], [9, 'home', 'dress'], [10, 'church', 'sit'], [11.5, 'grand_dune_lawn', 'sit'], [15, 'marina', 'sail'], [19.5, 'grand_dune_hall', 'eat'], [22.5, 'home', 'sleep']],
   },
   traits: ['passive', 'sweet', 'indecisive', 'high', 'conflict-averse'],
   personality: ['lazy', 'outdoorsy', 'kind', 'party_animal', 'romantic'], // how they live (sim/needs.js, sim/lives.js), from the bible
