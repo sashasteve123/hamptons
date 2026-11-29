@@ -201,7 +201,7 @@ export function makeVenues(G) {
     stepWalkers(dt); while (tasks.length) tasks.shift()();
     for (const T of Object.values(live)) { const p = T.who; if (walkers.has(p) || p.moving || (p.playing && !p.sitting)) continue; if (p.face !== T.seat.face) p.face = T.seat.face; if (!p.playing && (p.x !== T.seat.px || p.y !== T.seat.py)) { p.x = T.seat.px; p.y = T.seat.py; p.pose = T.seat.pose || 'sit'; } }
     if ((tickT += dt) < .5) return; tickT = 0;
-    for (const p of Object.values(G.people)) if (holdBy(p) && !p.playing && G.state.time - (p._vheld ?? G.state.time) > 100) { for (const k in live) if (live[k].who === p) delete live[k]; release(p); } // DUTIES: never held at a counter for hours (a skip, an order nobody served): their day goes on
+    for (const p of Object.values(G.people)) if (holdBy(p) && !p.playing && G.state.time - (p._vheld ?? G.state.time) > 100) letGo(p); // DUTIES: never held at a counter for hours (a skip, an order nobody served): their day goes on
     const d = here(); for (const dd of defs) if (dd.scene === me.scene && dd.type === 'menu') { adoptDiners(dd); if (dd.seatAll) keepRoom(dd); rounds(dd, .5); }
     // the meal runs its course: eaten, the plates cleared, then off they go
     for (const T of Object.values(live)) { if (T.who.playing) continue;
@@ -317,7 +317,8 @@ export function makeVenues(G) {
   const hh = h => `${((Math.floor(h % 24) + 11) % 12) + 1}${h % 1 ? ':30' : ''}${h % 24 < 12 ? 'am' : 'pm'}`;
 
   // ---- the public face ----
-  const api = {
+  function letGo(p) { for (const k in live) if (live[k].who === p) delete live[k]; release(p); } // DUTIES: held at a counter while hours went by (a skip): their day goes on
+  const api = { letGo,
     defs, byId, here, inside, openAt, hoursOf, seatsOf, freeSeats, pickSeats, seatNear, sitDown, serve, clearTable, live: () => live, staffOf, hostOf, keeperOf, waiterOf, items, choose, isDrink,
     walk, wait, hold, release, seatPerson, unperch, bring, tick, use, label, claimers, drawers, picOf, tray, stockOf, buy, readBook, sectionAt, addOutfit, owned, syncWardrobe, hh, pay, passTile, endScene,
     reserve(p, s, mins = 90) { reserved[s.key] = { id: p.id, until: clock.time + mins }; }, // LIVES: keep a seat (pickSeats) for someone on their way (sim/outings.js: one table for two)

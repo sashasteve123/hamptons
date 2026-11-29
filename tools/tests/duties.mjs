@@ -37,7 +37,7 @@ const goTo = (d, h) => ev(([d, h]) => { const G = __game, t = d * 1440 + Math.ro
   return `${G.clock.weekdayName()} ${G.clock.clockStr()} (day ${G.clock.dayIndex()})`; }, [d, h]);
 const look = ids => ev(ids => { const G = __game; return Object.fromEntries(ids.map(id => { const q = G.people[id], g = q.goal || {}, o = (G.wardrobe?.(q) || q.def.wardrobe || []).find(x => x.id === q.outfit) || {};
   const sp = (G.world.events.special || []).find(s => s.dayOfSeason === G.clock.dayOfSeason() && (!s.season || s.season === G.clock.season()) && G.clock.hour() >= (s.from || 19) - 1.5);
-  return [id, { place: g.place, act: g.act, look: g.look || '', scene: q.scene, pose: q.pose, key: q.goalKey || '', hold: q.hold || '', occ: q.occasion, outfit: q.outfit, for: o.for || [], at: o.at || [], doing: G.wants.wants(q) || '', why: q.mind?.why?.kind || '', sick: !!G.wants.sick?.(q), night: /^night:/.test(q.goalKey || '') || !!(sp && (g.place === sp.place || g.place === 'party' || q.mind?.why?.kind === 'party')) }]; })); }, ids);
+  return [id, { place: g.place, act: g.act, look: g.look || '', scene: q.scene, pose: q.pose, key: q.goalKey || '', hold: q.hold || '', occ: q.occasion, outfit: q.outfit, for: o.for || [], at: o.at || [], doing: G.wants.wants(q) || '', why: q.mind?.why?.kind || '', sick: !!G.wants.sick?.(q), plan: !!G.planFor?.(id), night: /^night:/.test(q.goalKey || '') || !!(sp && (g.place === sp.place || g.place === 'party' || q.mind?.why?.kind === 'party')) }]; })); }, ids);
 
 const pass = async (mins, step = 20) => { for (let t = 0; t < mins; t += step) { await ev(s => { const G = __game; for (const k of ['food', 'energy', 'fresh']) G.me()[k] = Math.max(G.me()[k], 60); G.state.weather = 'clear'; G.skip(s); G.calm.reset(); }, Math.min(step, mins - t)); await wait(2300); await ev(() => document.querySelectorAll('.toast').forEach(e => e.remove())); await closeAll(); } };
 
@@ -72,8 +72,9 @@ for (const k of [...byTime.keys()].sort((a, b) => a - b)) {
   for (const [id, , , places, act, occs, words] of list) { const x = L[id], T = (tally[id] ||= { n: 0, ok: 0 });
     const night = x.night, placeOk = places.includes(x.place) || night, actOk = act.test(x.act || '') || night, dressOk = night || (occs.includes(x.occ) && x.for.includes(x.occ)) || x.at.includes(x.place), wordsOk = !words || /until|On the way/.test(x.doing) || night;
     const sick = x.sick && !placeOk; // a sick day (needs.js: the lazy get more of them) is allowed: missed, and Who's this says so
-    const good = (placeOk && actOk && dressOk && wordsOk) || sick; T.n++; if (good) T.ok++;
-    check(good, `${when.padEnd(24)} ${id.padEnd(8)} ${String(x.place).padEnd(16)} ${String(x.act).padEnd(9)} ${x.outfit} [${x.occ}${x.look ? ' · ' + x.look : ''}]${night ? ' (a set piece)' : ''}${sick ? ' (called in sick: allowed, and missed)' : ''} · ${x.doing} {${x.why}}`); } }
+    const plan = x.plan && !placeOk; // a plan made with someone takes them first (the duty's miss is the cost)
+    const good = (placeOk && actOk && dressOk && wordsOk) || sick || plan; T.n++; if (good) T.ok++;
+    check(good, `${when.padEnd(24)} ${id.padEnd(8)} ${String(x.place).padEnd(16)} ${String(x.act).padEnd(9)} ${x.outfit} [${x.occ}${x.look ? ' · ' + x.look : ''}]${night ? ' (a set piece)' : ''}${sick ? ' (called in sick: allowed, and missed)' : ''}${plan ? ' (a plan with someone: allowed, and missed)' : ''} · ${x.doing} {${x.why}}`); } }
 console.log('  per person:', Object.entries(tally).map(([id, t]) => `${id} ${t.ok}/${t.n}`).join(', '));
 
 // ============================================================== 2. skipping, running late, a plan instead, and what it costs
@@ -129,7 +130,8 @@ await wait(4500); await shot('lola-hosting'); await wait(3000); await closeAll()
 // Max in the booth at Saint (Thursday, eleven at night)
 await goTo(dW + 3, 23); k = await look(['max', 'dex']); console.log(`  Thu 11pm max ${k.max.place} ${k.max.act} ${k.max.outfit} [${k.max.occ} · ${k.max.look}] · ${k.max.doing} | dex ${k.dex.place}`);
 check(k.max.place === 'saint_booth' && k.max.look === 'decks' && /DJ booth|booth at Saint/.test(k.max.doing) && k.max.for.includes('work'), 'Max in the booth at Saint, headphones on, dressed for the booth');
-await ev(() => { const G = __game; G.place(G.me(), 'saint', 11, 7); G.me().face = 'up'; }); await wait(4500); await shot('max-booth');
+await ev(() => { const G = __game; G.place(G.me(), 'saint', 11, 6); G.me().face = 'up'; }); await wait(4500); await shot('max-booth'); await wait(5000);
+await p.screenshot({ path: S + 'max-booth-close.png', clip: { x: 340, y: 40, width: 600, height: 380 } }); console.log('  shot ' + S + 'max-booth-close.png');
 // the Benefit committee (Thursday at four): Alix and Margaret at the dining table
 await goTo(dW + 10, 16.4); k = await look(['alix', 'margaret', 'cordelia']); const cm = await ev(() => __game.kin.debug.diners('benefit'));
 console.log(`  Thu 4:25pm alix ${k.alix.place}/${k.alix.scene} · ${k.alix.doing} | margaret ${k.margaret.place} · ${k.margaret.doing} | the committee: ${cm.join(', ')}`);
