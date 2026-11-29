@@ -80,9 +80,17 @@ export default {
   personality: ['ambitious', 'sporty', 'early_riser', 'jealous', 'gossip'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['book', 'coffee', 'jewellery', 'champagne'],
   voice: {
-    greet: {
-      warm: ["{name}. Sit. I have eleven minutes and a legal pad.", "Good. You're on time. I'll make a note."],
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}. Sit. I have eleven minutes and a legal pad.", "Good. You're on time. I'll make a note.", "{name}. Good. I was about to cross you off."],
+      neutral: ["{name}. Hello. I have a list, and you're not on it, which is refreshing.", "Oh, {name}. Hi. Talk fast, I'm behind."],
+      old: [{ t: "{name}. You've been on my lists since we were twelve. Don't ask which ones.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }, "Hello, {name}. Some things on the East End never change. You're one of them. It's fine."],
+      kin: ["{name}. Did you read what I left on your bed? Of course you didn't.", "{name}. Grandmother asked about you. I covered. You owe me."],
+      dear: ["{name}. Thank God. A person I don't have to perform for."],
+      love: ["{name}. Hi. I had a whole sentence ready and now I don't."],
+      rival: ["{name}. Smile for the room. Good. Now we can both stop."],
       cool: ["Oh. {name}. How unscheduled.", "I'm busy. I'm always busy. It's my best quality."],
+      phone: ["Harper Vanderhalte. Oh, it's you. I have four minutes.", "Hello? {name}. Is this urgent or social? Both is fine."],
+      again: ["You're back. Did you forget something, or did I?"],
       first: ["Harper Vanderhalte. Yes, those ones. Don't make the face.", "You must be new. I'll learn everything about you by Friday."],
     },
     chat: [

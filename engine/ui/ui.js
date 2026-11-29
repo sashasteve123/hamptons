@@ -325,7 +325,7 @@ export function makeUI(G, root) {
     else bs[0]?.focus({ preventScroll: true });
   }
   ui.converse = (npc, mood, lines, choices) => { // lines: their words, or [1, your words] / [0, theirs] for a back-and-forth
-    if (G.hooks) { const c = { npc, mood, lines, choices }; G.hooks.emit('talkMenu', c); ({ mood, lines, choices } = c); } // HOOKS: a recipe to ask for (LOOPS), then charm (SKILLS)
+    if (G.hooks) { const c = { npc, mood, lines, choices, open: !!lines?.open, spare: lines?.spare }; G.hooks.emit('talkMenu', c); ({ mood, lines, choices } = c); } // HOOKS: a recipe to ask for (LOOPS), then charm (SKILLS); SPEECH: `open` (a hello: G.voice.room says whether a feature may add a beat to it) and `spare` (the hello's own next beat)
     if (G.converse) choices = G.converse.shape(npc, choices); // TALK: the few that fit first, the rest under More… (sim/converse.js)
     const me = G.me(), heart = G.social.header ? G.social.header(npc, me) : '';
     let i = 0; const ls = lines.filter(l => Array.isArray(l) ? l[1] : l);

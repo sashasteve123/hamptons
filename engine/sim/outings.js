@@ -201,6 +201,7 @@ export function makeOutings(G) {
       const pool = e.k === 'row' ? (inIt ? T.rowMine : T.row) : e.k === 'makeup' ? T.makeup : inIt ? T.mine : T.heard; if (!pool?.length) continue;
       const what = K[e.o]?.what || e.o, vars = { a: P(e.a)?.short, b: P(inIt ? other : e.b)?.short, what, What: cap(what), place: G.places[e.p]?.name || '', when: G.memory?.when?.(e.t) || 'lately', name: m.short };
       if (inIt) vars.a = npc.short; const t = fill(pick(pool), vars); if (!G.social.sensible(t, npc)) continue;
+      if (G.voice?.room && !G.voice.room(c)) return; // SPEECH: their news at a hello with room for it, never tacked onto a reply
       (s.told[npc.id] ||= []).push(e.t + e.a); if (s.told[npc.id].length > 12) s.told[npc.id].shift(); c.lines = [...c.lines, t]; return; } }
 
   // ---- the Now card: someone you like is out with someone ----
