@@ -4,6 +4,7 @@
 // when you look at it (desc), which room data can override.
 import { TS, hash, shade, mix, rgba } from '../core/util.js';
 import { rrect, ell, fillEll, vgradFill, hgradFill, radial, shadow, courses } from './paint.js';
+import { NATURE_FURNITURE, NATURE_WALL, NATURE_THINGS, NATURE_NAMES, stoneHearth } from './furniture-nature.js'; // NATURE
 
 const WOOD = { oak: '#b5814f', walnut: '#6e4a33', mahogany: '#6a3428', white: '#f4f0e8', black: '#2a2628', teak: '#a06a3e', pine: '#d8b07c', gilt: '#d8b04a', cane: '#d9b98a', chrome: '#c9ccd2', lacquer: '#1d1a1c' };
 const wood = (o, d = 'oak') => WOOD[o.wood || d] || o.wood || WOOD[d];
@@ -86,7 +87,7 @@ function nightstand(g, o) { const W = o.w * TS, c = wood(o, 'white'); shadow(g, 
   if (o.lamp !== false) { const lc = o.lampC || '#f4ead8'; g.fillStyle = '#d8b04a'; g.fillRect(W / 2 - .4, -20, .8, 6); fillEll(g, W / 2, -14.5, 2.6, 1.2, o.base || '#e8d8c0'); g.fillStyle = vgradFill(g, -26, -19, shade(lc, 1.05), shade(lc, .86)); g.beginPath(); g.moveTo(W / 2 - 3, -26); g.lineTo(W / 2 + 3, -26); g.lineTo(W / 2 + 4.6, -19); g.lineTo(W / 2 - 4.6, -19); g.closePath(); g.fill(); }
   (o.things || []).forEach((t, i) => thing(g, t, 3 + i * 4, -15)); }
 function thing(g, t, x, y) { // small objects left on surfaces: the life in a room
-  if (COZY_THINGS[t]) { COZY_THINGS[t](g, x, y); return; }
+  if (COZY_THINGS[t]) { COZY_THINGS[t](g, x, y); return; } if (NATURE_THINGS[t]) { NATURE_THINGS[t](g, x, y); return; } // NATURE
   if (t === 'candlestick') { g.fillStyle = '#d8b04a'; g.fillRect(x - .3, y - 4.6, .6, 4.2); fillEll(g, x, y - .3, 1.1, .4, '#c8a040'); g.fillStyle = '#fbf6ea'; g.fillRect(x - .35, y - 7, .7, 2.4); fillEll(g, x, y - 7.4, .3, .6, '#ffd070'); return; }
   if (t === 'clock') { g.fillStyle = '#c8a040'; rrect(g, x - 1.6, y - 4.2, 3.2, 4.2, 1.4); g.fill(); fillEll(g, x, y - 2.6, 1, 1, '#fbf6ea'); g.fillStyle = '#3a2a24'; g.fillRect(x - .1, y - 3.2, .2, .7); return; }
   if (t === 'lemons') { fillEll(g, x, y - .8, 2.6, 1.1, '#e8e4dc'); for (const [dx, dy] of [[-1, -1.6], [1, -1.6], [0, -2.6]]) fillEll(g, x + dx, y + dy, 1.1, .9, '#f2d24a'); return; }
@@ -347,6 +348,7 @@ function uprightPiano(g, o) { // an upright against the wall: a moulded top with
 function fireplace(g, o, se) { // a carved marble chimneypiece: pilasters, a frieze, a deep mantel, a gilt overmantel mirror;
   // in summer the cold grate holds a mound of hydrangeas, in winter a fire
   const W = o.w * TS, c = o.c || '#f2ece2', lit = o.lit === 'winter' ? (se === 'winter' || se === 'autumn') : o.lit !== false && o.lit !== undefined ? o.lit : (se === 'winter' || se === 'autumn');
+  if (o.stone) return stoneHearth(g, o, se, lit); // NATURE: a fieldstone hearth (furniture-nature.js)
   shadow(g, W / 2, 0, W / 2 + 3, 2.4, .26);
   if (o.mirror !== false) { const mw = W * .7, mx = (W - mw) / 2, my = -50; // the overmantel mirror, arched
     g.fillStyle = '#c8a040'; g.beginPath(); g.moveTo(mx - 1.4, -26); g.lineTo(mx - 1.4, my + 6); g.quadraticCurveTo(W / 2, my - 7, mx + mw + 1.4, my + 6); g.lineTo(mx + mw + 1.4, -26); g.closePath(); g.fill();
@@ -650,6 +652,7 @@ function garmentBag(g, o) { // a garment bag hung on a little chrome stand (on i
 export const FACE_CAP = 6, FACE = 32 - FACE_CAP;
 export function wallDecor(g, d, X, floorY) {
   const t = d.t, w = (d.w || 1) * TS;
+  if (NATURE_WALL[t]) return NATURE_WALL[t](g, d, X, floorY); // NATURE: crafts on the wall (furniture-nature.js)
   if (t === 'painting' || t === 'portrait') { const isP = t === 'portrait' || d.style === 'portrait', W = d.pw || (isP ? 12 : 16), H = d.ph || (isP ? 16 : 11), cx = X + w / 2, y = Math.min(floorY - 4 - H, Math.max(floorY - FACE + 1.5, floorY - (d.h ?? 13) - H)); /* always inside the wall face, never above it */ g.fillStyle = 'rgba(30,20,30,.25)'; g.fillRect(cx - W / 2 + 1, y + 1, W, H); g.fillStyle = d.frame || '#d8b04a'; g.fillRect(cx - W / 2 - 1.2, y - 1.2, W + 2.4, H + 2.4); const cs = d.colors || ['#7fb6d6', '#e8d8b0', '#4f8a5a', '#f2c6d2'];
     if (isP) { g.fillStyle = vgradFill(g, y, y + H, '#3a3040', '#6a5040'); g.fillRect(cx - W / 2, y, W, H); fillEll(g, cx, y + H * .42, W * .2, H * .22, d.skin || '#f0d8c0'); g.fillStyle = d.hair || '#e8c070'; g.beginPath(); g.ellipse(cx, y + H * .36, W * .26, H * .26, 0, Math.PI, 0); g.fill(); g.fillRect(cx - W * .26, y + H * .36, W * .1, H * .4); g.fillRect(cx + W * .16, y + H * .36, W * .1, H * .4); g.fillStyle = d.dress || '#f6f2ea'; g.beginPath(); g.moveTo(cx - W * .38, y + H); g.quadraticCurveTo(cx, y + H * .56, cx + W * .38, y + H); g.fill(); }
     else if (d.style === 'abstract') { g.fillStyle = '#f6f2ea'; g.fillRect(cx - W / 2, y, W, H); for (let i = 0; i < 6; i++) { g.fillStyle = cs[i % cs.length]; g.fillRect(cx - W / 2 + hash(i, 1, d.seed || 2) * W * .7, y + hash(i, 2, d.seed || 2) * H * .7, W * .3, H * .3); } }
@@ -835,7 +838,7 @@ export const ACTS = {
   sculpture: [{ t: 'Run a hand over it', say: ['Cold, and smoother than you expected.'] }],
   coat_stand: [{ t: 'Go through the pockets', say: ['A cinema stub, a lighter, a folded note in a hand you don\'t know. You put it all back.'] }],
 };
-export const NAMES = { champagne_bucket: 'Champagne on ice', surfboard: 'A longboard', shopping_bags: 'Shopping bags', leaning_art: 'Pictures off the walls', clutter: 'Things on the floor', clothes_pile: 'A pile of clothes', suitcase: 'A suitcase', trunk: 'A trunk', boxes: 'A stack of boxes', beach_basket: 'A beach basket', umbrella_stand: 'An umbrella stand', flower_buckets: 'Buckets of flowers', sculpture: 'A sculpture', coat_stand: 'A coat stand' };
+export const NAMES = { ...NATURE_NAMES, /* NATURE */ champagne_bucket: 'Champagne on ice', surfboard: 'A longboard', shopping_bags: 'Shopping bags', leaning_art: 'Pictures off the walls', clutter: 'Things on the floor', clothes_pile: 'A pile of clothes', suitcase: 'A suitcase', trunk: 'A trunk', boxes: 'A stack of boxes', beach_basket: 'A beach basket', umbrella_stand: 'An umbrella stand', flower_buckets: 'Buckets of flowers', sculpture: 'A sculpture', coat_stand: 'A coat stand' };
 export const DECOR = {
   hat_peg: { name: 'A straw hat on a peg', desc: 'A wide straw hat with a black band, a silk scarf through it.', acts: [{ t: 'Put on the hat', polish: 3, mood: 2, say: ['A wide brim and a little shade. Instantly more mysterious.'] }] },
 };
@@ -880,6 +883,7 @@ export const FURNITURE = {
   guitar: { draw: guitar, use: 'play', h: 24 }, hammock: { draw: hammockIn, use: 'lie', h: 20 }, studio_light: { draw: lightStudio, h: 36, light: { y: -30, r: 40, c: [255, 250, 235], kind: 'lamp', always: true } },
   secret: { draw: secretThing, flat: true, h: 10, desc: 'Something small, left where it shouldn\'t be.' }, garment_bag: { draw: garmentBag, h: 36 },
   telephone: { draw: telephone, use: 'phone', h: 20, desc: 'A telephone. Cream, with a curly cord.' }, floor_lamp: { draw: floorLamp, h: 40, light: { y: -34, r: 48, c: [255, 214, 150], kind: 'lamp' } },
+  ...NATURE_FURNITURE, // NATURE: a cabin's pieces and things made by hand (furniture-nature.js)
 };
 // ---- COZY: the small things that make a house feel lived in. They are ordinary `things` (a home can place them by hand),
 // and livedIn() below leaves a few of them about on the surfaces of a home that hasn't said otherwise. No pets, ever.

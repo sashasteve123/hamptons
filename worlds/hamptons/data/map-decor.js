@@ -1,4 +1,5 @@
 import beach from './beach.js';
+import { cabinDecor, cabinScatter, cabinZones, cabinSpots, cabinLabels, cabinViewpoints } from './map-cabin.js'; // NATURE: the cabin at Cedar Pond
 // The East End, the second half of map.js: what stands about outdoors (props), what's scattered by rule (the woods'
 // trees, beach grass), hedges and fences along curves, the Saturday market, the viewpoints, named spots, labels and
 // areas.
@@ -293,5 +294,8 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
     // the wide ones last: where you are is the first area that holds you
     Z('The Springs', 104, 15, 64, 27), Z('Northwest Woods', 94, 10, 82, 40), Z('Sag Harbor', 0, 0, 96, 46),
   ];
+  // ==== NATURE ==== the cabin at Cedar Pond and the woods round it (map-cabin.js); its zone before the wide ones
+  cabinDecor({ Pp }); scatter.push(...cabinScatter); zones.unshift(...cabinZones(Z)); Object.assign(spots, cabinSpots); labels.push(...cabinLabels); viewpoints.push(...cabinViewpoints);
+  // ==== /NATURE ====
   return { props, scatter, runs, markets, viewpoints, spots, labels, zones, beachCamps };
 }

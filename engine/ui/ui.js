@@ -361,9 +361,9 @@ export function makeUI(G, root) {
   // diary, ambition, skills) and the Map. Old keys still work: C and K people, I and O things, N journal, M map.
   function openPeople(tab) { if (G.relations?.open) G.relations.open(tab); else openCast(); }
   let thingsTab = 'bag';
-  function openThings(tab = thingsTab) { thingsTab = tab === 'pastimes' && G.hobbies?.book ? 'pastimes' : 'bag'; if (thingsTab === 'pastimes') G.hobbies.book(); else G.inventory?.open(); }
+  function openThings(tab = thingsTab) { thingsTab = tab === 'field' && G.nature?.book ? 'field' : tab === 'pastimes' && G.hobbies?.book ? 'pastimes' : 'bag'; if (thingsTab === 'field') G.nature.book(); else if (thingsTab === 'pastimes') G.hobbies.book(); else G.inventory?.open(); } // NATURE: the field book
   // the tabs across the top of Things
-  ui.thingsStrip = on => { if (!G.hobbies?.book) return null; thingsTab = on; const d = div('strip'); d.innerHTML = [['bag', 'Bag'], ['pastimes', 'Pastimes']].map(([k, t]) => `<button class="chip${k === on ? ' on' : ''}" data-th="${k}" type="button">${t}</button>`).join('');
+  ui.thingsStrip = on => { if (!G.hobbies?.book) return null; thingsTab = on; const d = div('strip'); d.innerHTML = [['bag', 'Bag'], ['pastimes', 'Pastimes'], ...(G.nature?.book ? [['field', 'Field book']] : [])].map(([k, t]) => `<button class="chip${k === on ? ' on' : ''}" data-th="${k}" type="button">${t}</button>`).join('');
     d.addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b && b.dataset.th !== on) openThings(b.dataset.th); }); return d; };
   ui.castGrid = castGrid;
 

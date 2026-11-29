@@ -58,5 +58,8 @@ export default [
   { id: 'dunn_farm', name: 'The Dunn farm', scene: 'east_end', spots: [[72, 56, 'work'], [78, 58, 'work'], [82, 54, 'work']] },
   { id: 'farm_stand', name: 'The farm stand', scene: 'east_end', spots: [[63, 50, 'work'], [64, 52, 'stand']], offers: ['tomatoes', 'cherries', 'flowers'], open: [8, 19] },
   { id: 'motel', name: 'The Sea Breeze Motor Inn', scene: 'east_end', spots: [[161, 12, 'stand'], [171, 11, 'sit'], [173, 9, 'swim']] },
+  // NATURE: the cabin at Cedar Pond (nobody's; anyone may stay): outside by the pond, and in by the fire
+  { id: 'cabin', name: 'The cabin at Cedar Pond', scene: 'east_end', spots: [[184, 25, 'stand'], [182, 27.6, 'stand'], [190.6, 28.6, 'sit'], [197, 24.5, 'stand'], [186, 30, 'stand'], [200.8, 32.2, 'sit']] },
+  { id: 'cabin_in', name: 'The cabin', scene: 'cabin', spots: ['cabin_hearth_chair', 'cabin_window_seat', 'cabin_sofa', 'cabin_table_head', 'cabin_bench_1', [16, 8, 'stand'], [26, 4, 'stand']] },
   { id: 'springs', name: 'The Springs', scene: 'east_end', spots: [[134, 38, 'stand'], [150, 39, 'stand'], [140, 17, 'stand'], [125, 30, 'stand']] },
 ];

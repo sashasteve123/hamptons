@@ -35,6 +35,7 @@ import { makeRomance } from './sim/romance.js'; import { makeRomanceUI } from '.
 import { makeTown } from './sim/town.js'; // TOWN
 import { makeFeel } from './sim/feel.js'; import { makeFeelUI } from './ui/feel.js'; // FEEL
 import { makeHobbies } from './sim/hobbies.js'; // LOOPS
+import { makeNature } from './sim/nature.js'; // NATURE
 import { makeGlam } from './ui/glam.js'; // GLAM
 import { makeMapLife } from './sim/map.js'; import { makeMapArt } from './ui/map.js'; // MAP
 import { makeCalm } from './sim/calm.js'; // CALM
@@ -189,7 +190,7 @@ export async function startGame(world, mount) {
   G.ride = p => ((WEALTH[p.id] === 'rich' || ROLE_WEALTH[p.def.role] === 'rich') ? 'car' : 'bicycle');
   G.wardrobe = p => wardrobeOf(p);
   G.bag = () => (state.bags[state.cur] ||= []);
-  G.feed = (p, v) => { p.food = clamp((p.food ?? 75) + v, 0, 100); }; G.freshen = (p, v) => { p.fresh = clamp((p.fresh ?? 75) + v, 0, 100); };
+  G.feed = (p, v) => { p.food = clamp((p.food ?? 75) + v, 0, 100); if (p.playing) G.hooks?.emit?.('fed', p, v); }; // NATURE: 'fed' (living off the land counts what you eat) G.freshen = (p, v) => { p.fresh = clamp((p.fresh ?? 75) + v, 0, 100); };
   G.needs = p => ({ food: p.food ?? 75, fresh: p.fresh ?? 75, sleep: p.energy, joy: p.mood });
   G.takeFromBag = it => { const b = G.bag(), i = b.indexOf(it); if (i >= 0) b.splice(i, 1); };
   G.give = n => { G.me().money += n; };
@@ -1063,6 +1064,11 @@ export async function startGame(world, mount) {
   if (world.hobbies) { G.hobbies = makeHobbies(G, ui, uiRoot);
     G.on('hint', text => (text && target && G.hobbies.label(target)) || text, { priority: 30, name: 'hobbies' }); }
   // ==== /LOOPS ====
+  // ==== NATURE ==== living off the land (sim/nature.js as G.nature, ui/nature.js, ui/play/nature.js, render/nature.js; data
+  // world.nature): foraging, the water, birds, the cabin's land, preserves, crafts, selling, a field book, the cabin at Cedar Pond.
+  if (world.nature && G.hobbies) { G.nature = makeNature(G, ui, uiRoot);
+    G.on('hint', text => (text && target && G.nature.label(target)) || text, { priority: 31, name: 'nature' }); }
+  // ==== /NATURE ====
 
   // ==== GLAM ==== the dressing room (closet, a mix-and-match atelier, saved looks), the vanity (make-up looks, hair worn up),
   // Mireille's salon (cuts, colours; tap a chair there), and dressing for where you're going (G.travelTo / G.journeyTo
