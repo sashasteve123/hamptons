@@ -2,7 +2,7 @@
 // in cached chunks. Soft grounds (sand, grass, dunes) meet with organic edges; built grounds
 // (roads, terraces, floors) keep crisp edges. Water is shaded by its real distance from the shore.
 import { TS, hash, clamp, hexToRgb, lerp, smooth } from '../core/util.js';
-import { R, canvas } from './paint.js';
+import { R, canvas, LOOK } from './paint.js';
 import { shapeDist, HIT } from '../world/shapes.js'; // MAP: curved vector shapes on the ground
 
 // ---- value noise (smooth, deterministic) ----
@@ -116,6 +116,8 @@ function houseShade(sc) {
     for (const [x0, y0, x1, y1] of L) { const dx = Math.max(x0 - ux, 0, ux - x1), dy = Math.max(y0 - uy, 0, uy - y1), d = Math.hypot(dx, dy); if (d < 12) k = Math.min(k, 1 - (uy > y1 - 1 ? .3 : .18) * (1 - d / 12) ** 1.6); }
     return k; });
 }
+// LOOK: richer materials (set per chunk: knots and sheen in the boards, bevelled tiles, pebbles, cracks in the tarmac)
+let MATS = true;
 // Colour of one art pixel.
 function pixel(sc, t, ux, uy, P, se) {
   const h = hash(ux, uy, 5), n = fbm(ux / 14, uy / 14, 1), v = (a, b = .06) => mulRgb(a, 1 - b + n * b * 2);
@@ -161,14 +163,25 @@ function pixel(sc, t, ux, uy, P, se) {
     case 'road': { let c = C(P.road[Math.floor(fbm(ux / 3, uy / 3, 3) * 2.99)]); if (h > .97) c = mulRgb(c, 1.12); if (h < .02) c = mulRgb(c, .85);
       c = mulRgb(c, .92 + fbm(ux / 40, uy / 40, 71) * .14); const ly = uy % 16; if (ly > 4 && ly < 7 || ly > 10 && ly < 13) c = mulRgb(c, 1.05); // the tyre lanes, polished lighter
       if (fbm(ux / 18, uy / 18, 73) > .74) c = mulRgb(c, .9); // patched asphalt
+      if (MATS) { const a = h; if (a > .9) c = mulRgb(c, 1.1 + (a - .9) * 1.5); else if (a < .07) c = mulRgb(c, .86); // LOOK: the aggregate catching the light, and hairline cracks
+        const cr = Math.abs(Math.sin(ux * .09 + n * 9 + uy * .05)); if (cr < .02 && hash(ux >> 3, uy >> 3, 75) > .55) c = mulRgb(c, .78); }
       return snowy(v(c, .05)); }
-    case 'gravel': { let c = C(P.gravel[Math.floor(h * 4) % 4]); if (hash(ux >> 1, uy >> 1, 3) > .8) c = mulRgb(c, .9); return sc.canopy ? blanket(c, VH.sh ? .5 - clamp(-VH.d / Math.max(2, VH.sh.hw), 0, 1) * .3 : .4) : snowy(c); }
+    case 'gravel': { let c = C(P.gravel[Math.floor(h * 4) % 4]); if (hash(ux >> 1, uy >> 1, 3) > .8) c = mulRgb(c, .9);
+      if (MATS) { const gx = ux / 2.6, gy = uy / 2.2 + (Math.floor(ux / 2.6) % 2) * .5, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy; // LOOK: pebbles, each lit on top and shaded under, with gaps between
+        c = mulRgb(C(P.gravel[Math.floor(hash(ix, iy, 37) * 4)]), .94 + hash(ix, iy, 38) * .1); const e = Math.min(fx, 1 - fx, fy, 1 - fy); if (e < .12) c = mulRgb(c, .8); else if (fy < .4 && fx < .6) c = mulRgb(c, 1.05); else if (fy > .7) c = mulRgb(c, .93); } return sc.canopy ? blanket(c, VH.sh ? .5 - clamp(-VH.d / Math.max(2, VH.sh.hw), 0, 1) * .3 : .4) : snowy(c); }
     case 'path': { // laid brick, herringbone-ish running bond
       const bw = 6, bh = 3, row = Math.floor(uy / bh), off = row % 2 ? 3 : 0, bx = Math.floor((ux + off) / bw), lx = (ux + off) % bw, ly = uy % bh;
-      let c = C(P.path[Math.floor(hash(bx, row, 4) * 3)]); if (lx === 0 || ly === 0) c = [216, 200, 180]; return sc.canopy ? blanket(v(c, .05), .32) : snowy(v(c, .05)); }
-    case 'terrace': { const s = 8, bx = Math.floor(ux / s), by = Math.floor(uy / s), lx = ux % s, ly = uy % s; let c = C(P.terrace[Math.floor(hash(bx, by, 6) * 3)]); if (lx === 0 || ly === 0) c = mulRgb(c, .9); if (h > .99) c = mulRgb(c, .94); return snowy(c); }
+      let c = C(P.path[Math.floor(hash(bx, row, 4) * 3)]); if (lx === 0 || ly === 0) c = [216, 200, 180];
+      else if (MATS) { c = mulRgb(c, .92 + hash(bx, row, 41) * .14); if (ly === 1 && lx < bw - 1) c = mulRgb(c, 1.06); if (ly === bh - 1) c = mulRgb(c, .9); if (h > .95) c = mulRgb(c, .88); } // LOOK: each brick its own fire, lit along its top, worn
+      return sc.canopy ? blanket(v(c, .05), .32) : snowy(v(c, .05)); }
+    case 'terrace': { const s = 8, bx = Math.floor(ux / s), by = Math.floor(uy / s), lx = ux % s, ly = uy % s; let c = C(P.terrace[Math.floor(hash(bx, by, 6) * 3)]); if (lx === 0 || ly === 0) c = mulRgb(c, .9); if (h > .99) c = mulRgb(c, .94);
+      if (MATS) { c = mulRgb(c, .965 + hash(bx, by, 42) * .05 + (n - .5) * .05); if (lx === 1 || ly === 1) c = mulRgb(c, 1.03); if (h < .015) c = mulRgb(c, .88); } // LOOK: limestone: each slab its own, the fossils and pits, weathered in drifts
+      return snowy(c); }
     case 'boardwalk': case 'dock': { if (VH.sh && VH.sh.kind === 'line') { const pal = P[t]; let c = mixRgb(C(pal[0]), C(pal[2]), fbm(ux / 6, uy / 6, 8)); c = mulRgb(c, .95 + hash(ux >> 1, uy >> 1, 7) * .08); if (VH.d > -1.2) c = mulRgb(c, .78); return snowy(c); } // MAP: curved: the planks are laid across it (drawn after)
-      const pal = P[t], pw = 4, row = Math.floor(ux / pw), lx = ux % pw; let c = C(pal[Math.floor(hash(row, Math.floor(uy / 40), 7) * 3)]); if (lx === 0) c = mulRgb(c, .7); if ((uy + row * 13) % 40 === 0) c = mulRgb(c, .8); if (h > .97) c = mulRgb(c, .92); return snowy(c); }
+      const pal = P[t], pw = 4, row = Math.floor(ux / pw), lx = ux % pw; let c = C(pal[Math.floor(hash(row, Math.floor(uy / 40), 7) * 3)]); if (lx === 0) c = mulRgb(c, .7); if ((uy + row * 13) % 40 === 0) c = mulRgb(c, .8); if (h > .97) c = mulRgb(c, .92);
+      if (MATS) { const yl = (uy + row * 13) % 40; c = mulRgb(c, 1 + Math.sin(uy * .5 + hash(row, 1, 39) * 9 + Math.sin(uy * .07 + row) * 3) * .035); // LOOK: weathered grain along each plank, a silvered drift
+        c = mixRgb(c, [176, 168, 156], clamp((fbm(ux / 30, uy / 30, 40) - .5) * .9, 0, .3)); if (lx === 1) c = mulRgb(c, 1.03); }
+      return snowy(c); }
     case 'field': { const row = Math.floor(uy / 6) % 2, rr = uy % 6; let c = C(P.field[row]); if ((se === 'summer' || se === 'spring') && rr >= 2 && rr <= 3 && fbm(ux / 3, uy, 2) > .35) c = C(P.crop[h < .5 ? 0 : 1]); if (se === 'autumn' && rr === 2 && h > .6) c = [150, 140, 80]; return snowy(v(c, .08)); }
     case 'bed': { let c = C(P.bed[h < .5 ? 0 : 1]); if (h > .9) c = mulRgb(c, 1.15); return snowy(c); }
     // ==== MAP ==== the forest floor, trails, streams, cobbles, flagstones, steps, a bridge, a reed bed
@@ -206,6 +219,10 @@ function pixel(sc, t, ux, uy, P, se) {
       let c = mixRgb(C(pal[Math.floor(hash(bx, row, 3) * 3)]), C(pal[0]), .35); c = mulRgb(c, .975 + hash(bx, row, 9) * .05);
       const grain = Math.sin(ux * .38 + fbm(ux / 16, row * 5 + bx, 4) * 8 + ly * 1.1); c = mulRgb(c, 1 + grain * (t === 'dark_wood' ? .04 : .022));
       if (ly < .45) c = mulRgb(c, t === 'dark_wood' ? .8 : .9); if (lx < .45) c = mulRgb(c, .93);
+      if (MATS) { // LOOK: each board's own figure: a knot now and then, the open grain (pores), a board end cut darker, a little wax sheen along it
+        const kh = hash(bx, row, 21); if (kh > .88) { const kx = (kh - .88) / .12 * len, dx = (lx - kx) / 1.6, dy = (ly - pw * .5) / (pw * .22), r2 = dx * dx + dy * dy; if (r2 < 1) c = mulRgb(c, r2 < .3 ? .86 : .93 + r2 * .06); else if (r2 < 4) c = mulRgb(c, 1 + Math.sin(Math.sqrt(r2) * 6) * .018); }
+        if (h > .93) c = mulRgb(c, .9); if (lx > len - .5) c = mulRgb(c, .9);
+        c = mulRgb(c, .985 + kh * .04 - Math.abs(ly / pw - .4) * .03); }
       return mulRgb(c, 1 + Math.max(0, .5 - Math.abs(ly / pw - .5)) * .04); }
     case 'herringbone': { // chevron parquet: columns of short boards meeting in a point, as in a Paris flat or a Southampton drawing room
       const pal = P.oak, C2 = 9, col = Math.floor(ux / C2), lx = ux - col * C2, sl = (col % 2 ? 1 : -1) * .62, w = 2.4, v = uy + sl * lx, k = Math.floor(v / w), fv = v - k * w;
@@ -219,10 +236,16 @@ function pixel(sc, t, ux, uy, P, se) {
       const vein = Math.abs(Math.sin(ux * .07 + fbm(ux / 11 + sx * 3, uy / 11 + sy, 5) * 8 + uy * .04)); if (vein < .07) c = mixRgb(c, dark ? [214, 196, 160] : [176, 168, 160], .45 * (1 - vein / .07));
       const vein2 = Math.abs(Math.sin(uy * .05 - ux * .02 + fbm(ux / 7, uy / 7, 13) * 5)); if (vein2 < .03) c = mixRgb(c, [205, 190, 168], .4);
       if (ux % 24 < .5 || uy % 24 < .5) c = mulRgb(c, .9); return c; }
-    case 'checker': { const s = 6, k = (Math.floor(ux / s) + Math.floor(uy / s)) % 2; let c = C(P.checker[k]); if (k === 0) { const vein = Math.abs(Math.sin(ux * .1 + fbm(ux / 8, uy / 8, 5) * 6)); if (vein < .05) c = mulRgb(c, .9); } return c; }
-    case 'tile': { const s = 6, lx = ux % s, ly = uy % s; let c = C(P.tile[0]); if (lx === 0 || ly === 0) c = mulRgb(c, .86); return c; }
-    case 'terracotta': { const s = 8, lx = ux % s, ly = uy % s; let c = C(P.terracotta[Math.floor(hash(Math.floor(ux / s), Math.floor(uy / s), 3) * 2)]); if (lx === 0 || ly === 0) c = [226, 214, 196]; return v(c, .05); }
-    case 'carpet': { const base = C(sc.floorColor?.carpet || P.carpet[0]); return mulRgb(base, .97 + h * .05); }
+    case 'checker': { const s = 6, k = (Math.floor(ux / s) + Math.floor(uy / s)) % 2; let c = C(P.checker[k]); if (k === 0) { const vein = Math.abs(Math.sin(ux * .1 + fbm(ux / 8, uy / 8, 5) * 6)); if (vein < .05) c = mulRgb(c, .9); }
+      if (MATS) { const lx = ux % s, ly = uy % s; if (lx < .5 || ly < .5) c = mulRgb(c, k ? 1.12 : .9); else if (lx < 1) c = mulRgb(c, 1.03); c = mulRgb(c, .985 + hash(Math.floor(ux / s), Math.floor(uy / s), 36) * .03); } // LOOK: the joint, a bevel, each slab its own
+      return c; }
+    case 'tile': { const s = 6, lx = ux % s, ly = uy % s; let c = C(P.tile[0]);
+      if (MATS) { const tx = Math.floor(ux / s), ty = Math.floor(uy / s); c = mulRgb(c, .975 + hash(tx, ty, 31) * .04); if (lx < .5 || ly < .5) return mulRgb(c, .8); if (lx < 1 || ly < 1) return mulRgb(c, 1.035); if (lx > s - .5 || ly > s - .5) return mulRgb(c, .95); return mulRgb(c, 1 - ((lx + ly) / (s * 2)) * .03); } // LOOK: grout, each tile's bevel and glaze
+      if (lx === 0 || ly === 0) c = mulRgb(c, .86); return c; }
+    case 'terracotta': { const s = 8, lx = ux % s, ly = uy % s, tx = Math.floor(ux / s), ty = Math.floor(uy / s); let c = C(P.terracotta[Math.floor(hash(tx, ty, 3) * 2)]);
+      if (MATS) { if (lx < .5 || ly < .5) return [214, 200, 182]; c = mulRgb(c, .93 + hash(tx, ty, 33) * .1); if (lx < 1.2 || ly < 1.2) c = mulRgb(c, 1.05); else if (lx > s - 1 || ly > s - 1) c = mulRgb(c, .9); if (h > .96) c = mulRgb(c, .86); return v(c, .07); } // LOOK: handmade tiles: each its own fire, worn edges, pitted
+      if (lx === 0 || ly === 0) c = [226, 214, 196]; return v(c, .05); }
+    case 'carpet': { const base = C(sc.floorColor?.carpet || P.carpet[0]); if (MATS) return mulRgb(base, .955 + h * .06 + (n - .5) * .05 + (h > .9 ? .03 : 0)); return mulRgb(base, .97 + h * .05); } // LOOK: pile, pressed into soft drifts
     case 'concrete': return mulRgb(C(P.concrete[0]), .96 + fbm(ux / 10, uy / 10, 3) * .08);
     case 'sisal': { const c = C(P.sisal[(ux + uy) % 3 === 0 ? 1 : 0]); return mulRgb(c, .96 + h * .06); }
     case 'linoleum': { const s = 8, k = (Math.floor(ux / s) + Math.floor(uy / s)) % 2; return C(P.linoleum[k]); }
@@ -257,6 +280,7 @@ export function* paintChunkSteps(sc, cx, cy, P, se) {
   // 1. base colour, one sample per world unit (cheap), with a 1-unit margin so smoothing doesn't fade the edges
   // (interiors get two samples per unit: floors are seen close up, and their grain, joints and veins are fine)
   const K = sc.inside ? 2 : 1, M = 1, bw = (wU + M * 2) * K, bh = (hU + M * 2) * K, base = canvas(bw, bh), bg = base.getContext('2d'), img = bg.createImageData(bw, bh), d = img.data;
+  MATS = LOOK.on && !LOOK.off('materials'); // LOOK
   const ao = sc.inside ? wallShade(sc) : null, hs = sc.outdoor ? houseShade(sc) : null, cs = sc.canopy ? canopyShade(sc, se) : null; // MAP: the shade of the trees
   for (let py = 0; py < bh; py++) for (let px = 0; px < bw; px++) {
     const ux = px / K, uy = py / K, wx = clamp(x0 + ux - M, 0, sc.w * TS - .01), wy = clamp(y0 + uy - M, 0, sc.h * TS - .01), t = typeAt(sc, wx, wy);
@@ -339,10 +363,11 @@ function decorate(g, sc, x0, y0, wU, hU, se, P) {
 // shadow here does), dappled with flecks of sun; deep in summer, light in spring and autumn, thin in winter.
 const CANOPY_R = { elm: 30, oak: 26, maple: 22, apple: 14, cherry: 15, willow: 26, pine: 14, black_pine: 18, beech: 30, birch: 17, tall_pine: 18, old_oak: 38, dogwood: 16 };
 function canopyShade(sc, se) {
-  if (!sc._canopy) { const idx = new Map(); for (const o of sc.objects) { if (o.kind !== 'prop' || (o.t !== 'tree' && o.t !== 'wood_tree')) continue; const r = (CANOPY_R[o.p.kind] || 22) * (o.p.scale || 1), cx = o.x + r * .3, cy = o.y + 1, rx = r * 1.05, ry = r * .58;
+  const dyn = LOOK.on && !LOOK.off('shadows'); // SHADE: the sun's shadow of the crown is cast by render/shade.js; this is the shade right beneath it
+  if (!sc._canopy) { const idx = new Map(); for (const o of sc.objects) { if (o.kind !== 'prop' || (o.t !== 'tree' && o.t !== 'wood_tree')) continue; const r = (CANOPY_R[o.p.kind] || 22) * (o.p.scale || 1), cx = o.x + r * (dyn ? .04 : .3), cy = o.y + 1, rx = r * (dyn ? .82 : 1.05), ry = r * (dyn ? .46 : .58);
       for (let ty = Math.floor((cy - ry) / TS); ty <= Math.floor((cy + ry) / TS); ty++) for (let tx = Math.floor((cx - rx) / TS); tx <= Math.floor((cx + rx) / TS); tx++) { const k = ty * sc.w + tx; let L = idx.get(k); if (!L) idx.set(k, L = []); L.push([cx, cy, rx, ry]); } }
     sc._canopy = idx; }
-  const deep0 = { summer: .3, spring: .22, autumn: .2, winter: .16 }[se] ?? .25, idx = sc._canopy; // in winter: blue-grey shade on the snow under the boughs
+  const deep0 = ({ summer: .3, spring: .22, autumn: .2, winter: .16 }[se] ?? .25) * (dyn ? .62 : 1), idx = sc._canopy; // in winter: blue-grey shade on the snow under the boughs
   return (p, ux, uy, t) => { const L = idx.get(Math.floor(uy / TS) * sc.w + Math.floor(ux / TS)); if (!L) return p; let k = 0; const deep = deep0 * (t === 'forest' || t === 'trail' || t === 'stream' ? 1.55 : 1); // under the woods' own canopy, deeper
     for (const [cx, cy, rx, ry] of L) { const q = ((ux - cx) / rx) ** 2 + ((uy - cy) / ry) ** 2; if (q < 1) k = Math.max(k, smooth(clamp((1 - q) * 2.2, 0, 1))); }
     if (!k) return p; const fleck = fbm(ux / 4.2, uy / 4.2, 71); if (fleck > .66 && se !== 'winter') return mulRgb(p, 1 + (fleck - .66) * .5 * k); // a fleck of sun through the leaves
