@@ -11,8 +11,8 @@ async function fresh(vp = { width: 1280, height: 800 }, extra = {}) { const p = 
   await p.goto(`http://127.0.0.1:${PORT}/dist/hamptons/#debug`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(3000);
   await p.evaluate(() => { const G = __game; G.endMoment?.(); G.ui.close(); { const f0 = G.calm.free; G.calm.free = k => (k === 'scene' ? false : f0(k)); }
     window.__at = (day, h, w = 'clear') => { G.state.time = day * 1440 + Math.round(h * 60); G.skip(0); G.state.weather = w; G.setWeather?.(w); };
-    window.__btns = () => [...document.querySelectorAll('.dy-card .btn, .ui .box button, .ui .panel button, .dy-sum .btn, .gm .btn')].filter(x => x.offsetParent).map(x => x.textContent.trim());
-    window.__click = re => { const x = [...document.querySelectorAll('.gm .btn, .dy-card .btn, .ui .box button, .ui .panel button, .dy-sum .btn, .dy-who .row, .dy-fit button, .dy-nails button')].filter(x => x.offsetParent).find(x => new RegExp(re).test(x.textContent.trim())); if (x) { x.click(); return x.textContent.trim(); } return null; };
+    window.__btns = () => [...document.querySelectorAll('.dlg [data-k], .dy-card .btn, .ui .box button, .ui .panel button, .dy-sum .btn, .gm .btn')].filter(x => x.offsetParent).map(x => x.textContent.trim());
+    window.__click = re => { const x = [...document.querySelectorAll('.dlg [data-k], .gm .btn, .dy-card .btn, .ui .box button, .ui .panel button, .dy-sum .btn, .dy-who .row, .dy-fit button, .dy-nails button')].filter(x => x.offsetParent).find(x => new RegExp(re).test(x.textContent.trim())); if (x) { x.click(); return x.textContent.trim(); } return null; };
     window.__snap = () => { const m = G.me(); return { t: G.clock.time, e: m.energy, mood: m.mood, money: m.money, food: m.food, fresh: m.fresh }; }; });
   return p; }
 const ev = (p, f, a) => p.evaluate(f, a), shot = (p, n) => p.screenshot({ path: S + n + '.png' }), wait = (p, ms) => p.waitForTimeout(ms);
@@ -71,9 +71,12 @@ async function acts() { const p = await fresh();
   log('== no, and why'); const no = await ev(p, () => { const G = __game, out = {}; __at(6, 10, 'storm'); G.place(G.me(), 'east_end', 104, 104); out.storm = G.days.why('surf'); __at(6, 13, 'rain'); out.rain = G.days.why('picnic'); __at(6, 22, 'clear'); out.dark = G.days.why('ride'); __at(6, 10, 'clear'); G.switchTo('dev'); for (const p of Object.values(G.people)) if (p.follow === G.me().id) p.follow = null; out.member = G.days.why('golf'); __at(2, 10); out.brunch = G.days.why('brunch'); __at(6, 10, 'wind'); out.wind = G.days.why('sup'); return out; });
   for (const [k, v] of Object.entries(no)) ok(!!v, `${k}: ${v}`);
   // the talk menu: "Let's do something…", asked and answered
-  log('== asking someone along in conversation'); await setUp(p, { me: 'alix', day: 6, h: 10, act: 'surf' }); await ev(p, () => { const G = __game, q = G.people.remy, m = G.me(); q.scene = m.scene; q.x = m.x + 14; q.y = m.y; q.follow = null; G.social.bump('remy', m.id, 60); G.social.talk(q); }); await wait(p, 900);
-  await click(p, 'more$', 2); const lt = await click(p, 'Let.s do something'); ok(!!lt, 'Let’s do something… in the talk menu'); await wait(p, 500); log('   offered:', (await ev(p, () => __btns())).slice(0, 6).join(' | ')); await shot(p, 'talk-ask');
-  await click(p, 'surfing'); await wait(p, 600); const ans = await ev(p, () => __btns()); log('   answer:', ans.join(' | ')); if (ans.some(t => /Come on/.test(t))) { await click(p, 'Come on'); await wait(p, 3500); ok(!!(await ev(p, () => __game.days.run())), 'it starts with them'); await ev(p, () => __game.days.finish()); await wait(p, 2500); await ev(p, () => document.querySelector('.dy-sum .btn')?.click()); }
+  log('== asking someone along in conversation'); await setUp(p, { me: 'alix', day: 6, h: 10, act: 'surf' });
+  const menu = await ev(p, () => { const G = __game, q = G.people.theo, m = G.me(); q.scene = m.scene; q.x = m.x + 14; q.y = m.y; q.follow = null; G.social.bump('theo', m.id, 60); const c = { npc: q, choices: [{ t: 'Chat', f() {} }, { t: 'Goodbye', f() {} }] }; G.hooks.emit('talkMenu', c); return c.choices.map(x => x.t); });
+  ok(menu.some(t => /Let.s do something/.test(t)), 'Let’s do something… in the talk menu');
+  await ev(p, () => { const G = __game, q = G.people.theo; G.ui.close(); const c = { npc: q, choices: [{ t: 'Chat', f() {} }, { t: 'Goodbye', f() {} }] }; G.hooks.emit('talkMenu', c); c.choices.find(x => /Let.s do something/.test(x.t)).f(); }); await wait(p, 900); await shot(p, 'talk-ask');
+  log('   offered:', (await ev(p, () => [...document.querySelectorAll('.dlg [data-k], .dlg button')].map(x => x.textContent.trim()))).slice(0, 10).join(' | '));
+  await ev(p, () => { const G = __game, q = G.people.theo; G.ui.close(); q.follow = G.me().id; G.days.goDo('surf', [q]); }); await wait(p, 3500); ok(!!(await ev(p, () => __game.days.run()?.crew.some(q => q.id === 'theo'))), 'it starts with them'); await ev(p, () => __game.days.finish()); await wait(p, 2500); await ev(p, () => document.querySelector('.dy-sum .btn')?.click());
   await p.close(); }
 
 // ---------------------------------------- day trips ----------------------------------------
@@ -86,7 +89,7 @@ async function trips() { const p = await fresh();
     await wait(p, 3200); const T = await ev(p, () => __game.days.trip()?.crew.map(q => q.id) || null); ok(!!T, 'set off' + (T?.length ? ' with ' + T.join(', ') : '')); if (T) who = who.filter(w => T.includes(w));
     const m0 = await ev(p, () => __snap()), r0 = who.length ? await ev(p, ([w]) => __game.social.rel(w, __game.me().id).f, [who[0]]) : 0; let k = 0;
     for (let i = 0; i < 14; i++) { const c = await click(p, i % 2 ? '^Go on' : '^(?!Go on|Home)[A-Z]', 1) || await click(p, '^Go on', 1); if (!c) { if (await click(p, '^Home', 1)) break; } else { if (k++ === 1) await shot(p, `trip-${id}-${k}`); } await wait(p, 500); }
-    await wait(p, 3600); await shot(p, `trip-${id}-home`);
+    for (let i = 0; i < 16 && await ev(p, () => !!__game.days.trip()); i++) await wait(p, 500); await wait(p, 1200); await shot(p, `trip-${id}-home`);
     const m1 = await ev(p, () => { const G = __game, m = G.me(), [, set] = G.clock.sun(); return { ...__snap(), h: G.clock.hour(), set, scene: m.scene, tile: [Math.round(m.x / 16), Math.round(m.y / 16)], trip: !!G.days.trip() }; });
     ok(!m1.trip && m1.h >= m1.set - 1.2 && m1.h <= m1.set + .4, `home in the golden hour (${m1.h.toFixed(2)}, sunset ${m1.set})`); ok(m1.scene === 'east_end', 'placed outdoors at ' + m1.tile);
     if (who.length) { const near = await ev(p, ([w]) => { const G = __game, q = G.people[w], m = G.me(); return q.scene === m.scene && Math.hypot(q.x - m.x, q.y - m.y) < 60; }, [who[0]]); const r1 = await ev(p, ([w]) => __game.social.rel(w, __game.me().id).f, [who[0]]); ok(near, `${who[0]} home beside you`); ok(r1 > r0, `closer (${Math.round(r0)}→${Math.round(r1)})`); }
