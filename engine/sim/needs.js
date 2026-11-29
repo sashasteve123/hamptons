@@ -161,7 +161,7 @@ export function makeNeeds(G) {
     const atHome = p.scene && p.scene === p.def.home?.scene;
     // the habit
     const job = isJob(habit), idleHome = habit.place === 'home' && !['sleep', 'dress'].includes(habit.act); let hs = idleHome ? 1.15 : 1.5, hw = { kind: 'habit' };
-    if (job) { if (has('workaholic')) hs = 9; else if (G.own?.mustNow?.(p) && !sick(p)) hs = 7; /* DUTIES: a duty someone expects of them holds harder than a swim */ else if (sick(p)) { hs = .1; hw = { kind: 'sick' }; } else hs = 4.2; if (hw.kind !== 'sick') hw = { kind: 'job' }; }
+    if (job) { if (has('workaholic')) hs = 9; else if ((G.own?.mustNow?.(p) || (habit.act === 'work' && G.venues?.isStaffPlace?.(habit.place))) && !sick(p)) hs = 7; /* DUTIES: a duty someone expects of them holds harder than a swim */ else if (sick(p)) { hs = .1; hw = { kind: 'sick' }; } else hs = 4.2; if (hw.kind !== 'sick') hw = { kind: 'job' }; }
     else if (habit.act === 'sleep') { hs = 1.4 + 3.2 * urg(p.energy) + night(p, h); hw = { kind: 'sleep' }; }
     else if (habit.act === 'dress') hs = 2.4;
     else hs += fills(p, habit.act === 'party' ? 'dance' : habit.act, .8);

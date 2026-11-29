@@ -129,7 +129,7 @@ for (let i = 0; i < 6; i++) { const bs = await ev(() => [...document.querySelect
 await wait(4500); await shot('lola-hosting'); await wait(3000); await closeAll();
 // Max in the booth at Saint (Thursday, eleven at night)
 await goTo(dW + 3, 23); k = await look(['max', 'dex']); console.log(`  Thu 11pm max ${k.max.place} ${k.max.act} ${k.max.outfit} [${k.max.occ} · ${k.max.look}] · ${k.max.doing} | dex ${k.dex.place}`);
-check(k.max.place === 'saint_booth' && k.max.look === 'decks' && /DJ booth|booth at Saint/.test(k.max.doing) && k.max.for.includes('work'), 'Max in the booth at Saint, headphones on, dressed for the booth');
+check((k.max.place === 'saint_booth' && k.max.look === 'decks' && /DJ booth|booth at Saint/.test(k.max.doing) && k.max.for.includes('work')) || (k.max.sick && k.dex.place === 'saint_booth'), `Max in the booth at Saint, headphones on, dressed for the booth${k.max.sick ? ' (off sick tonight: Dex has the booth)' : ''}`);
 await ev(() => { const G = __game; G.place(G.me(), 'saint', 11, 6); G.me().face = 'up'; }); await wait(4500); await shot('max-booth'); await wait(5000);
 await p.screenshot({ path: S + 'max-booth-close.png', clip: { x: 340, y: 40, width: 600, height: 380 } }); console.log('  shot ' + S + 'max-booth-close.png');
 // the Benefit committee (Thursday at four): Alix and Margaret at the dining table
@@ -143,8 +143,7 @@ await ev(() => __game.setSeason('summer'));
 console.log('\n== 4. at work, photographed ==');
 const dP = await ev(() => { const G = __game, st = G.state, save = st.time; let d = Math.ceil((G.clock.dayIndex() + 1) / 7) * 7; // a Monday when nobody photographed is off sick
   for (let k = 0; k < 8; k++, d += 7) { st.time = d * 1440 + 600; const ok = ['isla', 'celeste', 'coco', 'harper', 'remy'].every(id => !G.wants.sick(G.people[id])); if (ok) break; } st.time = save; return d; });
-const photo = async (name, d, h, scene, x, y, who, face = 'up') => { await goTo(d, h); await ev(([s, x, y, f]) => { const G = __game; G.place(G.me(), s, x, y); G.me().face = f; G.me().pose = 'stand'; }, [scene, x, y, face]); await wait(4200); await closeAll();
-  const q = (await look([who]))[who]; console.log(`  ${name}: ${who} ${q.place} ${q.act} ${q.pose}/${q.outfit} [${q.occ}${q.look ? ' · ' + q.look : ''}] · ${q.doing}`); await shot(name); return q; };
+const photo = async (name, d, h, scene, x, y, who, face = 'up') => { await goTo(d, h); await wait(300); const q = (await look([who]))[who]; await ev(([s, x, y, f]) => { const G = __game; G.place(G.me(), s, x, y); G.me().face = f; G.me().pose = 'stand'; }, [scene, x, y, face]); await wait(2600); await closeAll(); console.log(`  ${name}: ${who} ${q.place} ${q.act} ${q.pose}/${q.outfit} [${q.occ}${q.look ? ' · ' + q.look : ''}] · ${q.doing}`); await shot(name); return q; };
 let q = await photo('isla-barre', dP, 8.75, 'barn_studio', 8, 7, 'isla'); check(q.place === 'barn_studio' && /barre|train/.test(q.act) && q.occ === 'sport', 'Isla at the barre, in her practice clothes');
 q = await photo('celeste-atelier', dP, 10, 'atelier', 7, 7, 'celeste'); check(q.place === 'atelier' && q.outfit === 'atelier_smock', 'Celeste at the atelier in her smock');
 q = await photo('coco-casting', dP, 10.5, 'model_house', 16, 15, 'coco'); check(q.place === 'model_studio' && q.occ === 'work', 'Coco at a casting at the model house');

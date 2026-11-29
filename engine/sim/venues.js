@@ -318,7 +318,9 @@ export function makeVenues(G) {
 
   // ---- the public face ----
   function letGo(p) { for (const k in live) if (live[k].who === p) delete live[k]; release(p); } // DUTIES: held at a counter while hours went by (a skip): their day goes on
-  const api = { letGo,
+  // DUTIES: a place someone works a shift in (a venue's staff places, a shop's place): a shift there holds like a duty (needs.js)
+  const STAFFED = new Set(defs.flatMap(d => [d.id, ...(d.staff || []), ...(d.place ? [d.place] : [])]));
+  const api = { letGo, isStaffPlace: pid => STAFFED.has(pid),
     defs, byId, here, inside, openAt, hoursOf, seatsOf, freeSeats, pickSeats, seatNear, sitDown, serve, clearTable, live: () => live, staffOf, hostOf, keeperOf, waiterOf, items, choose, isDrink,
     walk, wait, hold, release, seatPerson, unperch, bring, tick, use, label, claimers, drawers, picOf, tray, stockOf, buy, readBook, sectionAt, addOutfit, owned, syncWardrobe, hh, pay, passTile, endScene,
     // SENSE: hours went by (a skip, a sleep, the cheats): whoever sat down well before it has finished and gone; their table is let go

@@ -153,7 +153,7 @@ export function makeKin(G) {
     if (!g) return false;
     const key = g.key; if (!force && p.goalKey === key && p.goal) return true;
     p.goalKey = key; p.goal = { scene: g.scene, x: g.x, y: g.y, pose: g.pose, face: g.face, act: g.act || 'sit', place: g.place, far: g.far, bed: g.bed };
-    if (g.place === 'kin' && !p.dressedByPlayer) { const occ = occasionFor(g.act, null, clock.hour()); if (occ !== p.occasion) { p.occasion = occ; p.dressKey = occ; dress(p, occ, clock.season(), { day: clock.day(), weather: G.state.weather }); } } // DUTIES: dressed for the table, not in yesterday's swimsuit
+    if (!p.dressedByPlayer && !p.playing) { const occ = occasionFor(g.place === 'kin' ? g.act : 'sit', null, clock.hour()); /* a visitor comes dressed for the house, not the beach */ if (occ !== p.occasion) { p.occasion = occ; p.dressKey = occ; dress(p, occ, clock.season(), { day: clock.day(), weather: G.state.weather }); } } // DUTIES: dressed for the table, not in yesterday's swimsuit
     p.mind = { r: { place: 'kin', act: g.act }, why: { kind: g.mind || 'family', place: g.where || 'home' }, key, hk: '', wx: G.state.weather, at: clock.time, until: clock.time + 30, s: 99 };
     go(p, g, key);
     return true;
