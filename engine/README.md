@@ -764,6 +764,10 @@ Everything is read off the ground, so a redrawn map keeps working; the only outd
     crosses it (a footbridge stays a footbridge); never water drawn over the road (a stream), a building's walls, or anything
     standing on it (a tree, a lamp, a parked car: each prop's base). A signed distance to the edge of that mask tells the car how
     much road it has and which way the road is. Never the sea, the beach, a lawn or a doorway.
+  - *Bridges* (data/map.js, the stream crossings): a road's bridge is a deck as wide as the road and its rails (`r.w + .5`),
+    following the road's own curve, square at both ends (`cap: 'butt'`, world/shapes.js), long enough that the stream never
+    meets the road beside it; the stream shows at its sides. A path meeting the stream within six tiles of a road bridge gets
+    no footbridge of its own; stepping stones reach just across the water. Water under a deck counts as road (drive.js).
   - *Never stuck*: the move into the verge is taken away and the nose eases round along the edge (a slide, slower head-on);
     near the edge and heading out it is softly turned back and slowed; pressing on and getting nowhere for a moment, it is
     nudged toward open road; a self-driving car that stops making progress plans again, then hops on a little way along its
