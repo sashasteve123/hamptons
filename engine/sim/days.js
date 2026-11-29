@@ -315,6 +315,7 @@ export function makeDays(G) {
     const slot = rosterFor(today()).get(p.id), h = hr(); if (!slot || h < slot.from || h >= slot.to) { if (p.goalKey?.startsWith('day:')) { p.goalKey = null; if (p._day && !RUN?.all.includes(p)) unrig(p); } return false; }
     const a = ACTS[slot.act]; if (!a || weatherWhy(a.weather) || (!a.indoor && clock.darkness() > .3) || (a.days?.closed || []).includes(wd())) return false;
     const r = G.routineNow(p); if (/work|sleep|shoot|lifeguard|study/.test(r.act)) return false;
+    if (G.own?.onDuty?.(p)) return false; // DUTIES: a duty of the day (the salon, church, the farm) before a day out
     if (RUN?.all.includes(p) || RUN?.extra?.includes(p)) return false;
     let goal = null; if (a.indoor || a.rig === 'table') { const pl = G.places[a.place || a.venues?.[0]]; goal = pl && G.life.spotFor(p, pl.id, a.rig === 'table' ? 'eat' : 'stand'); if (goal) goal.act = 'day_' + slot.act; }
     else { const sp = siteSpots(a, 8), i = strHash(p.id) % sp.length, s = a.site?.on && a.site.on !== 'land' ? (a.site.shore || a.site.near) : [sp[i].x, sp[i].y]; goal = { scene: OUT, x: Math.round(s[0]), y: Math.round(s[1]), pose: 'stand', face: 'down', act: 'day_' + slot.act, place: a.place || null }; }
@@ -364,7 +365,7 @@ export function makeDays(G) {
     const h = hr(); for (const e of liveEvents(h)) { let g = (e.guests || []).find(x => x.id === p.id), crowd = false;
       if (!g && e.crowd && (e.crowd.roles || []).includes(p.def.role) && !p.core) { const u = hash(strHash(p.id), today(), strHash(e.id)); if (u < (e.crowd.share || .3)) { const ar = e.from + hash(strHash(p.id), today(), 3) * Math.max(.2, e.to - e.from - 1); g = { id: p.id, at: ar, leave: Math.min(e.to, ar + 1 + u * 3), zone: e.crowd.zone || e.guestZone }; crowd = true; } }
       if (!g || h < g.at || h >= g.leave) continue;
-      const r = G.routineNow(p); if (crowd && /work|sleep|lifeguard|shoot/.test(r.act)) continue; if (!crowd && /sleep/.test(r.act) && h > 2 && h < 6) continue;
+      const r = G.routineNow(p); if (crowd && /work|sleep|lifeguard|shoot/.test(r.act)) continue; if (crowd ? G.own?.onDuty?.(p) : G.own?.mustNow?.(p)) continue; /* DUTIES: the crowd keeps its duties; a named guest only the ones somebody expects */ if (!crowd && /sleep/.test(r.act) && h > 2 && h < 6) continue;
       const pl = placeOf(e); if (!pl) continue; let goal = null; const zone = g.zone || e.guestZone;
       if (zone && e.zones?.[zone]) { const s = evSlot(e, zone, p, strHash(p.id) % 31); if (s) goal = { scene: pl.scene, x: s[0], y: s[1], pose: s[2] || 'stand', face: s[3] || 'down', act: g.role === 'player' ? 'play' : g.role === 'stall' ? 'work' : 'chat', place: pl.id, key: `${s[0]},${s[1]}` }; }
       if (!goal) { const sp = G.life.spotFor(p, pl.id, e.seated ? 'eat' : 'chat'); if (sp) goal = { ...sp, act: e.seated ? 'eat' : 'chat', place: pl.id, key: `${sp.x},${sp.y}` }; }

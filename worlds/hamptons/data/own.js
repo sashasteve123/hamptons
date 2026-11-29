@@ -254,7 +254,7 @@ export default {
           nudge: ['Seven. The farm. Dad will be reading Whitman to the tomatoes. Bring the good gloves.'], done: ['A morning at the farm with Dad. He read Whitman to the tomatoes. They seemed to like it.'],
           miss: { from: 'walt', f: -1, text: ['Luke. The tomatoes asked after you. I told them you were being a poet somewhere. Dad', 'Two Wednesdays. Your mother says nothing. Your grandmother says plenty. Come Saturday. Dad'] },
           say: { before: ['The farm at seven, midweek. Dad reads to the tomatoes. They double. Coincidence is shy.'], during: ['Grab a basket. If you bruise a peach my grandmother will know. She knows things.'] } },
-        { id: 'farm_sat', t: 'Saturday at the farm', days: ['sat'], at: 8, until: 13, place: 'dunn_farm', with: 'walt', doing: ['Saturday at the farm'],
+        { id: 'farm_sat', t: 'Saturday at the farm', days: ['sat'], at: 8, until: 13, place: 'dunn_farm', places: ['main_street'], with: 'walt', doing: { main_street: ['At the Dunn stall at the market'], _: ['Saturday at the farm'] },
           nudge: ['Saturday. The farm until one. Then the shop, then the party, then regret.'], done: ['Saturday on the farm. Corn, the fence, Grandma\'s opinions. Earned the party.'] },
         { id: 'stand', t: 'The farm stand', days: ['sun'], at: 13, until: 17, place: 'farm_stand', with: 'ellen', must: true, doing: ['Selling peaches at the farm stand'],
           nudge: ['One o\'clock. The stand. Smile at the summer people. Weigh the tomatoes honestly.'], done: ['The stand. Sold out of peaches by three. A Vanderhalte paid in a fifty and didn\'t want change. I gave her change.'],

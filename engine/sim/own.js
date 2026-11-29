@@ -311,7 +311,7 @@ export function makeOwn(G) {
     try { sample(); keepPages(); dutyTick(mins); npcTick(); } catch (e) { console.warn('own', e); }
     if (acc2 < 4) return; acc2 = 0; try { moneyTick(); morningTick(); queueTick(); } catch (e) { console.warn('own', e); } }, { name: 'own' });
 
-  return { note, compose, worries, dutiesToday, lifeOf, draw, doingOf, activeDuty, dutyLine, mustNow, duties: id => DUTY[id] || [],
+  return { note, compose, worries, dutiesToday, lifeOf, draw, doingOf, activeDuty, dutyLine, mustNow, onDuty: p => { const a = p && !p.playing && activeDuty(p.id); return !!(a && !skips(p.id, a.d, a.dd)); }, duties: id => DUTY[id] || [],
     debug: { npc: () => NS(), npcTick: () => npcTick(), skips: (pid, did, dd = day()) => { const d = (DUTY[pid] || []).find(x => x.id === did); return d ? skips(pid, d, dd) : null; }, late: (pid, did, dd = day()) => { const d = (DUTY[pid] || []).find(x => x.id === did); return d ? runsLate(pid, d, dd) : null; }, rec: (pid = me()?.id) => rec(pid), page: (pid = me()?.id, d = day()) => compose(pid, d), keep: () => { lastDay = day() - 1; keepPages(); }, told: () => S().told, duty: () => S().duty, debt: () => S().debt,
       confide: (npcId, sid) => { const s = (lifeOf()?.secrets || []).find(x => !sid || x.id === sid); if (s && P(npcId)) confide(P(npcId), s); return !!s; },
       ask: (npcId, sid, keep) => { const s = (lifeOf()?.secrets || []).find(x => !sid || x.id === sid); if (s && P(npcId)) asked(P(npcId), s, keep); return !!s; },
