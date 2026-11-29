@@ -1877,8 +1877,10 @@ systems' own state and keeps only its own.
   A few game hours apart, three a day at most, each not again for days, never during a scene, a dialog, a game, a skip, at night or
   drunk; the people in them are brought in out of sight and held (`approach`) and let go after. Drawn through `draw` (priority 4)
   and `overlay` (20). Saved `state.mom = { last, n, seen, found }`. `G.moments.debug.start(id)`.
-- **The work itself** (`G.shifts`): when you play someone whose day has a duty (OWN's `duties`) that a job in `world.shifts` names,
-  or someone from the town at their own work (`roles`, `places`), being there in its hours offers it (the Now card's "Begin", E
+- **The work itself** (`G.shifts`): when you play someone whose day has a duty (OWN's `duties`, DUTIES' slots: its hours, and any of
+  its `places`: the atelier's fitting room, tonight's party) that a job in `world.shifts` names, or someone from the town at work where
+  DUTIES staffed them (`staff`: the counters, the bars, the pool, the barre; a counter's rounds by `at`), or a job you took in work.js
+  (`world.shifts.work`: the bookshop clerk's shift is the till, the law office's the brief, paid by work.js by rank and how it went), being there in its hours offers it (the Now card's "Begin", E
   with nothing in front of you). A few phases in the GAMES frame (`ui/play/shifts.js`: choose, timing, spot, ticker, on painted
   backdrops); Skip lets the hours pass. How it went: a band, pay (a share of the duty's pay or range, up or down, through a
   `shiftPay` claim first so sim/work.js can take it over), standing with whoever expects you, the town's view, the skill, the time

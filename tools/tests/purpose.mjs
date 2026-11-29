@@ -154,7 +154,8 @@ async function moments() { const p = await fresh();
 
 // ================================================================== playable jobs
 const JOBS = [['celeste', 'fitting', 'atelier'], ['remy', 'guard', 'guard'], ['luke', 'till', 'shop'], ['coco', 'casting', 'casting'], ['harper', 'brief', 'clerk'], ['max', 'djset', 'saint'],
-  ['jules', 'trade', 'trade'], ['isla', 'barre', 'barre'], ['charlie', 'polo', 'polo'], ['dev', 'deals', 'desk'], ['lola', 'hosting', 'dinner'], ['tatiana', 'barre', 'class'], ['ambrose', 'till', null]];
+  ['jules', 'trade', 'trade'], ['isla', 'barre', 'barre'], ['charlie', 'polo', 'polo'], ['dev', 'deals', 'desk'], ['lola', 'hosting', 'dinner'], ['tatiana', 'barre', 'class'], ['ambrose', 'till', null],
+  ['theo', 'deals', 'office'], ['saskia', 'bar', 'bar'], ['luke', 'column', 'column'], ['eli', 'counter', null], ['vincent', 'bar', null], ['irina', 'barre', null]];
 // play the open game well or badly, with real clicks and keys, until its end card
 async function playShift(p, good) { const cv = await p.$('.gm canvas'); if (!cv) return null; const t0 = Date.now();
   while (Date.now() - t0 < 70000) { if (await ev(p, () => !!document.querySelector('.gm .end'))) break;
@@ -169,13 +170,13 @@ async function playShift(p, good) { const cv = await p.$('.gm canvas'); if (!cv)
 async function jobs() { const p = await fresh();
   for (const [me, job, duty] of JOBS) { log(`== job: ${job}, as ${me}`);
     const set = await ev(p, ([me, job, duty]) => { const G = __game; if (G.me().id !== me) G.switchTo(me); G.ui.close(); const j = G.shifts.jobs[job];
-      let d = null; for (let k = 1; k < 15 && !d; k++) { G.state.time = k * 1440 + 9 * 60; G.skip(0); if (duty) { const L = G.own.lifeOf(me)?.duties || []; const x = L.find(y => y.id === duty); if (x && (!x.days || x.days.includes(G.clock.weekday()))) d = { k, x }; } else { const r = G.routineNow(G.me()); if (/work/.test(r.act || '')) d = { k, x: { at: 9, place: r.place } }; } }
+      let d = null; for (let k = 1; k < 15 && !d; k++) { G.state.time = k * 1440 + 9 * 60; G.skip(0); if (duty) { const L = G.own.lifeOf(me)?.duties || []; const x = L.find(y => y.id === duty); if (x && (G.own.dutiesToday(me) || []).some(y => y.id === duty)) d = { k, x }; } else { const st = j.staff || []; for (let h = 8; h < 23 && !d; h++) { G.state.time = k * 1440 + h * 60; G.skip(0); const r = G.routineNow(G.me()); if (/work/.test(r.act || '') && st.includes(r.place)) d = { k, x: { at: h, place: r.place } }; } } }
       if (!d) return { err: 'no day' }; G.state.time = d.k * 1440 + Math.round((d.x.at + .3) * 60); G.skip(0); G.setWeather('clear'); G.ui.close(); G.me().money = 1000; G.me().energy = 80;
-      if (d.x.place === 'home') { const h = G.me().def.home.scene; G.place(G.me(), h, 6, 6); } else __put(d.x.place, 0); window.__t0 = G.state.time; return { day: d.k, place: d.x.place, wd: G.clock.weekday() }; }, [me, job, duty]);
+      if (d.x.place === 'home') { const h = G.me().def.home.scene; G.place(G.me(), h, 6, 6); } else __put(d.x.place === 'party' ? G.partyPlace() : d.x.place, 0); window.__t0 = G.state.time; return { day: d.k, place: d.x.place, wd: G.clock.weekday() }; }, [me, job, duty]);
     if (set.err) { ok(false, `${job}: ${set.err}`); continue; }
     const found = await until(p, () => !!__game.shifts.current(), null, 9000); ok(found, `offered at ${set.place} on ${set.wd}` + (found ? '' : ' ' + JSON.stringify(await ev(p, () => ({ here: __game.me().scene, r: __game.routineNow(__game.me()) })))));
     if (!found) continue; ok(await ev(p, () => __game.ease.lines().some(l => l.a === 'Begin')), 'the Now card: Begin');
-    for (const good of [true, false]) {
+    for (const good of JOBS.findIndex(x => x[0] === me && x[1] === job) % 2 ? [true] : [true, false]) { // played badly every other job (the long run)
       const before = await ev(p, () => { __game.state.time = window.__t0; __game.shifts.debug.reset(); const c = __game.shifts.current(); const r = { money: __game.me().money, t: __game.clock.time }; if (c) __game.shifts.play(c); return r; }); await wait(p, 900); if (good) await shot(p, `job-${job}-${me}`);
       const end = await playShift(p, good); if (good) await shot(p, `job-${job}-${me}-end`);
       ok(end?.stars, `${good ? 'played well' : 'played badly'}: ${end?.stars} ${end?.h || ''} · ${(end?.grew || []).join(' · ')}${end?.say ? ' · "' + end.say + '"' : ''}`);
@@ -186,8 +187,8 @@ async function jobs() { const p = await fresh();
   await ev(p, () => { const G = __game; G.switchTo('saskia'); G.ui.close(); G.work.hire('bookshop_clerk'); const j = G.work.jobs.bookshop_clerk; for (let k = 1; k < 15; k++) { G.state.time = k * 1440 + Math.round((j.hours[0] + .2) * 60); G.skip(0); if (j.days.includes(G.clock.weekday())) break; }
     __put('bookshop', 2); G.me().money = 500; G.ui.close(); G.work.start('bookshop_clerk'); }); await wait(p, 2000);
   ok(await ev(p, () => __game.gamesUI.isOpen()), 'the shift opens as the till game'); const we = await playShift(p, true); ok(we?.stars, 'played: ' + we?.stars); await click(p, '^Lovely'); await wait(p, 1200);
-  const paid = await ev(p, () => __game.me().money); ok(paid > 500, `paid by work.js (${paid - 500})`);
-  log('== job: let the hours pass (Skip)'); await ev(p, () => { __game.shifts.debug.reset(); __game.shifts.play(__game.shifts.current()); }); await wait(p, 600); ok(await click(p, 'Let the hours'), 'skipped the quiet way'); await wait(p, 600); ok(await ev(p, () => !__game.gamesUI.isOpen()), 'closed');
+  await until(p, () => __game.me().money > 500, null, 8000); const paid = await ev(p, () => __game.me().money); ok(paid > 500, `paid by work.js (${paid - 500})`);
+  log('== job: let the hours pass (Skip)'); await ev(p, () => { __game.ui.close(); __game.shifts.debug.reset(); __game.shifts.debug.play('till'); }); await wait(p, 900); ok(await click(p, 'Let the hours'), 'skipped the quiet way'); await wait(p, 600); ok(await ev(p, () => !__game.gamesUI.isOpen()), 'closed');
   ok(await ev(p, () => JSON.stringify(__game.state.own?.d || {}).includes('"shift"')), 'lines in their diaries');
   await p.close(); }
 

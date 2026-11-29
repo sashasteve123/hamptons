@@ -1154,10 +1154,11 @@ fields) for how it turns out. `{name}`, `{who}` and their pronouns, `{owner}`, `
 ## shifts.js (world.shifts): the work itself
 Read by `engine/sim/shifts.js` (`G.shifts`), played by `engine/ui/play/shifts.js` in the GAMES frame. `work`: a job you can take
 (jobs.js id) → one of these games, played as its shift (sim/work.js still pays by rank and by how it went). `bands`, `words` (the Now
-card, the end card, `end` and `diary` by band), `game` (the calls). `jobs.<id>`: `{ n, who, duties ('<person>:<duty id>' in
-own.js), roles + places (the town at its own work), look (atelier | pool | shop | studio | office | booth | barre | field | dining |
+card, the end card, `end` and `diary` by band), `game` (the calls). `jobs.<id>`: `{ n, names (by place), who, duties ('<person>:<duty id>' in
+own.js: its hours and its places, `places` too), staff (places: anyone from the town whose day has them at work there now; `roles`
+narrows it), look (atelier | pool | shop | studio | office | booth | barre | field | dining |
 screens | deal), skill, boss, mins, pay (a role's day), payRange (when the duty has no pay: what a morning can make or lose), payK, energy, lead (hours before a duty it's offered), r, rep, phases, end,
-say, diary }`. Phases: `choose` (`rounds`: `{ who, ask, opts: [[words, 0..1, colour]] }`, `pick`, `secs`), `timing` (`kind`: hem |
+say, diary }`. Phases: `choose` (`rounds`: `{ who, ask, opts: [[words, 0..1, colour]], at (only at these places) }`, `pick`, `secs`), `timing` (`kind`: hem |
 beat | count | swing | line, `hits`, `speed`, `zone`, `great`, `good`, `miss`), `spot` (`kind`: swim or a crowd, `count`, `secs`,
 `window`), `ticker` (`secs`); each with `n` and `help`, and `w` (its weight in the score).
 <!-- ==== /PURPOSE ==== -->

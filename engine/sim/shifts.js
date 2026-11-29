@@ -27,18 +27,25 @@ export function makeShifts(G) {
 
   // ================================================================ what work there is for you, now
   const dutyOf = (m, id) => (G.own?.dutiesToday?.(m.id) || G.own?.lifeOf?.(m.id)?.duties?.filter(d => !d.days || d.days.includes(clock.weekday())) || []).find(d => d.id === id) || null;
+  // DUTIES: a duty may be kept in several rooms (`places`: the atelier and its fitting room) or at tonight's party
+  const dutyHere = (m, d, j) => [d.place, ...(d.places || [])].some(pl => pl === 'home' ? G.atHome?.(m) : here(m, pl === 'party' ? G.partyPlace?.() : pl, j));
+  const staffAt = j => j.staff || j.places || null;
   function current(m = me()) { if (!m?.scene) return null; const h = hr();
     for (const [id, j] of Object.entries(JOBS)) {
       if (j.who && j.who.includes(m.id)) { for (const key of j.duties || []) { const [pid, did] = key.split(':'); if (pid !== m.id) continue; const d = dutyOf(m, did); if (!d) continue;
-          const hx = d.until > 24 && h < d.until - 24 ? h + 24 : h; if (hx < d.at - (j.lead ?? .5) || hx >= d.until) continue; if (!here(m, d.place === 'home' ? null : d.place, j)) continue; return { id, j, d, key: `${m.id}:${did}:${day()}` }; } continue; }
-      if (j.roles && j.roles.includes(m.def?.role)) { const r = G.routineNow?.(m); if (!r || !/work/.test(r.act || '') || !(j.places || []).includes(r.place) || !here(m, r.place, j)) continue; return { id, j, d: { t: j.n, at: Math.floor(h), until: Math.floor(h) + 2, place: r.place, pay: j.pay }, key: `${m.id}:${id}:${day()}` }; } }
+          const hx = d.until > 24 && h < d.until - 24 ? h + 24 : h; if (hx < d.at - (j.lead ?? .5) || hx >= d.until) continue; if (!dutyHere(m, d, j)) continue; return { id, j, d, key: `${m.id}:${did}:${day()}` }; } continue; }
+      // DUTIES staffed every venue and shop: someone from the town (not the cast) at work where their routine has them now
+      const st = staffAt(j); if (st && !m.def?.core && (!j.roles || j.roles.includes(m.def?.role))) { const r = G.routineNow?.(m); if (!r || !/work/.test(r.act || '') || !st.includes(r.place) || !here(m, r.place, j)) continue;
+        if (j.phases.some(p => p.rounds && !p.rounds.some(x => !x.at || [].concat(x.at).includes(r.place)))) continue;
+        return { id, j, d: { t: fill(j.names?.[r.place] || j.n, { name: m.short }), at: Math.floor(h), until: Math.floor(h) + 2, place: r.place, pay: j.pay }, key: `${m.id}:${id}:${day()}` }; } }
     return null; }
   function here(m, place, j) { if (!place) return G.atHome?.(m); return atPlaceOf(G, m, place, j.r); }
   const played = c => !!mine()[c.key];
 
   // ================================================================ playing it
   function play(c = current()) { if (!c || !G.gamesUI) return false; const m = me(), j = c.j, boss = P(c.d.with || j.boss || ''), lvl = j.skill ? G.skills?.level?.(m, j.skill) ?? 0 : 0;
-    const spec = { ...j, n: fill(j.n, { name: m.short }), where: fill(j.where || c.d.t || '', { name: m.short }), phases: (j.phases || []).map(p => ({ ...p, rounds: (p.rounds || []).map(r => ({ ...r, ask: fill(r.ask, { name: m.short }) })) })) };
+    const at = r => !r.at || [].concat(r.at).includes(c.d.place); // a counter's rounds for this counter
+    const spec = { ...j, n: fill(j.names?.[c.d.place] || j.n, { name: m.short }), where: fill(j.where || c.d.t || '', { name: m.short }), phases: (j.phases || []).map(p => ({ ...p, rounds: (p.rounds || []).filter(at).map(r => ({ ...r, ask: fill(r.ask, { name: m.short }) })) })) };
     G.ui.close?.(); G.gamesUI.open(shiftGame(G, spec), { where: spec.where, words: { ...(D.game || {}), ...(j.words || {}) }, level: lvl, skipText: W.skip || 'Let the hours pass' }, res => finish(c, res, boss));
     return true; }
   function finish(c, res, boss) { const m = me(), j = c.j, d = c.d; if (res.skipped) { G.state.time += Math.round((j.mins ?? 60) * .5); return null; }
@@ -76,7 +83,7 @@ export function makeShifts(G) {
 
   // ================================================================ where it's offered: the Now card, E at the place
   G.on('now', x => { try { const c = current(x.me); if (!c || G.ui.blocking()) return; const done = played(c);
-    if (!done) x.add(81, { k: 'shift' + c.key, t: fill(W.now || '{n}', { n: fill(c.j.n, { name: x.me.short }) }), s: fill(W.nowSub || 'Until {time}', { time: hh(c.d.until) }), a: W.begin || 'Begin', f: () => play(c) }); } catch (e) { console.warn('shifts now', e); } }, { name: 'shifts' });
+    if (!done) x.add(81, { k: 'shift' + c.key, t: fill(W.now || '{n}', { n: fill(c.j.names?.[c.d.place] || c.j.n, { name: x.me.short }) }), s: fill(W.nowSub || 'Until {time}', { time: hh(c.d.until) }), a: W.begin || 'Begin', f: () => play(c) }); } catch (e) { console.warn('shifts now', e); } }, { name: 'shifts' });
   G.on('act', () => { const c = current(); if (!c || G.ui.blocking() || played(c) || G.targetNow?.()) return false; play(c); return true; }, { priority: 8, name: 'shifts' });
   G.on('hint', text => { const c = current(); return !text && c && !played(c) ? fill(W.hint || '{n}', { n: fill(c.j.n, { name: me().short }) }) : text; }, { priority: 8, name: 'shifts' });
 
