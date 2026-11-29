@@ -313,7 +313,7 @@ export function makeArcs(G) {
   G.on('greet', (greet, npc, o) => { const m = me(); if (!m || o?.phone || npc.extra || npc.playing) return greet; const s = S(), k = 'rg:' + npc.id + ':' + m.id; if ((s.k[k] || -1e9) > clock.time - 2 * 1440 || Math.random() > (RP.greetChance ?? .3)) return greet;
     const r = repOf(m.id), c = circleOf(npc); if (!r || R(npc.id, m.id).f >= (RP.greetUnder ?? 45)) return greet; const vals = d => (c ? r.c[c][d] : avg(r, d));
     const cand = DIMS.map(d => [d, vals(d)]).filter(([, v]) => band(v) >= 2).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
-    for (const [d, v] of cand) { const key = d + (v > 0 ? '+' : '-'), L = (c && RP.greet?.[c]?.[key]) || RP.greet?._?.[key]; if (!L?.length) continue; s.k[k] = clock.time; return `${greet} ${fillT(pick(L), varsFor(npc))}`; }
+    for (const [d, v] of cand) { const key = d + (v > 0 ? '+' : '-'), L = (c && RP.greet?.[c]?.[key]) || RP.greet?._?.[key]; if (!L?.length) continue; s.k[k] = clock.time; const t = fillT(pick(L), varsFor(npc)); if (G.voice?.aside) { G.voice.aside(npc, t, 'rep'); return greet; } /* SPEECH: its own beat, if it flows */ return `${greet} ${t}`; }
     return greet; }, { priority: -5, name: 'arcs:rep' });
   let repT = 0;
   function repInvite() { const m = me(), r = repOf(m?.id), s = S(); if (!m || !r || !RP.invite) return; if (clock.time - (s.k.ri ?? -1e9) < C().scale(PACE.inviteEvery) * 1440 || G.ui.blocking()) return; const h = clock.hour(); if (h < 10 || h > 19) return;
@@ -342,7 +342,7 @@ export function makeArcs(G) {
   let opening = null;
   G.on('talk', (npc, phone) => { if (!npc || npc.extra) return false; opening = { id: npc.id, t: now() }; try { return talkDilemma(npc, phone); } catch (e) { console.warn('arcs talk', e); return false; } }, { priority: 5, name: 'arcs' });
   G.on('talkMenu', c => { const { npc } = c; if (!npc || npc.extra || npc.playing) return; const ch = c.choices || [];
-    const main = ch.some(x => x.t === W.chat), open = opening && opening.id === npc.id && now() - opening.t < 600 && main; if (open) { opening = null; const l = openingLine(npc); if (l) c.lines = [...(c.lines || []), l]; }
+    const main = ch.some(x => x.t === W.chat), open = opening && opening.id === npc.id && now() - opening.t < 600 && main; if (open) { opening = null; const l = openingLine(npc); if (l && (!G.voice?.says || G.voice.says(npc, l)) && (!G.voice?.room || G.voice.room(c))) c.lines = [...(c.lines || []), l]; } // SPEECH: only if the hello has room for it
     if (!main || G.state.callWith === npc.id) return; const id = npc.id, D = ARCS[id], a = D && arc(id); if (!a || a.end) return;
     let add = null; if (!known(id)) { if (gateMet(id, npc)) add = { t: fillT(D.ask || W.ask, varsFor(npc)), f: () => tellGoal(npc) }; }
     else if (optsFor(id, stageOf(id)).length) add = { t: fillT(D.about || W.about, varsFor(npc)), f: () => aboutMenu(npc) };

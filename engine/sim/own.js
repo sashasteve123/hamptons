@@ -109,6 +109,7 @@ export function makeOwn(G) {
     for (const s of L.secrets) { const A = s.asked; if (!A || !(A.by || []).includes(npc.id) || told(m.id, s.id).includes(npc.id)) continue;
       const k = m.id + ':' + s.id + ':' + npc.id; if (S().asked[k] != null && day() - S().asked[k] < (A.every ?? 4)) continue; if (A.hours && !IN(clock.hour(), A.hours[0], A.hours[1])) continue;
       const vars = { who: npc.short, name: m.short, ...he(npc) };
+      if (G.voice?.room && !G.voice.room(c, { must: true })) return; // SPEECH: asked at a hello with room for it, never tacked onto a reply
       c.lines = [...(c.lines || []), fill(pick([].concat(A.q)), vars)];
       c.choices = [{ t: fill(A.keep || W.keep || 'Keep it to yourself', vars), _g: 'talk', _k: 'mood', f: () => asked(npc, s, true) }, { t: fill(A.tell || W.tell || 'Tell {them}', { ...vars, them: npc.def.look?.sex === 'm' ? 'him' : 'her' }), _g: 'talk', _k: 'arc', f: () => asked(npc, s, false) }, ...ch];
       return; }

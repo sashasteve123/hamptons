@@ -74,9 +74,14 @@ export default {
   personality: ['ambitious', 'workaholic', 'loner', 'sporty', 'homebody'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['records', 'book', 'coffee', 'flowers'],
   voice: {
-    greet: {
-      warm: ["{name}. Come in. The pool's cold. The company isn't.", "Good to see you. Have something. Anything. It's all rented space, in a way."],
+    greet: { // SPEECH: by who you are to him (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}. Come in. The pool's cold. The company isn't.", "Good to see you. Have something. Anything. It's all rented space, in a way.", "{name}. Good. Someone I actually wanted to see."],
+      neutral: ["{name}. Hello. How's your day going? Honestly.", "Hi, {name}. Good to see a face that isn't pricing my house."],
+      old: ["{name}. You knew me before the house. I appreciate that more than you'd think."],
+      love: ["There you are. I cleared the afternoon. Don't ask what it cost."],
+      rival: ["{name}. Let's be pleasant. I'm good at pleasant. I paid for lessons."],
       cool: ["Oh. Hello.", "{name}. I'm between calls. Hello."],
+      phone: ["Dev. Oh, {name}. One second, I'm closing something. Okay. Hi."],
       first: ["Dev. Malhotra. I bought the glass house. Everyone has an opinion, none of them kind.", "Hi. You're new. Good. People who aren't new already have a story about me."],
     },
     chat: [

@@ -80,9 +80,15 @@ export default {
   personality: ['sporty', 'snob', 'kind', 'early_riser', 'outdoorsy'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['flowers', 'book', 'champagne', 'records'],
   voice: {
-    greet: {
-      warm: ["{name}. A pleasure. Truly. Do sit.", "Good to see you. Have you eaten? One should always eat."],
+    greet: { // SPEECH: by who you are to him (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}. A pleasure. Truly. Do sit.", "Good to see you. Have you eaten? One should always eat.", "{name}! Good. A friendly face before the next obligation."],
+      neutral: ["{name}. Good to see you. Keeping well?", "Ah, {name}. Hello. Lovely to run into you."],
+      old: [{ t: "{name}. Our mothers would be pleased to see us talking. Let's not tell them.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }, { t: "Forty years our families have had neighbouring tables at the club, {name}. Good to see you.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }],
+      dear: ["{name}! Best thing that's happened all day. Don't tell my mother."],
+      love: ["{name}. There you are. I've been looking for you. Properly looking."],
+      rival: ["{name}. I believe we're being civil. I can manage civil."],
       cool: ["Good evening.", "{name}. I hope you're keeping well."],
+      phone: ["Charlie Ashby. Ah, {name}. Good of you to ring.", "Hello? {name}. Splendid. Hold on, I'll take this in the library."],
       first: ["Charles Ashby. Charlie. Please. My mother says Charles, but she's not here.", "How do you do? I don't believe we've had the pleasure."],
     },
     chat: [

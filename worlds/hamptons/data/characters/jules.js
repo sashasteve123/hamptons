@@ -79,9 +79,16 @@ export default {
   personality: ['party_animal', 'flirt', 'ambitious', 'jealous', 'night_owl'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['cigarettes', 'champagne', 'jewellery', 'records'],
   voice: {
-    greet: {
-      warm: ["{name}. Sit. I've been collecting you all day.", "Ah. A face I don't entirely dislike."],
+    greet: { // SPEECH: by who you are to him (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}. Sit. I've been collecting you all day.", "Ah. A face I don't entirely dislike.", "{name}. Good. Someone worth the effort."],
+      neutral: ["{name}. Hello. What do you know that I don't? Something, surely.", "Ah. {name}. You'll do, for now."],
+      old: ["{name}. I've known you long enough to know which of your stories are true. Most of them. Pity.", "Hello, {name}. Same faces every summer. Yours I don't mind."],
+      dear: ["{name}. I'd say I missed you, but I never say that."],
+      love: ["{name}. There you are. Don't tell anyone I've been waiting."],
+      rival: ["{name}. Charming. Is that a new expression? It doesn't suit you.", "Oh, look who it is. Smile. People are watching, and I want them to."],
       cool: ["Oh. It's you. Did you want something? Everyone does.", "{name}. How tragic. Not for me. For you."],
+      phone: ["Marchetti. Ah. {name}. Talk. I'm listening, which costs extra."],
+      again: ["Back so soon. Either you missed me or you want something. Both, ideally."],
       first: ["Jules Marchetti. You've heard things. They're mostly true, and the rest is better.", "A new face. I'll start a file."],
     },
     chat: [

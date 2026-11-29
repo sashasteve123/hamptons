@@ -173,7 +173,7 @@ export function makeNights(G) {
     const { npc } = c, ch = c.choices || []; if (!npc || npc.playing || npc.extra) return; const main = ch.some(x => x.t === 'Goodbye') && ch.some(x => x.t === 'Chat') && !ch.some(x => x.t === 'Hang up'); if (!main) return;
     const m = me(), s = S(), next = upcoming(3).find(u => u.inDays > 0 || clock.hour() < startOf(u.e)); if (!next) return;
     // their word about it, now and then, once a night each
-    const bk = 'buzz:' + next.key + ':' + npc.id; if (!s.sent[bk] && npc.def.core && chance(.3) && next.n.buzz?.lines?.length) { s.sent[bk] = 1; const w = roster0(next).get(npc.id), wth = w?.with?.[0] ? P(w.with[0])?.short : w?.lead ? P(w.lead)?.short : null;
+    const bk = 'buzz:' + next.key + ':' + npc.id; if (!s.sent[bk] && npc.def.core && chance(.3) && next.n.buzz?.lines?.length && (!G.voice?.room || G.voice.room(c))) { /* SPEECH: at a hello with room for it */ s.sent[bk] = 1; const w = roster0(next).get(npc.id), wth = w?.with?.[0] ? P(w.with[0])?.short : w?.lead ? P(w.lead)?.short : null;
       const line = wth && chance(.5) ? fill(pick(['I\'m going with {with}. Don\'t make a face.', '{with} and I are going together. It was decided for us, I think.', 'I\'m going. With {with}. You\'ll be there?']), { with: wth }) : fill(pick(next.n.buzz.lines), { name: m.short }); c.lines = [...(c.lines || []), line]; }
     if (s.go[next.key] || (npc.def.age || 30) < 18) return;
     const i = ch.findIndex(x => x.t === 'Make a plan…'); if (i < 0) return;

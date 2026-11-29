@@ -9,13 +9,18 @@ import { footShadow } from '../render/shade.js'; // LOOK
 
 const STAFF_ROLES = new Set(['staff_hotel', 'housekeeper', 'waitress', 'night_manager', 'bartender', 'chef']);
 
+// SPEECH: a background person's voice is their role's lines: a role's `greet` may be a list (said to anyone) or by who you are to
+// them ({ first, neutral, warm, cool, ... }, as a character's); every other key (life, compliment, outfit, gossip, hungover...)
+// is taken as it is, and their own `lines` come first in chat
+function roleVoice(L, own) { const { greet, chat, ...rest } = L, g = Array.isArray(greet) ? { warm: greet, cool: greet, neutral: greet } : greet || {};
+  return { ...rest, greet: g, chat: [...(own || []), ...(chat || [])] }; }
 export function buildPeople(world) {
   const people = {}, kits = world.roles.kits || {}, roles = world.roles.roles || {};
   for (const c of world.characters) people[c.id] = person(c, true);
   for (const b of world.background) {
     const role = roles[b.role] || {}, sex = b.look?.sex === 'm' ? 'm' : 'f';
     const kit = (kits[b.style] || kits[role.kit] || kits.local || {})[sex] || [];
-    people[b.id] = person({ ...b, wardrobe: (b.wardrobe || kit).map(o => varyOutfit(o, b.id, world.roles.vary)), routine: b.routine || (STAFF_ROLES.has(b.role) ? vary(role.routine, b.id, {}, { dayOff: world.dayOff, offAlts: world.routineVariety }) : vary(role.routine, b.id, world.routineVariety, { evening: world.eveningOut })), voice: b.voice || { greet: { warm: role.lines?.greet, cool: role.lines?.greet, first: role.lines?.greet }, chat: [...(b.lines || []), ...(role.lines?.chat || [])], flirt: role.lines?.flirt, invite: role.lines?.invite, drunk: role.lines?.drunk } }, false);
+    people[b.id] = person({ ...b, wardrobe: (b.wardrobe || kit).map(o => varyOutfit(o, b.id, world.roles.vary)), routine: b.routine || (STAFF_ROLES.has(b.role) ? vary(role.routine, b.id, {}, { dayOff: world.dayOff, offAlts: world.routineVariety }) : vary(role.routine, b.id, world.routineVariety, { evening: world.eveningOut })), voice: b.voice || roleVoice(role.lines || {}, b.lines) }, false);
   }
   // who each one is painted from
   const pool = world.cast.pool, src = world.cast.sources;
