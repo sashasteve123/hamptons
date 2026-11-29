@@ -32,3 +32,19 @@ faces. A hazy, sunlit pastel background with a little bokeh.
 3. Save it as `worlds/hamptons/art/portraits/<id>.png` (or .jpg/.webp), e.g. `alix.png`.
 4. `npm run build`. It replaces the restyled portrait in dialogue, the cast panel, the closet and the
    HUD, with the game's summer haze laid over it so it sits with the rest.
+
+## Realism (the LOOK pass)
+
+Still a glossy, warm, illustrated world, but one that feels physically there:
+- **Light has one sun.** Outdoors everything standing casts a soft shadow along the sun of the hour: leaning left in the
+  morning, short and a little down-right at noon, long to the right in the golden hour (cool violet, never grey). Trees
+  dapple theirs. Painted shadows are only the contact shade right under things.
+- **Things touch the ground.** A tight dark line where furniture meets the floor, a soft pool and a dark core under
+  people's feet, the foot of a hedge or a wall in shade, rooms darker at the skirting.
+- **Materials read at a glance**: wood grain along the board and a varnished sheen, knots now and then; upholstery
+  weave; linen sheets with soft creases; wool pile and a fringe on rugs; bevelled tiles and grout; pebbles in the gravel,
+  aggregate and hairline cracks in the tarmac, weathered boardwalk planks; cedar shakes with their own tones, silvered
+  drifts, moss and lichen toward the eaves; clear-coat reflections on cars.
+- **Foliage has depth**: leaves in clumps, back to front, lit on the sun's side, dark pockets between, glints.
+- **Air**: the far (top) side of the frame a breath cooler and hazier by day; warm bounce light in rooms. Light is
+  added, never greyed: the golden hour stays gold.

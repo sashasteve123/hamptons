@@ -16,6 +16,8 @@ let SKY = null, WATER = null; // SKY / WATER: this view's (one view a page)
 import { makeBloom } from './bloom.js'; // BLOOM
 import { makeRoomLight } from './roomlight.js'; // ROOMLIGHT: sun through the windows by the hour, lamps at dusk, flames that breathe, sheers that stir
 const RL = makeRoomLight();
+import { makeShade, LOOK, SHQ } from './shade.js'; // SHADE: the sun's shadows outdoors, laid in the ground layer (render/shade.js)
+const SHD = makeShade(objectSprite);
 let LID = 0; // SMOOTH: a number for each scene the ground layer has drawn (a rebuilt scene is a new one)
 
 const CALM = { kind: 'clear', intensity: 0, rain: 0, wind: .2, wet: 0, snow: 0, snowing: 0, fog: 0, cloud: 0, heat: 0, frost: 0, washed: 0, storm: 0, front: 1 };
@@ -29,6 +31,7 @@ export function makeView(canvas, world) {
   const ambient = makeAmbient(world); // gulls, sails, surfers, kites, traffic, butterflies, fireflies
   const sky = SKY = view.sky = makeSky(world), waterFx = WATER = view.water = makeWater(world, sky); // SKY / WATER
   const bloom = makeBloom(world); // BLOOM: a summer that blooms (render/bloom.js, data world.bloom)
+  view.shade = SHD; // SHADE: for tests (tools/tests/look.mjs, benches)
   const blit = view.blit = makeBlit(), groundLayer = makeGroundLayer(); // SMOOTH: still pictures scaled to the screen once, then copied pixel for pixel (render/blit.js)
   // ---- smoothness: a governor watches how long frames really take. When they run slow it trims the costliest
   // passes first (the frame laid over itself, the heat shimmer), then refreshes the bloom less often, then draws at a
@@ -101,19 +104,21 @@ export function makeView(canvas, world) {
     // that comes into view drawn from the chunks; the chunks themselves only while the zoom is moving
     // (indoors the furniture's contact shadows lie in it too: they don't move unless the furniture does)
     let fsig = 0; if (sc.inside) for (const o of sc.objects) if (o.kind === 'furniture' && !o.hidden && !o.flat && !o.overhead) fsig += o.x * 7 + o.y * 13 + (o.f.w || 1) + (o.f.d || 1) * 3;
+    SHQ.level = Q.level; const shk = sc.outdoor ? SHD.frame(sc, state, wx, vis.map(v => [v[1] / (CH * TS), v[2] / (CH * TS)]), Q.level) : ''; // SHADE: the sun's shadows (their step and strength are in the layer's key)
     const lw = bloom && sc.outdoor && !globalThis.__noBloom ? bloom.lawns(sc, state, wx) : null; // BLOOM: mown stripes and a heat wave's straw lie in the ground layer (free a frame)
-    const gl = blit.stable() && groundLayer.draw(canvas.width, canvas.height, camX, camY, `${sc._lid ??= ++LID}|${se}|${kk}|${ctx.imageSmoothingQuality}|${fsig}|${lw?.sig || ""}`, (g, x, y, w, h) => {
+    const gl = blit.stable() && groundLayer.draw(canvas.width, canvas.height, camX, camY, `${sc._lid ??= ++LID}|${se}|${kk}|${ctx.imageSmoothingQuality}|${fsig}|${lw?.sig || ""}|${shk}`, (g, x, y, w, h) => {
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = sc.inside ? '#241c22' : '#1c2a30'; g.fillRect(x, y, w, h);
       g.setTransform(kk, 0, 0, kk, -camX, -camY); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = ctx.imageSmoothingQuality;
       const X0 = (x + camX) / kk, Y0 = (y + camY) / kk, X1 = (x + w + camX) / kk, Y1 = (y + h + camY) / kk, S = CH * TS;
       for (let j = Math.max(0, Math.floor(Y0 / S)); j * S < Y1 && j * CH < sc.h; j++) for (let i = Math.max(0, Math.floor(X0 / S)); i * S < X1 && i * CH < sc.w; i++) { const ch = groundChunk(sc, i, j, P, se); g.drawImage(ch, i * S, j * S, ch.width / R, ch.height / R); }
       if (sc.inside) for (const o of sc.objects) if (!o.hidden && o.x - 4 < X1 && o.x + (o.f?.w || 1) * TS + 4 > X0 && o.y - (o.f?.d || 1) * TS < Y1 && o.y + 6 > Y0) contactShadow(g, o);
-      if (lw) lw.draw(g, X0, Y0, X1, Y1); });
-    if (gl) { IT(); ctx.drawImage(gl, 0, 0); WT(); } else { for (const [ch, X, Y] of vis) ctx.drawImage(ch, X, Y, ch.width / R, ch.height / R); if (lw) lw.draw(ctx, cx, cy, cx + VW, cy + VH); }
+      if (lw) lw.draw(g, X0, Y0, X1, Y1); if (shk) SHD.draw(g, sc, X0, Y0, X1, Y1); });
+    if (gl) { IT(); ctx.drawImage(gl, 0, 0); WT(); } else { for (const [ch, X, Y] of vis) ctx.drawImage(ch, X, Y, ch.width / R, ch.height / R); if (lw) lw.draw(ctx, cx, cy, cx + VW, cy + VH); if (shk) SHD.draw(ctx, sc, cx, cy, cx + VW, cy + VH); }
     if (state.player) { /* the ring just off screen, nearest first, painted ahead a few ms a frame: walking on never stalls on fresh ground */
       const ring = [], fx = (cx + VW / 2) / (CH * TS), fy = (cy + VH / 2) / (CH * TS);
       for (let j = r0 - 1; j <= r1 + 1; j++) for (let i = c0 - 1; i <= c1 + 1; i++) if (i >= 0 && j >= 0 && i * CH < sc.w && j * CH < sc.h && (i < c0 || i > c1 || j < r0 || j > r1)) ring.push([i, j, Math.hypot(i + .5 - fx, j + .5 - fy)]);
-      ring.sort((a, b) => a[2] - b[2]); const moved = view._wc !== camX + ',' + camY; view._wc = camX + ',' + camY; /* SMOOTH: more while the camera moves, less while frames run long */ warmChunks(sc, ring, P, se, performance.now() + (moved ? (Q.level >= 2 ? 2 : 3.5) : 1.2) * (Q.ema > 20 ? .6 : 1)); }
+      ring.sort((a, b) => a[2] - b[2]); const moved = view._wc !== camX + ',' + camY; view._wc = camX + ',' + camY; /* SMOOTH: more while the camera moves, less while frames run long */ warmChunks(sc, ring, P, se, performance.now() + (moved ? (Q.level >= 2 ? 2 : 3.5) : 1.2) * (Q.ema > 20 ? .6 : 1));
+      if (shk) SHD.warm(sc, ring.slice(0, 4), performance.now() + (moved ? .8 : .4)); } // SHADE: the shadows of the ground just off screen
     // 2. water in motion (WATER: the ambient frame and the depth list are made first: the water mirrors what stands by it)
     const amb = ambient ? ambient.frame(sc, state, time, people, cx, cy, VW, VH) : null;
     const bl = bloom && sc.outdoor && !globalThis.__noBloom ? bloom.frame(sc, state, time, people, cx, cy, VW, VH, wx) : null; // BLOOM: gardens through the week, mown lawns, hammocks, laundry, the far sea, the town dressed for its nights
@@ -182,7 +187,12 @@ export function makeView(canvas, world) {
 // a standing piece of furniture sits on the floor in a soft pool of shade
 function contactShadow(g, o) { if (o.kind !== 'furniture' || o.flat || o.overhead) return; const f = o.f, w = (f.w || 1) * TS, d = (f.d || 1) * TS, x = o.x, y = o.y;
   const G = g.createLinearGradient(0, y - d, 0, y + 5); G.addColorStop(0, 'rgba(50,30,30,0)'); G.addColorStop(.75, 'rgba(50,30,30,.16)'); G.addColorStop(1, 'rgba(50,30,30,0)');
-  g.fillStyle = G; g.beginPath(); g.roundRect(x - 2, y - d * .6, w + 4, d * .6 + 5, 4); g.fill(); }
+  g.fillStyle = G; g.beginPath(); g.roundRect(x - 2, y - d * .6, w + 4, d * .6 + 5, 4); g.fill();
+  if (LOOK.on && !LOOK.off('ao')) { // LOOK: the tight dark line where it meets the floor (ambient occlusion), and a little under it toward the room
+    const A = g.createLinearGradient(0, y - 3, 0, y + 3.2); A.addColorStop(0, 'rgba(40,22,26,0)'); A.addColorStop(.48, 'rgba(40,22,26,.24)'); A.addColorStop(1, 'rgba(40,22,26,0)');
+    g.fillStyle = A; g.beginPath(); g.roundRect(x - 1.2, y - 3, w + 2.4, 6.2, 2.5); g.fill();
+    const S = g.createLinearGradient(x - 2.5, 0, x + 1, 0); S.addColorStop(0, 'rgba(40,22,26,0)'); S.addColorStop(1, 'rgba(40,22,26,.1)'); g.fillStyle = S; g.fillRect(x - 2.5, y - d * .9, 3.5, d * .9 + 1);
+    const S2 = g.createLinearGradient(x + w + 2.5, 0, x + w - 1, 0); S2.addColorStop(0, 'rgba(40,22,26,0)'); S2.addColorStop(1, 'rgba(40,22,26,.1)'); g.fillStyle = S2; g.fillRect(x + w - 1, y - d * .9, 3.5, d * .9 + 1); } }
 
 // ---- water: foam rolling onto the sand, sparkles on deep water ----
 function water(ctx, sc, cx, cy, VW, VH, time, se, wx) {
@@ -302,7 +312,10 @@ function haze(ctx, canvas, bloomC, bg, state, sc, Q, where) {
     const gold = (state.golden || 0) * (1 - night); if (gold > .02) { // the low sun from the west: a warm wash on that side, long soft shafts across the frame
       const S = hg.createLinearGradient(0, 0, w * .8, h * .6); S.addColorStop(0, `rgba(255,186,110,${.3 * gold})`); S.addColorStop(.55, `rgba(255,170,100,${.06 * gold})`); S.addColorStop(1, 'rgba(255,170,100,0)'); hg.fillStyle = S; hg.fillRect(0, 0, w, h);
       hg.globalAlpha = .07 * gold; hg.fillStyle = '#ffd8a0'; for (let i = 0; i < 4; i++) { const x0 = w * (-.1 + i * .22); hg.beginPath(); hg.moveTo(x0, 0); hg.lineTo(x0 + w * .09, 0); hg.lineTo(x0 + w * .55, h); hg.lineTo(x0 + w * .4, h); hg.closePath(); hg.fill(); } hg.globalAlpha = 1; }
+    if (LOOK.on && !LOOK.off('air') && night < .6) { const day = (1 - night / .6) * (1 - (state.golden || 0) * .7); if (day > .02) { // LOOK: aerial perspective: the far side of the frame a breath cooler and hazier, the near side clear (colour kept: it's light added, not grey)
+      const A = hg.createLinearGradient(0, 0, 0, h * .55); A.addColorStop(0, `rgba(196,214,236,${.075 * day})`); A.addColorStop(.6, `rgba(206,220,236,${.025 * day})`); A.addColorStop(1, 'rgba(206,220,236,0)'); hg.fillStyle = A; hg.fillRect(0, 0, w, h * .55); } }
     SKY?.haze(hg, w, h, state); } // SKY: lightning far out over the sea, the moon's light, the dawn sun through fog (render/sky.js)
+  if (sc.inside && LOOK.on && !LOOK.off('air') && night < .7) { const k = 1 - night / .7, B = hg.createLinearGradient(0, 0, 0, h); B.addColorStop(0, `rgba(255,214,160,${.06 * k})`); B.addColorStop(.45, `rgba(255,206,150,${.02 * k})`); B.addColorStop(1, 'rgba(255,206,150,0)'); hg.fillStyle = B; hg.fillRect(0, 0, w, h); } // LOOK: warm light bouncing off the floor and walls from the windows' side
   ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; /* it's all soft: plain smoothing looks the same, at a fraction of the cost */ ctx.drawImage(hc, 0, 0, W, H); ctx.restore();
   // depth: the frame laid over itself, so shadows deepen and colours stand up (by day, mostly); then a touch of warmth
   if (!Q.level) { ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = sc.inside ? .14 : .22 - night * .1; ctx.drawImage(canvas, 0, 0); ctx.restore(); }

@@ -4,12 +4,15 @@
 // when you look at it (desc), which room data can override.
 import { TS, hash, shade, mix, rgba } from '../core/util.js';
 import { rrect, ell, fillEll, vgradFill, hgradFill, radial, shadow, courses } from './paint.js';
+import { inside, sheen, creases, matOn } from './material.js'; // LOOK: weave, linen, grain, pile, varnish
 
 const WOOD = { oak: '#b5814f', walnut: '#6e4a33', mahogany: '#6a3428', white: '#f4f0e8', black: '#2a2628', teak: '#a06a3e', pine: '#d8b07c', gilt: '#d8b04a', cane: '#d9b98a', chrome: '#c9ccd2', lacquer: '#1d1a1c' };
 const wood = (o, d = 'oak') => WOOD[o.wood || d] || o.wood || WOOD[d];
 function box(g, x, y, w, h, top, front, depth, opts = {}) { // a lit block: front face + top face
   g.fillStyle = vgradFill(g, y, y + h, shade(front, 1.06), shade(front, .82)); g.fillRect(x, y, w, h);
+  if (matOn()) { g.beginPath(); g.rect(x, y, w, h); inside(g, opts.mat || 'grain', front, x, y, w, h, .8); } // LOOK: the grain along the board
   g.fillStyle = top; g.fillRect(x, y - depth, w, depth);
+  if (matOn()) { g.beginPath(); g.rect(x, y - depth, w, depth); inside(g, opts.mat || 'grain', top, x, y - depth, w, depth); sheen(g, x, y - depth, w, depth, .16); g.fillStyle = 'rgba(40,24,20,.14)'; g.fillRect(x, y - .6, w, .6); } // LOOK: varnish, and the edge in shade
   g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y - depth, w, .7);
   g.fillStyle = rgba(shade(front, .55), .5); g.fillRect(x, y, w, .5); if (opts.outline !== false) { g.strokeStyle = rgba(shade(front, .5), .55); g.lineWidth = .4; g.strokeRect(x, y - depth, w, h + depth); }
 }
@@ -30,7 +33,11 @@ function book(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y - h, w, h); g
 const BOOKC = ['#8a2a2a', '#2a4a7a', '#d8c08a', '#3a6a4a', '#e8d8c0', '#6a3a5a', '#c87a4a', '#1f2e52', '#f2e8d8'];
 
 // ---- beds ----
-function bed(g, o) { // a made-up bed seen from above and a little in front: headboard, layered pillows, a quilted duvet, a throw
+// LOOK: linen you could feel: the weave over the sheets, pillows and duvet, and soft creases where someone lay
+function bed(g, o) { bed0(g, o); if (!matOn()) return; const W = o.w * TS, D = o.d * TS, sheet = o.c || '#f8f4ec', cy0 = -D + 15;
+  g.beginPath(); rrect(g, .8, -D + 1, W - 1.6, D - 4.6, 2.6); inside(g, 'linen', sheet, .8, -D + 1, W - 1.6, D - 4.6, .8);
+  if (D > 30) { g.beginPath(); g.rect(.8, cy0 + 4, W - 1.6, -cy0 - 10); creases(g, .8, cy0 + 4, W - 1.6, -cy0 - 10, Math.round(W * 3 + D), 3, o.messy ? .14 : .1); } }
+function bed0(g, o) { // a made-up bed seen from above and a little in front: headboard, layered pillows, a quilted duvet, a throw
   const W = o.w * TS, D = o.d * TS, sheet = o.c || '#f8f4ec', cover = o.c2 || sheet, frame = wood(o, o.frame === 'iron' ? 'white' : 'walnut'), messy = o.messy, head = o.head || '#e2d8c8';
   shadow(g, W / 2, 0, W / 2 + 4, 4, .28);
   const fp = o.frame === 'four_poster', posts = [[1.2, -D + 1], [W - 1.2, -D + 1]];
@@ -162,6 +169,7 @@ function cushion(g, x, y, w, h, c, r = 2.2, piping = true) { // a plump cushion:
   const G = g.createLinearGradient(x, y, x + w * .3, y + h); G.addColorStop(0, shade(c, 1.1)); G.addColorStop(.55, shade(c, 1.0)); G.addColorStop(1, shade(c, .84));
   g.fillStyle = G; rrect(g, x, y, w, h, r); g.fill();
   const H = g.createRadialGradient(x + w * .4, y + h * .35, .5, x + w * .4, y + h * .35, Math.max(w, h) * .6); H.addColorStop(0, 'rgba(255,255,255,.22)'); H.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = H; rrect(g, x, y, w, h, r); g.fill();
+  if (matOn()) { inside(g, 'weave', c, x, y, w, h); const S = g.createLinearGradient(0, y + h * .62, 0, y + h); S.addColorStop(0, 'rgba(40,24,30,0)'); S.addColorStop(1, 'rgba(40,24,30,.16)'); g.fillStyle = S; rrect(g, x, y, w, h, r); g.fill(); } // LOOK: the weave, and the cushion rounding away underneath
   if (piping) { g.strokeStyle = rgba(shade(c, .72), .55); g.lineWidth = .35; rrect(g, x + .3, y + .3, w - .6, h - .6, r); g.stroke(); }
 }
 function throwOver(g, x, y, w, h, c) { // a throw blanket over an arm or a corner: folds, and a fringe
@@ -228,7 +236,8 @@ function diningTable(g, o) {
   shadow(g, W / 2 + 3, -1, W / 2 + 4, D / 4, .24);
   const chairs = (y, up) => { for (let x = 6; x < W - 4; x += 12) { g.fillStyle = shade(o.chair || c, up ? .8 : 1); if (up) { g.fillRect(x - 3, y - 12, 6, 12); g.fillStyle = shade(o.chair || c, 1.1); g.fillRect(x - 3, y - 12, 6, 1.4); } else { g.fillRect(x - 3, y - 4, 6, 4); g.fillRect(x - 3, y, .8, 3); g.fillRect(x + 2.2, y, .8, 3); g.fillStyle = shade(o.seat || '#e8dcc8', 1); g.fillRect(x - 3, y - 5, 6, 2); } } };
   chairs(-D + 4, true);
-  g.fillStyle = cloth || c; g.fillRect(0, -D + 3, W, D - 7); g.fillStyle = cloth ? shade(cloth, .9) : shade(c, .8); g.fillRect(0, -4, W, cloth ? 4 : 2.4);
+  g.fillStyle = cloth || c; g.fillRect(0, -D + 3, W, D - 7); if (matOn()) { g.beginPath(); g.rect(0, -D + 3, W, D - 7); if (cloth) { inside(g, 'linen', cloth, 0, -D + 3, W, D - 7, .7); creases(g, 0, -D + 3, W, D - 7, W + D, 3, .08); } else { inside(g, 'grain', c, 0, -D + 3, W, D - 7); sheen(g, 0, -D + 3, W, D - 7, .2); } } // LOOK
+  g.fillStyle = cloth ? shade(cloth, .9) : shade(c, .8); g.fillRect(0, -4, W, cloth ? 4 : 2.4);
   if (!cloth) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(1, -D + 4, W - 2, 1); legs(g, 1, W - 1, -2, 2, shade(c, .7), 2); } else fold(g, 0, -4, W, 4, cloth, .3);
   // a centrepiece and places set
   if (o.set !== false) { for (let x = 6; x < W - 4; x += 12) { fillEll(g, x, -D + 8, 2.2, 1, '#fbf8f2'); fillEll(g, x, -8, 2.2, 1, '#fbf8f2'); glass(g, x + 3, -D + 9); } flowersVase(g, W / 2, -D / 2 - 1, o.flowers || 'hydrangea', .8); if (o.candles) for (const dx of [-8, 8]) { g.fillStyle = '#d8d0c0'; g.fillRect(W / 2 + dx - .4, -D / 2 - 6, .8, 6); fillEll(g, W / 2 + dx, -D / 2 - 6.8, .4, .7, '#ffd890'); } }
@@ -240,7 +249,7 @@ function coffeeTable(g, o) { // a low table, lacquered or waxed: a reflection al
   const W = o.w * TS, D = o.d * TS, c = o.c || wood(o, 'walnut'), top = -D + 6; shadow(g, W / 2, 0, W / 2 + 3, 2.4, .24);
   for (const x of [1.2, W - 2.4]) { g.fillStyle = shade(c, .72); g.fillRect(x, top + 2, 1.2, -top - 2); }
   g.fillStyle = shade(c, .8); rrect(g, 0, top + 1.6, W, 2.4, .8); g.fill();
-  g.fillStyle = vgradFill(g, top - 3, top + 2, shade(c, 1.18), shade(c, .96)); rrect(g, 0, top - 3, W, 4.6, 1.2); g.fill();
+  g.fillStyle = vgradFill(g, top - 3, top + 2, shade(c, 1.18), shade(c, .96)); rrect(g, 0, top - 3, W, 4.6, 1.2); g.fill(); inside(g, 'grain', c, 0, top - 3, W, 4.6); // LOOK
   g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(2, top - 2.6, W - 4, .5); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(W * .3, top - 2.2, W * .25, 2.6);
   const th = o.things || ['books', 'flowers', 'tray']; th.forEach((t, i) => { const x = 4 + i * ((W - 8) / Math.max(1, th.length - 1)), y = top - .6;
     if (t === 'books' || t === 'book') { for (let k = 0; k < (t === 'books' ? 3 : 2); k++) { const bc = ['#2f4a6a', '#e8d8c0', '#c84a4a', '#f2ece2'][(k + i) % 4]; g.fillStyle = bc; g.fillRect(x - 3.2 + k * .3, y - 1 - k * 1.1, 6.4 - k * .8, 1.1); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x - 3 + k * .3, y - .55 - k * 1.1, 6 - k * .8, .25); } }
@@ -471,7 +480,13 @@ function jukebox(g, o) { shadow(g, 7, -1, 7, 2, .24); g.fillStyle = vgradFill(g,
 function recordPlayer(g, o) { const W = o.w * TS, c = o.c || wood(o, 'teak'); shadow(g, W / 2 + 2, -1, W / 2 + 2, 2, .2); box(g, 0, -12, W, 12, shade(c, 1.1), c, 6); legs(g, 2, W - 2, 0, 0, c, 2); g.fillStyle = rgba(shade(c, .6), .5); for (let x = 2; x < W - 2; x += 1.4) g.fillRect(x, -10, .4, 8); // record sleeves leaning in the cabinet
   g.fillStyle = o.player || '#e8e0d0'; rrect(g, W / 2 - 6, -19, 12, 6, 1); g.fill(); fillEll(g, W / 2 - 1, -16.4, 3.4, 1.6, '#1a1414'); fillEll(g, W / 2 - 1, -16.4, 1, .5, o.label || '#c8283a'); g.strokeStyle = '#c9ccd2'; g.lineWidth = .4; g.beginPath(); g.moveTo(W / 2 + 4, -18); g.lineTo(W / 2 + 1, -16); g.stroke();
   for (let i = 0; i < 3; i++) { g.fillStyle = ['#c8283a', '#2a4a7a', '#e8c070', '#3a6a4a'][i]; g.fillRect(W - 6 + i * .5, -18 - i * .2, 5, 5); } }
-function rug(g, o) { const W = o.w * TS, D = o.d * TS, c = o.c || '#c8a888', c2 = o.c2 || shade(c, .8);
+// LOOK: wool you could sink your toes into: the pile over the whole rug, a soft shadow along its far edge where it lifts,
+// and a knotted fringe at the ends of a long one
+function rug(g, o) { rug0(g, o); if (!matOn()) return; const W = o.w * TS, D = o.d * TS, c = o.c || '#c8a888';
+  g.beginPath(); if (o.round) g.ellipse(W / 2, -D / 2, W / 2, D / 2, 0, 0, 7); else rrect(g, 0, -D, W, D, 1); inside(g, 'pile', c, 0, -D, W, D);
+  const G = g.createLinearGradient(0, -D, 0, 0); G.addColorStop(0, 'rgba(255,248,236,.08)'); G.addColorStop(.5, 'rgba(255,248,236,0)'); G.addColorStop(1, 'rgba(40,24,24,.1)'); g.fillStyle = G; g.fill();
+  if (!o.round && !o.runner && D >= 2 * TS) { g.fillStyle = shade(o.c2 || shade(c, .8), 1.5); for (const y of [-D - 1.4, .1]) for (let x = 1.2; x < W - 1; x += .9) { g.globalAlpha = .55 + hash(x * 7 | 0, y | 0, 3) * .4; g.fillRect(x, y, .35, 1.3 + hash(x * 5 | 0, 2, 4) * .4); } g.globalAlpha = 1; } }
+function rug0(g, o) { const W = o.w * TS, D = o.d * TS, c = o.c || '#c8a888', c2 = o.c2 || shade(c, .8);
   if (o.round) { fillEll(g, W / 2, -D / 2, W / 2, D / 2, c2); fillEll(g, W / 2, -D / 2, W / 2 - 2, D / 2 - 2, c); return; }
   g.fillStyle = c2; rrect(g, 0, -D, W, D, 1); g.fill(); g.fillStyle = c; g.fillRect(2, -D + 2, W - 4, D - 4);
   if (o.pattern === 'persian') { // a proper oriental rug: guard stripes, a border of rosettes, an allover field, a medallion, corner spandrels
