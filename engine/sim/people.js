@@ -209,7 +209,7 @@ export function makeLife(G) {
     const occ = occasionFor(r.act, places[g.place], clock.hour()), dk = occ === 'sport' ? occ + ':' + g.place : occ; if (occ !== p.occasion || dk !== p.dressKey) { p.occasion = occ; p.dressKey = dk; const ctx = { place: g.place, act: r.act, day: clock.day(), weather: G.state?.weather };
       p._dressLater = null; if (!p.dressedByPlayer) { const bld = id => { const S = G.scene(id); return S?.home?.building || id; }, atHome = p.scene && p.def.home?.scene && bld(p.scene) === bld(p.def.home.scene);
         if ((occ === 'sleep' || r.act === 'bath') && p.scene && p.scene !== g.scene) p._dressLater = [occ, ctx, 'scene'];
-        else if ((occ === 'swim' || occ === 'beach') && p.scene && !atHome) p._dressLater = [occ, ctx, 'spot'];
+        else if ((occ === 'swim' || occ === 'beach') && !atHome) p._dressLater = [occ, ctx, 'spot'];
         else dress(p, occ, clock.season(), ctx); } } // SENSE: night things (or a bath) once they're home, swimwear once they're on the sand: not across town
     if (g.pose === 'swim') p.wet = true;
     // somewhere else entirely: leave on foot if you can be seen, otherwise be on the way

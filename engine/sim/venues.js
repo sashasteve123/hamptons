@@ -155,7 +155,7 @@ export function makeVenues(G) {
   function arriveFill() { for (const d of defs) { if (d.scene !== G.here() || d.type !== 'menu' || !openAt(d) || !(d.seatAll || d === here())) continue; if (G.work?.servingAt?.(d.id)) continue;
     adoptDiners(d); if (d.seatAll) keepRoom(d); const n = Object.values(live).filter(T => T.venue === d).length; bring(d, Math.max(0, busyFor(d) - n - 1), null, true); } }
   function bring(d, n = 1, filter, instant) { const sc = G.scene(d.scene); if (!sc || !openAt(d) || n <= 0) return 0; const ent = G.entranceTo(d.scene); if (!ent) return 0; let k = 0;
-    const cands = Object.values(G.people).filter(p => !p.core && !p.playing && !p.hold && !p.follow && p.scene !== G.here() && !staffOf(d).includes(p) && (p.def.age || 30) >= 16 && !/sleep|work|cook/.test(G.routineNow(p).act) && !['sleep', 'swim'].includes(p.occasion) && !/sleep|nap|bath|swim/.test(p.goal?.act || '') && (!filter || filter(p))) // SENSE: not someone on their way to bed (in their night things) or to the sea
+    const cands = Object.values(G.people).filter(p => !p.core && !p.playing && !p.hold && !p.follow && p.scene !== G.here() && !staffOf(d).includes(p) && (p.def.age || 30) >= 16 && !/sleep|work|cook/.test(G.routineNow(p).act) && !['sleep', 'swim', 'beach'].includes(p.occasion) && !/sleep|nap|bath|swim/.test(p.goal?.act || '') && (!filter || filter(p))) // SENSE: not someone on their way to bed (in their night things) or to the sea
       .sort((a, b) => strHash(a.id + clock.time) - strHash(b.id + clock.time));
     let party = [];
     for (const p of cands) { if (k >= n) break; if (!party.length) party = pickSeats(d, Math.min(2, n - k)); const s = party.shift(); if (!s) break;
