@@ -109,7 +109,7 @@ export function makeHobbiesUI(G, ui, root, H) {
   let tabNow = 'garden';
   function book(tab = tabNow) { tabNow = tab; findEl?.remove(); const body = el('div', 'hob'), me = G.me(), m = H.me();
     const TABS = [['garden', 'The garden'], ['shells', 'Shells & sea glass'], ['dock', 'The dock'], ['recipes', 'Recipe box'], ['fair', 'The fair']];
-    const tabs = el('div', 'htabs'); for (const [k, t] of TABS) { const b = btn(t, () => book(k), 'chip' + (k === tab ? ' on' : '')); tabs.appendChild(b); } body.appendChild(tabs);
+    const tabs = el('div', 'htabs'); for (const [k, t] of TABS) { const b = btn(t, () => book(k), 'chip' + (k === tab ? ' on' : '')); tabs.appendChild(b); } if (G.nature?.book) tabs.appendChild(btn('The field book ›', () => G.nature.book(), 'chip')); body.appendChild(tabs); // NATURE
     const pane = el('div'); body.appendChild(pane);
     if (tab === 'garden') gardenPane(pane, me, m); else if (tab === 'shells') shellPane(pane, m); else if (tab === 'dock') dockPane(pane, m); else if (tab === 'recipes') recipePane(pane, m); else fairPane(pane, m);
     const strip = ui.thingsStrip?.('pastimes'); if (strip) body.prepend(strip);

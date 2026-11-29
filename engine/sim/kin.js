@@ -277,7 +277,8 @@ export function makeKin(G) {
       const by = here.find(c => c.def.core && c !== k && kinOf(c.id, k.id) && rel(c.id, m.id).met && rel(c.id, m.id).f >= 0 && Math.hypot(c.x - m.x, c.y - m.y) < 10 * TS);
       if (!by) continue; if (!(G.calm?.free?.('glance') ?? true)) return; G.calm?.did?.('glance', 6000);
       const L = D.intro?.[by.id]?.[k.id] || D.intro?._ || ['{kin}, this is {name}.'];
-      G.say(by, fillV(pick([].concat(L)), { kin: k.short, name: m.short, kinName: k.name }));
+      const sx = m.def?.look?.sex, P = sx === 'f' ? { they: 'she', them: 'her', their: 'her', Theyre: 'She\'s', Theyve: 'She\'s' } : sx === 'm' ? { they: 'he', them: 'him', their: 'his', Theyre: 'He\'s', Theyve: 'He\'s' } : { they: 'they', them: 'them', their: 'their', Theyre: 'They\'re', Theyve: 'They\'ve' }; // you, in the right words
+      G.say(by, fillV(pick([].concat(L)), { kin: k.short, name: m.short, kinName: k.name, ...P }));
       meet(k.id, { delay: 2800 }); G.own?.note?.('met_family', { who: k.id, by: by.id }); return; }
   }
   // your own family doesn't ask after your family: a hello in their voice instead (the general greetings are for strangers)

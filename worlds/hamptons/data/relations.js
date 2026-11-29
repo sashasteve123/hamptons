@@ -31,7 +31,7 @@ export default {
     { members: ['isla', 'harper', 'coco', 'remy'], f: 40, tie: 'the four girls', note: 'bound by the barn fire and the sleepover; they cannot walk away from each other' },
     { members: ['alix', 'celeste', 'theo', 'jules', 'luke'], f: 20, tie: 'the Summer Set', note: 'the Summer Set: one table, one long habit' },
     { members: ['charlie', 'dev', 'max'], f: 5, tie: 'bachelors', note: 'bachelors, circling the same parties' },
-    { members: ['bianca', 'caroline', 'margaret', 'simon', 'peter', 'tessa', 'lydia'], f: 15, tie: 'the Vanderhaltes', kin: true, note: 'Vanderhaltes: dinners, money and politeness' },
+    { members: ['bianca', 'caroline', 'margaret', 'simon', 'peter', 'tessa', 'lydia', 'harper', 'theo'], f: 15, tie: 'the Vanderhaltes', kin: true, note: 'Vanderhaltes: dinners, money and politeness' },
     { members: ['robert', 'elise', 'hunter'], f: 10, tie: 'family', kin: true, note: 'a house frozen in grief' },
     { members: ['walt', 'ellen', 'ada', 'luke', 'lacey'], f: 70, tie: 'the Dunns', kin: true, note: 'the Dunns: broke, loving, loud' },
     { members: ['raj', 'sunita', 'kamala', 'dev'], f: 65, tie: 'the Malhotras', kin: true, note: 'the Malhotras in a glass house' },

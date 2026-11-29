@@ -14,8 +14,9 @@
 // feel.js, hobbies.js) are drawn for this map; `node tools/check-outdoor.mjs` checks doors and spots can be reached.
 import { smoothPts } from '../../../engine/world/shapes.js';
 import { DECOR_A } from './map-decor.js';
+import { cabinGround, cabinBuilding } from './map-cabin.js'; // NATURE: the cabin at Cedar Pond, past the hidden glade
 
-const W = 176, H = 120;
+const W = 208, H = 120; // NATURE: 176 → 208, the woods east of the glade (the cabin at Cedar Pond)
 const g = [];
 const blob = (t, pts, o) => g.push(['blob', t, pts, o]);
 const curve = (t, pts, w, o) => g.push(['curve', t, pts, w, o]);
@@ -24,13 +25,13 @@ const way = (t, pts, w, o = {}) => { curve(t, pts, w, o); roads.push({ t, pts, w
 
 // =============================== water and shore ===============================
 // the bay along the north: a long sandy shore, the harbour mouth, the Long Point with its light, the Springs shore
-blob('sand', [[-4, -4], [180, -4], [180, 9.4], [168, 10.2], [158, 12.6], [148, 11.6], [140, 13.6], [130, 15.2], [118, 16.2], [106, 15.4], [96, 14.2], [90, 11.6], [87, 7], [84, 3.6], [80, 2.6], [76, 4], [73, 9], [68, 11], [58, 10.5], [48, 10.2], [36, 10.2], [28, 10.8], [24, 12], [21, 15], [17, 15.5], [14, 13.5], [8, 14], [0, 14.8], [-4, 15]]);
-blob('bay', [[-4, -4], [180, -4], [180, 6], [168, 7], [158, 9.5], [148, 8.5], [140, 10.5], [130, 12], [118, 13], [106, 12.2], [96, 11], [89, 8.5], [85.5, 5], [82, 1.6], [79.5, 1.1], [77, 2.8], [74.6, 6.5], [70, 8.2], [60, 7.8], [50, 7.4], [40, 7.3], [32, 7.6], [26, 8.6], [22.5, 10.5], [21.6, 14], [16.8, 14], [15.6, 11.6], [12, 11.4], [6, 11.9], [0, 12.4], [-4, 12.6]]);
+blob('sand', [[-4, -4], [212, -4], [212, 7], [196, 7.4], [186, 8.6], [180, 9.4], [168, 10.2], [158, 12.6], [148, 11.6], [140, 13.6], [130, 15.2], [118, 16.2], [106, 15.4], [96, 14.2], [90, 11.6], [87, 7], [84, 3.6], [80, 2.6], [76, 4], [73, 9], [68, 11], [58, 10.5], [48, 10.2], [36, 10.2], [28, 10.8], [24, 12], [21, 15], [17, 15.5], [14, 13.5], [8, 14], [0, 14.8], [-4, 15]]);
+blob('bay', [[-4, -4], [212, -4], [212, 4], [196, 4.4], [186, 5.4], [180, 6], [168, 7], [158, 9.5], [148, 8.5], [140, 10.5], [130, 12], [118, 13], [106, 12.2], [96, 11], [89, 8.5], [85.5, 5], [82, 1.6], [79.5, 1.1], [77, 2.8], [74.6, 6.5], [70, 8.2], [60, 7.8], [50, 7.4], [40, 7.3], [32, 7.6], [26, 8.6], [22.5, 10.5], [21.6, 14], [16.8, 14], [15.6, 11.6], [12, 11.4], [6, 11.9], [0, 12.4], [-4, 12.6]]);
 // the harbour basin, behind the spit, opening to the bay by the channel under the drawbridge
 blob('bay', [[16.4, 12], [21.4, 12], [23.2, 17.6], [30, 19.6], [40, 20], [50, 19.8], [60, 20], [65.4, 21.6], [66.6, 24.6], [63.6, 27.2], [52, 27.6], [40, 27.4], [30, 27.2], [22.6, 26.2], [17.2, 22.6], [15.6, 17]]);
 // the beach curving along the south, the dunes behind it, the ocean, and the hidden cove under the bluff at the east end
 blob('sand', [[-4, 95], [30, 94.6], [60, 95.2], [92, 95.6], [120, 95], [150, 94.4], [160, 94.8], [161, 99], [158, 108], [-4, 108]]);
-blob('ocean', [[-4, 106], [20, 105.4], [44, 104.6], [70, 105.4], [96, 106.4], [120, 105.6], [146, 104.8], [156, 104.4], [159.6, 101.4], [162.4, 99.4], [166, 98.6], [170.6, 98.8], [174.6, 100.4], [180, 101], [180, 124], [-4, 124]]);
+blob('ocean', [[-4, 106], [20, 105.4], [44, 104.6], [70, 105.4], [96, 106.4], [120, 105.6], [146, 104.8], [156, 104.4], [159.6, 101.4], [162.4, 99.4], [166, 98.6], [170.6, 98.8], [174.6, 100.4], [180, 101], [212, 101.4], [212, 124], [-4, 124]]);
 blob('sand', [[159.6, 99.6], [162.4, 98.2], [166, 97.6], [170.6, 97.8], [175, 99], [178, 100.2], [178, 102], [171, 100.6], [165, 101.2], [160.6, 102.4]]);
 // Georgica Pond: long, a little cove on its west shore, reeds at the north end where the stream comes in
 blob('marsh', [[96.6, 63.4], [104, 62.6], [108.6, 65], [108.4, 70.6], [98, 71], [95.4, 67.4]]);
@@ -60,7 +61,7 @@ for (const x of [36, 40.5, 45, 49.5]) curve('dock', [[x, 19.6], [x, 25.2]], 1.2)
 curve('path', [[37, 16.2], [37, 12.6]], 1.6);
 curve('steps', [[37, 12.6], [37, 10.2]], 1.6);
 // Main Street, the through road, along the basin's south side (the Montauk Highway east of the square)
-export const MAIN = [[-2, 38.6], [10, 37.6], [22, 36.6], [36, 36.6], [50, 36.8], [62, 36.4], [70, 34.6], [78, 33.8], [88, 34], [98, 35.6], [110, 39], [124, 42], [140, 43.4], [158, 43], [178, 42]];
+export const MAIN = [[-2, 38.6], [10, 37.6], [22, 36.6], [36, 36.6], [50, 36.8], [62, 36.4], [70, 34.6], [78, 33.8], [88, 34], [98, 35.6], [110, 39], [124, 42], [140, 43.4], [158, 43], [178, 42], [194, 41.6], [212, 41.2]]; // NATURE: on east past the glade, to the cabin's lane
 // SENSE: brick sidewalks along the village stretch only (to just past Saint); east of it the highway runs on through the woods
 // with grass verges, no pavement. The sidewalk follows the road's own smoothed curve, cut where the village ends.
 { const s = smoothPts(MAIN, false, 3), pts = []; for (let i = 0; i < s.length; i += 2) if (s[i] / 16 <= 103.5) pts.push([s[i] / 16, s[i + 1] / 16]); curve('path', pts, 4, { kerb: false }); }
@@ -86,10 +87,10 @@ way('road', OCEAN, 2, { line: 'centre' });
 way('road', [[20, 37], [19, 44], [19.6, 52], [21.4, 58], [22.4, 69.6]], 2);
 
 // =============================== Further Lane, the estates, Dune Road ===============================
-export const FURTHER = [[-2, 70.6], [10, 71], [22, 70.2], [36, 69.8], [50, 70.6], [64, 70.4], [78, 70.6], [86, 71.8], [92, 70.6], [97, 66], [101, 62.4], [108, 60.8], [116, 61.4], [126, 62.4], [140, 62], [154, 62.8], [166, 62.4], [178, 62]];
+export const FURTHER = [[-2, 70.6], [10, 71], [22, 70.2], [36, 69.8], [50, 70.6], [64, 70.4], [78, 70.6], [86, 71.8], [92, 70.6], [97, 66], [101, 62.4], [108, 60.8], [116, 61.4], [126, 62.4], [140, 62], [154, 62.8], [166, 62.4], [178, 62], [196, 62.4], [212, 62]];
 way('road', FURTHER, 2, { kerb: false });
 // Dune Road wanders along behind the dunes, in and out
-export const DUNE = [[-2, 89.4], [10, 88.8], [22, 90.2], [34, 90.6], [46, 89.2], [58, 90.4], [70, 91.2], [82, 90.2], [92, 89.8], [100, 90.8], [108, 90.6], [118, 89], [128, 89.6], [138, 91], [148, 90.8], [156, 89.4], [166, 88.8], [178, 89.6]];
+export const DUNE = [[-2, 89.4], [10, 88.8], [22, 90.2], [34, 90.6], [46, 89.2], [58, 90.4], [70, 91.2], [82, 90.2], [92, 89.8], [100, 90.8], [108, 90.6], [118, 89], [128, 89.6], [138, 91], [148, 90.8], [156, 89.4], [166, 88.8], [178, 89.6], [194, 89], [212, 89.4]];
 way('road', DUNE, 2, { line: 'centre' });
 export const roadY = (pts, x) => { for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i]; return ay + (by - ay) * (x - ax) / (bx - ax); } return pts[pts.length - 1][1]; };
 blob('dune', [...Array.from({ length: 21 }, (_, i) => [-4 + i * 8.1, roadY(DUNE, -4 + i * 8.1) + 1.2]).filter(([x]) => x < 157.6), [157.6, 90], [158.6, 94], [150, 96.4], [120, 97.6], [92, 97.4], [60, 97.2], [30, 96.8], [-4, 97]]);
@@ -159,7 +160,7 @@ curve('gravel', [[161.8, 88.2], [163.6, 86], [167.8, 85], [170, 83.6]], 2); // S
 blob('pool', [[172.4, 84], [175.6, 84], [175.6, 86.2], [172.4, 86.2]], { vec: false });
 
 // =============================== the Northwest Woods and the Springs ===============================
-blob('forest', [[94, 14.6], [108, 15], [120, 15.6], [132, 14.4], [144, 12.6], [156, 13.2], [164, 12], [178, 10.6], [178, 45.6], [160, 45.6], [146, 46.2], [130, 46.2], [114, 46.4], [108, 47.6], [105, 41], [106.4, 36], [101, 28], [94, 22]]);
+blob('forest', [[94, 14.6], [108, 15], [120, 15.6], [132, 14.4], [144, 12.6], [156, 13.2], [164, 12], [178, 10.6], [188, 9.4], [212, 8.6], [212, 60], [180, 60.4], [177, 45.6], [160, 45.6], [146, 46.2], [130, 46.2], [114, 46.4], [108, 47.6], [105, 41], [106.4, 36], [101, 28], [94, 22]]);
 // the stream: from the spring in the north of the woods down to the pond, under the roads
 const STREAM = [[150.4, 19.6], [147, 22.6], [143.2, 26.4], [141, 31], [136.4, 35.6], [130.4, 37.6], [124.6, 39.4], [120.8, 42], [116.4, 46.4], [111.6, 51], [107.8, 55.4], [104.8, 60], [102.6, 65]];
 curve('stream', STREAM, 1.5);
@@ -222,9 +223,13 @@ curve('boardwalk', [[132, roadY(DUNE, 132) + 1], [132.6, 96.4]], 2);
 blob('boardwalk', [[41.4, 96.6], [58.6, 96.6], [58.8, 100], [41.2, 100]]); // Le Bleu's deck on the sand
 blob('sand', [[124.4, 91.4], [128.6, 91.2], [129.6, 93.6], [125, 94.2]]); // a hollow in the dunes, out of the wind
 // the bluff over the cove, and the steps down
-blob('grass', [[157.6, 89], [178, 88.6], [178, 99.6], [175, 98.4], [171, 97.4], [167, 97.2], [163, 97.6], [160.4, 98.4], [158.6, 94]]);
+blob('grass', [[157.6, 89], [212, 88.8], [212, 100.6], [190, 100.4], [178, 99.6], [175, 98.4], [171, 97.4], [167, 97.2], [163, 97.6], [160.4, 98.4], [158.6, 94]]);
 way('trail', [[166.4, roadY(DUNE, 166.4) + 1], [166.6, 91]], 1.2);
 curve('steps', [[166.6, 91], [165.4, 94.2], [166.4, 97.6]], 1.4);
+
+// ==== NATURE ==== the cabin at Cedar Pond: its clearing, the pond, the lane, the dock (map-cabin.js)
+cabinGround({ blob, curve, way });
+// ==== /NATURE ====
 
 // ---- where the stream meets a road or a trail: a bridge across (stepping stones on the loop trail) ----
 const P = pts => { const s = smoothPts(pts, false, 2), out = []; for (let i = 0; i < s.length; i += 2) out.push([s[i] / 16, s[i + 1] / 16]); return out; };
@@ -298,6 +303,7 @@ const buildings = [
   B('gd_pool_house', 'The Grand Dune pool house', 'pool_house', 135, 81, 5, 3, { storeys: 1, doors: [{ dx: 2 }] }),
   B('glass_house', "Dev's glass house", 'glass', 145, 80, 11, 6, { storeys: 1, doors: [{ dx: 5 }] }),
   B('dev_cabana', 'The pool cabana', 'pool_house', 157, 81, 4, 4, { storeys: 1, colonnade: false, doors: [{ dx: 2 }] }),
+  cabinBuilding(B), // NATURE: nobody's; anyone may stay (map-cabin.js)
   B('seawatch', 'Seawatch', 'shingle_grand', 162, 73, 13, 10, { dormers: 2, chimneys: 1, roses: true, roseColor: '#c86a7a', peel: true, doors: [{ dx: 8, double: true }] }),
 ];
 

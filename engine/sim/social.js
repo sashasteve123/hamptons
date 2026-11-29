@@ -376,7 +376,7 @@ export function makeSocial(G) {
     again(npc, open ? 'sad' : 'neutral', [t || '...']);
   }
   function giveGift(npc, item) {
-    const me = G.me(), likes = npc.def.likes || [], love = likes.includes(item.id) || likes.includes(item.kind), vars = { name: me.short, me: npc.short };
+    const me = G.me(), likes = npc.def.likes || [], love = likes.includes(item.id) || likes.includes(item.kind) || (item.tags || []).some(t => likes.includes(t)), /* NATURE: what you made or put up, by its tags */ vars = { name: me.short, me: npc.short };
     bump(npc.id, me.id, love ? 8 : 3, item.romantic ? 4 : 0); G.emote?.(npc, love ? 'heart' : 'note', 2400); G.memory?.note(npc.id, 'gift'); const Rg = rel(npc.id, me.id); Rg.gift = (item.name || '').replace(/^(a|an|the) /i, ''); Rg.giftAt = clock.time;
     again(npc, 'smile', [line(npc, love ? 'gift.love' : 'gift.fine', vars) || (love ? 'Oh! How did you know?' : 'For me? That\'s sweet.')]);
   }

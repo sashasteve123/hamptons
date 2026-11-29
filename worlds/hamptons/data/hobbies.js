@@ -31,11 +31,11 @@
 // fair) is found from ground types and place ids.
 export const OUTDOOR_SPOTS = {
   gardens: {
-    hart: [[8, -6, 2, 'bed'], [8, -3, 2, 'bed']],
-    ballet: [[-3, 1, 2, 'bed'], [2, 1, 2, 'bed']],
-    calloway: [[-3, 1, 2, 'bed'], [2, 1, 2, 'bed']],
-    model: [[-6, 0, 2, 'bed'], [4, 0, 2, 'bed']],
-    carriage: [[-2, -6, 2, 'bed'], [2, -6, 2, 'bed']],
+    hart: [[8, -6, 2, 'bed'], [8, -3, 2, 'bed'], [11, -6, 2, 'bed']],
+    ballet: [[-3, 1, 2, 'bed'], [2, 1, 2, 'bed'], [-3, 3, 2, 'bed']],
+    calloway: [[-3, 1, 2, 'bed'], [2, 1, 2, 'bed'], [2, 3, 2, 'bed']],
+    model: [[-6, 0, 2, 'bed'], [4, 0, 2, 'bed'], [-6, 2, 2, 'bed']],
+    carriage: [[-2, -6, 2, 'bed'], [2, -6, 2, 'bed'], [-2, -3, 2, 'bed']],
     grand_dune: [[-15, -10, 2, 'bed'], [-16, -7, 2, 'bed']],
     boathouse: [[1, 1, 2, 'bed'], [-1, 1, 1, 'bed']],
     glass: [[-4, -9, 2, 'bed'], [0, -9, 2, 'bed'], [4, -9, 2, 'bed']],
@@ -43,8 +43,10 @@ export const OUTDOOR_SPOTS = {
     halloway: [[-4, 1, 2, 'trough'], [-2, 0, 1, 'trough']],
     penthouse: [[-9, 1, 2, 'trough'], [-6, 1, 2, 'trough']],
     bookshop: [[10, -1, 1, 'barrel'], [10, -2, 1, 'barrel']],
-    dunn: [[-4, 5, 2, 'bed'], [-1, 5, 2, 'bed']],
-    delphine: [[-4, 0, 2, 'bed'], [4, 0, 2, 'bed']],
+    dunn: [[-4, 5, 2, 'bed'], [-1, 5, 2, 'bed'], [2, 5, 2, 'bed'], [-4, 8, 2, 'bed']],
+    delphine: [[-4, 0, 2, 'bed'], [4, 0, 2, 'bed'], [-4, 2, 2, 'bed']],
+    // NATURE: the cabin's kitchen and cutting garden: eight raised beds either side of the path (under the greenhouse's eye: `covered`)
+    cabin: [[-7, 2, 2, 'bed'], [-4, 2, 2, 'bed'], [2, 2, 2, 'bed'], [5, 2, 2, 'bed'], [-7, 5, 2, 'bed'], [-4, 5, 2, 'bed'], [2, 5, 2, 'bed'], [5, 5, 2, 'bed']],
   },
 };
 
@@ -90,9 +92,9 @@ export default {
         look: { t: 'spike', c: ['#8a78c8', '#a090d8'], leaf: '#8aa88a' },
         cut: { n: 'A bundle of lavender', d: 'Tied with string. It will scent a drawer for a year.', gift: 'flowers' } },
       // ---- vegetables and fruit, for the kitchen ----
-      { id: 'tomatoes', n: 'Tomato seedlings', word: 'tomatoes', kind: 'veg', sow: ['spring', 'summer'], grow: ['spring', 'summer'], ripe: ['summer'], days: 4, price: 5, shop: 'hardware_store', again: true,
+      { id: 'tomatoes', n: 'Tomato seedlings', word: 'tomatoes', kind: 'veg', sow: ['spring', 'summer'], grow: ['spring', 'summer'], ripe: ['summer'], days: 4, price: 5, shop: 'hardware_store', shops: ['hardware_store', 'farm_stand'], again: true,
         look: { t: 'vine', c: ['#d83a2a', '#e85a3a', '#f29a30'], leaf: '#4e8a3e', fruit: true }, pick: { k: 'tomato', n: 3 } },
-      { id: 'zucchini', n: 'Zucchini', word: 'zucchini', kind: 'veg', sow: ['spring', 'summer'], grow: ['summer'], ripe: ['summer'], days: 3, price: 3, shop: 'hardware_store', again: true,
+      { id: 'zucchini', n: 'Zucchini', word: 'zucchini', kind: 'veg', sow: ['spring', 'summer'], grow: ['summer'], ripe: ['summer'], days: 3, price: 3, shop: 'hardware_store', shops: ['hardware_store', 'farm_stand'], again: true,
         look: { t: 'squash', c: ['#3e7a34'], flower: '#f2c030', leaf: '#5a9a44' }, pick: { k: 'zucchini', n: 2 } },
       { id: 'lettuce', n: 'Romaine lettuce', word: 'lettuces', kind: 'veg', sow: ['spring', 'summer', 'autumn'], grow: ['spring', 'summer', 'autumn'], ripe: ['spring', 'summer', 'autumn'], days: 2, price: 2, shop: 'hardware_store',
         look: { t: 'leafy', c: ['#8ac858', '#a8d878'], leaf: '#6aa84a' }, pick: { k: 'lettuce', n: 3 } },
@@ -100,18 +102,23 @@ export default {
         look: { t: 'leafy', c: ['#4a8a3a', '#5a9a44'], leaf: '#4a8a3a', fine: true }, pick: { k: 'arugula', n: 2 } },
       { id: 'radishes', n: 'French breakfast radishes', word: 'radishes', pack: 'French breakfast radish seeds', kind: 'veg', sow: ['spring', 'summer', 'autumn'], grow: ['spring', 'summer', 'autumn'], ripe: ['spring', 'summer', 'autumn'], days: 2, price: 2, shop: 'hardware_store',
         look: { t: 'root', c: ['#e0405a', '#fbf4f0'], leaf: '#6aa84a' }, pick: { k: 'radish', n: 4 } },
-      { id: 'strawberries', n: 'Strawberry runners', word: 'strawberries', kind: 'veg', sow: ['spring', 'summer'], grow: ['spring', 'summer', 'autumn'], ripe: ['spring', 'summer'], days: 3, price: 6, shop: 'hardware_store', perennial: true, again: true,
+      { id: 'strawberries', n: 'Strawberry runners', word: 'strawberries', kind: 'veg', sow: ['spring', 'summer'], grow: ['spring', 'summer', 'autumn'], ripe: ['spring', 'summer'], days: 3, price: 6, shop: 'hardware_store', shops: ['hardware_store', 'farm_stand'], perennial: true, again: true,
         look: { t: 'berry', c: ['#d8283a'], flower: '#fbfaf2', leaf: '#4e8a3e' }, pick: { k: 'strawberries', n: 2 } },
-      { id: 'corn', n: 'Sweet corn', word: 'corn', kind: 'veg', sow: ['spring', 'summer'], grow: ['summer'], ripe: ['summer', 'autumn'], days: 4, price: 3, shop: 'hardware_store',
+      { id: 'corn', n: 'Sweet corn', word: 'corn', kind: 'veg', sow: ['spring', 'summer'], grow: ['summer'], ripe: ['summer', 'autumn'], days: 4, price: 3, shop: 'hardware_store', shops: ['hardware_store', 'farm_stand'],
         look: { t: 'tall', c: ['#f2d24a'], leaf: '#7aa84a', corn: true }, pick: { k: 'corn', n: 3 } },
       { id: 'potatoes', n: 'Seed potatoes', word: 'potatoes', kind: 'veg', sow: ['spring'], grow: ['spring', 'summer'], ripe: ['summer'], days: 4, price: 3, shop: 'hardware_store',
         look: { t: 'root', c: ['#c8a468', '#f2e2b0'], leaf: '#5a8a44', flower: '#fbf4ea', bushy: true }, pick: { k: 'potato', n: 4 } },
-      { id: 'pumpkins', n: 'Pumpkins', word: 'pumpkins', pack: 'Pumpkin seeds', kind: 'veg', sow: ['summer'], grow: ['summer', 'autumn'], ripe: ['autumn'], days: 5, price: 4, shop: 'hardware_store',
+      { id: 'pumpkins', n: 'Pumpkins', word: 'pumpkins', pack: 'Pumpkin seeds', kind: 'veg', sow: ['summer'], grow: ['summer', 'autumn'], ripe: ['autumn'], days: 5, price: 4, shop: 'hardware_store', shops: ['hardware_store', 'farm_stand'],
         look: { t: 'squash', c: ['#e8862a'], flower: '#f2c030', leaf: '#5a8a3e', big: true }, pick: { k: 'pumpkin', n: 2 } },
       { id: 'kale', n: 'Lacinato kale', word: 'kale', kind: 'veg', sow: ['summer', 'autumn'], grow: ['autumn', 'winter', 'spring'], ripe: ['autumn', 'winter', 'spring'], days: 3, price: 2, shop: 'hardware_store', again: true,
         look: { t: 'leafy', c: ['#3a5a4a', '#4a6a5a'], leaf: '#3a5a4a', tall: true }, pick: { k: 'kale', n: 2 } },
       { id: 'garlic', n: 'Garlic cloves', word: 'garlic', kind: 'veg', sow: ['autumn', 'winter'], grow: ['autumn', 'winter', 'spring', 'summer'], ripe: ['summer'], days: 5, price: 3, shop: 'hardware_store',
         look: { t: 'root', c: ['#f2ece0', '#fbf8f0'], leaf: '#7aa86a', spiky: true }, pick: { k: 'garlic', n: 4 } },
+      // NATURE: onions (their skins dye gold) and cucumbers (for pickles), at the hardware store and the farm stand
+      { id: 'onions', n: 'Onion sets', word: 'onions', kind: 'veg', sow: ['spring', 'autumn'], grow: ['spring', 'summer', 'autumn'], ripe: ['summer', 'autumn'], days: 4, price: 3, shop: 'hardware_store', shops: ['hardware_store', 'farm_stand'],
+        look: { t: 'root', c: ['#c8783a', '#e8c890'], leaf: '#6aa04a', grass: true }, pick: { k: 'onion', n: 4 } },
+      { id: 'cucumbers', n: 'Cucumbers', word: 'cucumbers', pack: 'Cucumber seeds', kind: 'veg', sow: ['spring', 'summer'], grow: ['summer'], ripe: ['summer'], days: 3, price: 3, shop: 'hardware_store', again: true,
+        look: { t: 'vine', c: ['#3e7a34', '#5a9a44'], leaf: '#4e8a3e', fruit: true }, pick: { k: 'cucumber', n: 3 } },
       // ---- herbs ----
       { id: 'basil', n: 'Basil', word: 'basil', kind: 'herb', sow: ['spring', 'summer'], grow: ['summer'], ripe: ['summer'], days: 2, price: 2, shop: 'hardware_store', again: true,
         look: { t: 'herb', c: ['#3e8a3a'], leaf: '#4a9a44', glossy: true }, pick: { k: 'basil', n: 2 } },
@@ -129,7 +136,10 @@ export default {
         look: { t: 'spike', c: ['#7a9ac8'], leaf: '#5a7a5a', needles: true }, pick: { k: 'rosemary', n: 2 } },
     ],
     // where the seed packets are sold: added to these stores' sections (data/shop.js stays as it is)
-    shops: { florist: "The morning's cut", hardware_store: 'Seeds and twine' },
+    shops: { florist: "The morning's cut", hardware_store: 'Seeds and twine', farm_stand: 'The farm stand' }, // NATURE: the farm stand sells seed too (a seed's `shops`)
+    // NATURE: gardens under glass (a greenhouse, a cold frame you set over a bed): their beds keep growing through the winter,
+    // and the cold doesn't finish them
+    covered: ['cabin'],
     // each home's garden: which homes it belongs to (scene ids). Where the beds go is in OUTDOOR_SPOTS below (relative to the
     // front door); a bed whose ground isn't right is moved to good ground near the door, and a home with no entry finds its own
     gardens: [
@@ -147,6 +157,7 @@ export default {
       { id: 'bookshop', name: 'the barrels in the passage by the bookshop', homes: ['luke_room'], style: 'barrel' },
       { id: 'dunn', name: 'the kitchen garden at the farm', homes: ['dunn_farm'] },
       { id: 'delphine', name: 'Delphine\'s cottage garden', homes: ['delphine_saltbox'] },
+      { id: 'cabin', name: 'the kitchen and cutting garden at the cabin', homes: ['cabin'], open: true }, // NATURE: nobody's: whoever stays may tend it
     ],
     // what ground each kind of bed may stand on (outdoor ground types)
     ground: { bed: ['lawn', 'grass', 'meadow', 'field'], trough: ['terrace', 'marble', 'path'], barrel: ['grass', 'lawn', 'path', 'gravel', 'terrace'] },
@@ -312,7 +323,7 @@ export default {
     },
     lines: {
       learned: 'A new card in your recipe box: {n}.', box: 'Your recipe box', taught: 'From {who}',
-      own: { garden: 'with {what} from your own garden', catch: 'with a fish you caught yourself', both: 'from your garden and the dock' },
+      own: { garden: 'with {what} from your own garden', catch: 'with a fish you caught yourself', both: 'from your garden and the dock', water: 'with what you dug and gathered from the water yourself' },
     },
   },
 

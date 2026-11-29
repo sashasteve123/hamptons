@@ -19,7 +19,8 @@ const SHORE = ['Villa Sole', 'The Halloway house', 'The Dune Club', 'The Hart be
 const INLAND = ['Further Lane', 'The Arden house', 'The Hart estate', "Delphine's saltbox", "Julian's Montauk house", 'Linden Hill', 'The Ashby estate', 'The polo field', 'The meadow', 'The hay field', 'The Dunn farm'];
 // the village's areas (the map names each part: what you hear is the village's), and the woods'
 const VILLAGE = ['Sag Harbor', 'Front Street', 'The harbour', 'The square', 'Main Street', 'The west bank', 'The Long Wharf', 'The Long Point', 'The Green'];
-const WOODS = ['The Springs', 'Northwest Woods', 'The spring', 'The hidden glade'];
+const WOODS = ['The Springs', 'Northwest Woods', 'The spring', 'The hidden glade', 'The cabin at Cedar Pond']; // NATURE: the cabin's woods
+const CABIN = ['The cabin at Cedar Pond']; // NATURE: no music, no traffic: birds, leaves, water, the fire
 const GARDENS = [...SHORE, ...INLAND, 'Georgica Pond', ...WOODS];
 const BY_THE_SEA = ['seawatch', 'hart_house', 'hart_upstairs', 'grand_dune', 'grand_dune_up', 'gd_pool_house', 'gd_boathouse', 'dune_club', 'dune_penthouse', 'villa_sole', 'glass_house', 'dev_cabana', 'halloway_house', 'motel'];
 const BUSY = ['Ondine', 'The library bar', 'The lobby', 'The Linden Hill Club', "Dot's Diner", 'Café Lila', 'Harbor Books', 'Sag Harbor Pharmacy', 'Saint', 'The VIP room', 'The party room', 'The bar', 'Suite 4B', 'The great hall', 'The drawing room', 'The Sag Harbor Cinema', 'The Village Theatre'];
@@ -27,6 +28,8 @@ const BUSY = ['Ondine', 'The library bar', 'The lobby', 'The Linden Hill Club', 
 export default {
   music: [
     { when: { title: true }, style: 'piano', level: 0.8 },
+    { when: { outdoor: true, place: CABIN }, style: null }, // NATURE: the cabin: only the woods and the water
+    { when: { scene: 'cabin', hours: [7, 23] }, style: null },
     // Saint: deep house from nine until the small hours; through the walls from the VIP room and the bathroom
     { when: { scene: 'saint', place: 'Saint', hours: [21, 4.5] }, style: 'house', level: 1 },
     { when: { scene: 'saint', hours: [21, 4.5] }, style: 'house', level: 0.55, tone: 'wall' },
@@ -95,6 +98,11 @@ export default {
     { when: { outdoor: true, place: WOODS, hours: [5, 9], season: ['spring', 'summer'] }, beds: { songbirds: { level: 1, density: 2.2 } } },
     { when: { outdoor: true, place: WOODS, hours: [8, 16], season: 'winter' }, beds: { songbirds: { level: 0.3, density: 0.4 } } },
     { when: { outdoor: true, place: ['The spring', 'The hidden glade'] }, beds: { pond: { base: 0.5, near: 1 } } },
+    // NATURE: the cabin at Cedar Pond: water lapping at the dock, the wind in the pines, a fire crackling on summer evenings
+    { when: { outdoor: true, place: CABIN }, beds: { pond: { base: 0.45, near: 1 }, leaves: 0.8, wind: 0.3 }, scale: { traffic: 0, town: 0, harbour: 0 } },
+    { when: { outdoor: true, place: CABIN, hours: [19, 1], not: { weather: ['rain', 'storm', 'snow'] } }, beds: { fire: 0.35 } },
+    { when: { outdoor: true, place: CABIN, season: ['spring', 'summer', 'autumn'], hours: [6, 20] }, beds: { ducks: 0.3 } },
+    { when: { scene: 'cabin' }, beds: { pond: { base: 0.12 }, leaves: 0.25 } },
     { when: { outdoor: true, place: 'The hidden cove' }, beds: { surf: { level: 0.9, base: 0.7, near: 1, bright: [0.5, 1] }, wind: 0.5, gulls: 0.3 } },
     // gulls by day near the water; songbirds in the gardens and woods (a dawn chorus); cicadas on summer afternoons
     { when: { outdoor: true, place: [...SEA, ...VILLAGE, 'Dune Road'], hours: [5.5, 20.5] }, beds: { gulls: { base: 0.35, near: 0.85 } } },

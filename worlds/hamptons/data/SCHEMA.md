@@ -1004,3 +1004,44 @@ it's offered). Saved: `state.invite` (who you asked, where, the answer and how f
   `late` after eleven). Places they go anyway (in their routine) count in their favour too.
 Placeholders: `{name}` (you), `{who}` (them), `{place}`, `{other}`, `{until}`, and their pronouns `{they} {them} {their} {They}`.
 <!-- ==== /INVITE ==== -->
+
+<!-- ==== NATURE ==== -->
+## nature.js (world.nature): living off the land, and the cabin at Cedar Pond
+The header of each part of `nature.js` documents its fields. In short (engine: `sim/nature.js` as `G.nature`):
+- `forage`: `{ id, n, word, on: [ground], edge: [ground] (only where it meets one of these), near: { on, r }, east (x from),
+  seasons (null: all year), rain (only within this many days of rain), spots, regrow (days), give: { k: basket ingredient } |
+  { mat: material } | null, n: [min, max], look: { t: shrub|low|bramble|elder|mushrooms|hen|puff|morel|herb|flowers|wood|weed|
+  beans|feather|cones|bark|clay|reeds|grass|nuts|tracks, c, leaf, ... }, kinds: [[id, name, colour, seasons]] (what exactly:
+  wildflowers for the press, feathers), twin, sure (foraging level to tell a look-alike), lookalike: true, lines }`. Spots are
+  found from ground, never on `privateLand` (`ground` types, `door` tiles from anyone's door, except the homes in `mine`).
+  `mushroomWords` (unsure, know, sure). `tracks`: `{ id, n, line, rare }` (found in the mud after rain).
+- `water`: `tide` (`period` hours, `phase`, `low`, `high`), `ways`: `{ surf|crab|clam|oyster|mussel|pond: { n, game, on, water,
+  apart, most, props (existing props: rocks, rowboats), boat, near ([x, y] tiles), gear, permit, tide: 'low'|'not high', cold:
+  gear for the cold months, seasons, label, look, where, catch: [catch ids] } }`, `gear` (sold at the hardware store's
+  Hand tools; `furniture` for a placeable piece), `permit` (the Trustees' hut prop `trustees`), `lines`. `catches`: `{ id, n,
+  k (basket ingredient), release, count, seasons, when (dawn|day|dusk|night), w: [lb], rare, crab, look, lines }`.
+- `birds`: `{ id, n, at: [woods|shore|pond|meadow|garden], seasons, hours, rare, look: { b, w, u, cap, crest, beak, eye, shape:
+  song|jay|woodpecker|gull|tern|heron|duck|swan|owl|hawk|hummer|plover, ... }, song, lines }`; `habitats`: ground → habitat.
+- `hollow`: the hollow oak (`at` tiles, `finds` by season, `give`). `land`: the orchard and berries (`fruit_tree` and
+  `berry_bush` props by `kind` → `{ k, n, word }`, `regrow`), `hives`, `woodpile`, `compost`, `herbPot`, `coldFrame`, their lines.
+- `preserves`: `{ id, n, jar, from: [ingredients], n2 (how many), makes (an ingredient for the pantry), jars, mins, c, value,
+  teach, line }`, put up at any stove ("Put up preserves…").
+- `mats`: materials `{ id: { n, c, from: shells|glass (your shell collection) } }`. `crafts`: `{ id, n, as: wall|floor|over|wear|
+  gift|mat, t (wall decor or furniture kind: render/furniture-nature.js), w, kind, c, layer: { k, type } (worn), mat, n2 (a
+  material it makes), need: { mat: n, k_<ingredient>: n, dye: n }, value, art, skill, teach, tags (for likes), cols, steps, line }`.
+  Known when you first hold everything it needs (unless taught) or when `teach` (`personId: { crafts, preserves, min, ask, yes,
+  no }`) shows you. `likes`: added to people's `likes` (an item's id, kind or any tag).
+- `sell`: prices for the basket by ingredient, `places` (`farm`, `market` (the Saturday market's props count too; a daytime-events
+  market can name its place id here), `gallery`), `cut` by kind, `lines`. `live`: the share of a meal that must be your own,
+  and the words. `clothes`: shoes and bottoms that help or don't in the woods.
+- `cabin`: `place`, `inside`, `scene`, `rate` (the honour box), `lines`, `retreats`: `{ who, act, at ([x, y, pose, face] or a
+  spot id), scene, hours, chance (a day), low (only when their mood is below) }`. The cabin itself: `map-cabin.js` (the ground,
+  the building, its props: `rocker`, `porch_swing`, `honour_box`, `woodpile`, `greenhouse`, `herb_spiral`, `compost`,
+  `cold_frame`, `beehive`, `fruit_tree`, `berry_bush`, `swim_ladder`, `wheelbarrow`, `trustees`: render/props-nature.js) and
+  `homes-cabin.js` (the interior; furniture `craft_bench`, `wood_stove`, `herb_rack`, `butter_churn`, `log_basket`,
+  `window_seat`, `lantern`, `apple_crate`, `herb_pot`, a `fireplace` with `stone: true`; wall `pressed_frame`, `shell_mirror`,
+  `driftwood_frame`, `wreath`, `dried_bundle`, `watercolour`, `quilt_hang`, `driftwood_shelf`). Its garden is hobbies.js's
+  `cabin` (`open`: anyone may tend it; `garden.covered`: under glass, it grows on in winter).
+- `book` (the field book's tabs and words), `games` (the little games' titles, help and calls), `skills` (foraging, fishing,
+  crafting: data/skills.js), `cooking` (ingredients and recipes merged into world.cooking).
+<!-- ==== /NATURE ==== -->
