@@ -45,7 +45,7 @@ export default {
     { id: 'restless', k: 1, line: 'Restless, turning a glass round and round.' },
   ],
   greetLove: ['{me}\'s whole face changes when you walk up.', '"There you are." Said as if after waiting all day.'],
-  greetDear: ['"My favourite person." Both your hands, a kiss on each cheek.', '"Finally. Sit, sit."'],
+  greetDear: ['"My favourite person." Both your hands, a kiss on each cheek.', '"Finally. Sit, sit."', '"There you are. Good. Now the day can start."', 'A kiss on each cheek, and a look that says: later, everything.'],
   greetAgain: ['"Back again?"', '"You again. Good."', '"Where were we?"', '"Still here? Me too."'], // TALK: talking again within the half hour
   greetCold: ['A cool little nod.', '"Oh. It\'s you."', '{me} finds something fascinating on the horizon.'],
   heard: { // {rumour} is about you, quoted back at you
@@ -56,13 +56,19 @@ export default {
   life: ['"Oh, you know. What everyone does out here: pretend it\'s a holiday."', '"Work in the morning, the beach in the afternoon, regret by midnight."', '"Honestly? I\'m still deciding who I am this summer."', '"My mother calls it a season. I call it a very long party with breaks for sunscreen."'],
   compliment: {
     say: ['You look wonderful.', 'That colour is unfair on you.', 'You have the best laugh on the East End.', 'Your hair is doing something remarkable today.'],
-    yes: ['"Stop. Don\'t stop."', '"You just made my whole afternoon."', '"Oh, this old thing? It\'s new. Thank you."', '"Say it again, louder, near Celeste."'],
+    yes: ['"Stop. Don\'t stop."', { t: '"You just made my whole afternoon."', h: [12, 18.5] }, '"You just made my whole day."', '"Oh, this old thing? It\'s new. Thank you."', '"Well. Thank you. I\'ll take that home with me."'],
     no: ['"Hm. Okay."', '"Is that a line? It isn\'t working."'],
   },
   flirtCold: ['"No. Absolutely not. Not you."', '{me} looks at you as if you were a stain.'],
   romanceAsk: ['{me} waits, a little smile at the corner of the mouth.', 'The room goes very quiet around the two of you.'],
   quarrelAsk: ['{me} folds both arms.', '"Go on, then. Say it."'],
   gossipAsk: ['{me} leans in.', '"I am a vault. A leaky vault. Go on."'],
+  // SPEECH: the latest you pass on (your words) and what they say to it; when there's nothing new
+  gossipTell: ['Have you heard? {rumour}.', 'You didn\'t hear this from me, but {rumour}.', 'Apparently {rumour}. I\'m only the messenger.'],
+  gossipTold: ['"No. NO."', '"I knew it. I knew it, and nobody listened."', '"Stop. Who else knows?"', '"That explains everything."', '"You\'re making that up. Don\'t be making that up."', '"Well. That\'s my afternoon ruined. Tell me again, slowly."'],
+  gossipNone: ['"Nothing new. It\'s been a dull week, which is suspicious."', '"I don\'t know anything. Which means something\'s coming."', '"Nothing. Everyone\'s behaving. I don\'t trust it."'],
+  // SPEECH: waiting to see what you'll do, when you start to flirt ({who}, {their}: the one you're with)
+  flirtWait: ['{who} waits, a little smile at the corner of {their} mouth.', { t: 'The noise of the room drops away a little.', at: 'in' }, '{who} tilts {their} head, waiting.', '{who} looks at you, then away, then back.', 'For a moment nobody else is anywhere near.'],
   gossipWho: ['"Who are we discussing?"', '"Ooh. Who?"'],
   gossipAbout: {
     say: ['Between us, {x} is not at all what they seem.', '{x}? The stories I could tell you.', 'I wouldn\'t trust {x} with a cocktail napkin.', 'Have you noticed how {x} always leaves just before the bill comes?'],
@@ -107,7 +113,7 @@ export default {
     part: ['"Find me later."', '"This was fun. Go on."', '"Don\'t do anything I\'d do."'],
   },
   topics: [ // two people talking: [0] is the one who starts, [1] the one who answers; {a} and {b} are their names
-    { lines: [[[0, 'Are you going on Saturday?'], [1, 'Is anyone not?']], [[0, 'Busy week?'], [1, 'Every week is busy out here. Busy doing nothing, beautifully.']], [[0, 'Have you been to Le Bleu yet?'], [1, 'Twice today. Don\'t tell anyone.']], [[0, 'Who are you wearing?'], [1, 'Someone very expensive and very forgiving.']]] },
+    { not: ['kin'], lines: [[[0, 'Are you going on Saturday?'], [1, 'Is anyone not?']], [[0, 'Busy week?'], [1, 'Every week is busy out here. Busy doing nothing, beautifully.']], [[0, 'Have you been to Le Bleu yet?'], [1, 'Twice today. Don\'t tell anyone.']], [[0, 'Who are you wearing?'], [1, 'Someone very expensive and very forgiving.']]] },
     { when: ['beach'], lines: [[[0, 'Is it me or is the water warmer this year?'], [1, 'It\'s you. It\'s always you.']], [[0, 'Did you put sunscreen on?'], [1, 'I put on a hat. Practically the same thing.']], [[0, 'Who brought the rosé?'], [1, 'Who didn\'t?']], [[0, 'Are you going in?'], [1, 'Only if somebody throws me.']]] },
     { when: ['party'], lines: [[[0, 'Who invited half these people?'], [1, 'Nobody. They just know where the champagne lives.']], [[0, 'Have you seen the host?'], [1, 'Hiding upstairs from her own party, probably.']], [[0, 'This song again?'], [1, 'It\'s the summer of this song. Surrender.']], [[0, 'Who is that?'], [1, 'Nobody knows. That\'s the point of her.']]] },
     { when: ['bar'], lines: [[[0, 'What are you drinking?'], [1, 'Whatever you\'re having, but colder.']], [[0, 'They\'ve watered the gin.'], [1, 'They water everything. It\'s how they afford the view.']], [[0, 'One more?'], [1, 'One more is how every good story starts.']]] },
@@ -118,7 +124,9 @@ export default {
     { when: ['rivals'], lines: [[[0, '{b}.'], [1, '{a}.'], [0, 'Lovely dress.'], [1, 'It was.']], [[0, 'I heard what you said about me.'], [1, 'Then you heard it properly.']], [[0, 'Oh. You\'re here.'], [1, 'I was here first.']]] },
     { when: ['lovers'], lines: [[[0, 'Not here. People are watching.'], [1, 'People are always watching. Let them.']], [[0, 'You came.'], [1, 'How could I not?']], [[0, 'Did you get my note?'], [1, 'All three of them.']]] },
     { when: ['crush'], lines: [[[0, 'You\'re staring.'], [1, 'You\'re worth staring at.']], [[0, 'Save me a dance later?'], [1, 'I\'ll save you all of them.']]] },
-    { when: ['strangers'], lines: [[[0, 'Have we met?'], [1, 'Not yet. But everyone keeps saying we have.']], [[0, 'Are you out here all summer?'], [1, 'Until somebody makes me leave.']], [[0, 'Whose guest are you?'], [1, 'Nobody\'s. That\'s the trick.']]] },
+    { when: ['strangers'], lines: [[[0, 'What brings you out here?'], [1, 'The same as everyone. The flood, and then the summer.']], [[0, 'Are you out here all summer?'], [1, 'Until somebody makes me leave.']], [[0, 'Do you know many people out here?'], [1, 'Everyone, slightly. Nobody, really.']]] },
+    { when: ['kin'], lines: [[[0, 'Have you eaten?'], [1, 'Yes. No. Some toast.']], [[0, 'You\'ll be at dinner.'], [1, 'Is that a question?'], [0, 'No.']], [[0, 'You look tired.'], [1, 'Thank you. I made an effort.']], [[0, 'Your hair\'s different.'], [1, 'It\'s been like this since June.'], [0, 'Hm. Suits you.']]] },
+    { when: ['years'], lines: [[[0, 'Did you ever think we\'d all still be out here?'], [1, 'Every summer. And every summer, here we are.']], [[0, 'Same faces, every summer.'], [1, 'Older faces. Better lit.']], [[0, 'Remember when the club still had the diving board?'], [1, 'I remember who fell off it.']]] },
     { when: ['close'], lines: [[[0, 'Tell me something true.'], [1, 'I\'m happiest out here, and it scares me.']], [[0, 'Remember the summer we were sixteen?'], [1, 'Don\'t. I\'m still not over it.']], [[0, 'You\'d tell me if something was wrong.'], [1, 'Eventually. Badly. Probably at four in the morning.']]] },
     { when: ['drunk'], lines: [[[0, 'I love you. I mean it. I love everyone.'], [1, 'Water. Now.']], [[0, 'Let\'s go swimming.'], [1, 'In these shoes?'], [0, 'Without these shoes.']]] },
     { when: ['hungover'], lines: [[[0, 'How\'s your head?'], [1, 'Somewhere on Dune Road. I\'ll fetch it later.']], [[0, 'What happened last night?'], [1, 'Everything, apparently.']]] },

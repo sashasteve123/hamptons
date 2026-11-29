@@ -28,7 +28,7 @@ export const CALM_CSS = `
 .banner{top:calc(58px + env(safe-area-inset-top,0px));font-size:24px;padding:4px 26px 6px;background:radial-gradient(ellipse at 50% 55%,rgba(40,20,14,.3),rgba(40,20,14,0) 72%)}
 .banner small{font-size:16px}
 @media (max-width:1100px){.banner{top:auto;bottom:calc(64px + env(safe-area-inset-bottom,0px));font-size:21px}.ui:has(.vn-chip:not(.off)) .banner{bottom:calc(112px + env(safe-area-inset-bottom,0px))}}
-@media (max-width:640px){.banner{font-size:19px}.banner small{font-size:15px}.ui:has(.vn-chip:not(.off)) .banner{bottom:calc(152px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:640px){.banner{font-size:19px}.banner small{font-size:15px}.ui:has(.vn-chip:not(.off)) .banner{bottom:calc(200px + env(safe-area-inset-bottom,0px))}} /* SENSE: clear of the corner card, which sits higher on a phone */
 /* the clock: tap it to let time pass */
 .clock{cursor:pointer;transition:border-color .25s,box-shadow .25s}.clock:hover,.clock:focus-visible{border-color:var(--gold);outline:none;box-shadow:0 4px 18px rgba(201,160,90,.26)}
 .clock::after{content:'';display:inline-block;width:11px;height:11px;margin-left:7px;vertical-align:-1px;opacity:.55;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cg fill='none' stroke='%234a3434' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M2.5 1.2h7M2.5 10.8h7M3.2 1.4c0 2.6 2.8 3 2.8 4.6S3.2 8 3.2 10.6M8.8 1.4C8.8 4 6 4.4 6 6s2.8 2 2.8 4.6'/%3E%3C/g%3E%3C/svg%3E")}

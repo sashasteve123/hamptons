@@ -164,7 +164,7 @@ export function makeEase(G, ui, root) {
   const KCOL = { love: '#c46e80', crush: '#d08aa0', friends: '#b8935a', family: '#8a9a7a', rivals: '#8a6a7a', ex: '#9a8a9a', none: '#9a8a7a' };
   function planWith(p) { const m = me(); return G.state.plans.filter(pl => !pl.done && ((pl.by === m.id && pl.with === p.id) || (pl.with === m.id && pl.by === p.id)) && pl.until > clock.time).sort((a, b) => a.at - b.at)[0] || null; }
   function who(p) { // what anyone could see or you'd know: no secrets, nothing a designer wrote down
-    const m = me(), isKnown = known(p), name = isKnown ? p.name : cap(W.roleNames?.[p.def.role] || p.def.title || 'someone you don\'t know');
+    const m = me(), isKnown = known(p), name = isKnown ? p.name : cap(p.def.looks || W.roleNames?.[p.def.role] || p.def.title || 'someone you don\'t know');
     const [lab, k] = isKnown && G.relations?.standing ? G.relations.standing(p) : ['not met yet', 'none'], tie = isKnown ? G.social.tie?.(p.id, m.id) : '';
     const doing = p.pose === 'sleep' ? 'Asleep.' : (G.wants?.wants?.(p) || ''), pl = planWith(p), tagD = pl && pl.tag === 'date';
     return { name, lab: isKnown ? lab : 'not met yet', k, tie: tie && !lab.includes(tie) ? tie : '', doing: doing ? cap(doing.replace(/\.$/, '')) + '.' : '', plan: pl ? `${cap(G.label(pl.what))}, ${G.when(pl.at)}${tagD ? ' ♥' : ''}` : '' };

@@ -77,9 +77,14 @@ export default {
   personality: ['workaholic', 'early_riser', 'ambitious', 'loner', 'vain'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['pastry', 'flowers', 'jewellery', 'book'],
   voice: {
-    greet: {
-      warm: ["{name}. Sit. You have good posture. That is a compliment.", "Hello, {name}. I have ten minutes. I will give you nine."],
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}. Sit. You have good posture. That is a compliment.", "Hello, {name}. I have ten minutes. I will give you nine.", "Hello, {name}. You may stay. I have decided."],
+      neutral: ["Hello, {name}.", "{name}. Good day."],
+      old: ["{name}. You have been here every summer I have. This is a kind of friendship."],
+      love: ["{name}. Hello. I am smiling. Do not tell anyone."],
+      rival: ["{name}. How lovely you look. I mean it as a fact, not a kindness.", "{name}. We are both very polite. Let us continue."],
       cool: ["Good morning.", "{name}. How nice."],
+      phone: ["Belova. Yes. Oh, {name}. Speak, please. I am icing my foot."],
       first: ["Tatiana Belova. You are not a dancer. This is not an insult.", "Hello. You may speak. I am listening."],
     },
     chat: [

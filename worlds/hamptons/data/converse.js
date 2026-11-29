@@ -172,7 +172,7 @@ export default {
     },
     coco: {
       q: { season: 'Okay, quick: how\'s your {season}? Out of ten. Be harsh.', family: 'Do you have a perfect sibling? Everyone has a perfect sibling. Mine has trophies.',
-        came: 'Who did you come with? And what are they wearing? Don\'t lie.', think: 'What do you think of {x}? The look, I mean. And them. But mostly the look.' },
+        came: 'Who did you come with? And what are they wearing? Don\'t lie.', think: 'What do you think of {x}? The look, I mean. And {them}. But mostly the look.' },
       own: [{ id: 'coco_mirror', q: 'Do you check yourself in every window, or is it just me?', likes: { warm: 1, honest: 1 },
         a: { warm: [{ t: 'Just you. And you\'re right to.', g: 'I was right to check every window' }], tease: [{ t: 'Every window. And every spoon.', g: 'you check yourself in spoons' }],
           honest: [{ t: 'Every window. And half the time I hate what I see.', g: 'half the time you hate what you see in the windows' }], cool: [{ t: 'I don\'t really look.' }] },

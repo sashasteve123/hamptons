@@ -75,9 +75,16 @@ export default {
   personality: ['bookworm', 'romantic', 'artistic', 'loner', 'night_owl'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['book', 'coffee', 'cigarettes', 'records', 'pastry'],
   voice: {
-    greet: {
-      warm: ["{name}. Sit. There's coffee. It's terrible, but it's warm.", "Hey. I was hoping someone would interrupt me. I've written the same line forty times."],
-      cool: ["Oh. Hi. I'm busy, which is a lie, but you'll let it slide.", "{name}. What brings you to my little hole?"],
+    greet: { // SPEECH: by who you are to him (see minds.js `speech`); first only on a real first meeting
+      warm: [{ t: "{name}. Sit. There's coffee. It's terrible, but it's warm.", at: ['bookshop', 'home'] }, "Hey. I was hoping someone would interrupt me. I've written the same line forty times.", "{name}. Hey. Good, a person. I was starting to have opinions at nobody."],
+      neutral: ["Hey, {name}.", "Oh. Hey, {name}. How's life up in the big houses?"],
+      old: ["{name}. Summers come and go and you're in all of them. Hey.", { t: "Hey, {name}. You've known me since I was the kid with hay in his hair. Don't bring it up.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }],
+      kin: ["Hey. Did Dad eat? Somebody has to make him eat.", "{name}. Hey. You look tired. Sit down a minute."],
+      dear: ["{name}. Hey. You're the only person I'd put the pen down for."],
+      love: ["{name}. Hi. I wrote something. Not about you. Okay. About you."],
+      rival: ["{name}. Slumming it today?"],
+      cool: ["Oh. Hi. I'm busy, which is a lie, but you'll let it slide.", { t: "{name}. What brings you to my little hole?", at: 'bookshop' }],
+      phone: [{ t: "Harbor Books. Oh. {name}. No, it's fine, nobody's buying anything.", at: 'bookshop' }, "Hello? {name}. Hey. Hang on, I'll put the kettle on. No, keep talking."],
       first: ["Luke. Dunn. The one who writes about you people. I'm kidding. Mostly.", "Welcome to the bookshop. Everything's second-hand. Including me."],
     },
     chat: [

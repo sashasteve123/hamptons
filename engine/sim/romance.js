@@ -43,7 +43,8 @@ export function makeRomance(G) {
     let v = dig(D.voices?.[p.id], path);
     if (v == null) for (const t of p.def.personality || []) { v = dig(D.natures?.[t], path); if (v != null) break; }
     if (v == null) v = dig(D.generic, path);
-    const a = [].concat(v ?? []).filter(Boolean); return a.length ? fill(pick(a), { name: me()?.short || '', me: p.short, ...vars }) : '';
+    const a = [].concat(v ?? []).filter(Boolean), vv = { name: me()?.short || '', me: p.short, ...vars }; if (!a.length) return '';
+    return (G.voice?.speak && !p.playing && G.voice.speak(p, a, vv)) || fill(pick(a.map(x => x?.t || x)), vv); // SPEECH: a line that fits, not the one just said
   }
   // he or she (and her, his, hers); someone whose sex isn't known is called by name
   const pron = p => { const f = p?.def?.look?.sex === 'f', m = p?.def?.look?.sex === 'm', n = p?.short || '';
@@ -98,7 +99,9 @@ export function makeRomance(G) {
   function flirtMenu(npc, back) {
     const m = me(), o = (D.flirts || []).map(f => ({ t: fill(f.t, pron(npc)), f: () => flirt(npc, f, back) }));
     o.push({ t: 'Back', f: back });
-    G.ui.converse(npc, rel(npc.id, m.id).r >= 30 ? 'flirt' : 'smile', [pick(['They wait, a little smile at the corner of their mouth.', 'The room goes very quiet around the two of you.', 'They tilt their head, waiting.'])], o);
+    const W = world.lines?.flirtWait || ['{who} waits, a little smile at the corner of {their} mouth.', 'The room goes very quiet around the two of you.', '{who} tilts {their} head, waiting.']; // SPEECH: the one you're with, by name, and the words fit the moment and rotate
+    const vw = { who: npc.short, me: npc.short, ...pron(npc) }, wl = (G.voice?.speak && G.voice.speak(npc, W, vw)) || fill(pick(W.map(x => x.t || x)), vw);
+    G.ui.converse(npc, rel(npc.id, m.id).r >= 30 ? 'flirt' : 'smile', [wl], o);
   }
   function compliment(npc) { const C = D.compliments || {}, N = [...(npc.def.personality || []), ...(npc.def.traits || [])]; for (const t of N) if (C[t]) return pick(C[t]); return pick(C.any || ['You look wonderful.']); }
   function flirt(npc, f, back) {

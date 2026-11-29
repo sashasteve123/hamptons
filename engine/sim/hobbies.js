@@ -310,7 +310,7 @@ export function makeHobbies(G, ui, root) {
         const R = G.social.rel(npc.id, me.id); if ((R.f || 0) < (T.min || 0)) return c0(npc, 'neutral', [fill(pick(T.no || ['Another time.']), { name: me.short })], [{ t: 'Fair enough', f: () => ui.close() }]);
         const id = T.recipes.find(x => !H.recipes.knows(x)); H.recipes.learn(id, npc.id); G.social.bump(npc.id, me.id, 3); G.emote?.(npc, 'heart', 2200);
         c0(npc, 'smile', [fill(pick(T.yes || ['Here you are.']), { name: me.short })], [{ t: 'Thank you', f: () => ui.close() }]); } }, ...choices.slice(i)]; } }
-    if (main && npc && !npc.playing) lines = fair.fameLine(npc, lines);
+    if (main && npc && !npc.playing && (!G.voice?.room || (c.open && !c.full))) { const l0 = lines; lines = fair.fameLine(npc, lines); if (lines !== l0 && G.voice?.room) G.voice.room(c); } // SPEECH: at a hello with room for it
     c.lines = lines; c.choices = choices; }, { priority: 10, name: 'hobbies:recipes' });
 
   // =====================================================================================================================
