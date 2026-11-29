@@ -6,6 +6,7 @@ import { paintFurniture } from '../world/scene.js';
 import { findPath, tileOf } from '../world/path.js';
 
 export const VCSS = `
+.ui:has(.layer .panel) .vn-chip,.ui:has(.dlg:not(.off)) .vn-chip{display:none} /* SENSE: a place's corner card never sits over a panel or the talk box */
 .vn-chip{position:absolute;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:min(340px,62vw);background:rgba(251,245,236,.93);border:1px solid var(--line);border-radius:14px;padding:8px 10px 8px 12px;box-shadow:0 4px 16px rgba(30,10,25,.2);font:15px var(--f-body);color:var(--ink);transition:opacity .3s;backdrop-filter:blur(6px)}
 .vn-chip b{font:italic 600 15px var(--f-display);display:block;line-height:1.15}.vn-chip small{display:block;color:var(--ink2);font-size:13px;font-style:italic;margin:1px 0 5px}
 .vn-chip .acts{display:flex;flex-wrap:wrap;gap:5px}.vn-chip button{font:600 12.5px var(--f-display);border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;cursor:pointer;color:var(--ink);min-height:30px}

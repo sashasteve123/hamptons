@@ -24,7 +24,7 @@ export default {
     dark: 'the dark at the windows|\\bstars\\b|lamps are on|the neon',
     light: 'in daylight|\\bbright\\b',
     // the kinds of place, for `at`, beyond what the engine knows (a venue's kind, a home, the ground under you)
-    kinds: { club: { scenes: ['dune_club', 'linden_club'] }, wharf: { places: ['wharf', 'ice_cream', 'marina'] } },
+    kinds: { club: { scenes: ['dune_club', 'linden_club'] }, wharf: { places: ['wharf', 'ice_cream', 'marina'] }, bookshop: { scenes: ['bookshop'] } },
     notHome: ['dune_club', 'linden_club', 'saint', 'dots_diner', 'bookshop', 'boutique', 'gallery', 'cinema', 'church', 'pharmacy', 'florist', 'hardware', 'law_office', 'village_theatre', 'barn_studio', 'atelier', 'salon'],
     every: { calm: 150, lively: 45 }, // game minutes between thoughts of one kind (half of it between any two)
     again: 2880, // a thought isn't thought twice within two days
@@ -195,5 +195,54 @@ export default {
   },
 
   // the crowd: how often strollers walk together, how much room people keep
+  // ==== SPEECH ==== how people talk to you (engine/sim/voice.js: G.voice.speak, hello, beat, room; see SCHEMA.md "minds.js").
+  // A spoken line may be tagged like a thought ({ t, h, at, not, se, wx, with, d, dark }) and also by the speaker's moment:
+  //   pose: 'sit' | 'stand' | 'lie' | 'swim' | 'phone' | 'seated' (sitting or lying); act: what they're doing ('paint', 'work',
+  //   'drink', 'swim', 'eat'...: their routine's act); phone: true / false; rel: who you are to them, any of 'new' (a first
+  //   meeting), 'met', 'kin', 'partner', 'crush', 'rival', 'cool', 'close', 'friend', 'warm', 'years', 'neutral'; notRel;
+  //   to / notTo: only to (never to) these people; since: [from, to] minutes since you last spoke; or: [tags, tags] (any of them).
+  speech: {
+    recent: { pair: 2880, by: 240, any: 60 }, // the same words to you within two days, by them to anyone within four hours, by anyone near within an hour: something else first
+    tagged: .7,     // how often a tagged line that fits wins over a plain one
+    extra: .5,      // how often a light beat (your clothes, what they want, their mood) follows a hello
+    beats: ['memory', 'heard', 'thanks', 'rep', 'outfit', 'want', 'mood'], // which one, if several could follow a hello
+    light: ['outfit', 'want', 'mood'],
+    notFirst: ['memory', 'heard', 'thanks', 'rep'], // a first meeting knows none of these
+    phoneBeats: ['memory', 'heard', 'thanks', 'mood'],
+    topics: { outfit: '\\b(wear|wore|wearing|dress|outfit|shirt|hat|suit)\\b', rep: 'everyone says|they say|people say', heard: '\\bheard\\b|someone told|the word at' }, // a beat on what the hello already said
+    kinTie: 'family|sister|brother|cousin|mother|father|daughter|\\bson\\b|grand',
+    // words that need a moment: a line matching the pattern is only said when the speaker's moment fits the tags
+    cues: [
+      ['(?:^|[.!?\\u2014]\\s*)(?:come(?: and|,)? )?(?:do )?sit(?: down| here| with me| anyway| next to me|, sit)?[.,!?]|pull up a chair|take a seat|budge up|have a seat', { or: [{ pose: 'seated' }, { at: ['home', 'venue', 'party'], phone: false }] }],
+      ['paint on my hands|my brushes|wet paint|I\'m painting|turpentine', { or: [{ act: ['paint', 'sketch'] }, { at: 'own' }] }],
+      ['\\bcome in\\b|mind the dust sheets|make yourself (?:at home|comfortable)|welcome to my|in this house|my house is', { at: 'own', phone: false }],
+      ['\\blook at (?:me|you|this|that|it|him|her)\\b|\\byou look\\b|you\'re wearing|\\bthat dress\\b|\\bthat shirt\\b|come here|over here|stand (?:there|still)|turn around|a (?:new |friendly )?face\\b|\\byour face\\b|the light\'?s better|let me look|there you are|hold still|chin down|you smell|great bones|you look expensive|across the room|\\bin here\\b|who are you wearing|is it a costume', { phone: false }],
+      ['i\'d rather be at home|wish i was at home|i\'m always at home', { not: 'own' }],
+      ['with the sun\\b|this (?:whole )?street\\b', { at: 'out', dark: false }],
+      ['this champagne|turning a glass|my glass|this drink|the ice in|what are you drinking|one more round|another round', { or: [{ act: ['drink', 'dance'] }, { at: ['bar', 'party', 'venue', 'club'] }] }],
+      ['watching the water|the water over your shoulder|look at the (?:sea|water|waves|swell)|\\bthe swell\\b', { at: ['beach', 'water', 'wharf'], phone: false }],
+      ['(?:this|the) light\\b(?! (?:summer|lunch|meal|supper|dinner))', { dark: false, phone: false }],
+      ['\\byour (?:mother|father|mum|mom|dad|parents|people)\\b|how\'?s your family|everything all right at home', { notRel: 'kin' }],
+      ['\\bback again\\b|\\byou again\\b|\\bstill here\\b|\\bhi again\\b|\\bwhere were we\\b|\\bback so soon\\b|\\bcame back\\b|you\'re back\\b|back for more', { since: [0, 240] }],
+      ['haven\'t seen you in (?:a while|ages|weeks)|long time no see|where have you been|been ages', { since: [1440, 1e9], notRel: 'new' }],
+      ['new face|have we met|nice to meet|pleased to meet|you must be new|you\'re new\\b|don\'t think we\'ve (?:met|been introduced)|don\'t believe we\'ve|how do you do|whose guest are you|I\'m (?:Alix|Celeste|Charlie|Coco|Dev|Grant|Harper|Isla|Jules|Lola|Luke|Max|Remy|Saskia|Tatiana|Theo)\\b', { rel: 'new' }],
+      ['your usual suite|the key to 4b|as usual', { rel: ['years', 'friend'] }],
+      ['\\bmind the (?:floor|mud|hose|sandcastle)\\b|stool\'?s yours|sit anywhere|what\'ll (?:it be|you have)|coffee\\?|pie\'?s good|browse\\. break nothing|welcome to the dune club|may I take that|the kitchen\'?s hot|the tomatoes are ripe|we\'re nearly done|the booth\'?s a church|i\'ve got the good gin', { act: ['work', 'cook', 'play', 'shoot'], phone: false }],
+      ['\\bon shift\\b|\\bon the clock\\b|\\bon duty\\b|i\'m working\\b|table of six|in the middle of a sauce|my shift', { or: [{ act: ['work', 'cook', 'play', 'shoot', 'lifeguard', 'train'] }, { h: [6, 18] }] }],
+      ['the tide\'?s turning|paddl|past the break|dawn patrol', { at: ['beach', 'water'] }],
+    ],
+    // the world's own greetings by who you are to each other, when someone's own voice has none that fits
+    greet: {
+      first: ['Hello. I don\'t think we\'ve met.', 'Oh, hello there.', 'Hi. You\'re new to me, and nobody\'s new out here.', 'Hello. Are you staying on the East End?', 'Hi there. Lovely to meet you.'],
+      neutral: ['Hello, {name}.', 'Oh, hi, {name}.', '{name}. Hello.', 'Hi, {name}. How are you keeping?'],
+      warm: ['{name}! Good to see you.', 'Oh, {name}. Hello, you.', 'There you are, {name}.'],
+      old: ['{name}. Same faces every summer. Yours I don\'t mind.', 'Oh, {name}. How many summers is it now?', '{name}. Of course. Who else would it be.'],
+      cool: ['Oh. {name}.', 'Hello.', '{name}. Hello.'],
+      kin: ['{name}. There you are.', 'Oh, it\'s you. Good.'],
+      again: ['Back again?', 'You again. Good.', 'Where were we?', 'Still here? Me too.'],
+      phone: ['Hello? Oh, {name}. Hello.', 'Hello? Yes. Oh, it\'s you.', 'Hello, {name}. The line\'s crackly. Go on.'],
+    },
+  },
+  // ==== /SPEECH ====
   crowds: { together: .35, apart: 9, push: 26 },
 };

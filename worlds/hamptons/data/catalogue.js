@@ -146,6 +146,11 @@ const items = [
     variants: [V('Navy stripe', { pattern: 'stripe', c: '#3a5a7a', c2: '#d8c8b0' }), V('Persian', { pattern: 'persian', c: '#d6bfa8', c2: '#a87a6a' })] },
 
   // ---------------- plants and flowers ----------------
+  // NATURE: a bench for making things, herbs on the sill, a lantern, a basket of logs (engine/render/furniture-nature.js)
+  { id: 'craft_bench', cat: 'tables', t: 'craft_bench', name: 'A craft bench', price: 900, w: 3, d: 1 },
+  { id: 'herb_pot', cat: 'plants', t: 'herb_pot', name: 'Herbs on the windowsill', price: 30 },
+  { id: 'lantern', cat: 'lamps', t: 'lantern', name: 'A storm lantern', price: 60 },
+  { id: 'log_basket', cat: 'decor', t: 'log_basket', name: 'A basket of logs', price: 120 },
   { id: 'fiddle', cat: 'plants', t: 'plant', name: 'A fiddle-leaf fig', price: 340, p: { kind: 'fiddle' }, variants: [V('White pot', { kind: 'fiddle' }), V('Terracotta pot', { kind: 'fiddle', pot: '#c8744c' }), V('Blue and white pot', { kind: 'fiddle', pot: '#9ab4cc' })] },
   { id: 'palm', cat: 'plants', t: 'plant', name: 'A palm', price: 280, p: { kind: 'palm' }, variants: [V('White pot', { kind: 'palm' }), V('Terracotta pot', { kind: 'palm', pot: '#c8744c' }), V('Black pot', { kind: 'palm', pot: '#3a3436' })] },
   { id: 'fern', cat: 'plants', t: 'plant', name: 'A fern', price: 150, p: { kind: 'fern' }, variants: [V('White pot', { kind: 'fern' }), V('Green glaze', { kind: 'fern', pot: '#7fa88a' })] },
@@ -212,6 +217,7 @@ export default {
     radio: 380, surfboard: 1500, guitar: 1300, suitcase: 900, shopping_bags: 300, clutter: 0, clothes_pile: 0, secret: 0, barre: 900, dj_booth: 9000, tripod: 600, popcorn: 1200, pastry_case: 4000,
     counter: [4100, 2], stove: 13500, fridge: 5200, bar: [18000, 4], tub: 11200, basin: 1900, toilet: 1300, towel: 170, backdrop: 600,
     // things on the wall
+    craft_bench: 900, herb_pot: 30, lantern: 60, log_basket: 120, driftwood_stool: 120, clay_pot: 50, reed_basket: 40, candle_set: 25, seaglass_mobile: 70, // NATURE
     painting: 6800, portrait: 14500, mirror: 2200, shelf: 340, sconce: 480, polaroids: 40, records_wall: 600, sketches: 200, poems: 0, family_tree: 3000, trophies: 400, medals: 200, contact_sheets: 100, moodboard: 300, hat_peg: 120, ghost: 0, icon: 2600, cross: 300, pointe_shoes: 120, neon: 1800, menu: 60, bar_shelf: 2200, stained_glass: 12000,
   },
   // a few pieces are worth far more (or less) than their kind

@@ -188,7 +188,13 @@ name), `{outfit}` is what that person is wearing (its `name`), `{place}` is wher
 
 ```js
 voice: {
-  greet: { warm: [...], cool: [...], first: [...] },   // first = never met / barely know
+  greet: {                        // by who you are to them now (SPEECH, minds.js `speech`): their own pool for it first,
+    first: [...],                 //   then the next that fits. first: only a real first meeting (never met)
+    neutral: [...], warm: [...], cool: [...],   // met; warm (friendly); cool (a little sour)
+    old: [...],                   // known for years (relations `acquainted` years): shared history, said now and then
+    dear: [...], love: [...], crush: [...], rival: [...], kin: [...],   // close friends; together; sweet on you; rivals; family
+    again: [...], phone: [...],   // a second hello within the half hour; answering the telephone
+  },
   chat: [...],                    // small talk, 5–8 lines, in character, about their life here
   flirt: { yes: [...], no: [...] },
   kiss: [...],                    // what they say after a kiss
@@ -205,6 +211,12 @@ voice: {
   },
 }
 ```
+
+A line may be a string or tagged, `{ t, ...tags }` (see minds.js `speech` below: where, when, what they're doing, to whom):
+`{ t: 'Do sit. I have a bottle open.', at: 'own' }`, `{ t: 'Do you remember us at six?', to: 'alix' }`. Lines that need a moment
+("Sit.", "Come in", "paint on my hands", "look at you" on the telephone, "your mother" to their own child) are only said in it
+(minds.js `speech.cues`), so keep plenty of plain lines that fit anywhere. Never name the one spoken to in the third person
+("Alix and I…" isn't said to Alix): such lines are skipped for them.
 
 Rules for lines: never state what happened to Sloane. Late lines come close and pull back.
 No gossip column, no pets. Timeless: landlines, notes, Polaroids, records; no phones or screens.
@@ -224,7 +236,9 @@ No gossip column, no pets. Timeless: landlines, notes, Polaroids, records; no ph
 ```
 
 Background characters use the shared role template for routine and chat, and can still be chatted
-to, flirted with, dated and invited.
+to, flirted with, dated and invited. A role's `lines.greet` is a list (said to anyone) or by who you are to them, like a
+character's (`{ first, neutral, warm, old, cool }`); any other key (`compliment`, `life`, `outfit`, `gossip`...) is that role's
+voice too. Staff speak as staff at work (tag those lines `act: 'work'`, or `'cook'`, `'play'`, `'shoot'`) and as themselves off duty.
 
 ## How outfits are drawn
 
@@ -333,9 +347,11 @@ carry the words.
   `compliment` (`say`/`yes`/`no`), `gossipAbout` (`say`/`reply`/`defend`/`rumour`, with `{x}`), `romance`,
   `quarrel`, `scandal`, `drinkBuy`, `drinkPrice`, `dance`, `follow`.
 - `topics`: two-sided exchanges, `{ when: [tags], lines: [[[0, 'first speaker'], [1, 'reply']], ...] }`, with
-  `{a}` and `{b}` for the names. The most specific matching topic wins. The tags are: season, `morning`,
+  `{a}` and `{b}` for the names, and `not: [tags]` (never then). The most specific matching topic wins. The tags are: season, `morning`,
   `afternoon`, `evening`, `late`, `in`/`out`, `beach`, `home`, `bar`, `party`, `lovers`, `crush`, `rivals`,
-  `close`, `friends`, `strangers`, `drunk`, `hungover`, and the weather.
+  `close`, `friends`, `strangers`, `kin` (family), `years` (known for years), `phone` (on the telephone: no place tags), `drunk`, `hungover`, and the weather.
+- SPEECH: `gossipTell` (the latest you pass on, your words, {rumour}), `gossipTold` (their answer), `gossipNone`, `flirtWait`
+  ({who} {their}: waiting to see what you'll do). A hello is one line, and at most one more beat after it (minds.js `speech`).
 - A character's `voice` may add `life`, `compliment.yes/no`, `love.yes/no`,
   `quarrel.argue/insult/forgive/maybe` and `drink`. Their own words always win over the shared lines.
 
@@ -629,6 +645,16 @@ On top of the ground ops above (`rect`, `ellipse`, `path`, `wavy`):
 - `memory`: more `lines.memory` kinds (`evening`, `quarrel`, `insulted`, `drink_thrown`, `apologised`, `stood_you_up`,
   `saw_together`, `saw_with`); every memory line may use {then} and {When} too.
 - `voices`: per person, merged into `world.romance.voices` (`regard.*`, `memory.*`): their own words for all of the above.
+- `speech` (engine/sim/voice.js `speak`, `hello`, `beat`, `room`): how people talk to you. `recent` (`pair`, `by`, `any`: game
+  minutes before the same words come again to you, from them to anyone, from anyone near), `tagged` (how often a line written
+  for the moment wins), `extra` (how often a light beat follows a hello), `beats` (which beat, if several: memory, heard, thanks,
+  rep, outfit, want, mood), `light`, `notFirst` (what a first meeting can't know), `phoneBeats`, `topics` (a beat on what the hello
+  already said is dropped), `kinTie`, `cues: [[pattern, tags]]` (a line whose words match is only said when the speaker's moment
+  fits the tags), `greet` (the world's own hellos by who you are to each other: first, neutral, warm, old, cool, kin, again, phone).
+  Tags for spoken lines (and cues): the inner voice's (`h`, `at`, `not`, `se`, `wx`, `with` ('alone', 'company', 'crowd'), `d`,
+  `dark`) and the speaker's own: `pose` ('sit', 'stand', 'lie', 'swim', 'phone', 'seated'), `act` (their routine's act), `phone`
+  (true/false), `rel` / `notRel` (who you are to them: new, met, kin, partner, crush, rival, cool, close, friend, warm, years,
+  neutral), `to` / `notTo` (ids), `since` ([from, to] minutes since you last spoke), `or` (a list of tag sets, any of them).
 - `crowds`: `together` (how often strollers walk in twos and threes), `apart` (the room people keep, in world units),
   `push` (how quickly they ease apart). A stroll crowd may set its own `together`.
 <!-- ==== LIVES ==== -->
@@ -958,3 +984,44 @@ it's offered). Saved: `state.invite` (who you asked, where, the answer and how f
   `late` after eleven). Places they go anyway (in their routine) count in their favour too.
 Placeholders: `{name}` (you), `{who}` (them), `{place}`, `{other}`, `{until}`, and their pronouns `{they} {them} {their} {They}`.
 <!-- ==== /INVITE ==== -->
+
+<!-- ==== NATURE ==== -->
+## nature.js (world.nature): living off the land, and the cabin at Cedar Pond
+The header of each part of `nature.js` documents its fields. In short (engine: `sim/nature.js` as `G.nature`):
+- `forage`: `{ id, n, word, on: [ground], edge: [ground] (only where it meets one of these), near: { on, r }, east (x from),
+  seasons (null: all year), rain (only within this many days of rain), spots, regrow (days), give: { k: basket ingredient } |
+  { mat: material } | null, n: [min, max], look: { t: shrub|low|bramble|elder|mushrooms|hen|puff|morel|herb|flowers|wood|weed|
+  beans|feather|cones|bark|clay|reeds|grass|nuts|tracks, c, leaf, ... }, kinds: [[id, name, colour, seasons]] (what exactly:
+  wildflowers for the press, feathers), twin, sure (foraging level to tell a look-alike), lookalike: true, lines }`. Spots are
+  found from ground, never on `privateLand` (`ground` types, `door` tiles from anyone's door, except the homes in `mine`).
+  `mushroomWords` (unsure, know, sure). `tracks`: `{ id, n, line, rare }` (found in the mud after rain).
+- `water`: `tide` (`period` hours, `phase`, `low`, `high`), `ways`: `{ surf|crab|clam|oyster|mussel|pond: { n, game, on, water,
+  apart, most, props (existing props: rocks, rowboats), boat, near ([x, y] tiles), gear, permit, tide: 'low'|'not high', cold:
+  gear for the cold months, seasons, label, look, where, catch: [catch ids] } }`, `gear` (sold at the hardware store's
+  Hand tools; `furniture` for a placeable piece), `permit` (the Trustees' hut prop `trustees`), `lines`. `catches`: `{ id, n,
+  k (basket ingredient), release, count, seasons, when (dawn|day|dusk|night), w: [lb], rare, crab, look, lines }`.
+- `birds`: `{ id, n, at: [woods|shore|pond|meadow|garden], seasons, hours, rare, look: { b, w, u, cap, crest, beak, eye, shape:
+  song|jay|woodpecker|gull|tern|heron|duck|swan|owl|hawk|hummer|plover, ... }, song, lines }`; `habitats`: ground → habitat.
+- `hollow`: the hollow oak (`at` tiles, `finds` by season, `give`). `land`: the orchard and berries (`fruit_tree` and
+  `berry_bush` props by `kind` → `{ k, n, word }`, `regrow`), `hives`, `woodpile`, `compost`, `herbPot`, `coldFrame`, their lines.
+- `preserves`: `{ id, n, jar, from: [ingredients], n2 (how many), makes (an ingredient for the pantry), jars, mins, c, value,
+  teach, line }`, put up at any stove ("Put up preserves…").
+- `mats`: materials `{ id: { n, c, from: shells|glass (your shell collection) } }`. `crafts`: `{ id, n, as: wall|floor|over|wear|
+  gift|mat, t (wall decor or furniture kind: render/furniture-nature.js), w, kind, c, layer: { k, type } (worn), mat, n2 (a
+  material it makes), need: { mat: n, k_<ingredient>: n, dye: n }, value, art, skill, teach, tags (for likes), cols, steps, line }`.
+  Known when you first hold everything it needs (unless taught) or when `teach` (`personId: { crafts, preserves, min, ask, yes,
+  no }`) shows you. `likes`: added to people's `likes` (an item's id, kind or any tag).
+- `sell`: prices for the basket by ingredient, `places` (`farm`, `market` (the Saturday market's props count too; a daytime-events
+  market can name its place id here), `gallery`), `cut` by kind, `lines`. `live`: the share of a meal that must be your own,
+  and the words. `clothes`: shoes and bottoms that help or don't in the woods.
+- `cabin`: `place`, `inside`, `scene`, `rate` (the honour box), `lines`, `retreats`: `{ who, act, at ([x, y, pose, face] or a
+  spot id), scene, hours, chance (a day), low (only when their mood is below) }`. The cabin itself: `map-cabin.js` (the ground,
+  the building, its props: `rocker`, `porch_swing`, `honour_box`, `woodpile`, `greenhouse`, `herb_spiral`, `compost`,
+  `cold_frame`, `beehive`, `fruit_tree`, `berry_bush`, `swim_ladder`, `wheelbarrow`, `trustees`: render/props-nature.js) and
+  `homes-cabin.js` (the interior; furniture `craft_bench`, `wood_stove`, `herb_rack`, `butter_churn`, `log_basket`,
+  `window_seat`, `lantern`, `apple_crate`, `herb_pot`, a `fireplace` with `stone: true`; wall `pressed_frame`, `shell_mirror`,
+  `driftwood_frame`, `wreath`, `dried_bundle`, `watercolour`, `quilt_hang`, `driftwood_shelf`). Its garden is hobbies.js's
+  `cabin` (`open`: anyone may tend it; `garden.covered`: under glass, it grows on in winter).
+- `book` (the field book's tabs and words), `games` (the little games' titles, help and calls), `skills` (foraging, fishing,
+  crafting: data/skills.js), `cooking` (ingredients and recipes merged into world.cooking).
+<!-- ==== /NATURE ==== -->

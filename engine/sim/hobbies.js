@@ -51,7 +51,7 @@ export function makeHobbies(G, ui, root) {
   const sList = l => l.length === 1 ? l[0] : l.slice(0, -1).join(', ') + ' or ' + l.at(-1);
   { const stores = world.venues?.stores || {};
     for (const [shop, section] of Object.entries(GD.shops || {})) { const st = stores[shop]; if (!st?.sections) continue; const sec = st.sections.find(x => x.name === section || x.at === section) || st.sections[0];
-      for (const s of GD.seeds || []) { if ((s.shop || 'florist') !== shop || sec.items.some(it => it.id === 'seed:' + s.id)) continue;
+      for (const s of GD.seeds || []) { if (![].concat(s.shops || s.shop || 'florist').includes(shop) || sec.items.some(it => it.id === 'seed:' + s.id)) continue; // NATURE: a seed may be sold in several shops (`shops`)
         sec.items.push({ id: 'seed:' + s.id, n: packetName(s), d: `Plant in ${sList(s.sow)}. ${s.kind === 'flower' ? `Flowers in ${sList(s.ripe)}` : `Ready in ${sList(s.ripe)}`}${s.perennial ? '; comes back every year' : ''}.`, p: s.price || 4, k: 'seeds', icon: 'candy', stock: 8, season: s.sow }); } } }
 
   // =====================================================================================================================
@@ -106,13 +106,15 @@ export function makeHobbies(G, ui, root) {
   // a day passes: what was watered (or rained on) grows a stage; the season's turn finishes annuals and rests perennials
   function growDays() {
     const s = S(), t = today(); if (s.day == null) { s.day = t; return; } if (t <= s.day) return;
-    for (let d = Math.max(s.day, t - 28); d < t; d++) { const se = seasonOn(d), rained = s.rain.includes(d);
-      for (const gid in s.gardens) for (const st of s.gardens[gid].beds) { const seed = st && SEED[st.s]; if (!seed || st.over) continue;
-        if ((st.w === d || rained) && seed.grow.includes(se)) st.g = Math.min(seed.days, (st.g || 0) + 1); } }
+    for (let d = Math.max(s.day, t - 28); d < t; d++) { const se = seasonOn(d), rained = s.rain.includes(d), storm = s.storm.includes(d);
+      for (const gid in s.gardens) { const cov = covered(gid), rich = (s.rich?.[gid] || -1) >= d; for (const st of s.gardens[gid].beds) { const seed = st && SEED[st.s]; if (!seed || st.over) continue;
+        if ((st.w === d || rained || (cov && st.w >= d - 1)) && (seed.grow.includes(se) || (cov && se === 'winter' && seed.kind !== 'flower'))) st.g = Math.min(seed.days, (st.g || 0) + (rich ? 2 : 1)); // NATURE: under glass it grows in winter; compost doubles a week's growth
+        if (storm && !cov && seed.look?.t === 'tall' && st.g > 1) st.g--; } } } // NATURE: a storm flattens the tall ones
     const se = clock.season();
-    for (const gid in s.gardens) for (const st of s.gardens[gid].beds) { const seed = st && SEED[st.s]; if (seed && !st.over && !seed.grow.includes(se) && !seed.perennial) st.over = 1; }
+    for (const gid in s.gardens) for (const st of s.gardens[gid].beds) { const seed = st && SEED[st.s]; if (seed && !st.over && !seed.grow.includes(se) && !seed.perennial && !(covered(gid) && se === 'winter' && seed.kind !== 'flower')) st.over = 1; }
     s.day = t; s.rain = s.rain.filter(d => d > t - 4); s.storm = s.storm.filter(d => d > t - 4); refreshBeds();
   }
+  const covered = gid => (GD.covered || []).includes(gid) || !!S().covers?.[gid]; // NATURE: a greenhouse, or a cold frame you set over it
   const packets = () => G.bag().filter(it => String(it.id || '').startsWith('seed:') && SEED[it.id.slice(5)]);
   function plantIn(b, it) { own(b.g); const seed = SEED[it.id.slice(5)], st = BS(b); G.takeFromBag(it); Object.keys(st).forEach(k => delete st[k]); Object.assign(st, { s: seed.id, g: 0, w: today(), p: today() });
     const me = G.me(); ui.fade(() => { G.state.time += 15; me.mood = clamp(me.mood + 3, 0, 100); }, () => say(GD.lines?.plant, { seed: seed.word || low(seed.n), it: /s$/.test(seed.word || seed.n) ? 'them' : 'it', s: /s$/.test(seed.word || seed.n) ? '' : 'es' })); G.sound?.ui?.('click'); refreshBeds(); }
@@ -123,8 +125,8 @@ export function makeHobbies(G, ui, root) {
     if (seed.pick) { const k = seed.pick.k, n = seed.pick.n || 1, bk = ME().basket; bk[k] = Math.min(40, (bk[k] || 0) + n); const ing = world.cooking?.ingredients?.[k]; ui.toast('In your basket', `${n} × ${seed.word || low(ing?.n || k)}, for the kitchen.`); say(GD.lines?.pick); }
     st.h = (st.h || 0) + 1; G.state.time += 10; me.mood = clamp(me.mood + 4, 0, 100);
     if (seed.again) st.g = Math.max(1, seed.days - 1); else { for (const k of Object.keys(st)) delete st[k]; }
-    (ME().grown ||= {})[seed.id] = ((ME().grown || {})[seed.id] || 0) + 1; G.sound?.ui?.('note'); refreshBeds(); }
-  function clearBed(b) { own(b.g); const st = BS(b), seed = SEED[st.s]; const flowered = seed && st.over && seed.kind !== 'veg' && (st.h || st.g >= seed.days);
+    (ME().grown ||= {})[seed.id] = ((ME().grown || {})[seed.id] || 0) + 1; G.sound?.ui?.('note'); refreshBeds(); G.nature?.scrap?.(1); } // NATURE: trimmings for the compost
+  function clearBed(b) { own(b.g); const st = BS(b), seed = SEED[st.s]; const flowered = seed && st.over && (seed.kind !== 'veg' || st.h) && (st.h || st.g >= seed.days); G.nature?.scrap?.(1); // NATURE: veg that cropped leaves seed too; the old plants go on the compost
     for (const k of Object.keys(st)) delete st[k]; ui.fade(() => { G.state.time += 15; }, () => { say(GD.lines?.over, { seed: seed?.word || low(seed?.n || ''), has: /s$/.test(seed?.word || '') ? 'have' : 'has', its: /s$/.test(seed?.word || '') ? 'their' : 'its', it: /s$/.test(seed?.word || '') ? 'them' : 'it' });
       if (flowered) { G.bag().push({ id: 'seed:' + seed.id, name: packetName(seed) + ' (saved)', desc: 'Seed you saved yourself, in a paper envelope.', kind: 'gift' }); setTimeout(() => say(GD.lines?.saved, { seed: seed.word || low(seed.n) }), 2200); } }); refreshBeds(); }
   const growLine = (st, seed) => { const L = GD.lines || {}, s = stageOf(st, seed);
@@ -134,7 +136,7 @@ export function makeHobbies(G, ui, root) {
     if (s < 4 && (st.g || 0) >= seed.days) return `${seed.n}: ${seed.kind === 'flower' ? (s === 3 ? 'in bud, and waiting for' : 'grown, and waiting for') : 'grown; it ripens in'} ${sList(seed.ripe)}.`;
     return `${seed.n}: ${L.grows?.[s] || ''}`; };
   function bedMenu(b) {
-    if (myGarden() !== b.g) { const st = BS(b), seed = SEED[st.s], home = b.g.homes.map(h => G.household?.(h)?.title).find(Boolean) || 'Somebody';
+    if (!mayTend(b.g)) { const st = BS(b), seed = SEED[st.s], home = b.g.homes.map(h => G.household?.(h)?.title).find(Boolean) || 'Somebody';
       return ui.look(cap(b.g.name), `${seed ? growLine(st, seed) : 'An empty bed.'} ${home}'s garden: you admire it and keep your hands to yourself.`, [{ t: 'Your garden book', f: () => U.book('garden') }]); }
     const st = BS(b), seed = SEED[st.s], acts = [], L = GD.lines || {}, wateredToday = beds.some(x => x.g === b.g && BS(x).s && BS(x).w === today());
     let text;
@@ -153,12 +155,13 @@ export function makeHobbies(G, ui, root) {
     ui.look(cap(b.g.name), text, acts);
   }
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-  const bedLabel = b => { const st = BS(b), seed = SEED[st.s]; if (myGarden() !== b.g) return seed ? `Look at the ${seed.word || low(seed.n)}` : 'Look at the garden'; if (!seed) return 'Plant something';
+  const bedLabel = b => { const st = BS(b), seed = SEED[st.s]; if (!mayTend(b.g)) return seed ? `Look at the ${seed.word || low(seed.n)}` : 'Look at the garden'; if (!seed) return 'Plant something';
     const s = stageOf(st, seed); if (st.over) return 'Clear the bed'; if (s === 4) return seed.cut ? `Cut the ${seed.word || low(seed.n)}` : `Pick the ${seed.word || low(seed.n)}`;
     if (!beds.some(x => x.g === b.g && BS(x).s && BS(x).w === today()) && !rainedToday() && !resting(st, seed)) return 'Water the garden'; return `Look at the ${seed.word || low(seed.n)}`; };
-  // the garden that belongs to where you live
+  // the garden that belongs to where you live; a garden that's nobody's (`open`: the cabin's) anyone may tend
+  const mayTend = g => g === myGarden() || !!g.open; // NATURE
   const myGarden = (p = G.me()) => { const h = p?.def.home?.scene; return (GD.gardens || []).find(g => g.homes.includes(h) || g.homes.some(x => G.scene(x)?.home?.building && G.scene(x).home.building === G.scene(h)?.home?.building)) || null; };
-  H.garden = { beds: () => beds, mine: myGarden, own, state: BS, seed: id => SEED[id], stage: stageOf, resting, line: growLine, packets, SEED };
+  H.garden = { beds: () => beds, mine: myGarden, mayTend, covered, cover: gid => { (S().covers ||= {})[gid] = 1; refreshBeds(); }, enrich: (gid, until) => { (S().rich ||= {})[gid] = until; }, own, state: BS, seed: id => SEED[id], stage: stageOf, resting, line: growLine, packets, SEED };
 
   // =====================================================================================================================
   // VASES, DISHES AND ROSETTES ON TABLES AT HOME
@@ -295,8 +298,8 @@ export function makeHobbies(G, ui, root) {
     // your basket: what you've grown and caught, for the larder's own shelf
     basketName: k => CK.basketNames?.[k] || null,
     basket: () => ME().basket, take(k) { const bk = ME().basket; if (!bk[k]) return false; bk[k]--; if (!bk[k]) delete bk[k]; return true; }, give(k) { const bk = ME().basket; bk[k] = Math.min(40, (bk[k] || 0) + 1); },
-    ownLine(items) { const L = CK.lines?.own || {}, ing = world.cooking?.ingredients || {}, garden = items.filter(i => i.own && ing[i.k]?.g !== 'catch'), fish = items.filter(i => i.own && ing[i.k]?.g === 'catch');
-      if (garden.length && fish.length) return L.both || ''; if (fish.length) return L.catch || ''; if (garden.length) return fill(L.garden || '', { what: (CK.basketNames?.[garden[0].k] || low(ing[garden[0].k]?.n || garden[0].k)).replace(/^(Your|a|an) /, '').toLowerCase() }); return ''; },
+    ownLine(items) { const L = CK.lines?.own || {}, ing = world.cooking?.ingredients || {}, wet = i => ['catch', 'sea'].includes(ing[i.k]?.g), garden = items.filter(i => i.own && !wet(i)), fish = items.filter(i => i.own && wet(i)); // NATURE: what came out of the sea and the bay counts as the water's
+      if (garden.length && fish.length) return L.both || ''; if (fish.length) return fish.some(i => ing[i.k]?.s === 'fish' || ing[i.k]?.s === 'fillet') ? L.catch || '' : L.water || L.catch || ''; if (garden.length) return fill(L.garden || '', { what: (CK.basketNames?.[garden[0].k] || low(ing[garden[0].k]?.n || garden[0].k)).replace(/^(Your|a|an) /, '').toLowerCase() }); return ''; },
     fairSoon: () => fair.near(),
   };
   // people who give you their recipes: a line in the talk menu, if you're friendly enough
@@ -307,7 +310,7 @@ export function makeHobbies(G, ui, root) {
         const R = G.social.rel(npc.id, me.id); if ((R.f || 0) < (T.min || 0)) return c0(npc, 'neutral', [fill(pick(T.no || ['Another time.']), { name: me.short })], [{ t: 'Fair enough', f: () => ui.close() }]);
         const id = T.recipes.find(x => !H.recipes.knows(x)); H.recipes.learn(id, npc.id); G.social.bump(npc.id, me.id, 3); G.emote?.(npc, 'heart', 2200);
         c0(npc, 'smile', [fill(pick(T.yes || ['Here you are.']), { name: me.short })], [{ t: 'Thank you', f: () => ui.close() }]); } }, ...choices.slice(i)]; } }
-    if (main && npc && !npc.playing) lines = fair.fameLine(npc, lines);
+    if (main && npc && !npc.playing && (!G.voice?.room || (c.open && !c.full))) { const l0 = lines; lines = fair.fameLine(npc, lines); if (lines !== l0 && G.voice?.room) G.voice.room(c); } // SPEECH: at a hello with room for it
     c.lines = lines; c.choices = choices; }, { priority: 10, name: 'hobbies:recipes' });
 
   // =====================================================================================================================

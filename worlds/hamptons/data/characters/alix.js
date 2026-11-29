@@ -90,9 +90,16 @@ export default {
   personality: ['night_owl', 'party_animal', 'flirt', 'outdoorsy', 'kind'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['champagne', 'flowers', 'records', 'ice_cream'],
   voice: {
-    greet: {
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
       warm: ['{name}! Come here, you smell like summer.', 'There you are. I was just about to miss you.', 'Oh good, it\'s you. Everyone else is so serious today.'],
+      neutral: ['Hi, {name}. Wait, don\'t tell me. I was supposed to be somewhere.', 'Oh, hey, {name}. I lost a shoe. Not important. Hi.'],
+      old: ['{name}. How many summers is this now? Don\'t count. I can\'t.', 'You haven\'t changed at all, {name}. I mean that as the nicest thing I know.', { t: 'Celeste Arden, in a headband, at noon. Some things are older than the ocean.', to: 'celeste' }],
+      dear: ['There you are. Everything\'s better now. Everything.', 'Hi, you. Come here. No, closer.'],
+      love: ['Hi, you. I was thinking about you, and then you just appeared. That never happens.', 'There you are. Don\'t go anywhere for a while.'],
+      rival: ['{name}. Hi. We\'re being nice today, right? Good.'],
       cool: ['Oh. Hi, {name}.', '{name}. You look... busy.', 'Hey. I was just leaving. I think.'],
+      phone: ['Hello? Oh, {name}! I was just about to ring you. Well. Eventually.', 'Hi. Sorry, I was in the bath. Talk to me.'],
+      again: ['You came back! Nobody comes back.', 'Still me. Hi again.'],
       first: ['Hi. I\'m Alix. Everyone already told you that, didn\'t they?', 'Have we met? I feel like we\'ve met. Hi.'],
     },
     chat: [

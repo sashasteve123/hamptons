@@ -8,7 +8,7 @@ export default {
   stay: [140, 210], // how long they stay with you once they've come (game minutes, a range)
   // where it makes sense to ask people to join you (your own home always does; someone else's, if the host doesn't mind)
   here: ['beach', 'le_bleu', 'wharf', 'marina', 'dune_club_pool', 'dune_club_bar', 'ondine', 'cafe_lila', 'village_green', 'ice_cream', 'dots_diner',
-    'saint', 'cinema', 'pharmacy', 'linden_club', 'grand_dune_lawn', 'villa_sole_party', 'dunes_hollow', 'springs', 'village_theatre', 'farm_stand'],
+    'saint', 'cinema', 'pharmacy', 'linden_club', 'grand_dune_lawn', 'villa_sole_party', 'dunes_hollow', 'springs', 'village_theatre', 'farm_stand', 'cabin', 'cabin_in'], // NATURE: the cabin
   // what a guest does there while they wait for you (or if you're nowhere near): by place, else 'sit'
   act: { saint: 'dance', villa_sole_party: 'dance', dune_club_bar: 'drink', le_bleu: 'lounge', beach: 'lounge', dune_club_pool: 'lounge', ondine: 'eat', dots_diner: 'eat', linden_club: 'eat', cafe_lila: 'eat' },
   // a venue with someone on the door: how your guest gets in (on your name), said in the arrival notice

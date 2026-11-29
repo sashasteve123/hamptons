@@ -55,7 +55,7 @@ export function makeLore(G) {
     if (c.where && !there && !s.asked[k + '#' + c.id]) { s.asked[k + '#' + c.id] = 1; return { lines: [say(c.where.hint, vars)], mood: 'smile' }; } // told best elsewhere: they say where, once
     s.heard[k] = i + 1; const dd = s.day[k]; s.day[k] = dd && dd[0] === today() ? [dd[0], dd[1] + 1] : [today(), 1];
     G.social.bump(npc.id, m.id, there ? (P.there ?? 3) : 1); if (there) G.emote?.(npc, 'heart', 2400);
-    const lines = [there ? say(c.where.there, vars) : say(c.lead || L.lead, vars), ...c.lines.map(l => fill(l, vars))].filter(Boolean);
+    const lines = [there ? say(c.where.there, vars) : (G.voice?.speak?.(npc, [].concat(c.lead || L.lead || []), vars) || say(c.lead || L.lead, vars)) /* SPEECH: a lead that fits where they are */, ...c.lines.map(l => fill(l, vars))].filter(Boolean);
     const choices = c.reply?.length ? c.reply.map(o => ({ t: fill(o.t, vars), f: () => answer(npc, o) })) : null;
     return { lines, mood: c.mood || 'smile', choices };
   }
@@ -70,7 +70,7 @@ export function makeLore(G) {
   function bgLine(npc) {
     const B = D.bg, m = me(); if (!B || !m || npc.def.core || D.people?.[npc.id] || (B.skip || []).includes(npc.id)) return null;
     const own = B.people?.[npc.id], pool = [...(own?.lines || []), ...(own?.only ? [] : B.roles?.[npc.def.role] || [])]; if (!pool.length) return null;
-    const told = (S().bg[key(npc.id, m.id)] ||= []), t = pool.find(x => !told.includes(strHash(x) % 1e7)); if (!t || !chance(P.bg ?? .65)) return null;
+    const told = (S().bg[key(npc.id, m.id)] ||= []), t = pool.find(x => !told.includes(strHash(x) % 1e7) && (!G.voice?.says || G.voice.says(npc, x, varsFor(npc, m)))); /* SPEECH: one that fits where they are */ if (!t || !chance(P.bg ?? .65)) return null;
     told.push(strHash(t) % 1e7); if (told.length > 12) told.shift(); return fill(t, varsFor(npc, m));
   }
 
@@ -115,7 +115,7 @@ export function makeLore(G) {
     const i = ch.findIndex(x => x.t === ASK);
     if (i >= 0 && hasLore(npc)) { const o = ch[i]; put(i, { ...o, f: () => run(npc, o.f, (() => { const d = next(npc); if (d) return tell(npc, d); const t = !D.people?.[npc.id] && bgLine(npc); return t ? { lines: [t] } : null; })()) }); }
     const j = ch.findIndex(x => x.t === CHAT);
-    if (j >= 0 && opinionsOf(npc)) { const o = ch[j]; put(j, { ...o, f: () => { const a = aside(npc); run(npc, o.f, a ? { append: [a] } : null); if (pend?.npc === npc) pend = null; } }); }
+    if (j >= 0 && opinionsOf(npc)) { const o = ch[j]; put(j, { ...o, f: () => { const a = aside(npc); run(npc, o.f, a ? (G.voice ? { lines: [a] } : { append: [a] }) : null); /* SPEECH: the chat turns to them, instead of a second subject after it */ if (pend?.npc === npc) pend = null; } }); }
     const g = ch.findIndex(x => x.t === (W.gossipMarker || 'Talk about someone…'));
     if (g >= 0 && opinionsOf(npc)) { out ||= ch.slice(); out.splice(g + 1, 0, { t: W.think || 'What do you think of…', f: () => thinkMenu(npc) }); }
     if (out) c.choices = out;

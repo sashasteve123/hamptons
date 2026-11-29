@@ -78,9 +78,15 @@ export default {
   personality: ['vain', 'party_animal', 'social_butterfly', 'ambitious', 'flirt'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['perfume', 'jewellery', 'champagne', 'ice_cream', 'polaroid'],
   voice: {
-    greet: {
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
       warm: ["{name}! Look at me. Look. Isn't this the best thing you've seen all day?", "Oh good, someone with eyes. Tell me the truth about my hair."],
+      neutral: ["Hi, {name}. Do I look tired? Don't answer. I don't.", "{name}. Hi. Quick, is my lip gloss even?"],
+      old: [{ t: "{name}. We've been up for the same jobs since we were fifteen. Hi.", to: ['alix', 'saskia'] }, "Oh, it's you. I knew you before you were anyone. Before I was, too.", "{name}. Same East End, same faces. Thank God mine improved."],
+      dear: ["{name}! Come here. I need you to tell me I'm pretty, and mean it."],
+      love: ["There you are. I wore this for you. Don't tell anyone I said that."],
+      rival: ["{name}. Oh. You look... rested. That's nice. For you.", "Hi. I'm being so gracious right now. Notice it."],
       cool: ["Oh. It's you.", "Hi. I'm mid-reflection."],
+      phone: ["Hi! Hi. I'm doing my nails, so talk fast.", "{name}? Oh good, I was bored. Talk to me."],
       first: ["Hi! Coco. You've seen my face. It's on the highway. The big one.", "New face. I love a new face. What do you do?"],
     },
     chat: [

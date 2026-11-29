@@ -275,7 +275,8 @@ export function makeKin(G) {
       const by = here.find(c => c.def.core && c !== k && kinOf(c.id, k.id) && rel(c.id, m.id).met && rel(c.id, m.id).f >= 0 && Math.hypot(c.x - m.x, c.y - m.y) < 10 * TS);
       if (!by) continue; if (!(G.calm?.free?.('glance') ?? true)) return; G.calm?.did?.('glance', 6000);
       const L = D.intro?.[by.id]?.[k.id] || D.intro?._ || ['{kin}, this is {name}.'];
-      G.say(by, fillV(pick([].concat(L)), { kin: k.short, name: m.short, kinName: k.name }));
+      const sx = m.def?.look?.sex, P = sx === 'f' ? { they: 'she', them: 'her', their: 'her', Theyre: 'She\'s', Theyve: 'She\'s' } : sx === 'm' ? { they: 'he', them: 'him', their: 'his', Theyre: 'He\'s', Theyve: 'He\'s' } : { they: 'they', them: 'them', their: 'their', Theyre: 'They\'re', Theyve: 'They\'ve' }; // you, in the right words
+      G.say(by, fillV(pick([].concat(L)), { kin: k.short, name: m.short, kinName: k.name, ...P }));
       meet(k.id, { delay: 2800 }); G.own?.note?.('met_family', { who: k.id, by: by.id }); return; }
   }
   // your own family doesn't ask after your family: a hello in their voice instead (the general greetings are for strangers)
@@ -294,7 +295,7 @@ export function makeKin(G) {
         else if (f >= (PACE.warm ?? 30)) { R.r = clamp(R.r + (PACE.warmBy ?? 1), 0, 100); if (!S().ap[c.id] || day() - S().ap[c.id].day >= 4) S().ap[c.id] = { k: 'warm', h, day: day() }; } } }
   }
   G.on('talkMenu', c => { try { const npc = c.npc, m = me(); if (!npc || npc.playing || !m || G.state.callWith === npc.id) return; const a = S().ap[npc.id]; if (!a || a.said || day() - a.day > 3) return;
-    const h = P(a.h); if (!h) return; a.said = 1; const own = D.approval?.[npc.id]?.[a.k], L = own || D.approval?.[a.k] || [];
+    const h = P(a.h); if (!h || (G.voice?.room && !G.voice.room(c))) return; a.said = 1; /* SPEECH: at a hello with room for it */ const own = D.approval?.[npc.id]?.[a.k], L = own || D.approval?.[a.k] || [];
     const t = pick([].concat(L)); if (t) c.lines = [...(c.lines || []), fillV(t, { kin: h.short, name: m.short, they: h.def.look?.sex === 'm' ? 'he' : 'she', them: h.def.look?.sex === 'm' ? 'him' : 'her' })]; } catch (e) { console.warn('kin', e); } }, { priority: 7, name: 'kin:approval' });
 
   // ---- letters and calls from home, to whoever you play ----

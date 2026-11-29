@@ -26,7 +26,9 @@ export function makeConverse(G) {
   const cap = s => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : s);
   const pron = p => { const s = p?.def?.look?.sex || p?.sex; return s === 'f' ? { they: 'she', them: 'her', their: 'her' } : s === 'm' ? { they: 'he', them: 'him', their: 'his' } : { they: p?.short || 'they', them: p?.short || 'them', their: (p?.short || 'their') + '\'s' }; };
   const fillV = (t, v) => String(t ?? '').replace(/\{(\w+)\}/g, (s, k) => { if (v[k] != null) return v[k]; const l = k.charAt(0).toLowerCase() + k.slice(1); return v[l] != null ? cap(String(v[l])) : s; });
-  const one = (x, v) => { const a = [].concat(x || []).filter(Boolean); return a.length ? fillV(pick(a), v) : ''; };
+  // SPEECH: with a speaker, the line that fits their moment and isn't the one they just said (G.voice.speak); else any
+  const one = (x, v, p) => { const a = [].concat(x || []).filter(Boolean); if (!a.length) return ''; if (p && G.voice?.speak) { const t = G.voice.speak(p, a.map(y => fillV(typeof y === 'string' ? y : y.t, v)), {}); if (t) return t; } return fillV(pick(a), v); };
+  const fit = (x, v, p) => { const a = [].concat(x || []).filter(Boolean).map(y => fillV(typeof y === 'string' ? y : y.t, v)); return !a.length ? '' : G.voice?.speak ? G.voice.speak(p, a, {}) || '' : pick(a); }; // SPEECH: only if it fits
   const sense = (t, p) => !t || !G.social?.sensible || G.social.sensible(t, p);
   // a line that names whoever you are, as if you weren't there ("Grant's shirts" said by Grant), isn't said
   const third = (t, v) => { const n = me()?.short; return !!n && new RegExp('\\b' + n + '\\b').test(fillV(t, v || {})) && !/\{name\}/.test(t); };
@@ -120,7 +122,7 @@ export function makeConverse(G) {
       if (d.notKin && kin(npc, m)) continue; if (d.away && atHome) continue; if (d.seasons && !d.seasons.includes(clock.season())) continue;
       let x = null, form = null; if (k === 'think') { x = subject(npc, m); if (!x) continue; }
       if (k === 'came') { x = companion(npc, m); form = x ? 'with' : 'alone'; }
-      const v = varsFor(npc, m, x), text = fillV(O?.q?.[k] || roleVoice(npc)?.q?.[k] || pick([].concat(d.q || [])), v);
+      const v = varsFor(npc, m, x), qs = O?.q?.[k] ? [O.q[k]] : [...[].concat(roleVoice(npc)?.q?.[k] || []), ...[].concat(d.q || [])], text = fit(qs, v, npc) || fillV(pick(qs) || '', v); // SPEECH: their words, or their role's and anyone's, whichever wasn't just asked
       if (!text || !sense(text, npc)) continue;
       opts.push({ id: k === 'think' ? 'think:' + x.id : k, topic: k, text, d, x, form, v, w: d.w ?? 1 }); }
     if (!opts.length) return null;
@@ -147,14 +149,14 @@ export function makeConverse(G) {
   function reaction(npc, m, tone, verdict, q) {
     const v = q?.v || varsFor(npc, m), O = own(npc), RV = roleVoice(npc);
     if (q?.topic === 'think' && q.x) { const fond = rel(npc.id, q.x.id).f, T = D.think || {}; const lean = { warm: 1, cool: -1 }[tone] || 0;
-      let t = fond >= 40 && lean < 0 ? one(T.defend, v) : fond <= -20 && lean > 0 ? one(T.doubt, v) : fond <= -20 && lean < 0 ? one(T.agree, v) : '';
+      let t = fond >= 40 && lean < 0 ? one(T.defend, v, npc) : fond <= -20 && lean > 0 ? one(T.doubt, v, npc) : fond <= -20 && lean < 0 ? one(T.agree, v, npc) : '';
       const op = verdict !== 'bad' && rel(npc.id, m.id).f >= (world.lore?.pace?.opinionF ?? 5) && world.lore?.people?.[npc.id]?.opinions?.[q.x.id];
       if (op && chance(.6)) t = (t ? t + ' ' : '') + fillV(op, { ...v, name: m.short });
       if (t) return t; }
-    const qr = q?.q?.react?.[tone]; if (qr && verdict !== 'bad' && !third(qr, v)) return one(qr, v);
-    if (verdict === 'ok' && chance(.5)) return one(D.react?.ok?.[tone], v) || one(O?.react?.[tone]?.[0], v);
+    const qr = q?.q?.react?.[tone]; if (qr && verdict !== 'bad' && !third(qr, v)) return one(qr, v, npc);
+    if (verdict === 'ok' && chance(.5)) return one(D.react?.ok?.[tone], v, npc) || one(O?.react?.[tone]?.[0], v, npc);
     const i = verdict === 'bad' ? 1 : 0, mine = [O?.react?.[tone]?.[i], RV?.react?.[tone]?.[i]].find(t => t && !third(t, v));
-    return (mine && fillV(mine, v)) || one(D.react?.[tone]?.[verdict === 'bad' ? 'bad' : 'good'], v) || '…';
+    return (mine && fillV(mine, v)) || one(D.react?.[tone]?.[verdict === 'bad' ? 'bad' : 'good'], v, npc) || '…';
   }
   const faceFor = verdict => (verdict === 'bad' ? 'neutral' : 'smile');
   function effect(npc, m, tone, verdict) {
@@ -171,7 +173,7 @@ export function makeConverse(G) {
   function ask(npc, q, beat = 1, pre = []) {
     const m = me(), as = answers(q); if (as.length < 2) return false;
     const choices = as.map(a => ({ t: a.t, tone: a.k, f: () => answer(npc, q, a, beat) }));
-    choices.push({ t: W.never || 'Never mind', f: () => toMenu(npc, G.social.moodOf(npc, m), [one(D.react?.never, varsFor(npc, m)) || '…']) });
+    choices.push({ t: W.never || 'Never mind', f: () => toMenu(npc, G.social.moodOf(npc, m), [one(D.react?.never, varsFor(npc, m), npc) || '…']) });
     G.ui.converse(npc, G.social.moodOf(npc, m), [...pre, q.text], choices); return true;
   }
   function answer(npc, q, a, beat) {
@@ -182,23 +184,23 @@ export function makeConverse(G) {
     const lines = [[1, a.t], reaction(npc, m, a.k, verdict, q)];
     const tn = verdict === 'bad' ? null : turn(npc, m, a.k, verdict, beat);
     if (tn) { lines.push(tn.line); return G.ui.converse(npc, tn.mood || faceFor(verdict, a.k), lines, tn.choices); }
-    if (verdict === 'good' && beat < (P.beats ?? 2) && chance(P.again ?? .4)) { const q2 = question(npc, m); if (q2 && q2.topic !== q.topic) { const pre = [lines[0], lines[1], one(D.then, varsFor(npc, m))].filter(Boolean); /* their reply, then (a bridge, if D.then has one) the next question */ return ask(npc, q2, beat + 1, pre) || toMenu(npc, faceFor(verdict, a.k), lines); } }
+    if (verdict === 'good' && beat < (P.beats ?? 2) && chance(P.again ?? .4)) { const q2 = question(npc, m); if (q2 && q2.topic !== q.topic) { const pre = [lines[0], lines[1], one(D.then, varsFor(npc, m), npc)].filter(Boolean); /* their reply, then (a bridge, if D.then has one) the next question */ return ask(npc, q2, beat + 1, pre) || toMenu(npc, faceFor(verdict, a.k), lines); } }
     toMenu(npc, faceFor(verdict, a.k), lines);
   }
   // where a good answer can lead: a flirt, a chapter of their story, their summer, your joke
   function turn(npc, m, tone, verdict, beat) {
-    const R = rel(npc.id, m.id), O = own(npc), v = varsFor(npc, m), Tn = D.turn || {}, back = () => toMenu(npc, 'smile', [one(Tn.later, v) || '…']);
+    const R = rel(npc.id, m.id), O = own(npc), v = varsFor(npc, m), Tn = D.turn || {}, back = () => toMenu(npc, 'smile', [one(Tn.later, v, npc) || '…']);
     const opts = [];
     if (verdict === 'good' && (tone === 'warm' || tone === 'tease') && adult(npc) && adult(m) && (R.dating || R.lovers || R.r >= (Tn.flirtR ?? 30)) && [null, undefined, m.id].includes(G.social.partnerOf?.(npc.id)))
-      opts.push(['flirt', Tn.flirtOdds ?? .6, () => { const line = (O?.flirt && fillV(pick([].concat(O.flirt)), v)) || G.social.line?.(npc, 'flirt.yes', v) || one(Tn.flirt, v);
-        return { line, mood: 'flirt', choices: [{ t: Tn.flirtBack || 'Flirt back…', f: () => (G.romance?.flirtMenu ? G.romance.flirtMenu(npc, back) : back()) }, { t: Tn.smile || 'Just smile', f: () => { G.social.bump(npc.id, m.id, 1, 1); G.emote?.(npc, 'heart', 1800); toMenu(npc, 'flirt', [one(Tn.smiled, v) || '…']); } }] }; }]);
+      opts.push(['flirt', Tn.flirtOdds ?? .6, () => { const line = (O?.flirt && fit(O.flirt, v, npc)) || G.social.line?.(npc, 'flirt.yes', v) || one(Tn.flirt, v, npc);
+        return { line, mood: 'flirt', choices: [{ t: Tn.flirtBack || 'Flirt back…', f: () => (G.romance?.flirtMenu ? G.romance.flirtMenu(npc, back) : back()) }, { t: Tn.smile || 'Just smile', f: () => { G.social.bump(npc.id, m.id, 1, 1); G.emote?.(npc, 'heart', 1800); toMenu(npc, 'flirt', [one(Tn.smiled, v, npc) || '…']); } }] }; }]);
     if ((tone === 'warm' || tone === 'honest') && G.lore?.due?.(npc))
-      opts.push(['lore', Tn.loreOdds ?? .7, () => ({ line: (O?.lore && fillV(O.lore, v)) || one(Tn.lore, v), choices: [{ t: Tn.goOn || 'Go on…', f: () => { if (!G.lore.tellNow(npc)) back(); } }, { t: Tn.another || 'Another time', f: back }] })]);
+      opts.push(['lore', Tn.loreOdds ?? .7, () => ({ line: (O?.lore && fit(O.lore, v, npc)) || one(Tn.lore, v, npc), choices: [{ t: Tn.goOn || 'Go on…', f: () => { if (!G.lore.tellNow(npc)) back(); } }, { t: Tn.another || 'Another time', f: back }] })]);
     if (G.arcs?.aboutReady?.(npc))
-      opts.push(['arc', Tn.arcOdds ?? .45, () => ({ line: (O?.arc && fillV(O.arc, v)) || one(Tn.arc, v), choices: [{ t: Tn.tellMe || 'Tell me', f: () => G.arcs.about(npc) }, { t: Tn.another || 'Another time', f: back }] })]);
+      opts.push(['arc', Tn.arcOdds ?? .45, () => ({ line: (O?.arc && fit(O.arc, v, npc)) || one(Tn.arc, v, npc), choices: [{ t: Tn.tellMe || 'Tell me', f: () => G.arcs.about(npc) }, { t: Tn.another || 'Another time', f: back }] })]);
     const A = G.friends?.arc?.(npc, m), j = A?.jokes?.length && G.friends.jokeOf?.(A.jokes.at(-1).id);
     if (j && (tone === 'tease' || tone === 'warm') && (G.friends.stage?.(npc, m) || 0) >= 2)
-      opts.push(['joke', Tn.jokeOdds ?? .5, () => ({ line: pick([].concat(j.line)), mood: 'smile', choices: [{ t: Tn.laugh || 'Laugh', f: () => { G.social.bump(npc.id, m.id, 2, 0); G.emote?.(npc, 'note', 2000); toMenu(npc, 'smile', [one(Tn.laughed, v) || '…']); } }] })]);
+      opts.push(['joke', Tn.jokeOdds ?? .5, () => ({ line: pick([].concat(j.line)), mood: 'smile', choices: [{ t: Tn.laugh || 'Laugh', f: () => { G.social.bump(npc.id, m.id, 2, 0); G.emote?.(npc, 'note', 2000); toMenu(npc, 'smile', [one(Tn.laughed, v, npc) || '…']); } }] })]);
     for (const [, p, f] of opts) if (chance(p)) return f();
     return null;
   }

@@ -133,7 +133,11 @@ function addRunPiece(sc, r, pts) {
 }
 // ==== /MAP ====
 function free(sc, x, y, w = 1, h = 1) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (j < 0 || i < 0 || j >= sc.h || i >= sc.w || sc.solid[j][i]) return false; return true; }
-// scatter: { t, on: ['grass'], area: [x,y,w,h], n, every, seed, params }
+// SENSE: is any made ground (a road, a sidewalk, a drive) within [side, up, down] tiles of (x, y)?
+const MADE = new Set(['road', 'path', 'gravel', 'cobble', 'flag', 'terrace', 'bridge', 'steps', 'boardwalk', 'dock']);
+function nearMade(sc, x, y, [side, up, down = side], of) { const set = of ? new Set(of) : MADE;
+  for (let j = y - up; j <= y + down; j++) for (let i = x - side; i <= x + side; i++) if (set.has(sc.ground[j]?.[i])) return true; return false; }
+// scatter: { t, on: ['grass'], area: [x,y,w,h], n, every, seed, params, clear: [side, up, down] (tiles kept free of made ground) }
 function scatter(sc, s) {
   const [ax, ay, aw, ah] = s.area || [0, 0, sc.w, sc.h], seed = s.seed || 7, n = s.n || 20;
   let placed = 0;
@@ -141,6 +145,7 @@ function scatter(sc, s) {
     const x = ax + Math.floor(hash(i, seed, 1) * aw), y = ay + Math.floor(hash(i, seed, 2) * ah);
     if (s.on && !s.on.includes(sc.ground[y]?.[x])) continue;
     if (!free(sc, x - (s.gap || 0), y - (s.gap || 0), 1 + (s.gap || 0) * 2, 1 + (s.gap || 0) * 2)) continue;
+    if (s.clear && nearMade(sc, x, y, s.clear, s.clearOf)) continue; // SENSE: trees stand back from the roads they line (the canopy is above the trunk: more room up)
     const p = { t: s.t, x, y, seed: i + seed, ...(typeof s.params === 'function' ? s.params(i, x, y) : s.params || {}) };
     if (s.walk) p.walk = true;
     addProp(sc, p); placed++;
