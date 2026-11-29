@@ -26,7 +26,7 @@ export default {
 const O = (n, d, p, fr, layers, o = {}) => ({ n, d, p, k: 'outfit', outfit: { name: n.replace(/^An? /, 'a ').toLowerCase(), desc: d, for: fr, season: o.season || 'all', layers }, stock: 2, ...o });
 const G = (n, d, p, icon, o = {}) => ({ n, d, p, k: 'gift', icon, stock: 4, ...o });
 export const stores = {
-  boutique: { keeper: { roles: ['shopkeeper'], name: 'the vendeuse' }, alone: 'The vendeuse is in the back with the new delivery. She\'ll hear the hangers.', hello: ['Bonjour. Take your time; the mirror is honest.', 'We had a delivery from Paris this morning.', 'That would suit you. Everything suits you.'],
+  boutique: { keeper: { ids: ['felix'], roles: ['shopkeeper'], name: 'the vendeuse' }, alone: 'The vendeuse is in the back with the new delivery. She\'ll hear the hangers.', hello: ['Bonjour. Take your time; the mirror is honest.', 'We had a delivery from Paris this morning.', 'That would suit you. Everything suits you.'],
     sections: [
       { at: 'boutique_rail_1', name: 'The day rail', items: [
         O('A linen shirtdress', 'Washed white linen, a belt, sleeves to push up.', 690, ['day', 'beach'], [{ k: 'dress', cut: 'shirtdress', len: 'knee', c: '#f4efe4' }, { k: 'shoes', type: 'sandals', c: '#b8875a' }], { season: 'summer', sex: 'f' }),
@@ -153,7 +153,7 @@ export const stores = {
         G('A sapphire pendant', 'A blue that looks like the bay at six.', 6800, 'sapphire', { romantic: true, stock: 1 }),
       ] },
     ] },
-  general_store: { scene: 'general_store', keeper: { roles: ['shopkeeper', 'local'] }, name: 'The General Store', open: [7, 20], hello: ['Morning. Papers just came.', 'Peaches are in from the Dunns.'],
+  general_store: { scene: 'general_store', keeper: { roles: ['shopkeeper', 'local', 'worker'] }, name: 'The General Store', open: [7, 20], hello: ['Morning. Papers just came.', 'Peaches are in from the Dunns.'],
     sections: [
       { at: 'The bakery table', name: 'The bakery table', items: [
         { n: 'A warm croissant', d: 'Paper bag, butter coming through it.', p: 4, k: 'treat', icon: 'croissant', food: 18, mood: 3, stock: 20 },

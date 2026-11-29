@@ -56,7 +56,7 @@ export default {
     },
   },
   dune_club_bar: {
-    kind: 'bar', tier: 3, room: 'The library bar', staff: ['dune_club_bar'], roles: ['bartender'], pass: [5, 16],
+    kind: 'bar', tier: 3, room: 'The library bar', staff: ['dune_club_bar'], roles: ['bartender', 'staff_hotel'], pass: [5, 16],
     menu: [
       { s: 'The bar', drinks: true, items: [
         W('A martini, very dry', 'The best on the East End. Stirred exactly fifty times.', 24, 'martini', 20, { mood: 5 }),
@@ -80,7 +80,7 @@ export default {
     },
   },
   linden_club: {
-    kind: 'restaurant', seatAll: true, tier: 3, room: 'The Linden Hill Club', staff: ['linden_club'], roles: ['waitress', 'staff_hotel'], pass: [20, 9], // the service door by the garden hall (lunch comes up from the kitchens below), not the members' bar
+    kind: 'restaurant', seatAll: true, tier: 3, room: 'The Linden Hill Club', staff: ['linden_club'], roles: ['waitress', 'staff_hotel', 'local', 'refugee'], pass: [20, 9], // the service door by the garden hall (lunch comes up from the kitchens below), not the members' bar
     host: 'the club steward', best: 'linden_table_1',
     menu: [
       { s: 'Luncheon', items: [
@@ -106,7 +106,7 @@ export default {
     },
   },
   dots_diner: {
-    kind: 'diner', seatAll: true, tier: 1, room: "Dot's Diner", staff: ['dots_diner'], roles: ['waitress'], pass: [5, 3],
+    kind: 'diner', seatAll: true, tier: 1, room: "Dot's Diner", staff: ['dots_diner'], roles: ['waitress', 'surfer'], pass: [5, 3],
     menu: [
       { s: 'All day', items: [
         D('Eggs any way, toast, home fries', 'And bacon, if you know what\'s good for you.', 8, 40, { style: 'omelette', herb: '#5aa04a' }),
@@ -136,7 +136,7 @@ export default {
     },
   },
   cafe_lila: {
-    kind: 'counter', seatAll: true, tier: 2, room: 'Café Lila', staff: ['cafe_lila'], roles: ['waitress', 'shopkeeper'], pass: [15, 3], counter: 'cafe_counter',
+    kind: 'counter', seatAll: true, tier: 2, room: 'Café Lila', staff: ['cafe_lila'], roles: ['waitress', 'shopkeeper', 'refugee'], pass: [15, 3], counter: 'cafe_counter',
     menu: [
       { s: 'From the counter', items: [
         D('A croissant', 'Warm, flaking all over your lap.', 5, 14, { style: 'roll', bread: '#d8a058', fill: '#e8c070' }),
@@ -159,7 +159,7 @@ export default {
     },
   },
   le_bleu: {
-    kind: 'counter', tier: 3, near: [50, 99, 9], staff: ['le_bleu', 'le_bleu_bar'], /* DUTIES: Saskia behind the bar some afternoons */ roles: ['waitress', 'bartender', 'staff_hotel'], brought: true,
+    kind: 'counter', tier: 3, near: [50, 99, 9], staff: ['le_bleu', 'le_bleu_bar'], /* DUTIES: Saskia behind the bar some afternoons */ roles: ['waitress', 'bartender', 'staff_hotel', 'refugee', 'surfer'], brought: true,
     menu: [
       { s: 'Le Bleu', items: [
         D('A lobster roll', 'Brioche, butter, a lemon wedge, sand.', 38, 40, { style: 'roll', fill: '#f08a6a', herb: '#5aa04a' }),
@@ -179,7 +179,7 @@ export default {
     },
   },
   ice_cream: {
-    kind: 'counter', tier: 1, near: [53, 2, 5], staff: ['ice_cream'], roles: ['shopkeeper'], standing: true,
+    kind: 'counter', tier: 1, near: [53, 2, 5], staff: ['ice_cream'], roles: ['shopkeeper', 'socialite'], standing: true,
     menu: [
       { s: 'Ice cream', items: [
         W('A cone of vanilla', 'Two scoops, melting before you\'ve paid.', 5, 'cone', 0, { food: 12, mood: 9, c: '#f6ecd0' }),
@@ -209,7 +209,7 @@ export default {
     },
   },
   saint: {
-    kind: 'bar', tier: 2, room: 'Saint', staff: ['saint'], roles: ['bartender', 'dj', 'waitress'], pass: [4, 10],
+    kind: 'bar', tier: 2, room: 'Saint', staff: ['saint'], roles: ['bartender', 'dj', 'waitress', 'worker'], pass: [4, 10],
     menu: [
       { s: 'The bar', drinks: true, items: [
         W('Something pink in a coupe', 'Nobody asks what\'s in it.', 20, 'coupe', 16, { mood: 5 }),

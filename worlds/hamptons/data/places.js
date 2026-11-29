@@ -44,6 +44,7 @@ export default [
   { id: 'law_office', name: 'Ellery & Pratt', scene: 'law_office', spots: ['clerk_desk'], open: [9, 18] }, // DUTIES: the clerk's desk (Mr Ellery's is his)
   { id: 'star_office', name: 'The East End Star', scene: 'star_office', spots: ['star_desk_3', 'star_desk_1', 'star_desk_2'], open: [8, 19] }, // DUTIES: Luke files the column at the columnist's desk
   { id: 'post_office', name: 'The post office window', scene: 'general_store', spots: [[5, 3, 'stand', 'up'], [6, 3, 'stand', 'up']], open: [8, 17] }, // DUTIES: at the back of the General Store
+  { id: 'general_store', name: 'The General Store', scene: 'general_store', spots: [[10, 6, 'work', 'down'], [7, 3, 'work', 'down'], [4, 5, 'stand'], [7, 5, 'stand']], open: [7, 20] }, // DUTIES: behind the register and by the post window (Gus in the mornings, Hector in the afternoons)
   { id: 'garage_studio', name: 'The garage studio', scene: 'garage_studio', spots: [[6, 3, 'stand', 'up'], [5, 3, 'stand', 'up'], 'garage_sofa'] }, // DUTIES: Max's father's garage, behind the Dune Club
   { id: 'hardware_store', name: 'Calloway Hardware', scene: 'hardware', spots: [[2, 3, 'work'], [7, 6, 'stand']], open: [8, 18] },
   { id: 'barn_studio', name: 'The Barn Studio', scene: 'barn_studio', spots: ['barre_1', 'barre_2', [4, 5, 'dance'], [7, 5, 'dance'], [10, 5, 'dance'], [12, 6, 'sit']] },
