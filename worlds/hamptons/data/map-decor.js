@@ -1,4 +1,5 @@
 import beach from './beach.js';
+import { cabinDecor, cabinScatter, cabinZones, cabinSpots, cabinLabels, cabinViewpoints } from './map-cabin.js'; // NATURE: the cabin at Cedar Pond
 // The East End, the second half of map.js: what stands about outdoors (props), what's scattered by rule (the woods'
 // trees, beach grass), hedges and fences along curves, the Saturday market, the viewpoints, named spots, labels and
 // areas.
@@ -185,27 +186,28 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
     if (b.cooler) Pp('cooler', b.x - 1, b.y, { c: ['#3d7fb6', '#c8283a', '#f4f0e6', '#2f6a5a'][b.towel % 4] }); if (b.umbrella && !b.lounger && !b.two) Pp('beach_chair', b.x + 1, b.y, { c: towels[(b.towel + 4) % 7] }); }
 
   // ---- scattered by rule ----
+  const TREE_CLEAR = [2, 4, 2]; // SENSE: no trunk at the kerb, no canopy over the lane: [side, up, down] tiles clear of roads and walks
   const scatter = [
     { t: 'dune_grass', on: ['dune'], area: [0, 89, W, 9], n: 400, seed: 3, walk: true },
     { t: 'dune_grass', on: ['sand'], area: [0, 95, W, 4], n: 30, seed: 9, walk: true },
     { t: 'roses', on: ['dune'], area: [0, 89, W, 3], n: 34, seed: 21, walk: true, params: i => ({ color: ['pink', 'white', 'pink', 'red'][i % 4], scale: .9 }) },
     { t: 'reeds', on: ['reedbed', 'marsh'], area: [94, 60, 16, 14], n: 26, seed: 2, walk: true },
     // the Northwest Woods: tall pitch pines and white pines, beeches, birches in drifts, old oaks, spruce, dogwood at the edges
-    { t: 'wood_tree', on: ['forest'], area: [94, 10, 82, 40], n: 150, seed: 5, gap: 1, params: i => ({ kind: 'tall_pine', scale: .85 + (i % 5) * .07 }) },
-    { t: 'wood_tree', on: ['forest'], area: [94, 10, 82, 40], n: 70, seed: 15, gap: 1, params: i => ({ kind: 'beech', scale: .8 + (i % 4) * .1 }) },
-    { t: 'wood_tree', on: ['forest'], area: [130, 10, 46, 30], n: 46, seed: 17, gap: 0, params: i => ({ kind: 'birch', scale: .85 + (i % 3) * .12 }) },
-    { t: 'wood_tree', on: ['forest'], area: [94, 10, 82, 40], n: 18, seed: 19, gap: 2, params: i => ({ kind: 'old_oak', scale: .8 + (i % 3) * .1 }) },
-    { t: 'wood_tree', on: ['forest'], area: [94, 10, 82, 40], n: 26, seed: 23, gap: 1, params: i => ({ kind: 'spruce', scale: .9 + (i % 3) * .1 }) },
-    { t: 'wood_tree', on: ['forest', 'grass'], area: [94, 10, 82, 42], n: 30, seed: 29, gap: 0, params: i => ({ kind: 'dogwood', scale: .85 + (i % 3) * .1 }) },
+    { t: 'wood_tree', on: ['forest'], area: [94, 10, 82, 40], n: 150, clear: TREE_CLEAR, seed: 5, gap: 1, params: i => ({ kind: 'tall_pine', scale: .85 + (i % 5) * .07 }) },
+    { t: 'wood_tree', on: ['forest'], area: [94, 10, 82, 40], n: 70, clear: TREE_CLEAR, seed: 15, gap: 1, params: i => ({ kind: 'beech', scale: .8 + (i % 4) * .1 }) },
+    { t: 'wood_tree', on: ['forest'], area: [130, 10, 46, 30], n: 46, clear: TREE_CLEAR, seed: 17, gap: 0, params: i => ({ kind: 'birch', scale: .85 + (i % 3) * .12 }) },
+    { t: 'wood_tree', on: ['forest'], area: [94, 10, 82, 40], n: 18, clear: TREE_CLEAR, seed: 19, gap: 2, params: i => ({ kind: 'old_oak', scale: .8 + (i % 3) * .1 }) },
+    { t: 'wood_tree', on: ['forest'], area: [94, 10, 82, 40], n: 26, clear: TREE_CLEAR, seed: 23, gap: 1, params: i => ({ kind: 'spruce', scale: .9 + (i % 3) * .1 }) },
+    { t: 'wood_tree', on: ['forest', 'grass'], area: [94, 10, 82, 42], n: 30, clear: TREE_CLEAR, seed: 29, gap: 0, params: i => ({ kind: 'dogwood', scale: .85 + (i % 3) * .1 }) },
     { t: 'boulder', on: ['forest'], area: [96, 12, 80, 38], n: 14, seed: 31, params: i => ({ scale: .6 + (i % 3) * .2 }) },
     { t: 'stump', on: ['forest'], area: [96, 12, 80, 38], n: 8, seed: 33 },
     { t: 'hydrangea', on: ['forest'], area: [96, 12, 80, 38], n: 10, seed: 27, params: i => ({ color: i % 3 ? 'blue' : 'white', scale: .8 }) },
     // trees along the lanes and in the gardens
-    { t: 'tree', on: ['grass', 'lawn'], area: [0, 38, 100, 18], n: 26, seed: 6, gap: 1, params: i => ({ kind: ['elm', 'maple', 'oak', 'elm'][i % 4], scale: .85 }) },
-    { t: 'tree', on: ['grass', 'lawn'], area: [0, 58, W, 16], n: 40, seed: 8, gap: 1, params: i => ({ kind: ['oak', 'elm', 'maple', 'black_pine'][i % 4], scale: .85 }) },
-    { t: 'tree', on: ['grass', 'lawn', 'meadow'], area: [100, 50, 76, 14], n: 18, seed: 12, gap: 1, params: i => ({ kind: ['oak', 'maple', 'elm'][i % 3], scale: .9 }) },
-    { t: 'tree', on: ['grass'], area: [0, 14, 22, 24], n: 8, seed: 14, gap: 1, params: i => ({ kind: ['black_pine', 'maple', 'elm'][i % 3], scale: .85 }) },
-    { t: 'tree', on: ['grass'], area: [68, 2, 26, 16], n: 6, seed: 16, gap: 1, params: () => ({ kind: 'black_pine', scale: .9 }) },
+    { t: 'tree', on: ['grass', 'lawn'], area: [0, 38, 100, 18], n: 26, clear: TREE_CLEAR, seed: 6, gap: 1, params: i => ({ kind: ['elm', 'maple', 'oak', 'elm'][i % 4], scale: .85 }) },
+    { t: 'tree', on: ['grass', 'lawn'], area: [0, 58, W, 16], n: 40, clear: TREE_CLEAR, seed: 8, gap: 1, params: i => ({ kind: ['oak', 'elm', 'maple', 'black_pine'][i % 4], scale: .85 }) },
+    { t: 'tree', on: ['grass', 'lawn', 'meadow'], area: [100, 50, 76, 14], n: 18, clear: TREE_CLEAR, seed: 12, gap: 1, params: i => ({ kind: ['oak', 'maple', 'elm'][i % 3], scale: .9 }) },
+    { t: 'tree', on: ['grass'], area: [0, 14, 22, 24], n: 8, clear: TREE_CLEAR, seed: 14, gap: 1, params: i => ({ kind: ['black_pine', 'maple', 'elm'][i % 3], scale: .85 }) },
+    { t: 'tree', on: ['grass'], area: [68, 2, 26, 16], n: 6, clear: TREE_CLEAR, seed: 16, gap: 1, params: () => ({ kind: 'black_pine', scale: .9 }) },
     { t: 'hydrangea', on: ['grass', 'lawn'], area: [0, 72, W, 15], n: 22, seed: 18, params: i => ({ color: ['blue', 'white', 'blue', 'pink'][i % 4] }) },
     { t: 'rock', on: ['sand'], area: [0, 9, 100, 6], n: 10, seed: 13 },
   ];
@@ -301,5 +303,8 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
     // the wide ones last: where you are is the first area that holds you
     Z('The Springs', 104, 15, 64, 27), Z('Northwest Woods', 94, 10, 82, 40), Z('Sag Harbor', 0, 0, 96, 46),
   ];
+  // ==== NATURE ==== the cabin at Cedar Pond and the woods round it (map-cabin.js); its zone before the wide ones
+  cabinDecor({ Pp }); scatter.push(...cabinScatter); zones.unshift(...cabinZones(Z)); Object.assign(spots, cabinSpots); labels.push(...cabinLabels); viewpoints.push(...cabinViewpoints);
+  // ==== /NATURE ====
   return { props, scatter, runs, markets, viewpoints, spots, labels, zones, beachCamps };
 }

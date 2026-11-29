@@ -36,6 +36,7 @@ import { makeRomance } from './sim/romance.js'; import { makeRomanceUI } from '.
 import { makeTown } from './sim/town.js'; // TOWN
 import { makeFeel } from './sim/feel.js'; import { makeFeelUI } from './ui/feel.js'; // FEEL
 import { makeHobbies } from './sim/hobbies.js'; // LOOPS
+import { makeNature } from './sim/nature.js'; // NATURE
 import { makeGlam } from './ui/glam.js'; // GLAM
 import { makeMapLife } from './sim/map.js'; import { makeMapArt } from './ui/map.js'; // MAP
 import { makeCalm } from './sim/calm.js'; // CALM
@@ -191,13 +192,13 @@ export async function startGame(world, mount) {
   G.ride = p => ((WEALTH[p.id] === 'rich' || ROLE_WEALTH[p.def.role] === 'rich') ? 'car' : 'bicycle');
   G.wardrobe = p => wardrobeOf(p);
   G.bag = () => (state.bags[state.cur] ||= []);
-  G.feed = (p, v) => { p.food = clamp((p.food ?? 75) + v, 0, 100); }; G.freshen = (p, v) => { p.fresh = clamp((p.fresh ?? 75) + v, 0, 100); };
+  G.feed = (p, v) => { p.food = clamp((p.food ?? 75) + v, 0, 100); if (p.playing) G.hooks?.emit?.('fed', p, v); }; // NATURE: 'fed' (living off the land counts what you eat) G.freshen = (p, v) => { p.fresh = clamp((p.fresh ?? 75) + v, 0, 100); };
   G.needs = p => ({ food: p.food ?? 75, fresh: p.fresh ?? 75, sleep: p.energy, joy: p.mood });
   G.takeFromBag = it => { const b = G.bag(), i = b.indexOf(it); if (i >= 0) b.splice(i, 1); };
   G.give = n => { G.me().money += n; };
   G.setDrunk = n => { const me = G.me(); me.drunk = n; me.peak = Math.max(me.peak, n); };
   // when time jumps, everyone is already wherever the hours took them (nobody is still in a taxi)
-  const settle = () => { G._bakeNext = true; /* SMOOTH: hours went by (behind a fade): everyone in view dressed afresh is drawn at once next frame */ for (const p of Object.values(people)) { if (p.playing) continue; life.decide(p, true); const g = p.goal; if (!g) continue; p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; } };
+  const settle = () => { G._bakeNext = true; G.venues?.afterSkip?.(); G.drama?.skipped?.(); bubble.length = 0; /* SENSE: what was being said before the skip isn't still being said after it; diners seated before the skip have gone; a scene that was gathering is over */ /* SMOOTH: hours went by (behind a fade): everyone in view dressed afresh is drawn at once next frame */ for (const p of Object.values(people)) { if (p.playing) continue; if (p.approach) p.approach = 0; /* SENSE: nobody is still on their way over after hours */ life.decide(p, true); const g = p.goal; if (!g) continue; p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; } };
   G.skip = m => { state.time += m; settle(); };
   G.jumpTo = h => { const t = clock.at(clock.day(), h % 24) + (h >= 24 ? 1440 : 0); state.time = t > state.time ? t : t + 1440; settle(); };
   G.setSeason = se => { state.seasonOverride = se || null; for (const sc of Object.values(scenes)) sc.chunks.clear(); };
@@ -433,7 +434,7 @@ export async function startGame(world, mount) {
   const hasMenu = (o, me) => o.use && !o.direct && !o.isPerson && !o.door && MENU_USES.has(o.use) && !(o.use === 'sit' && !['sofa', 'chaise', 'hammock', 'armchair'].includes(o.t)) && !(o.use === 'music' && o.t === 'dj_booth') && !(o.use === 'bath' && o.t !== 'tub') && !(['drink', 'eat', 'snack'].includes(o.use) && venueAt(me));
   const useLabel = (o, me) => { const l = useLabel0(o, me); return hasMenu(o, me) && !o.secret ? l + '…' : l; };
   const useLabel0 = (o, me) => {
-    if (o.isPerson) return `Talk to ${o.p.short}`;
+    if (o.isPerson) return o.p.def.core || social.rel(me.id, o.p.id).met ? `Talk to ${o.p.short}` : 'Say hello'; // SENSE: a stranger's name isn't on the prompt before you've met (as on the calm screen)
     const owner = o.owner && people[o.owner], mine = !owner || owner === me;
     if (o.door) return `Go into ${o.door.name}`;
     if (o.use && o.obj?.f?.acts && !o.secret) return o.name ? `Look at ${o.name.replace(/^An? /, 'the ').replace(/^(The|Her|His|Their|Its) /, w => w.toLowerCase())}` : 'Look';
@@ -451,8 +452,10 @@ export async function startGame(world, mount) {
   const venueAt = me => world.places.find(pl => pl.scene === me.scene && pl.offers && (!pl.open || inOpen(pl)));
   G.venueHere = () => { const me = G.me(); return me && venueAt(me); };
   G.danceHere = () => dance0() || hooks.claim('danceHere'); // HOOKS: other dance floors (SKILLS: a club at night)
-  const dance0 = () => { const me = G.me(), h = clock.hour(); if (!me) return false; const pp = G.places[G.partyPlace()], out = scenes[me.scene]?.outdoor, near = (x, y, r) => !out || dist(x, y, me.x, me.y) < r; /* outdoors is one big scene: the dancing has to be near you */
-    return (pp && pp.scene === me.scene && (h >= 19 || h < 4) && (!out || (pp.spots || []).some(t => Array.isArray(t) && near(centre(t[0]), centre(t[1]), 220)))) || G.peopleHere().some(p => p.pose === 'dance' && near(p.x, p.y, 110)); };
+  const dance0 = () => { const me = G.me(), h = clock.hour(); if (!me) return false; const pp = G.places[G.partyPlace()], sc = scenes[me.scene], out = sc?.outdoor, room = (x, y) => sc?.roomOf?.(Math.floor(x / TS), Math.floor((y - 4) / TS))?.name, mine = room(me.x, me.y);
+    const near = (x, y, r) => out ? dist(x, y, me.x, me.y) < r : room(x, y) === mine; /* outdoors is one big scene: the dancing has to be near you; SENSE: indoors, in the same room (not at Ondine because Suite 4B is dancing upstairs) */
+    const spot = t => Array.isArray(t) ? t : typeof t === 'string' ? sc?.spots?.[t] : null;
+    return (pp && pp.scene === me.scene && (h >= 19 || h < 4) && (pp.spots || []).some(t => { const s = spot(t); return s && near(centre(s[0]), centre(s[1]) + 4, 220); })) || G.peopleHere().some(p => p.pose === 'dance' && near(p.x, p.y, 110)); };
   const inOpen = pl => { const h = clock.hour(); return h >= pl.open[0] && h < pl.open[1] || (pl.open[1] > 24 && h < pl.open[1] - 24); };
   function interactables() {
     const me = G.me(), sc = scenes[me.scene], list = [];
@@ -741,7 +744,7 @@ export async function startGame(world, mount) {
         if (b) { const ex = social.exchange(a, b, false); if (ex.length) { const [w, t] = ex[0]; addBubble({ p: w ? b : a, text: t, t: performance.now(), next: ex.slice(1), pair: [a, b], small: true }); a.face = b.x > a.x ? 'right' : 'left'; b.face = a.x > b.x ? 'right' : 'left'; break; } }
         else if (a.def.voice?.chat?.length && chance(.3)) { addBubble({ p: a, text: social.line(a, 'chat', { name: me.short, me: a.short }) || pick(a.def.voice.chat), t: performance.now(), small: true }); break; } }
       while (bubble.length > 3 && bubble.some(b => b.small)) bubble.splice(bubble.findIndex(b => b.small), 1); } // CALM SCREEN: small talk makes way; what a scene or someone greeting you says is never pushed out
-    for (let i = bubble.length - 1; i >= 0; i--) { const b = bubble[i], dur = bubbleDur(b); if ((performance.now() - b.t) / 1000 > dur) { bubble.splice(i, 1); if (b.next?.length) { const [w, t] = b.next[0]; addBubble({ p: w ? b.pair[1] : b.pair[0], text: t, t: performance.now(), next: b.next.slice(1), pair: b.pair, small: b.small }); } } }
+    for (let i = bubble.length - 1; i >= 0; i--) { const b = bubble[i], dur = bubbleDur(b); if ((performance.now() - b.t) / 1000 > dur) { bubble.splice(i, 1); if (b.next?.length && (!b.pair || b.pair.every(q => q.scene && q.scene === G.here()) && Math.hypot(b.pair[0].x - b.pair[1].x, b.pair[0].y - b.pair[1].y) < 90)) { /* SENSE: the answer only if they're both still here, together */ const [w, t] = b.next[0]; addBubble({ p: w ? b.pair[1] : b.pair[0], text: t, t: performance.now(), next: b.next.slice(1), pair: b.pair, small: b.small }); } } }
     wx.tick(minutes); // WILD: the weather (engine/render/weather.js)
     if ((saveT += dt) > 20) { saveT = 0; save(); }
   }
@@ -764,7 +767,7 @@ export async function startGame(world, mount) {
   // ==== CALM SCREEN: bubbles that never overlap. A long line wraps wider rather than taller; a bubble that would sit on another
   // moves beside it, then above it (on screen, under the top bar); a known speaker's name is on their bubble ====
   const bubbleDur = b => b.dur ?? Math.min(5.5, 2 + b.text.length * .045);
-  const addBubble = b => { b = hooks.filter('bubble', b, bubble); if (b) bubble.push(b); }; // HOOKS: CALM SCREEN queues them in a crowd and shortens the longest
+  const addBubble = b => { if (b?.p?.pose === 'sleep' && !b.p.playing) return; /* SENSE: nobody talks in their sleep */ b = hooks.filter('bubble', b, bubble); if (b) bubble.push(b); }; // HOOKS: CALM SCREEN queues them in a crowd and shortens the longest
   function speech(ctx, t, x, y, a = 1, who, col) {
     ctx.save(); ctx.globalAlpha = a; const F = `italic 6px ${world.fonts.body}`; ctx.font = F;
     const wrap = W => { const L = []; let ln = ''; for (const w of t.split(' ')) { const tt = ln ? ln + ' ' + w : w; if (ctx.measureText(tt).width > W && ln) { L.push(ln); ln = w; } else ln = tt; } if (ln) L.push(ln); return L; };
@@ -808,7 +811,7 @@ export async function startGame(world, mount) {
       .sort((a, b) => (b.date ? 1 : 0) - (a.date ? 1 : 0) || (b.p.def.core ? 1 : 0) - (a.p.def.core ? 1 : 0) || a.d - b.d).slice(0, mode === 'always' || fresh ? 12 : 7);
     const taken = []; // labels already placed this frame: a label that would overlap one steps up above it
     for (const { p, d, met, date } of shown) {
-      const core = !!p.def.core, name = (date ? '♥ ' : '') + (core || met ? p.short : (world.roleNames?.[p.def.role] || 'someone'));
+      const core = !!p.def.core, name = (date ? '♥ ' : '') + (core || met ? p.short : (p.def.looks || world.roleNames?.[p.def.role] || 'someone')); /* SENSE: `looks`: what a stranger plainly is (a film star everyone knows) */
       if (bubble.some(b => b.p === p && now >= b.t)) continue; // CALM SCREEN: someone speaking: their bubble carries their name (a stranger's, just the words)
       // CALM SCREEN: smaller than before, and smaller and softer the further off they are (the one you're meeting stays clear)
       const s = (core ? 3.9 : 3.6) * (date || d < 90 ? 1 : clamp(1 - (d - 90) / 650, .82, 1)), u = s / 4.6;
@@ -914,7 +917,8 @@ export async function startGame(world, mount) {
   G.on('sound', s => host.soundState(s), { name: 'host:music' }); // your party's music
   // a club or a party room at night is a dance floor, whoever else is dancing (Saint every night, not only party nights)
   G.on('danceHere', () => { const me = G.me(), h = clock.hour(), sc = scenes[me?.scene]; if (!sc || !(h >= 20.5 || h < 4)) return false;
-    return world.places.some(pl => pl.party && pl.scene === me.scene && (!pl.open || inOpen(pl)) && (!sc.outdoor || pl.spots.some(s => Array.isArray(s) && s[2] === 'dance' && Math.hypot(s[0] - me.x / TS, s[1] - me.y / TS) < 8))); }, { name: 'skills:floors' });
+    const mine = sc.roomOf?.(Math.floor(me.x / TS), Math.floor((me.y - 4) / TS))?.name; // SENSE: indoors, the floor has to be in your room
+    return world.places.some(pl => pl.party && pl.scene === me.scene && (!pl.open || inOpen(pl)) && pl.spots.some(s => Array.isArray(s) && s[2] === 'dance' && (sc.outdoor ? Math.hypot(s[0] - me.x / TS, s[1] - me.y / TS) < 8 : sc.roomOf?.(s[0], s[1])?.name === mine))); }, { name: 'skills:floors' });
   // E with nothing in front of you: your party's menu while you're hosting it; on any dance floor, a dance
   // (a chandelier overhead or a picture on the wall doesn't count as something in front of you)
   const idle = o => !o || o.decor || o.obj?.overhead;
@@ -1066,6 +1070,11 @@ export async function startGame(world, mount) {
   if (world.hobbies) { G.hobbies = makeHobbies(G, ui, uiRoot);
     G.on('hint', text => (text && target && G.hobbies.label(target)) || text, { priority: 30, name: 'hobbies' }); }
   // ==== /LOOPS ====
+  // ==== NATURE ==== living off the land (sim/nature.js as G.nature, ui/nature.js, ui/play/nature.js, render/nature.js; data
+  // world.nature): foraging, the water, birds, the cabin's land, preserves, crafts, selling, a field book, the cabin at Cedar Pond.
+  if (world.nature && G.hobbies) { G.nature = makeNature(G, ui, uiRoot);
+    G.on('hint', text => (text && target && G.nature.label(target)) || text, { priority: 31, name: 'nature' }); }
+  // ==== /NATURE ====
 
   // ==== GLAM ==== the dressing room (closet, a mix-and-match atelier, saved looks), the vanity (make-up looks, hair worn up),
   // Mireille's salon (cuts, colours; tap a chair there), and dressing for where you're going (G.travelTo / G.journeyTo

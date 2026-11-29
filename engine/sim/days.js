@@ -432,6 +432,7 @@ export function makeDays(G) {
   // selling at the market: your own basket, flowers from your garden, and whatever other features offer (G.days.sellers)
   const sellers = [];
   function sellables(e) { const m = me(), out = [];
+    if (G.nature?.sell?.at && e.kind === 'market') out.push({ t: W.sellNature || 'Your stall: what you gathered, caught, put up and made…', f: () => G.nature.sell.at('market') }); // NATURE's own selling, at its prices
     for (const s of e.sell || []) { if (s.from === 'basket') { const B = G.hobbies?.me?.()?.basket || {}; const n = Object.values(B).reduce((x, y) => x + (y || 0), 0); if (n) out.push({ t: `${s.t} (${n})`, f: () => { for (const k of Object.keys(B)) delete B[k]; const got = n * (s.each || 5); m.money = (m.money || 0) + got; G.toast('Sold at the market', `${n} things from your basket · ${G.price(got)}`, { pri: 1 }); } }); }
       if (s.from === 'bag') { const items = G.bag().filter(it => it[s.match] || it.id === s.match); if (items.length) out.push({ t: `${s.t} (${items.length})`, f: () => { for (const it of items) G.takeFromBag?.(it) ?? G.bag().splice(G.bag().indexOf(it), 1); const got = items.length * (s.each || 8); m.money = (m.money || 0) + got; G.toast('Sold at the market', `${items.length} · ${G.price(got)}`, { pri: 1 }); } }); } }
     for (const s of sellers) { try { if (!s.can || s.can(m, e)) out.push({ t: s.t, f: () => s.sell(m, e) }); } catch (er) { console.warn('days seller', er); } }

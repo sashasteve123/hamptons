@@ -21,7 +21,7 @@ export default {
       for: ['work', 'swim', 'beach'], season: 'summer',
       layers: [{ k: 'swimsuit', cut: 'sport', c: '#b0242e' }, { k: 'bottom', type: 'shorts', c: '#f2ebe0' }, { k: 'shoes', type: 'flipflops', c: '#f2ebe0' }, { k: 'neck', type: 'cross', c: '#c8c6c0' }, { k: 'head', type: 'cap', c: '#f2ebe0' }] },
     { id: 'speedo_navy', name: 'a navy Speedo racing suit', desc: "Dawn-laps navy, thin straps, goggles pushed up. The suit she's worn since fourteen.",
-      for: ['swim', 'sport'], season: 'summer',
+      for: ['swim'], season: 'summer',
       layers: [{ k: 'swimsuit', cut: 'sport', c: '#27344f' }, { k: 'shoes', type: 'barefoot' }, { k: 'head', type: 'sunglasses_up', c: '#2a2220' }] },
     { id: 'borrowed_silk', name: 'one borrowed silk dress', desc: "Pale-blue silk, cut on the bias, hidden in a garment bag for parties and for nights she's herself. It isn't hers. It never was.",
       for: ['night', 'formal'], season: 'all',
@@ -42,7 +42,7 @@ export default {
       for: ['sleep'], season: 'all',
       layers: [{ k: 'top', type: 'tee', c: '#bcbab6', oversized: 1 }, { k: 'shoes', type: 'barefoot' }] },
     { id: 'zip_training_suit', name: 'a zip-front training suit', desc: 'Petrol blue, a zip at the throat, a club badge stitched on crooked. She swims her four miles and comes out the colour of a plum.',
-      for: ['swim', 'sport'], season: 'summer',
+      for: ['swim'], season: 'summer',
       layers: [{ k: 'swimsuit', cut: 'zip', c: '#1f6a8a' }, { k: 'head', type: 'sunglasses_up', c: '#2a2220' }, { k: 'shoes', type: 'flipflops', c: '#1f6a8a' }] },
     { id: 'grey_sweatshirt_run', name: 'a grey sweatshirt and running shorts', desc: 'Swim-team sweatshirt, sleeves pushed up, the shorts from high school. She runs the beach at dawn so she can say she did.',
       for: ['sport'], season: 'all',
@@ -78,9 +78,15 @@ export default {
   personality: ['sporty', 'early_riser', 'kind', 'romantic', 'outdoorsy'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['flowers', 'pastry', 'ice_cream', 'book', 'polaroid'],
   voice: {
-    greet: {
-      warm: ["Oh! Hi, {name}. I was hoping it'd be you.", "{name}! You're early. Or I'm late. I'm sorry either way."],
-      cool: ["Oh. Hi. Sorry, I have to go. I'm sorry.", "Hello, {name}. I'm on shift."],
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
+      warm: ["Oh! Hi, {name}. I was hoping it'd be you.", "{name}! You're early. Or I'm late. I'm sorry either way.", "{name}! Hi. Sorry. Hi. I'm just glad it's you."],
+      neutral: ["Hi, {name}. Um. How are you?", { t: "Oh, hi, {name}. Sorry, I'm all wet. I'm always wet.", at: ['beach', 'water'] }],
+      old: ["{name}. Hi. I've known you so long I don't have to be nervous. I still am, a bit.", { t: "Hey, {name}. Remember when we all used to race to the buoy? You always cheated.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }],
+      dear: ["{name}! I was hoping. I'm always hoping it's you."],
+      love: ["Hi. Oh. Hi. Sorry, my heart's doing a thing."],
+      rival: ["Oh. Hi, {name}. I'm trying to be nice. I'm sorry. I'm trying."],
+      cool: ["Oh. Hi. Sorry, I have to go. I'm sorry.", { t: "Hello, {name}. I'm on shift.", act: ['lifeguard', 'work', 'train'] }],
+      phone: ["Hello? Oh, {name}! Sorry, I'm dripping on the hall floor. Mom's going to kill me."],
       first: ["Hi. I'm Remy. I lifeguard. I'm usually less awkward.", "Sorry, are you lost? No, that sounds rude. Hello."],
     },
     chat: [

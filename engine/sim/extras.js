@@ -76,6 +76,7 @@ export function makeExtras(G, world) {
       for (const e of made) { const C = e.crowd; if ((C.scene || sceneOf(C)) !== sc.id) continue;
         if (C.seasons && !C.seasons.includes(se)) continue; if (sc.outdoor && C.wet !== true && (weather === 'rain' || weather === 'snow')) continue;
         if (C.party && party !== C.party) continue; // only on the night it's the party
+        { const b = G.people[e.def.id], m = G.me(); if (b && b.scene === sc.id && (!sc.outdoor || (m && Math.hypot(b.x - m.x, b.y - m.y) < 36 * TS))) continue; } // SENSE: never someone's double in the same room (or in view outdoors): the person whose looks a passer-by borrows is here
         // ==== MAP ==== lively streets: on their days only; the market's crowd only while it's on; little groups lingering
         // to talk, people at the café tables and on the benches, a busker playing for coins
         if (C.days && !C.days.includes(clock.weekday())) continue;

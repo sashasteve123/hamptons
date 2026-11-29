@@ -87,9 +87,12 @@ needs as data; nothing in here may name a Hamptons place or person.
 words ("friends", "a crush", "rivals", "a secret affair ♥") plus a public tie from the relations data ("best
 friends since six", "the Summer Set"). Never the designer's `note`.
 
-Talking to someone opens one box: their greeting, which shifts with closeness (talk again within the half hour and it is
-a short hello, `lines.greetAgain`), their mood that day (`lines.moods`, said once a day), what they've heard about you lately
-and the gift they still have, then the menu. The menu shows the three or four choices that fit this person and moment first,
+Talking to someone opens one box: their greeting, chosen for who you are to each other (a first-meeting hello only when you
+have never met; family, together, rivals, close, known for years, friendly, neutral, cool; talk again within the half hour and
+it is a short hello, `lines.greetAgain`), then at most one more beat if it flows from it (SPEECH, `sim/voice.js` `beat`: a memory,
+what they've heard about you lately, the gift they still have, your reputation, your clothes, what they want, their mood that
+day; never after a question, never what a first meeting can't know), then the menu. A feature that adds to a hello asks
+`G.voice.room(c)` first (the `talkMenu` hook's `c.open`), so nothing is piled on and nothing is tacked onto a reply. The menu shows the three or four choices that fit this person and moment first,
 then **More…** with the rest in groups (TALK below); everything here is still there:
 - **Chat**: their own line, or a back-and-forth from `lines.topics`, chosen by place, hour, weather and how
   you stand.
@@ -1073,6 +1076,18 @@ lines: game.js (`G.thingAt`, `G.actionsFor`, `G.goUse`, the bubbles and names), 
   after the other; counters have a queue that steps up as the one in front is served; nobody new comes in during the last
   three-quarters of an hour, and near closing the tables finish up one at a time; a seat kept for someone on their way to it
   isn't given to anyone else.
+- **Speech** (`sim/voice.js`, SPEECH; data `world.minds.speech`): what people say to you fits them as well as the moment.
+  `sctx(p)` is the speaker's moment (the hour, the kind of place they're in, sitting or standing, their act, the telephone,
+  alone with you or not, minutes since you last spoke, who you are to each other). `speak(p, list, vars)` picks from a pool:
+  a tagged line only where it fits, a line whose words need a moment (`cues`: "Sit." standing in the street, "paint on my
+  hands" when not painting, "look at you" on the telephone, "your mother" to their own child, "back again" when you haven't
+  just spoken, "new face" to someone they know) only in it, never a line naming you as if you weren't there or naming
+  themselves, and the freshest (not said to you in two days, by them in four hours, by anyone near in an hour), so pools rotate.
+  `social.line`, `say`, converse's reactions and questions, romance's voices, lore's leads and background lives all choose
+  through it. `hello(p)` and `beat(p)` make the opening (above); a rumour about you is told with "you" in it. Every line shown
+  is remembered (the last `talkMenu` hook, which also adds the hello's spare beat if nothing else took its place, drops the
+  same words twice in a row and lower-cases a place name dropped mid-sentence). Saved in `state.voice` (`spoke`, `by`, `any`, `met`).
+  Play-test `tools/tests/speech.mjs` (several players, many moments, the whole talk menu; a transcript with its slips flagged).
 <!-- ==== /MINDS ==== -->
 <!-- ==== LIVES ==== -->
 ## Their own lives, and moods you can read (`sim/outings.js` as `G.outings`, `sim/moods.js` as `G.moods`; data `world.outings`, `world.moods`)
@@ -1690,3 +1705,47 @@ A/B pictures and measurements (baked parts need a fresh scene, `G.setSeason(se)`
 - Pictures: `PORT=… node tools/tests/look.mjs [outDir] [tag] [names]` (rooms, the outdoors, close-ups at deviceScaleFactor 2,
   the cast walking and seated, portraits); works on an old build for the "before" set.
 <!-- ==== /LOOK ==== -->
+
+<!-- ==== NATURE ==== -->
+## Living off the land, and the cabin at Cedar Pond (`sim/nature.js` as `G.nature`, `ui/nature.js`, `ui/play/nature.js`, `render/nature.js`, `render/props-nature.js`, `render/furniture-nature.js`; data `world.nature`)
+
+All optional and gentle; nothing locked for long, skill (foraging, fishing, making) only makes things come out better.
+- **Foraging**: each kind in the data is laid on the map at start from ground types (an edge, near water, east of a line),
+  never on private land (lawns, terraces, within a few tiles of anyone's door but your own and the cabin's), spread out and
+  seeded; a small drawn cluster (cached sprite, `hidden` while out of season, before rain or until it regrows). Tap to pick:
+  into your basket (LOOPS' basket, the kitchen's "Your basket" shelf) or your satchel (materials). Mushrooms come after rain;
+  look-alikes grow among them, and without the skill you're not sure and leave them be. Wildflowers and feathers are each a
+  species for the field book. Boots and jeans help in the woods; heels don't. Margaret's roses are admired, not picked.
+- **The water**: places found from ground (a sand spike on the ocean beach, a crab basket on a dock, a rake in its bucket on
+  the bay flats, oysters near the point) and existing props (the jetty rocks, rowboats on ponds); each a little game in the
+  games frame (`G.gamesUI.open`), the quick way always there (Skip). Gear from the hardware store (`gear:` items become your
+  satchel), a shellfish permit from the Trustees' hut, waders in the cold months, the tide (`G.nature.water.tide()`, low and
+  high, the tide table). What comes home: the catch log with personal bests, your basket, fishing practised.
+- **Birds**: the habitat round you (ground → woods, shore, pond, meadow, garden) and the season and hour pick who's about;
+  "Watch for birds here…" (the venue chip outdoors, the field book) opens the field glasses. Tracks in the mud after rain;
+  the hollow oak has something in it once a season.
+- **The land at the cabin**: fruit trees and berry bushes (props whose fruit the sim sets: `p._fruit`, repainted), hives
+  (honey and beeswax), the woodpile (a game; firewood), compost (a week of double growth for a garden), the herb spiral, the
+  windowsill herb pot (a placeable piece), the cold frame (a garden grows on in winter: LOOPS' `covered`).
+- **Preserves** at any stove (the `menu` hook adds "Put up preserves…"): jars into the pantry (basket ingredients the kitchen
+  can use), out to the bag to give. **Crafts** at the craft bench (a piece of furniture: the cabin has one, the catalogue sells
+  one): known when you first hold everything one needs, or taught (the `talkMenu` hook: Isla, Walt, Grace, Lacey). A game per
+  making (three steps). What you make is a bag item: "Send it home" (into the house's storage for build mode, as a real
+  piece of furniture or wall decor), "Wear it" (a layer on what you have on, saved as a look: `G.glam.saveLook`), Give (people's
+  `likes` match its tags: a marked line in `social.giveGift`), sell.
+- **Selling**: the venue chip offers "Sell your basket…" at the farm stand and the market (a place, or any market prop out
+  nearby), "Show what you've made…" at the gallery; `G.nature.sell.at(kind)` for anyone else's stall.
+- **Living off the land**: `fed` (a marked emit in `G.feed`) and `cooked` (a marked emit in the cook's serve, with how much
+  came from your basket) count own meals and bought food; a day with an own meal and nothing bought is a day off the land; a
+  streak; the diary says so (and the tide).
+- **The cabin at Cedar Pond** (map-cabin.js, homes-cabin.js): nobody's; anyone may stay. Arriving says so; sleeping there
+  brings a morning line and a lift; a calm settles while you're there. The honour box (pay what's fair, a jar instead, the guest
+  book), friends to stay for the night or the weekend (a `decide` hook at 19 steers them: the garden, the dock, the fire in
+  the evening, a cabin bed at night), and rarely the cast on their own (Isla painting, Luke on the window seat, Remy's dawn
+  swim, Alix on her dark days). Mist lies on still ponds at dawn and in fog (a `draw` hook); no music there, only the woods.
+- Hooks: `tick`, `decide` 19, `talkMenu` 9, `menu`, `diary`, `draw`, `fed`, `cooked`, `hint` 31 (game.js), the venue claimers
+  (unshift) and chip. Marked edits elsewhere: game.js (making it, the hint, `fed`), cook.js (`cooked`), social.js (likes by
+  tag), ui.js (the Field book tab in Things), ui/hobbies.js (a link to it), sim/hobbies.js (seeds in several shops, open and
+  covered gardens, compost and storms, seed saved from veg), props.js and furniture.js (the nature pieces registered).
+- Saved as `state.nature` (see the header of sim/nature.js). Play-test: `node tools/tests/nature.mjs [port] [outDir]`.
+<!-- ==== /NATURE ==== -->

@@ -155,7 +155,7 @@ export function makeVenues(G) {
   function arriveFill() { for (const d of defs) { if (d.scene !== G.here() || d.type !== 'menu' || !openAt(d) || !(d.seatAll || d === here())) continue; if (G.work?.servingAt?.(d.id)) continue;
     adoptDiners(d); if (d.seatAll) keepRoom(d); const n = Object.values(live).filter(T => T.venue === d).length; bring(d, Math.max(0, busyFor(d) - n - 1), null, true); } }
   function bring(d, n = 1, filter, instant) { const sc = G.scene(d.scene); if (!sc || !openAt(d) || n <= 0) return 0; const ent = G.entranceTo(d.scene); if (!ent) return 0; let k = 0;
-    const cands = Object.values(G.people).filter(p => !p.core && !p.playing && !p.hold && !p.follow && p.scene !== G.here() && !staffOf(d).includes(p) && (p.def.age || 30) >= 16 && !/sleep|work|cook/.test(G.routineNow(p).act) && (!filter || filter(p)))
+    const cands = Object.values(G.people).filter(p => !p.core && !p.playing && !p.hold && !p.follow && p.scene !== G.here() && !staffOf(d).includes(p) && (p.def.age || 30) >= 16 && !/sleep|work|cook/.test(G.routineNow(p).act) && !['sleep', 'swim', 'beach'].includes(p.occasion) && !/sleep|nap|bath|swim/.test(p.goal?.act || '') && (!filter || filter(p))) // SENSE: not someone on their way to bed (in their night things) or to the sea
       .sort((a, b) => strHash(a.id + clock.time) - strHash(b.id + clock.time));
     let party = [];
     for (const p of cands) { if (k >= n) break; if (!party.length) party = pickSeats(d, Math.min(2, n - k)); const s = party.shift(); if (!s) break;
@@ -319,10 +319,13 @@ export function makeVenues(G) {
   const api = {
     defs, byId, here, inside, openAt, hoursOf, seatsOf, freeSeats, pickSeats, seatNear, sitDown, serve, clearTable, live: () => live, staffOf, hostOf, keeperOf, waiterOf, items, choose, isDrink,
     walk, wait, hold, release, seatPerson, unperch, bring, tick, use, label, claimers, drawers, picOf, tray, stockOf, buy, readBook, sectionAt, addOutfit, owned, syncWardrobe, hh, pay, passTile, endScene,
+    // SENSE: hours went by (a skip, a sleep, the cheats): whoever sat down well before it has finished and gone; their table is let go
+    afterSkip() { const t = clock.time; for (const [k, T] of Object.entries(live)) { if (T.who.playing || t - (T.since ?? t) < 45) continue; delete live[k]; walkers.delete(T.who); if (T.waiter) { T.waiter._vserving = null; walkers.delete(T.waiter); release(T.waiter); } release(T.who); } for (const d of defs) d._fillT = 0; },
     reserve(p, s, mins = 90) { reserved[s.key] = { id: p.id, until: clock.time + mins }; }, // LIVES: keep a seat (pickSeats) for someone on their way (sim/outings.js: one table for two)
     // other systems: a seat for someone hungry, at an open place (a goal to walk to), or null
-    seatFor(p, placeId) { const d = byId[placeId]; if (!d || d.type !== 'menu' || !openAt(d)) return null; const s = freeSeats(d).find(s => !s.standing) || null; if (!s) return null; reserved[s.key] = { id: p.id, until: clock.time + 90 };
-      return { scene: d.scene, x: s.ap[0], y: s.ap[1], pose: 'sit', face: s.face, place: placeId, act: d.kind === 'bar' ? 'drink' : 'eat' }; },
+    seatFor(p, placeId) { const d = byId[placeId]; if (!d || d.type !== 'menu' || !openAt(d)) return null; const goalAt = s => Object.values(G.people).some(o => o !== p && !o.playing && o.goal?.scene === d.scene && Math.abs(centre(o.goal.x) - s.px) < 9 && Math.abs(centre(o.goal.y) + 4 - s.py) < 9); // SENSE: nor a seat someone is already on their way to
+      const s = freeSeats(d).find(s => !s.standing && !goalAt(s)) || null; if (!s) return null; reserved[s.key] = { id: p.id, until: clock.time + 90 };
+      return { scene: d.scene, x: (s.px - 8) / TS, y: (s.py - 12) / TS, pose: s.pose || 'sit', face: s.face, place: placeId, act: d.kind === 'bar' ? 'drink' : 'eat' }; }, // SENSE: on the chair itself (walked to through its approach), not three diners sitting on the floor at one shared approach tile
     // someone at a table orders now; off stage they're simply fed and pay
     order(p, what) { const d = Object.values(byId).find(d => d.type === 'menu' && inside(d, p)) || null; if (!d) return null; const pick1 = what ? items(d).filter(it => it.n === what) : choose(d, p);
       if (p.scene === G.here()) { if (Object.values(live).some(T => T.who === p)) return pick1; const s = seatNear(d, p, 20); if (!s) return null; hold(p); seatPerson(p, s); const T = sitDown(p, d, s, { items: pick1 }); T.npc = true; T.minutes = 35; tasks.push(() => serve(T)); return pick1; }

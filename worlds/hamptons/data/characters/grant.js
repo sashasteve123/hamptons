@@ -77,9 +77,13 @@ export default {
   personality: ['workaholic', 'snob', 'ambitious', 'loner', 'hothead'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['champagne', 'book', 'records', 'cigarettes'],
   voice: {
-    greet: {
-      warm: ["Good evening, {name}. Do sit. I have a bottle open. I have a very good bottle open.", "Welcome. Make yourself comfortable. Everything in this house is replaceable."],
-      cool: ["Hello.", "Good morning, {name}. I'm on a call. A real one."],
+    greet: { // SPEECH: by who you are to him (see minds.js `speech`); first only on a real first meeting
+      warm: [{ t: "Good evening, {name}. Do sit. I have a bottle open. I have a very good bottle open.", at: 'own' }, { t: "Welcome. Make yourself comfortable. Everything in this house is replaceable.", at: 'own' }, "{name}. Good to see you. You're looking well. Of course you are."],
+      neutral: ["{name}. Hello. Busy day?", "Ah, {name}. I was hoping it would be someone pleasant."],
+      love: ["There you are. I was beginning to wonder where you'd got to.", { t: "There she is. Where have you been all day, sweetheart? Don't tell me. I can guess.", to: 'lola' }],
+      rival: ["{name}. I won't pretend. Neither should you."],
+      cool: ["Hello.", { t: "Good morning, {name}. I'm on a call. A real one.", at: 'own' }, "{name}. I have about a minute."],
+      phone: ["Halloway. Ah, {name}. I have a minute. Go."],
       first: ["Grant Halloway. I believe I own the house next to the dune you're standing on.", "How do you do? I don't think we've been introduced."],
     },
     chat: [
