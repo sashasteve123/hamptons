@@ -28,6 +28,7 @@ import romance from './data/romance.js'; // ROMANCE
 import glam from './data/glam.js'; // GLAM
 import feel from './data/feel.js'; // FEEL
 import hobbies from './data/hobbies.js'; // LOOPS
+import nature from './data/nature.js'; // NATURE: living off the land, and the cabin at Cedar Pond
 import lore from './data/lore.js'; // LORE: life stories, opinions of each other, memories, background lives (its objects are merged in data/homes.js)
 import minds from './data/minds.js'; // MINDS
 import outings from './data/outings.js'; import moods from './data/moods.js'; // LIVES: the cast's own plans with each other; moods you can read
@@ -81,6 +82,7 @@ export default {
   feel, // FEEL: the sea, a sailboat, a convertible with a radio, hurricane week (data/feel.js)
   lore, // LORE: what they tell you about their lives as you grow closer (data/lore.js, engine/sim/lore.js)
   hobbies, // LOOPS: the garden, shells and sea glass, fishing, the recipe box, the Summer Fair (data/hobbies.js)
+  nature, // NATURE: foraging, the water, birds, the cabin's land, preserves, crafts, selling, the field book, the cabin (data/nature.js)
   bloom, // BLOOM (data/bloom.js, engine/render/bloom.js)
   nights, friends, // NIGHTS: the set pieces as events with a build-up and their own play; friendship stages and what friends do (data/nights.js, data/friends.js)
   minds, // MINDS: an inner voice that fits the moment, people who remember the evening and notice you, crowds (data/minds.js)
