@@ -76,7 +76,7 @@ export default {
   skills, hosting, // SKILLS: skills that grow by doing, parties you throw (data/skills.js, data/hosting.js)
   // what someone you haven't met looks like they are, over their head ("a lifeguard")
   roleNames: { family_elder: 'a grande dame', family_parent: 'a summer resident', socialite: 'a socialite', investigator_parent: 'a worried parent', heir: 'an heir', shopkeeper: 'a shopkeeper', local: 'a local',
-    farmer: 'a farmer', waitress: 'a waitress', housekeeper: 'a housekeeper', photographer: 'a photographer', older_man: 'an old-timer', chef: 'a chef', staff_hotel: 'club staff', dj: 'a DJ', night_manager: 'the night manager',
+    farmer: 'a farmer', waitress: 'a waitress', housekeeper: 'a housekeeper', photographer: 'a photographer', older_man: 'a man about town', chef: 'a chef', staff_hotel: 'club staff', dj: 'a DJ', night_manager: 'the night manager',
     bartender: 'a bartender', surfer: 'a surfer', beachgoer: 'a beachgoer', artist: 'an artist', refugee: 'a newcomer', worker: 'a worker' },
   feel, // FEEL: the sea, a sailboat, a convertible with a radio, hurricane week (data/feel.js)
   lore, // LORE: what they tell you about their lives as you grow closer (data/lore.js, engine/sim/lore.js)

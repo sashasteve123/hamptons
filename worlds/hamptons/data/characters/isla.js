@@ -83,9 +83,15 @@ export default {
   personality: ['artistic', 'bookworm', 'romantic', 'early_riser', 'loner'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['sketchbook', 'records', 'flowers', 'pastry', 'cigarettes'],
   voice: {
-    greet: {
-      warm: ["{name}. Come, sit. I have paint on my hands, I'll only get some on you.", "Oh, good. I was just about to talk to myself in French.", "There you are. Look at this light. Look at it."],
-      cool: ["Hello, {name}.", "Oh. Hi. I was sewing ribbons. I'm very busy.", "{name}. Forgive me, my head is in another country."],
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}. Come, sit. I have paint on my hands, I'll only get some on you.", "Oh, good. I was just about to talk to myself in French.", "There you are. Look at this light. Look at it.", "{name}. Oh, I'm glad. I was having a very loud thought."],
+      neutral: ["Hello, {name}. Bonjour. I mean both.", "{name}. Hello. You look like you have a secret. I won't ask."],
+      old: ["{name}. Every summer you're here, and every summer you're a little different. I notice. I'm sorry, I notice everything.", "Hello, {name}. Do you remember when I was the girl with the sketchbook? I still am."],
+      dear: ["{name}! Come, I've been saving you something. A thought. It's small."],
+      love: ["{name}. Ah. My heart did a stupid thing. Ignore it."],
+      rival: ["Hello, {name}. How kind of you to say hello. How very kind."],
+      cool: ["Hello, {name}.", { t: "Oh. Hi. I was sewing ribbons. I'm very busy.", at: ['in', 'home'] }, "{name}. Forgive me, my head is in another country."],
+      phone: ["Allô? Oh, {name}. Sorry. Hello. I always forget which language the telephone is in."],
       first: ["Hello. I'm Isla. I'm the one with paint on her chin.", "You're new. Good. New people don't know what to ask me."],
     },
     chat: [

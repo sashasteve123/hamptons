@@ -82,9 +82,13 @@ export default {
   personality: ['outdoorsy', 'romantic', 'kind', 'lazy', 'artistic'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['polaroid', 'flowers', 'ice_cream', 'book', 'pastry'],
   voice: {
-    greet: {
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
       warm: ['{name}. You came. The wind said you might.', 'Oh, hello, you. Sit. Take your shoes off, everything is better.', '{name}! I was just thinking about nothing, and then you.'],
+      neutral: ['Hello, {name}. Isn\'t everything strange today? I like it.', { t: 'Oh, {name}. Hi. I was looking at a cloud. It was a good one.', at: 'out' }],
+      love: ['{name}. Oh. Hello. You make everything slow down. In a good way.'],
+      rival: ['Hm. {name}. Hello. We don\'t have to be anything. That\'s okay.'],
       cool: ['Hm. Hello, {name}. I was drifting.', 'Oh. It\'s you. I\'m somewhere else today, sorry.', 'Hi. I think I have somewhere to be. Maybe.'],
+      phone: ['Hallo? Oh, {name}. The telephone is so strange. Your voice is in my ear and you\'re not.'],
       first: ['Hello. I\'m Saskia. I\'m from the water, mostly. Holland.', 'You have a nice face. Sorry. I say that. I\'m Saskia.'],
     },
     chat: [

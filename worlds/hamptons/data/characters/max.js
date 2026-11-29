@@ -77,9 +77,16 @@ export default {
   personality: ['party_animal', 'night_owl', 'flirt', 'social_butterfly', 'musical'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['records', 'champagne', 'cigarettes', 'polaroid', 'ice_cream'],
   voice: {
-    greet: {
-      warm: ["{name}! Darling. Sit down, I've been awake for three days and you're the best thing in it.", "My favourite person. Don't tell the others. I tell all of them."],
+    greet: { // SPEECH: by who you are to him (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}! Darling. Sit down, I've been awake for three days and you're the best thing in it.", "My favourite person. Don't tell the others. I tell all of them.", "{name}! Things just got interesting. What time is it? Doesn't matter."],
+      neutral: ["{name}. Hello, gorgeous. Have you seen my lighter? Never mind. Hello.", "Oh, hey, {name}. You look like you need a song."],
+      old: ["{name}. You've seen me at my worst. Several times. Hi.", "{name}! We've been ruining summers together for years. Shall we?"],
+      dear: ["{name}. Darling. Thank God, a real person. Everyone else is a hologram."],
+      love: ["{name}. Come here. You make me want to sleep at night. It's terrible."],
+      rival: ["{name}. Darling. I've decided we're fine. It saves time."],
       cool: ["Oh. Hello. I'm somewhere else. Leave a message.", "{name}. You look... sober. Sorry."],
+      phone: ["Mm? Hello? {name}. What time is it? Never mind. Talk.", "Darling. You rang. Nobody rings. Go on."],
+      again: ["Back for more. I don't blame you."],
       first: ["Max. Delacroix. The club's mine, apparently. Don't let it ruin things.", "Hi, stranger. Do you know where I left my shoes?"],
     },
     chat: [

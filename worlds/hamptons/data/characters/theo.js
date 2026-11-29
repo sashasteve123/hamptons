@@ -80,9 +80,17 @@ export default {
   personality: ['lazy', 'outdoorsy', 'kind', 'party_animal', 'romantic'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['records', 'champagne', 'cigarettes', 'ice_cream', 'flowers'],
   voice: {
-    greet: {
+    greet: { // SPEECH: by who you are to him (see minds.js `speech`); first only on a real first meeting
       warm: ["Hey, {name}. Good to see you. Really good.", "There you are. I was just thinking about you. Or about sandwiches. Both."],
+      neutral: ["Hey, {name}. What's up? Nothing? Cool. Same.", "Oh, hey, {name}. I was going somewhere. It can wait. It always waits."],
+      old: ["Hey, {name}. How many summers is it now? I lose count. In a nice way.", { t: "{name}. Remember when we were kids and nothing mattered? I still do that. On purpose.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }],
+      kin: ["{name}. Hey. You didn't see me, okay? I'm on the boat. Spiritually.", "Hey. Sunday dinner, right? I'll be there. I'll try."],
+      dear: ["{name}. Hey. You're my favourite thing that's happened today. It's been a slow day, but still."],
+      love: ["Hey. Hi. You. Okay, I'm smiling like an idiot. That's fine."],
+      crush: ["Oh. Hey. Hi. You look... hi."],
+      rival: ["Oh. Hey. Are we... are we okay? We're okay. Cool."],
       cool: ["Oh. Hey. Didn't see you there.", "Hey. I should probably be somewhere. Where am I supposed to be?"],
+      phone: ["Yeah? Oh, hey, {name}. I was asleep. It's fine. I'm mostly asleep."],
       first: ["Hey, I'm Theo. Don't let the family name scare you, I've never read the trust.", "New? Cool. Have you tried the dock? It's nice. Come sit."],
     },
     chat: [

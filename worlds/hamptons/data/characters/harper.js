@@ -21,7 +21,7 @@ export default {
       for: ['sport', 'day'], season: 'summer', at: ['linden_tennis'],
       layers: [{ k: 'top', type: 'polo', c: '#f7f3ec' }, { k: 'bottom', type: 'tennis_skirt', c: '#f7f3ec' }, { k: 'head', type: 'headband', c: '#f7f3ec' }, { k: 'wrist', type: 'tennis_bracelet' }, { k: 'shoes', type: 'sneakers', c: '#f7f3ec' }] },
     { id: 'black_one_piece', name: 'a crisp black one-piece', desc: "A racing-cut black maillot for laps at dawn, goggles pushed up, towel folded in thirds.",
-      for: ['swim', 'beach', 'sport'], season: 'summer',
+      for: ['swim', 'beach'], season: 'summer',
       layers: [{ k: 'swimsuit', cut: 'sport', c: '#17151a' }, { k: 'shoes', type: 'flipflops', c: '#17151a' }, { k: 'hand', type: 'towel', c: '#f7f3ec' }] },
     { id: 'cashmere_cardigan', name: 'an oatmeal cashmere cardigan', desc: "Oatmeal cashmere with pearl buttons, over a silk shell, with pearl studs. Warm and unapproachable.",
       for: ['day', 'work'], season: 'all',
@@ -60,7 +60,7 @@ export default {
       for: ['day', 'beach'], season: 'summer',
       layers: [{ k: 'top', type: 'polo', c: '#f2b8c0' }, { k: 'bottom', type: 'skirt', len: 'knee', c: '#e8d8b8', pat: 'madras', patC: '#2f6aa8' }, { k: 'shoulders', type: 'sweater', c: '#1f2e52' }, { k: 'shoes', type: 'boat_shoes', c: '#8a5a38' }, { k: 'head', type: 'headband', c: '#e48aa0' }] },
     { id: 'striped_racerback', name: 'a striped racerback for laps', desc: 'Navy and white, cut for speed, goggles pushed up. Forty lengths before breakfast, counted out loud.',
-      for: ['swim', 'sport'], season: 'summer',
+      for: ['swim'], season: 'summer',
       layers: [{ k: 'swimsuit', cut: 'sport', c: '#1f2e52', pat: 'stripe', patC: '#f7f3ec' }, { k: 'shoes', type: 'flipflops', c: '#1f2e52' }, { k: 'head', type: 'sunglasses_up', c: '#2a2220' }] },
     { id: 'camel_sweater_dress', name: 'a camel sweater dress and pearls', desc: 'Ribbed cashmere to the knee, pearls, a narrow belt, a glass of something she won\'t finish. Dinner at the club, perfectly.',
       for: ['night', 'day'], season: 'winter',
@@ -82,9 +82,17 @@ export default {
   personality: ['ambitious', 'sporty', 'early_riser', 'jealous', 'gossip'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['book', 'coffee', 'jewellery', 'champagne'],
   voice: {
-    greet: {
-      warm: ["{name}. Sit. I have eleven minutes and a legal pad.", "Good. You're on time. I'll make a note."],
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}. Sit. I have eleven minutes and a legal pad.", "Good. You're on time. I'll make a note.", "{name}. Good. I was about to cross you off."],
+      neutral: ["{name}. Hello. I have a list, and you're not on it, which is refreshing.", "Oh, {name}. Hi. Talk fast, I'm behind."],
+      old: [{ t: "{name}. You've been on my lists since we were twelve. Don't ask which ones.", notTo: ['lola', 'saskia', 'grant', 'dev', 'anton'] }, "Hello, {name}. Some things on the East End never change. You're one of them. It's fine."],
+      kin: ["{name}. Did you read what I left on your bed? Of course you didn't.", "{name}. Grandmother asked about you. I covered. You owe me."],
+      dear: ["{name}. Thank God. A person I don't have to perform for."],
+      love: ["{name}. Hi. I had a whole sentence ready and now I don't."],
+      rival: ["{name}. Smile for the room. Good. Now we can both stop."],
       cool: ["Oh. {name}. How unscheduled.", "I'm busy. I'm always busy. It's my best quality."],
+      phone: ["Harper Vanderhalte. Oh, it's you. I have four minutes.", "Hello? {name}. Is this urgent or social? Both is fine."],
+      again: ["You're back. Did you forget something, or did I?"],
       first: ["Harper Vanderhalte. Yes, those ones. Don't make the face.", "You must be new. I'll learn everything about you by Friday."],
     },
     chat: [

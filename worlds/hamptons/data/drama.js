@@ -363,7 +363,7 @@ export default {
       inner: "Down south, to an aunt, for as long as it takes. Nobody says how long that is. That's the threat.",
       rumour: "the Calloways are sending Remy to an aunt down south",
       sets: 'remy_threatened', rel: [['remy', 'grace', -6, 0]] },
-    { id: 'remy_saskia_night', who: ['saskia', 'remy'], at: 'beach_swim', tile: [100, 104], hours: [23, 26.5], season: 'summer', after: 'remy_saskia',
+    { id: 'remy_saskia_night', who: ['saskia', 'remy'], at: 'beach_swim', tile: [100, 104], hours: [23, 26.5], season: 'summer', after: 'remy_saskia', wear: { remy: 'borrowed_silk' }, // SENSE: "That dress"
       beats: [
         ['saskia', "You came. I thought the window would be locked."],
         ['remy', "It's never locked. It just doesn't make a sound."],
@@ -500,7 +500,7 @@ export default {
       inner: "He wants her approval and her defeat in the same breath. She knows it, and she enjoys denying him both.",
       rumour: "Margaret Vanderhalte told Dev to write to the Linden Hill committee again, and meant it as an insult",
       rel: [['dev', 'margaret', -3, 0]] },
-    { id: 'max_delacroix_lobby', who: ['delacroix', 'max'], at: 'dune_club_lobby', tile: [17, 16], hours: [15.5, 19], season: 'summer',
+    { id: 'max_delacroix_lobby', who: ['delacroix', 'max'], at: 'dune_club_lobby', tile: [17, 16], hours: [15.5, 19], season: 'summer', wear: { max: 'vintage_fur_july' }, // SENSE: "take off that coat"
       beats: [
         ['delacroix', "The meetings are paid until the end of August. After that, you are on your own."],
         ['max', "You're cutting me off in your own lobby. Classy, Papa. Very on brand."],
@@ -968,7 +968,7 @@ export default {
       quarrel: ["Rivals at {place}. Every smile in the room adjusts by a degree.", "Two people who will each tell this story differently by midnight.", "Nobody throws anything. Yet."],
       flirt: ["It's only a conversation, the way a match is only a piece of wood.", "Not acted on. Not yet. The whole of {place} can feel the not yet.", "You look away. It feels like the polite thing to do. It isn't what you want to do."],
       tender: ["Some people are in love loudly. These two are in love quietly, which is worse to watch.", "For a moment the East End is only big enough for two.", "You feel, absurdly, like you should apologise for being there."],
-      gossip: ["{c} isn't here to defend themselves. That has never once stopped anyone on the East End.", "Gossip travels between people. You've just watched it pack a bag.", "By tomorrow, {c} will have heard a version of this. Not this version."],
+      gossip: ["{c} isn't here to answer for any of it. That has never once stopped anyone on the East End.", "Gossip travels between people. You've just watched it pack a bag.", "By tomorrow, {c} will have heard a version of this. Not this version."],
       makeup: ["Former rivals, come round. It looks a lot like the start of something.", "Forgiveness, East End style: a drink, a joke, and never mentioning it again.", "They're laughing. Neither of them remembers how it started. Both of them remember how it felt."],
     },
   },

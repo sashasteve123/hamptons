@@ -118,7 +118,7 @@ export function makeNeeds(G) {
     const s = S(), from = s.t ?? clock.time, gap = clock.time - from; if (gap < 30) return; s.t = clock.time;
     const steps = Math.min(96, Math.floor(gap / 30)), save = G.state.time;
     for (let i = steps; i > 0; i--) { G.state.time = save - i * 30; const h = clock.hour();
-      for (const p of people()) { if (p.playing) continue; const r = (G.routineNow ? G.routineNow(p) : routineNow(p, clock)); apply(p, .5, r.act === 'party' ? 'dance' : r.act, true, r.act === 'sleep' ? 'sleep' : ['sit', 'eat', 'read', 'lounge'].includes(r.act) ? 'sit' : 'stand', r.place === 'home' ? 0 : 2, h); } }
+      for (const p of people()) { if (p.playing) continue; const r = (G.routineNow ? G.routineNow(p) : routineNow(p, clock)); apply(p, .5, r.act === 'party' ? 'dance' : r.act === 'dress' ? 'wash' : r.act, true, /* SENSE: getting dressed is when they wash: after a skip the whole town doesn't run a bath at once */ r.act === 'sleep' ? 'sleep' : ['sit', 'eat', 'read', 'lounge'].includes(r.act) ? 'sit' : 'stand', r.place === 'home' ? 0 : 2, h); } }
     G.state.time = save; for (const p of people()) if (!p.playing) p.mind = null;
     if (clock.dayIndex() !== s.day) { s.day = clock.dayIndex(); payday(); }
     store();
@@ -312,7 +312,8 @@ export function makeNeeds(G) {
     else if (w.kind === 'need') k = w.need + (w.place === 'home' ? (act === 'bath' ? '_bath' : act === 'phone' ? '_phone' : act === 'nap' ? '_nap' : '_home') : w.place === 'visit' ? '_visit' : '');
     else if (w.kind === 'pastime') k = 'use_' + act; else k = 'use_' + act;
     const L = N[k] || (k.startsWith('use_') ? null : N[k.split('_')[0]]) || N[w.kind] || N.habit; if (!L) return null;
-    const line = Array.isArray(L) ? L[strHash(p.id + k) % L.length] : L; return line.replace(/\{(\w+)\}/g, (s, v) => vars[v] ?? s);
+    const line = Array.isArray(L) ? L[strHash(p.id + k) % L.length] : L; vars.place = String(vars.place || '').replace(/^The /, 'the ');
+    return line.replace(/\{(\w+)\}/g, (s, v) => vars[v] ?? s).replace(/(^|[.!?]\s+)the /g, (s, a) => a + 'The '); // SENSE: "Starving, and the Linden Hill Club is open" (a place's name mid-sentence), "The" again where a sentence starts with it
   }
   // in their own words, now and then, when you talk to them
   function say(p, vars) {

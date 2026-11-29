@@ -87,9 +87,13 @@ export default {
   personality: ['night_owl', 'flirt', 'vain', 'musical', 'lazy'], // how they live (sim/needs.js, sim/lives.js), from the bible
   likes: ['records', 'jewellery', 'perfume', 'cigarettes', 'ice_cream', 'flowers'],
   voice: {
-    greet: {
-      warm: ["{name}, honey. Sit. Pour me something and tell me a story.", "There you are. I was starting to talk to the furniture."],
+    greet: { // SPEECH: by who you are to her (see minds.js `speech`); first only on a real first meeting
+      warm: ["{name}, honey. Sit. Pour me something and tell me a story.", { t: "There you are. I was starting to talk to the furniture.", at: 'in' }, "{name}, honey. Oh, good. A friendly face."],
+      neutral: ["Hi, {name}. Isn't it a day. Isn't it just.", "Oh, hi, honey. Don't mind me. I'm just floating."],
+      love: ["There you are, baby. I missed you all day. I did. Ask the pool.", "Hi, you. Come here and tell me I'm the only one."],
+      rival: ["{name}. Hi. Aren't you sweet. Aren't you just."],
       cool: ["Oh. Hi. Isn't it a lovely day. Isn't it.", "{name}. Smile, you look like a lawsuit."],
+      phone: ["Hello? Oh, {name}. Thank God. I thought it was his office.", "Hi, honey. I'm lying on the floor. It's cooler. Talk to me."],
       first: ["Lola. Vale. Dolores, to my mother, but she's not here. Isn't that nice.", "You're new! I love new. New's the only honest thing in a room."],
     },
     chat: [
