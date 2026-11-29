@@ -51,6 +51,7 @@ import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim
 import { makeGames } from './sim/games.js'; import { makeGamesUI } from './ui/games.js'; // GAMES
 import { makeConverse } from './sim/converse.js'; // TALK
 import { makeTidy } from './sim/tidy.js'; // TIDY
+import { makeDays } from './sim/days.js'; // DAYS
 import { makeKin } from './sim/kin.js'; import { makeOwn } from './sim/own.js'; import { makeUndercurrent } from './sim/undercurrent.js'; // DEEP
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
@@ -1137,6 +1138,12 @@ export async function startGame(world, mount) {
   // ui/invite.js as G.inviteUI; data world.invite). Joins through hooks: decide, tick, beforeTravel, now, diary; the venue chip.
   if (world.invite) { G.invite = makeInvite(G); G.inviteUI = makeInviteUI(G, ui, uiRoot); }
   // ==== /INVITE ====
+  // ==== DAYS ==== days as full as the nights (sim/days.js as G.days, ui/days.js, ui/play/days.js, render/days.js; data world.days):
+  // things to do outdoors and to be pampered by, with whoever you ask; day trips beyond the map; a daytime calendar; and
+  // everyone else out surfing, riding, golfing and lunching too. Joins through hooks (decide, tick, draw, act, hint, move,
+  // blocking, back, now, diary, journal, talkMenu) and the venue chip.
+  if (world.days) G.days = makeDays(G);
+  // ==== /DAYS ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);

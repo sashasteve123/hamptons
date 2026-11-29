@@ -5,6 +5,7 @@ import { hash, shade, mix, rgba, clamp } from '../core/util.js';
 import { rrect, ell, fillEll, shadow, radial, vgradFill, hgradFill, speckle, LOOK } from './paint.js';
 import { OUTDOOR_PROPS } from './props-outdoor.js';
 import { CAR_SCALE } from './vehicles.js'; // DRIVE: one scale for every car in the world
+import { DAY_PROPS } from './days.js'; // DAYS: a kayak rack, paddleboards, the first tee, a putting green, a mounting block
 import { NATURE_PROPS } from './props-nature.js'; // NATURE
 
 const LEAF = {
@@ -408,5 +409,6 @@ export const PROPS = {
   lilies: { draw: drawLilies, foot: null, flat: true, water: true, box: () => [28, 16] },
 };
 Object.assign(PROPS, OUTDOOR_PROPS); // beach life, gardens, the town and harbour (props-outdoor.js)
+Object.assign(PROPS, DAY_PROPS); // DAYS (render/days.js)
 Object.assign(PROPS, NATURE_PROPS); // NATURE: fruit trees, berry bushes, hives, a greenhouse, a woodpile, a porch's rockers (props-nature.js)
 
