@@ -90,9 +90,9 @@ await goDay(2, 6); await diary('remy', 'Remy'); await openDiary('diary-remy');
 console.log('\n== 2b. Luke: the farm, the bank, the shop ==');
 await ev(() => { const G = __game; G.switchTo('luke'); }); await wait(1500); console.log('  ' + await goDay(2, 9.5)); await goHome(); await wait(800);
 await ev(() => { const G = __game, s = (G.state.kin.post.luke ||= { i: 0, day: -9 }); s.i = 0; G.kin.debug.letter('luke'); }); await wait(500);
-const lb = await ev(() => { const n = __game.notes.box()[0]; return n ? n.from + ': ' + n.text.slice(0, 90) : ''; }); console.log('  letter:', lb); check(/bank/.test(lb), 'Mom writes about the bank');
+const lb = await ev(() => { const n = __game.notes.box().find(n => n.kin) || __game.notes.box()[0]; return n ? n.from + ': ' + n.text.slice(0, 90) : ''; }); /* the letter from home, even if other post came in the same moment */ console.log('  letter:', lb); check(/bank/.test(lb), 'Mom writes about the bank');
 const lm0 = await ev(() => __game.me().money);
-await ev(() => __game.ui.openJournal('received')); await wait(600); await p.click('.notes .msg'); await wait(600);
+await ev(() => __game.ui.openJournal('received')); await wait(600); await p.locator('.notes .msg', { hasText: /bank|Mom/ }).first().click().catch(() => p.click('.notes .msg')); await wait(600); // the letter from home, even if other post came in the same moment
 for (const x of await p.$$('.acts button')) if (/\$40/.test(await x.textContent())) { await x.click(); break; }
 await wait(500); const lm1 = await ev(() => __game.me().money); check(lm1 === lm0 - 40, `forty dollars home (${lm0} -> ${lm1})`); await closeAll();
 await goDay(2, 11.85); await toTable('dunn'); await wait(500);
