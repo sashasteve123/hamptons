@@ -256,7 +256,7 @@ export function makeDrive(G, D, F) {
     // speed
     let target; if (throttle > 0) target = limit; else if (throttle < 0) target = Cr.v > 3 ? 0 : -Math.min(SP.reverse, dir < 0 ? limit : SP.reverse); else target = 0;
     if (Cr.out) target = 0; const dv = target - Cr.v, acc = dv > 0 ? (Cr.v < 0 ? 140 : 46 + 20 * (1 - clamp(Cr.v / SP.road, 0, 1))) : (throttle < 0 || free < 60 || Cr.out ? 150 : throttle > 0 ? 90 : 38);
-    Cr.v += clamp(dv, -acc * dt, acc * dt); Cr.dbg = { limit: Math.round(limit), free: Math.round(Math.min(free, 9999)), thr: throttle, room: Math.round(room(Cr.x, Cr.y)), wait: Cr.waitFor ? (Cr.waitFor.id || 'x') : null, blk: free < 1e8 ? Cr.blk : null }; Cr.brake = dv < -2 && (throttle <= 0 || free < 60 || target < Cr.v - 6) || (throttle < 0 && Cr.v > 0) || (Math.abs(Cr.v) < 1 && !throttle);
+    Cr.v += clamp(dv, -acc * dt, acc * dt); Cr.stall = Math.abs(Cr.v) < 2 && throttle ? (Cr.stall || 0) + dt : Math.max(0, (Cr.stall || 0) - dt * .4); Cr.dbg = { limit: Math.round(limit), free: Math.round(Math.min(free, 9999)), thr: throttle, room: Math.round(room(Cr.x, Cr.y)), wait: Cr.waitFor ? (Cr.waitFor.id || 'x') : null, blk: free < 1e8 ? Cr.blk : null }; Cr.brake = dv < -2 && (throttle <= 0 || free < 60 || target < Cr.v - 6) || (throttle < 0 && Cr.v > 0) || (Math.abs(Cr.v) < 1 && !throttle);
     // move, sliding along the edge rather than stopping at it
     move(Cr, dt);
     wedgeWatch(Cr, dt, throttle, desired);
@@ -300,6 +300,7 @@ export function makeDrive(G, D, F) {
     Cr.dodgeT = dodge; Cr.dodge = (Cr.dodge || 0) + clamp(dodge - (Cr.dodge || 0), -18 * dt, 18 * dt);
     for (const [al, lt, p] of peds) { const clearOf = Math.abs(lt - Cr.dodge) > CAR_WID / 2 + 4; if (clearOf) { free = Math.min(free, Math.max(al - half - 5, 0) + 30); continue; } free = Math.min(free, al - half - 5); Cr.waitFor = p; } // steering round: slow, not stopped
     for (const o of WX.vehicles?.() || []) { const [al, lt] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; if (al < 0 || al > 160) continue;
+      if (opp && Cr.stall > 3 && Math.abs(lt) > 10) { free = Math.min(free, 30); continue; } // face to face a while with a little room between: squeeze by, slowly (never a stand-off)
       { const pr = 8 + Math.abs(Cr.v) * .5; if (!o.yieldMe && boxHit(Cr.x + fx * pr / 2, Cr.y + fy * pr / 2, Math.atan2(fy, fx), CAR_LEN + pr, CAR_WID + 2, o.x, o.y, o.h, o.len || 20, o.wid || 8)) { const g = Math.max(0, al - (CAR_LEN + (o.len || 20)) / 2 - 4); if (g < free) { free = g; Cr.blk = { al: Math.round(al), lt: Math.round(lt), cross: true }; Cr.waitFor = o; } continue; } } // anything the road just ahead would run into (a car turning across)
       if (o.yieldMe) { const pr = 8 + Math.abs(Cr.v) * .5; if (!boxHit(Cr.x + fx * pr / 2, Cr.y + fy * pr / 2, Math.atan2(fy, fx), CAR_LEN + pr, CAR_WID + 2, o.x, o.y, o.h, o.len || 20, o.wid || 8)) continue; } // it's waiting for you (a junction): go on, unless you'd run into it if (opp && al > -20 && al < 130 && lt < 0) { const need = (CAR_WID + (o.wid || 8)) / 2 + 3 + lt; if (need > 0) { sq = Math.max(sq, Math.min(need, 8)); } } // an oncoming car close by: keep over as far as it takes
       if (Math.abs(lt) > (CAR_WID + (o.wid || 8)) / 2 + (opp ? -1 : 1.5)) continue; // (an oncoming car in its own lane is no obstacle)
