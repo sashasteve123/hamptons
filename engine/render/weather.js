@@ -134,6 +134,8 @@ export function makeWeather(G, world, clock, state) {
     set(k, i, at) { /* SKY: at, hours from now that it starts (a storm seen coming); by default it is already here */ const ok = ['clear', 'rain', 'storm', 'fog', 'snow', 'heat', 'wind', 'far']; /* SKY: 'far', lightning far out over the sea */ if (!ok.includes(k)) k = 'clear'; const h = hourNow();
       S().ov = { d: clock.dayIndex(), k, a: k === 'clear' ? h : at != null ? h + at : h - 2.5, b: k === 'clear' ? 99 : (at != null ? h + at + 2 : h) + (k === 'fog' ? 10 : at != null ? 0 : 6), i: i ?? (k === 'storm' ? 1 : k === 'fog' ? .9 : .8) };
       cache.clear(); lastWord = null; const kk = now(); state.weather = lastWord = kk; G.weatherNow = WX.now; },
+    // PURPOSE: a sudden shower from now, for `hrs` hours (it builds and passes as any spell does); the rest of the day stays fair
+    shower(hrs = .45, i = .6) { const h = hourNow(); S().ov = { d: clock.dayIndex(), k: 'rain', a: h - .05, b: h + hrs, i }; cache.clear(); lastWord = null; const kk = now(); state.weather = lastWord = kk; G.weatherNow = WX.now; },
     // settle the ground for tests: how wet, how much snow lying
     ground(o = {}) { const w = S(); if (o.wet != null) w.wet = o.wet; if (o.snow != null) w.snow = o.snow; if (o.washed != null) w.washed = o.washed; now(); },
     flash(near = 1, hold = 0) { WX.hold = hold; if (hold) return; WX.flashAt = performance.now(); WX.flashNear = near; WX.hooks.thunder?.(.35 + (1 - near) * 4, near); }, // a lightning stroke now (tests)

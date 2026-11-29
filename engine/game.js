@@ -53,6 +53,7 @@ import { makeConverse } from './sim/converse.js'; // TALK
 import { makeTidy } from './sim/tidy.js'; // TIDY
 import { makeDays } from './sim/days.js'; // DAYS
 import { makeKin } from './sim/kin.js'; import { makeOwn } from './sim/own.js'; import { makeUndercurrent } from './sim/undercurrent.js'; // DEEP
+import { makeFavours } from './sim/favours.js'; import { makeToday } from './sim/today.js'; import { makeMoments } from './sim/moments.js'; import { makePurposeUI } from './ui/purpose.js'; import { makeShifts } from './sim/shifts.js'; // PURPOSE
 
 const WEALTH = { alix: 'rich', celeste: 'rich', harper: 'rich', theo: 'rich', jules: 'rich', charlie: 'rich', dev: 'rich', max: 'rich', grant: 'rich', noor: 'rich', isla: 'comfortable', tatiana: 'comfortable', coco: 'comfortable', remy: 'modest', saskia: 'modest', luke: 'broke', lola: 'broke' };
 const ROLE_WEALTH = { family_elder: 'rich', family_parent: 'rich', socialite: 'rich', heir: 'rich', older_man: 'rich', investigator_parent: 'rich', artist: 'modest', photographer: 'comfortable', model: 'modest', staff_hotel: 'modest', bartender: 'modest', waitress: 'modest', chef: 'modest', housekeeper: 'modest', night_manager: 'modest', dj: 'modest', shopkeeper: 'modest', surfer: 'broke', beachgoer: 'comfortable', farmer: 'broke', worker: 'broke', refugee: 'broke', local: 'modest' };
@@ -1144,6 +1145,14 @@ export async function startGame(world, mount) {
   // blocking, back, now, diary, journal, talkMenu) and the venue chip.
   if (world.days) G.days = makeDays(G);
   // ==== /DAYS ====
+  // ==== PURPOSE ==== a reason to the day: people ask favours (sim/favours.js as G.favours: errands in the world, by hand, note
+  // or telephone), a gentle Today list each morning (sim/today.js as G.today, drawn in the Now card by ui/purpose.js), and little
+  // surprises (sim/moments.js as G.moments, drawn by render/moments.js). Data world.favours, world.today, world.moments.
+  if (world.favours) G.favours = makeFavours(G);
+  if (world.today) { G.today = makeToday(G); G.purposeUI = makePurposeUI(G, ui, uiRoot); }
+  if (world.moments) G.moments = makeMoments(G);
+  if (world.shifts) G.shifts = makeShifts(G); // the work itself, when you play someone with a job (sim/shifts.js, ui/play/shifts.js; data world.shifts)
+  // ==== /PURPOSE ====
 
   // ---- begin ----
   for (const name of new Set(Object.values(world.cast.core))) G.loadSource(name);

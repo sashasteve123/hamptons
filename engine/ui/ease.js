@@ -263,14 +263,14 @@ export function makeEase(G, ui, root) {
   }, { name: 'ease' });
   // the card follows the screen, not the clock: it hides at once for a conversation or a panel, and comes back after
   setInterval(() => {
-    const off = hidden(); nowEl.classList.toggle('off', off || !last.length);
+    const more = !!G.purposeUI?.has?.(); /* PURPOSE: the Today list keeps the card up */ const off = hidden(); nowEl.classList.toggle('off', off || (!last.length && !more));
     if (shown && (ui.blocking() || shown.scene !== G.here())) hideCard(); else if (shown) place();
     const nd = root.querySelector('.needs'); if (nd) { const top = nd.offsetTop + nd.offsetHeight + 8; if (nowEl._top !== top) { nowEl._top = top; nowEl.style.top = top + 'px'; } }
     // on a phone the notices share the top-right with the open card: they go below it instead of over its edge
     if (toasts) { const narrow = innerWidth <= 640, open = narrow && !nowEl.classList.contains('off') && !nowEl.classList.contains('fold'), tt = open ? (nowEl.offsetTop + nowEl.offsetHeight + 10) + 'px' : ''; if (toasts.style.top !== tt) toasts.style.top = tt; }
     if (off) return; if ((nowT += 1) % 2 && last.length) return; // every second or so
     try { render(lines()); } catch (e) { console.error('[now]', e); }
-    nowEl.classList.toggle('off', !last.length);
+    nowEl.classList.toggle('off', !last.length && !more);
   }, 500);
   // a conversation or a panel opening hides both cards that very moment (not on the next check)
   { const away = () => { if (!ui.blocking()) return; nowEl.classList.add('off'); hideCard(); }, mo = new MutationObserver(away), dlg = root.querySelector('.dlg'), layer = root.querySelector('.layer');

@@ -20,7 +20,8 @@ const CSS = `
 .gm .stage canvas{display:block;max-width:100%;height:auto;cursor:pointer;touch-action:none}
 .gm .help{font:italic 14.5px/1.3 var(--f-body);color:var(--ink2);margin:7px 2px 0;min-height:19px}
 .gm .ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}.gm .ctl .btn{min-height:34px;padding:6px 13px;font-size:13px}
-.gm .end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(252,246,236,.9),rgba(245,235,220,.97));animation:gmIn .5s ease;padding:12px}
+.gm .end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(252,246,236,.9),rgba(245,235,220,.97));animation:gmEnd .5s ease;padding:12px}
+@keyframes gmEnd{from{opacity:0}} /* PURPOSE: the end card fades in where it is (gmIn's translate(-50%) belongs to the card itself and slid this half off) */
 .gm .end .in{max-width:520px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px}
 .gm .end h4{font:italic 600 30px var(--f-display);margin:0;color:var(--ink)}.gm .end .stars{color:var(--gold);letter-spacing:4px;font-size:18px}
 .gm .end p{margin:0;font:italic 17px/1.35 var(--f-body);color:var(--ink2)}

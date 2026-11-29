@@ -466,7 +466,7 @@ export function makeUI(G, root) {
     if (tab === 'received') {
       const list = N.visible();
       if (!list.length) pane.innerHTML = `<p class="sub">Nothing yet. Notes find you wherever you are: a waiter brings them to your table, the housekeeper leaves them on the hall stand.</p>`;
-      for (const n of list) { const p = sender(n); /* DEEP */ const b = el('button', 'msg' + (n.read ? '' : ' new'), `<span class="who"><b>${esc(p.short)}</b>${n.kind === 'invite' ? '<i class="tag">Invitation</i>' : ''}<small>${esc(ago(n.at))}</small></span><span class="first">${esc(n.text.split('\n')[0])}</span>`); b.type = 'button'; b.prepend(thumb(p, 22)); b.addEventListener('click', () => openNote(n)); pane.appendChild(b); }
+      for (const n of list) { const p = sender(n); /* DEEP */ const b = el('button', 'msg' + (n.read ? '' : ' new'), `<span class="who"><b>${esc(p.short)}</b>${n.kind === 'invite' ? '<i class="tag">Invitation</i>' : n.favour ? '<i class="tag">A favour</i>' /* PURPOSE */ : ''}<small>${esc(ago(n.at))}</small></span><span class="first">${esc(n.text.split('\n')[0])}</span>`); b.type = 'button'; b.prepend(thumb(p, 22)); b.addEventListener('click', () => openNote(n)); pane.appendChild(b); }
       panel('Journal', 'Cards, invitations and messages left for you.', body, true);
     } else if (tab === 'write') {
       const people = Object.values(G.people).filter(p => p !== me && (G.social.rel(me.id, p.id).met || G.social.rel(p.id, me.id).met));
@@ -515,6 +515,7 @@ export function makeUI(G, root) {
     if (inv?.state === 'open') { btn('I\'ll be there', () => { if (G.ease) return G.ease.acceptInvite(n, () => openNotes()); G.notes.answer(n, true); openNotes(); }, true); // EASE: can you afford it?
       btn('Not this time', () => { G.notes.answer(n, false); openNotes(); }); { const k = G.planKind?.(inv.what); if (k?.price && !p.anon) acts.appendChild(el('span', 'sub', `About ${esc(G.price(k.price))}. ${esc(p.short)} asked you, and means to pay.`)); } }
     else if (inv) acts.appendChild(el('span', 'sub', inv.state === 'yes' ? 'You said yes. It\'s in your diary.' : 'You declined.'));
+    G.hooks?.claim('noteActs', n, btn, () => openNotes()); // PURPOSE: a note's own answers (a favour asked: I'll do it, I can't)
     const away = n.kin && G.kin ? G.kin.replyButtons(n, btn, () => openNotes()) : false; // DEEP: a letter from home, answered its own way (a letter from away has nobody to telephone)
     if (!p.anon && !away && !p.away) { btn('Write back', () => openContact(p)); if (G.notes.canCall()) btn(`Call ${p.short}`, () => { closeLayer(); G.notes.call(p); }); }
     btn('All notes', () => openNotes());

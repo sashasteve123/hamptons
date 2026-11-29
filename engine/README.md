@@ -1749,3 +1749,53 @@ All optional and gentle; nothing locked for long, skill (foraging, fishing, maki
   covered gardens, compost and storms, seed saved from veg), props.js and furniture.js (the nature pieces registered).
 - Saved as `state.nature` (see the header of sim/nature.js). Play-test: `node tools/tests/nature.mjs [port] [outDir]`.
 <!-- ==== /NATURE ==== -->
+
+<!-- ==== PURPOSE ==== -->
+## A reason to the day: favours, a Today list, little surprises, the work itself (`sim/favours.js` as `G.favours`, `sim/today.js` as `G.today`, `ui/purpose.js`, `sim/moments.js` as `G.moments`, `render/moments.js`, `sim/shifts.js` as `G.shifts`, `ui/play/shifts.js`; data `world.favours`, `world.today`, `world.moments`, `world.shifts`)
+
+Everything is for whoever you play (any of the cast or someone from the town) and joins through hooks; it reads the other
+systems' own state and keeps only its own.
+- **Favours** (`G.favours`): one or two a day at most, from people who know you well enough (friendship, or family), in their
+  voices. In person they walk over ("Have you got a minute?"; the Now card says "Isla wants a word"; your next hello is the ask,
+  a `talk` claim at 4); by note (the note's own answers through the new `noteActs` claim in `ui.openNote`); on the telephone when
+  you're somewhere that has one (`G.notes.canCall()`, `G.calm.ok('call')`). Each is an errand on the map, in stages: pick
+  something up where it waits (the keeper hands it over in a bubble; a place shared by a building is near its own spots,
+  `atPlaceOf`), take it to a person (the talk menu's "Here: …" first, a `favour` key scored 97 by TALK; or give it from the bag:
+  the new `give` claim at the top of `social.giveGift` takes errands, and the wrong person hands it back) or leave it at a place
+  or a house; find a lost thing (a glint drawn on the ground, E or a tap; its `act` claim at 21 comes before the sea's); carry
+  something with them or take them somewhere (they follow you; the thing is in your hands); mind a place for a while (minutes
+  counted while you're there; "Stay" on the Now card is CALM SCREEN's skip); tell someone something. A deadline by an hour or
+  within hours; the Now card shows the stage and the time left with one Go (`G.ease.goToPerson`, `G.goTo`, `G.travelTo`), the
+  diary lists them. Done: thanks in their voice (a bubble, or a note if they're elsewhere), warmth, `favour` memory, the town's
+  reliable and kind, a line in your diary (OWN), the `favourDone` emit (TODAY), and sometimes a gift or an invitation (their
+  treat) a day later. "I can't" costs nothing; yes and never: a note, a little coolness, `let_down`. Late but done: half thanks.
+  Saved `state.fav[you] = { off, cur, done, n, last, q }`. `G.favours.debug.offer(id, from, how)`, `.due()`, `.why()`.
+- **Today** (`G.today`, `ui/purpose.js` as `G.purposeUI`): two or three wishes made from six in the morning (or when you start
+  playing someone) from their own, their role's and anyone's, by mood, needs, the people in their life, their family, the
+  season, the weather, tonight's party and what they've let go. Each is read from the game's own state (friendship, the `talk`
+  hook, places, skills' xp, `state.days.did`, `state.nature`, the `favourDone`, `cooked` and `remembered` hooks, needs, money).
+  Done: mood, a little skill or energy, a toast, their pleased line, a diary line; nothing lost if skipped. Shown folded into the
+  Now card (a marked line in ui/ease.js keeps the card up while it has something; it folds by its own header, `settings.todayFold`,
+  and starts folded on a phone) and at the top of the Journal's diary (`diary` hook). Saved `state.today[you] = { d, w, hist }`.
+- **Moments** (`G.moments`): wave (someone you like waves you over from their table: join them, wave back, look away), shower
+  (`G.wx.shower(hrs, i)`, a marked addition to render/weather.js: a short spell from now; everyone outdoors near you runs for the
+  nearest door; shelter with them, dance in the rain, get soaked), rainbow (after the rain, a double one drawn over the view in the
+  `overlay`), truck (the ice-cream van at the kerb with its tune: one for you, a round for everyone you know here), lost (a glint on
+  the path: whose is it? keep it to give back (the talk menu, the Now card), hand it in, leave it), sighting (the film star under a
+  parasol and the photographer: a photograph, leave him be, tell everyone), kite (caught in a tree, its owner below: climb (fitness
+  decides), a long branch, leave it), busker (a guitar and its open case: coins, a song, a dance), hat (blowing away down the beach:
+  run after it and catch it, or not), party (a birthday or a graduation on the green: take their photograph so everyone's in it).
+  A few game hours apart, three a day at most, each not again for days, never during a scene, a dialog, a game, a skip, at night or
+  drunk; the people in them are brought in out of sight and held (`approach`) and let go after. Drawn through `draw` (priority 4)
+  and `overlay` (20). Saved `state.mom = { last, n, seen, found }`. `G.moments.debug.start(id)`.
+- **The work itself** (`G.shifts`): when you play someone whose day has a duty (OWN's `duties`) that a job in `world.shifts` names,
+  or someone from the town at their own work (`roles`, `places`), being there in its hours offers it (the Now card's "Begin", E
+  with nothing in front of you). A few phases in the GAMES frame (`ui/play/shifts.js`: choose, timing, spot, ticker, on painted
+  backdrops); Skip lets the hours pass. How it went: a band, pay (a share of the duty's pay or range, up or down, through a
+  `shiftPay` claim first so sim/work.js can take it over), standing with whoever expects you, the town's view, the skill, the time
+  (so OWN counts the duty kept), a memory when lovely, a diary line; once a day per duty pays. Saved `state.shifts`.
+- Hooks: TODAY `talk` 48, FAVOURS `talk` 4 (claims an ask), `talkMenu` 8 (favours, moments), `give` (new, claim), `noteActs` (new,
+  claim), `favourDone` / `wishDone` / `shiftDone` (new, emits), `now`, `diary`, `draw`, `overlay`, `act` 21 (lost things) and 8
+  (work), `hint`, `tick`. OWN's diary takes the features' own kinds from `world.own.more` (a marked line in `compose`).
+- Play-test: `node tools/tests/purpose.mjs [port] [outDir] [favours,today,moments,jobs,phone]` (screenshots `pp-*`).
+<!-- ==== /PURPOSE ==== -->

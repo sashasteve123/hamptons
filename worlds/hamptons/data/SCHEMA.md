@@ -1072,3 +1072,63 @@ The header of each part of `nature.js` documents its fields. In short (engine: `
 - `book` (the field book's tabs and words), `games` (the little games' titles, help and calls), `skills` (foraging, fishing,
   crafting: data/skills.js), `cooking` (ingredients and recipes merged into world.cooking).
 <!-- ==== /NATURE ==== -->
+
+<!-- ==== PURPOSE ==== -->
+## favours.js (world.favours): people ask favours
+Read by `engine/sim/favours.js` (`G.favours`). Friends and family ask you small things during the day, in person (they walk over),
+by note (the note has "I'll do it" / "I can't") or on the telephone (when you're somewhere that has one).
+- `pace`: `perDay` (most a day, 2), `open` (most at once), `gap` (game minutes between offers, stretched by the calm pace), `settle`
+  (minutes after you start playing someone before the first), `need` (friendship to ask), `every` (days before the same one again),
+  `hours` (the default window), `tryK` (a chance each second when the rest allows), `offerKeep` (minutes an unanswered offer keeps).
+- `words`: every line the engine says (hello, byWhen, your yes and no, theirs, hand, collect, got, left, there, found, thanks, late,
+  the telephone, the note's answers, the Now card `st.<stage>` and its subs, the diary). `memory`: lines for the memory kinds
+  `favour`, `favour_late`, `let_down`, `found` (merged into lines.memory). `back`: what comes back for a favour done in time
+  (`p`, `after` hours, `gift`: [{ name, desc, kind, note }]).
+- `list`: `{ id, from (a person id, or 'any' with optional `roles`; `anyone`: the cast may ask it too), only / not (who it's asked
+  of), need, days, hours, seasons, weather, if / unless (flags), every, w (weight), how: ['person', 'note', 'phone'], kind:
+  fetch | deliver | find | carry | escort | cover | tell, item: { name, desc, c }, get (a places.js id, 'them' or 'home'), to
+  ('them', a person, { place }, { home: person }), at (where you go: carry, escort, cover), mins (cover), zone ([x, y, r] tiles
+  outdoors: find), by (an hour) | within (hours), grace (minutes after it before it's broken), f (warmth), sting, back, and the
+  words: ask, note, hello, yesMe, noMe, yes, no, got, gotInner, hand, handOver, left, there, off, ready, found, tellMe, heard,
+  thanks, lateThanks, late, diary, st: { <stage>: words } }`. Stages: get → give (fetch), collect | get → give (deliver), find →
+  give, meet → go (carry, escort), go → cover, tell. `{name}` you, `{who}` the asker and `{they} {them} {their} {They}`, `{to}`,
+  `{item}` (lower-cased), `{Item}`, `{place}`, `{from}`, `{time}`.
+
+## today.js (world.today): a gentle Today list each morning
+Read by `engine/sim/today.js` (`G.today`), shown by `engine/ui/purpose.js` in the Now card (folds; `settings.todayFold`) and in the
+diary. Two or three wishes for whoever you play, made from six in the morning (`pace.hour`, `pace.n`), from `people.<id>` first,
+then `roles.<role>`, then `any`; one per `cat` a day; weighted by `w`, by being their own, and by mood (low: gentle things,
+people; lonely: people; tired: not much doing).
+- `call`: what the cast call their own parents (`{ henri: 'Papa' }`), used for `{who}` when the wish is about your own family.
+- A wish: `{ id, kind, t, cat, w, when, done, diary, reward }` and its kind's own: `mend` (someone cool to you or hurt; `by`
+  friendship regained), `family` (`who`, else a head of your family: you talk, in person or on the telephone), `friend` (`who`, else
+  a friend you haven't seen for two days), `love` (`who`, else your partner or a crush), `place` (`place`, `mins` there, `r`),
+  `party` (tonight's party after `from`, `mins`), `skill` (`skill`, `by` practice), `count` (`count`: a path into the saved state
+  with `{me}`, `by`), `day` (`act`: a DAYS activity done), `need` (`need`, `at`), `mood` (`at`), `swim`, `earn` (`by` dollars),
+  `new` (meet someone), `favour` (do one), `gift` (give one), `cook`, `talk`.
+- `when`: `seasons`, `days`, `weather`, `notWeather`, `until` (not offered after this hour), `mood` / `energy` / `food` / `fresh` /
+  `social` `[lo, hi]`, `money [lo, hi]`, `nature` / `not` (personality or traits), `flags`, `party`, `night`, `idle` (a skill
+  untouched for two days).
+- `reward`: `{ mood, energy, skill: [id, practice], glow: { rep } }` (the default is `reward`); `done` (their pleased line; else
+  `doneAny[kind]`), `diary` (`{t}` the wish, `{who}`). `words`: head, allDone, toast, morning, diarySub.
+
+## moments.js (world.moments): little surprises
+Read by `engine/sim/moments.js` (`G.moments`), drawn by `engine/render/moments.js`. `pace` (`gap` game minutes, `perDay`, `check`
+seconds, `chance`), `near` (tiles from a place's spots), `words`. Each moment: `{ id, kind, zones (map zone names), places, notAt,
+outdoor: false (may be indoors), hours, seasons, days, weather, notWeather, every (days), chance, notice, title, text, choices }`
+and the kind's own: `wave` (`need`, `call`), `shower` (`cry`, `hours2` how long, `rain`), `rainbow` (`washed`), `truck`, `lost`
+(`things`: `{ id, n, owner, whose, bagName, desc, f, thanks, handed }`, `keep` ms), `sighting` (`star`, `photographer`), `kite`
+(`owner`, `cry`, `wind`), `busker` (`busker`, `song`), `hat` (`owner`, `cry`), `party` (`groups`: `{ what, who, photographer,
+call, grad }`). A choice: `{ t, act, if, mood, food, energy, wet, money, each, f, fEach, rep, skill, item: { id, name, desc, kind },
+rumour, memory, say, sayBy, sayIn, emote, line, lineIn, diary, mins, hold }`; `climb` and `chase` take `yes` / `no` (the same
+fields) for how it turns out. `{name}`, `{who}` and their pronouns, `{owner}`, `{thing}`, `{honour}`, `{what}`, `{price}`.
+
+## shifts.js (world.shifts): the work itself
+Read by `engine/sim/shifts.js` (`G.shifts`), played by `engine/ui/play/shifts.js` in the GAMES frame. `bands`, `words` (the Now
+card, the end card, `end` and `diary` by band), `game` (the calls). `jobs.<id>`: `{ n, who, duties ('<person>:<duty id>' in
+own.js), roles + places (the town at its own work), look (atelier | pool | shop | studio | office | booth | barre | field | dining |
+screens | deal), skill, boss, mins, pay (a role's day), payRange (when the duty has no pay: what a morning can make or lose), payK, energy, lead (hours before a duty it's offered), r, rep, phases, end,
+say, diary }`. Phases: `choose` (`rounds`: `{ who, ask, opts: [[words, 0..1, colour]] }`, `pick`, `secs`), `timing` (`kind`: hem |
+beat | count | swing | line, `hits`, `speed`, `zone`, `great`, `good`, `miss`), `spot` (`kind`: swim or a crowd, `count`, `secs`,
+`window`), `ticker` (`secs`); each with `n` and `help`, and `w` (its weight in the score).
+<!-- ==== /PURPOSE ==== -->
