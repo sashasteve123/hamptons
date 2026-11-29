@@ -62,6 +62,18 @@ export function makeShifts(G) {
     G.hooks?.emit('shiftDone', c, s);
     return { band, title: (D.bands || {})[band] || band, line, who: say ? boss : null, say, grew, done: W.done || 'Lovely' }; }
 
+  // ================================================================ a job you took (sim/work.js, world.venues.jobs): its shift played here
+  // `world.shifts.work` maps a job's id to one of these games; that job's shift becomes it (work.js still pays by rank and by how
+  // it went, moves the boss and counts toward a promotion: `done` of `goal` is the score)
+  if (G.work?.LOOPS) { const WJ = G.work.jobs || world.venues?.jobs || {};
+    G.work.LOOPS.shift = { start(s) { setTimeout(() => playWork(s), 600); }, tick() {}, draw() {}, label: s => fill(W.atWork || '{n}', { n: JOBS[s.j.shift]?.n || s.j.name }) };
+    for (const [jid, sid] of Object.entries(D.work || {})) if (WJ[jid] && JOBS[sid]) { WJ[jid].shift = sid; WJ[jid].loop = 'shift'; } }
+  function playWork(s) { const j = JOBS[s.j.shift], m = me(); if (!j || !G.gamesUI) return G.work.finish(true); const spec = { ...j, n: s.j.name, where: G.placeName() };
+    G.gamesUI.open(shiftGame(G, spec), { where: spec.where, words: { ...(D.game || {}), ...(j.words || {}) }, level: j.skill ? G.skills?.level?.(m, j.skill) ?? 0 : 0, skipText: W.skip || 'Let the hours pass' }, res => {
+      if (res.skipped) { setTimeout(() => G.work.finish(true), 50); return null; } const sc = clamp(res.score ?? 0, 0, 1), band = sc >= .72 ? 'lovely' : sc >= .45 ? 'good' : 'gentle';
+      s.done = Math.max(1, Math.round(sc * s.goal)); setTimeout(() => G.work.finish('shoot'), 50); G.own?.note?.('shift', { diary: fill(pick([].concat(j.diary?.[band] || W.diary?.[band] || [])), { name: m.short }) || '' });
+      return { band, title: (D.bands || {})[band] || band, line: fill(pick([].concat(j.end?.[band] || W.end?.[band] || [''])), { name: m.short }), grew: [], done: W.done || 'Lovely' }; }); }
+
   // ================================================================ where it's offered: the Now card, E at the place
   G.on('now', x => { try { const c = current(x.me); if (!c || G.ui.blocking()) return; const done = played(c);
     if (!done) x.add(81, { k: 'shift' + c.key, t: fill(W.now || '{n}', { n: fill(c.j.n, { name: x.me.short }) }), s: fill(W.nowSub || 'Until {time}', { time: hh(c.d.until) }), a: W.begin || 'Begin', f: () => play(c) }); } catch (e) { console.warn('shifts now', e); } }, { name: 'shifts' });

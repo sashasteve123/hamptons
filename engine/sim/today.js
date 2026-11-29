@@ -138,7 +138,7 @@ export function makeToday(G) {
   let acc = 0;
   G.on('tick', dt => { acc += dt; if (acc < 1.5) return; acc = 0; const m = me(); if (!m) return; try {
     const s = S(), h = hr(), mins = clamp(clock.time - (lastT ?? clock.time), 0, 240); lastT = clock.time;
-    if (s.d !== day() && (h >= (PACE.hour ?? 6) || s.d == null) && m.pose !== 'sleep') { remember(m); make(m); if (s.w.length && !G.ui.blocking()) setTimeout(() => G.ui.inner(fill(pick([].concat(D.people?.[m.id + '_morning'] || W.morning || [])), { name: m.short }) || ''), 2200); }
+    if (s.d !== day() && (h >= (PACE.hour ?? 6) || s.d == null) && m.pose !== 'sleep') { remember(m); make(m); if (s.w.length && h < 11 && !G.ui.blocking() && (G.calm?.free?.('chatter') ?? true)) { G.calm?.did?.('chatter', 5000); setTimeout(() => G.ui.inner(fill(pick([].concat(W.morning || [])), { name: m.short }) || ''), 2200); } } // a word in the morning only, and only when it's quiet
     check(mins); } catch (e) { console.warn('today', e); } }, { name: 'today' });
   // what you'd let go (a skill untouched): when each was last practised, for "idle" wishes
   function remember(m) { const s = S(m.id); for (const id of Object.keys(G.skills?.by || {})) { const v = xp(m, id), h = s.hist['xp:' + id]; if (!h || Math.abs(h.v - v) > .01) s.hist['xp:' + id] = { v, d: day() }; } }

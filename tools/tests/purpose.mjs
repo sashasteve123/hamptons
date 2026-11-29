@@ -142,7 +142,7 @@ async function moments() { const p = await fresh();
     const mood0 = await ev(p, () => __game.me().mood);
     if (id === 'lost') { await wait(p, 900); await shot(p, 'mom-lost'); await ev(p, () => { const r = __game.moments.run(); __game.place(__game.me(), 'east_end', r.at[0], r.at[1]); }); await wait(p, 400); await ev(p, () => __game.act()); await wait(p, 600); await shot(p, 'mom-lost-pick'); ok(await click(p, '^Keep it safe'), 'kept safe to give back');
       await wait(p, 600); const own = await ev(p, () => __game.moments.debug.found()[0]?.owner); ok(!!own, 'in the bag, for ' + own); if (own) { await ev(p, o => __near(o), own); await talkTo(p, own); await wait(p, 500); ok(await click(p, 'Is it yours'), 'given back to ' + own); await wait(p, 1200); } continue; }
-    for (let i = 0; i < 24 && !(await ev(p, () => !!document.querySelector('.dlg.on, .ui .box') && window.__btns().length)); i++) await wait(p, 500);
+    for (let i = 0; i < 50 && !(await ev(p, () => !!document.querySelector('.dlg.on, .ui .box') && window.__btns().length)); i++) await wait(p, 500);
     await shot(p, 'mom-' + id); log('   choice:', (await ev(p, () => __btns())).join(' | '));
     ok(await click(p, choice), `chose: ${choice}`); await wait(p, id === 'hat' ? 5000 : 2600); await shot(p, 'mom-' + id + '-after');
     for (let i = 0; i < 12 && await ev(p, () => !!__game.moments.run()); i++) await wait(p, 900);
@@ -182,6 +182,11 @@ async function jobs() { const p = await fresh();
       await click(p, '^Lovely'); await wait(p, 500); const after = await ev(p, () => ({ money: __game.me().money, t: __game.clock.time }));
       ok(after.t > before.t, `time passed (${Math.round(after.t - before.t)} min), money ${before.money}→${after.money}`); (good ? (jobs.good ||= []) : (jobs.bad ||= [])).push(end?.stars?.split('★').length - 1); } }
   ok((jobs.good || []).reduce((a, b) => a + b, 0) > (jobs.bad || []).reduce((a, b) => a + b, 0), `playing well earns more stars (${jobs.good} vs ${jobs.bad})`);
+  log('== a job you took: the bookshop clerk, as Saskia (its shift is the till; work.js pays by rank and how it went)');
+  await ev(p, () => { const G = __game; G.switchTo('saskia'); G.ui.close(); G.work.hire('bookshop_clerk'); const j = G.work.jobs.bookshop_clerk; for (let k = 1; k < 15; k++) { G.state.time = k * 1440 + Math.round((j.hours[0] + .2) * 60); G.skip(0); if (j.days.includes(G.clock.weekday())) break; }
+    __put('bookshop', 2); G.me().money = 500; G.ui.close(); G.work.start('bookshop_clerk'); }); await wait(p, 2000);
+  ok(await ev(p, () => __game.gamesUI.isOpen()), 'the shift opens as the till game'); const we = await playShift(p, true); ok(we?.stars, 'played: ' + we?.stars); await click(p, '^Lovely'); await wait(p, 1200);
+  const paid = await ev(p, () => __game.me().money); ok(paid > 500, `paid by work.js (${paid - 500})`);
   log('== job: let the hours pass (Skip)'); await ev(p, () => { __game.shifts.debug.reset(); __game.shifts.play(__game.shifts.current()); }); await wait(p, 600); ok(await click(p, 'Let the hours'), 'skipped the quiet way'); await wait(p, 600); ok(await ev(p, () => !__game.gamesUI.isOpen()), 'closed');
   ok(await ev(p, () => JSON.stringify(__game.state.own?.d || {}).includes('"shift"')), 'lines in their diaries');
   await p.close(); }

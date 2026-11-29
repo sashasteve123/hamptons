@@ -912,6 +912,8 @@ themselves.
   - `worry: [lines]` ({money}), `duties: [{ id, t, days, at, until, place | 'home', pay? | payRange?, must?, need?, with?, nudge, done,
     missed, miss?: { from, f, text: [first, again], money? } }]` (hours before midnight), `ahead: { any, <weekday> }` (a morning thought),
     `expect: [lines]`.
+- `more` (filled by the engine, PURPOSE): the diary kinds other features add (`favour_done`, `favour_broken`, `favour_yes`, `wish`, `moment`,
+  `shift`); their events carry their own `diary` line, so they need no words here. A duty that a job in shifts.js names is played there.
 
 ## undercurrent.js (world.undercurrent): the absence, felt
 
@@ -1127,7 +1129,8 @@ rumour, memory, say, sayBy, sayIn, emote, line, lineIn, diary, mins, hold }`; `c
 fields) for how it turns out. `{name}`, `{who}` and their pronouns, `{owner}`, `{thing}`, `{honour}`, `{what}`, `{price}`.
 
 ## shifts.js (world.shifts): the work itself
-Read by `engine/sim/shifts.js` (`G.shifts`), played by `engine/ui/play/shifts.js` in the GAMES frame. `bands`, `words` (the Now
+Read by `engine/sim/shifts.js` (`G.shifts`), played by `engine/ui/play/shifts.js` in the GAMES frame. `work`: a job you can take
+(jobs.js id) → one of these games, played as its shift (sim/work.js still pays by rank and by how it went). `bands`, `words` (the Now
 card, the end card, `end` and `diary` by band), `game` (the calls). `jobs.<id>`: `{ n, who, duties ('<person>:<duty id>' in
 own.js), roles + places (the town at its own work), look (atelier | pool | shop | studio | office | booth | barre | field | dining |
 screens | deal), skill, boss, mins, pay (a role's day), payRange (when the duty has no pay: what a morning can make or lose), payK, energy, lead (hours before a duty it's offered), r, rep, phases, end,

@@ -15,6 +15,8 @@ export default {
     bonus: '{money} for the work', docked: '{money} docked', warmer: '{who} · pleased', cooler: '{who} · not pleased', little: 'a little better', levelUp: 'better ✦',
     end: { lovely: ['Everything went right. It almost never does.'], good: ['A good day\'s work.'], gentle: ['Some days the work wins.'] },
     diary: { lovely: ['Work went beautifully today.'], good: ['A good day\'s work.'], gentle: ['Work was hard today. Tomorrow.'] } },
+  // a job you can take (world.venues.jobs) whose shift is one of these games (work.js still pays it by rank and by how it went)
+  work: { bookshop_clerk: 'till', law_junior: 'brief' },
   game: { best: 'Perfect', fine: 'That will do', poor: 'Hmm', slow: 'Too slow', great: 'Lovely', good: 'Good', miss: 'Not quite', got: 'Got them', fine2: 'They\'re fine', late: 'Too late', buy: 'Bought' },
   jobs: {
     fitting: { n: 'Fittings at the atelier', who: ['celeste'], duties: ['celeste:atelier'], look: 'atelier', skill: 'style', boss: 'bianca', mins: 90, rep: { glam: .6 },

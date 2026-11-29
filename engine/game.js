@@ -1149,10 +1149,11 @@ export async function startGame(world, mount) {
   // ==== PURPOSE ==== a reason to the day: people ask favours (sim/favours.js as G.favours: errands in the world, by hand, note
   // or telephone), a gentle Today list each morning (sim/today.js as G.today, drawn in the Now card by ui/purpose.js), and little
   // surprises (sim/moments.js as G.moments, drawn by render/moments.js). Data world.favours, world.today, world.moments.
-  if (world.favours) G.favours = makeFavours(G);
-  if (world.today) { G.today = makeToday(G); G.purposeUI = makePurposeUI(G, ui, uiRoot); }
-  if (world.moments) G.moments = makeMoments(G);
-  if (world.shifts) G.shifts = makeShifts(G); // the work itself, when you play someone with a job (sim/shifts.js, ui/play/shifts.js; data world.shifts)
+  const purposeOn = !/[?&]purpose=off/.test(globalThis.location?.search || ''); // ?purpose=off: without it all, to measure it (tools/tests/cpubench.mjs)
+  if (world.favours && purposeOn) G.favours = makeFavours(G);
+  if (world.today && purposeOn) { G.today = makeToday(G); G.purposeUI = makePurposeUI(G, ui, uiRoot); }
+  if (world.moments && purposeOn) G.moments = makeMoments(G);
+  if (world.shifts && purposeOn) G.shifts = makeShifts(G); // the work itself, when you play someone with a job (sim/shifts.js, ui/play/shifts.js; data world.shifts)
   // ==== /PURPOSE ====
 
   // ---- begin ----
