@@ -38,6 +38,7 @@ Units: positions are in **tiles** (1 tile = 16 world units). Hours are 0–24 (6
 | `kin.js` | The families and the people back home: who belongs to whom, visits, family dinners at their own tables, letters and calls (some from away), what the families think of you (DEEP) |
 | `own.js` | A private life when you play someone: their diary's voice, their own secrets to keep or tell, money and worries, their day and what's expected (DEEP) |
 | `undercurrent.js` | Atmosphere and grief only: the memorial on the beach, the anniversary's quiet and its moment of silence, things almost said late at night (DEEP) |
+| `days.js` | Days as full as the nights: things to do outdoors and to be pampered by (surfing, paddleboarding, riding, golf, kayaking, bike rides, volleyball, picnics, the spa, manicures, the salon, trying things on, brunch, long lunches), day trips off the map, and a daytime calendar (the market, sunrise yoga, the tennis, gallery openings, luncheons, sandcastles, a horse show) (DAYS) |
 
 ## A core character (`characters/<id>.js`)
 
@@ -982,6 +983,55 @@ it's offered). Saved: `state.invite` (who you asked, where, the answer and how f
 Placeholders: `{name}` (you), `{who}` (them), `{place}`, `{other}`, `{until}`, and their pronouns `{they} {them} {their} {They}`.
 <!-- ==== /INVITE ==== -->
 
+<!-- ==== DAYS ==== -->
+## days.js (world.days): things to do by day, day trips, the daytime calendar
+
+Read by `engine/sim/days.js` (`G.days`), drawn by `engine/render/days.js` (rigs and the new props) and `engine/ui/days.js`, played in
+`engine/ui/play/days.js`. The header of `days.js` documents every field. No pets (the Dunns' horses are farm horses), no weddings,
+romance stops at a kiss, real money. Lines take `{name}` (you), `{who}` (the one with you) and their pronouns `{they} {them} {their}
+{They}`, `{horse}`, `{colour}`, `{show}`.
+- `words`: everything the engine says (the Journal tab, the Now card, why not: `nope.hour|weekdays|dark|season|storm|rain|fog|snow|wind|
+  money|member|closed|busy|tired`, the kit, the picker, the end card).
+- `members: { ids, roles }`: who belongs to the club (golf and the club's tennis are for members and their guests; a member with you
+  signs you in).
+- `kits.<id>`: what's lent or hired when your own clothes won't do (`f`, `m` layers, `cold`: one more layer in spring, autumn and
+  winter, `name`). Worn for the activity, then you change back into what you had on.
+- `styles.<s>`: `likes` / `dislikes` (natures) for a moment's style (`laugh`, `deep`, `dare`, `sweet`, `quiet`).
+- `acts.<id>`: `n`, `verb`, `where`, `place`, `rig` (how it looks: `board`, `sup`, `horse`, `kayak`, `bike`, `golf`, `volley`, `picnic`,
+  `spa`, `salon`, `shop`, `table`), `paint` (the picture), `site` (`near` [x, y] tiles, `on`: a ground type or `land`, `depth`, `spread`,
+  `shore`, `route` (tiles; `road: true` keeps to the right), `spots`, `blanket`, `net`, `scene`), `entry` (`props`: prop types, `places`,
+  `kiosk`: a kiosk's kind, `near`: [[x, y, r]]), `hours`, `seasons`, `weekdays`, `days.closed`, `weather` (`not`: weathers, `rain: false`),
+  `price` / `memberPrice` / `priceNote`, `member`, `wear` (`for` tags that will do), `wearActs`, `kit`, `coldKit` + `coldSeasons`,
+  `alwaysKit`, `skill`, `also`, `needs` (energy, fresh, food, mood, polish, comfort), `drink`, `wet`, `mins`, `game` (`wave`, `balance`,
+  `swing`, `stroke`, `rally`, `post`) + `gameT`, `quickT`; words: `open`, `openWith`, `steps.ride|wipe`, `stops` (a ride's stops:
+  `{ near, text, food, price, mood }`), `beats` (`{ text, choices: [{ t, s }] }`), `alone`, `after`, `afterWith`, `diary`, `diaryWith`,
+  `diaryM`, `memory` (what they'll call it later). The spa's `menu` (`{ id, t, price, mins, energy, comfort, polish, fresh, say }`), the
+  manicure's `colours` ([name, hex]), the salon's `glam: 'salon'` (GLAM's salon, with a friend in the next chair), the fitting room's
+  `store` and `react.yes|mid|no`, a table's `venues`. `horses`: `{ n, c, mane, blaze, socks }`. `npc`: who does it on their own
+  (`traits`, `roles`, `ids`, `not`: roles never, `n`, `hours`, `mins`, `member`, `pair`).
+- `trips.<id>`: `n`, `short`, `how`, `from` (a place id you set off from and come back to; else home), `leave` [from, to], `days`,
+  `seasons`, `weather`, `price`, `mins` (each way), `blurb`, `scenes: [{ paint, text, textWith, choices: [{ t, s, price, mins, food,
+  drink, mood, energy, fresh, wet, also, gives: { bag | stash | outfit: { name, desc, for, season, f, m } }, say, sayWith }] }]`, `home:
+  { paint, text, textWith }` (back in the golden hour), `diary`, `diaryWith`, `memory`.
+- `events: [...]`: the daytime calendar, every week: `id`, `n`, `short`, `kind` (`market`, `yoga`, `tennis`, `gallery`, `luncheon`,
+  `sand`, `show`), `place`, `near` [x, y, r], `days`, `seasons`, `from`, `to`, `dress`, `weather.off`, `member`, `blurb`, `invite`
+  (`{ from, hour, dayBefore, odds, text }`: a note), `host`, `guests: [{ id, at, leave, zone, role: host | player | stall | rider |
+  entrant | judge }]`, `crowd: { roles, share, n, zone }`, `zones: { name: [[x, y, pose, face]] }`, `guestZone`, `seated`, `acts: [{ id,
+  t, kind: buy | eat | drink | do | look | art | talk | sit | pledge | game | tennis | build | sell, price, mins, mood, energy, food,
+  drink, skill: [id, n], rep, gives, game, say, sayWith, ... }]`, `beats: [{ at, who, text }]`, `arrive`, `diary`, `memory`; the
+  tennis's `opponents`, `rounds`, `prize`, `winSay`, `loseSay`; the gallery's `artist`, `show.<season>`, `pieces`; the luncheon's
+  `cause`, `amounts`, `big`; the sandcastles' `judge`, `judgeAt`; the horse show's `jumps`.
+- **Selling at the market** (a hook for other features, e.g. what you grow, forage, catch or make): an event's `sell: [{ id, t, from:
+  'basket' | 'bag', match, each }]` offers your basket or bag things matching `match` at `each` dollars apiece; any engine feature can
+  add more with `G.days.sellers.push({ id, t, can(me, event), sell(me, event) })`, and they appear under the market's "Sell something
+  of your own…".
+- `alsoCalendar: [calendarIds]`: daytime set pieces of `drama.calendar` (the polo) listed with the rest.
+- `plans`: plan kinds (merged into `world.plans`) with `days: <act id>`: "Our …" starts the thing itself.
+- `generic` (`lovely`, `good`, `gentle`, `react.<style>.land|miss`), `voices.<castId>` (`any`, `<act id>`, `react.<style>`), `natures`
+  (by personality): what the one with you says. `memory.day` (merged into `lines.memory`), `rep.act`.
+- The places these happen are on the map (`map-decor.js`, DAYS block): the first tee and a putting green at Linden Hill, the
+  mounting block in the Dunns' yard, the kayak rack by the pond, paddleboards on the bay beach (props drawn by `engine/render/days.js`).
+<!-- ==== /DAYS ==== -->
 <!-- ==== NATURE ==== -->
 ## nature.js (world.nature): living off the land, and the cabin at Cedar Pond
 The header of each part of `nature.js` documents its fields. In short (engine: `sim/nature.js` as `G.nature`):
