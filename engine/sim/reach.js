@@ -58,7 +58,8 @@ export function makeReach(G) {
     return { k: 'free' };
   }
   // does it get picked up? and was somebody woken
-  function picks(p, w) { const m = me(), R = rel(p.id, m.id), close = R.f >= 50 || together(p.id, m.id);
+  const always = () => !!G.state.cheats?.comeAlways; // the cheat: people always come when called
+  function picks(p, w) { const m = me(), R = rel(p.id, m.id), close = R.f >= 50 || together(p.id, m.id); if (always()) return { up: true };
     if (w.k === 'asleep') { const up = chance(together(p.id, m.id) ? .55 : close ? .35 : .12); return { up, woke: up }; }
     if (w.k === 'locker') return { up: false };
     if (w.k === 'again') return { up: chance(.15) };
@@ -79,7 +80,8 @@ export function makeReach(G) {
   }
   let callTok = null;
   function ring(p, o) {
-    const m = me(), R = rel(p.id, m.id), w = why(p), pk = picks(p, w), end = () => { state.callWith = null; G.ui.close(); o.then?.(); };
+    const m = me(), R = rel(p.id, m.id), w = always() ? { k: 'free' } : why(p), pk = picks(p, w), end = () => { state.callWith = null; G.ui.close(); o.then?.(); };
+    const dIns = o.dest || (() => { const d = I()?.canHere?.(); return d && !d.closed && (d.kind !== 'home' || d.mine) ? d : null; })(); // where you'd make them come
     if (!pk.up) return noAnswer(p, w, o);
     S().rang[p.id] = []; // they picked up: the count starts again
     state.callWith = p.id;
@@ -87,12 +89,14 @@ export function makeReach(G) {
       const late = small(), cost = together(p.id, m.id) ? -1 : late ? -6 : -3; G.social.bump(p.id, m.id, cost, late && !together(p.id, m.id) ? -1 : 0); p.mood = clamp((p.mood ?? 60) - (late ? 10 : 4), 0, 100); S().woke[p.id] = now();
       const ch = [];
       if (o.dest) ch.push({ t: act('askAnyway', p), f: () => ask(p, o, 'line') });
+      if (dIns) ch.push({ t: act('insist', p), f: () => insist(p, { ...o, dest: dIns }, 'woken') });
       ch.push({ t: act('sorry', p), f: () => { G.social.bump(p.id, m.id, 1); end(); } });
       return box(p, beat(p, shown(SH.woke, p), words(p, 'woken'), .8), ch, 'neutral');
     }
     if (w.k === 'busy') { const until = w.until ? hh(w.until) : 'later', ch = [], soon = w.until && w.until - now() <= 240 && !small();
       if (o.dest && soon) ch.push({ t: act('askAfter', p, { until }), f: () => ask(p, o, 'after', w.until) });
       else if (!o.dest) { const d = I()?.canHere?.(); if (d && !d.closed && soon && (d.kind !== 'home' || d.mine)) ch.push({ t: act('askAfter', p, { until }), f: () => ask(p, { dest: d, kind: 'here' }, 'after', w.until) }); }
+      if (dIns) ch.push({ t: act('insist', p), f: () => insist(p, { ...o, dest: dIns }, 'duty') });
       ch.push({ t: act('letGo', p), f: end });
       return box(p, beat(p, shown(SH.busy, p, { until, where: G.whereIs(p) }), words(p, 'busy', { until }), .7), ch);
     }
@@ -135,8 +139,26 @@ export function makeReach(G) {
     else res = shown(SH.no?.[g.pool] || SH.no?.no, p, { place, Place: place, other: g.other || '', until: g.until0 ? hh(g.until0) : until ? hh(until) : 'later' });
     const yes = g.stage === 'coming' || g.stage === 'party';
     if (yes) G.emote?.(p, together(p.id, m.id) ? 'heart' : 'smile', 2400);
-    box(p, beat(p, `${lead}${asked} ${res}`.trim(), g.line, yes ? .5 : .7), [...(yes ? [{ t: act('keep', p), f: () => G.social.talk(p, true) }] : []), { t: act('hangup', p), f: end }], yes ? 'smile' : 'neutral');
+    const ins = !yes && !o.insisted ? [{ t: act('insist', p), f: () => insist(p, o, g.pool === 'rival' ? 'rival' : g.pool === 'busy' ? 'duty' : g.pool === 'asleep' ? 'woken' : 'no') }] : [];
+    box(p, beat(p, `${lead}${asked} ${res}`.trim(), g.line, yes ? .5 : .7), [...(yes ? [{ t: act('keep', p), f: () => G.social.talk(p, true) }] : []), ...ins, { t: act('hangup', p), f: end }], yes ? 'smile' : 'neutral');
   }
+  // you won't take no: they come now, and it shows (the CEO: "I can override tho and make them come regardless").
+  // kind: 'duty' (they leave work: a missed duty is missed, sim/own.js), 'rival' (they come, and are cool with you), 'woken'
+  // (groggy, in their night things), 'no' (they give in). Under the cheat there is no cost.
+  function insist(p, o, kind) {
+    const m = me(), N = I(); if (!N || !o.dest) return; const end = () => { state.callWith = null; G.ui.close(); o.then?.(); };
+    const old = N.live(p.id); if (old && old.stage !== 'coming') old.stage = 'off';
+    const free = always(), cost = free ? 0 : kind === 'rival' ? -4 : kind === 'woken' ? -3 : kind === 'duty' ? -2 : -2;
+    const g = N.send([p.id], o.dest, o.kind || 'here', { how: 'phone', live: true, at: o.at, insist: kind, wear: kind === 'woken' && !free ? 'sleep' : undefined, decide: () => ({ ans: 'yes', pool: 'yes', leave: null }) })[0];
+    if (!g) return end();
+    if (cost) G.social.bump(p.id, m.id, cost, kind === 'rival' ? -2 : 0);
+    if (!free) { p.mood = clamp((p.mood ?? 60) - (kind === 'woken' ? 14 : kind === 'rival' ? 10 : 6), 0, 100); if (kind === 'woken') p.energy = clamp((p.energy ?? 60) - 15, 0, 100); }
+    G.emote?.(p, free ? 'smile' : kind === 'woken' ? 'dots' : 'cross', 2400);
+    const mins = g.arriveAt ? Math.max(5, Math.round((g.arriveAt - now()) / 5) * 5) : 10, where = G.whereIs(p);
+    const line = shown(SH.insist?.[kind] || SH.insist?.no, p, { mins, where, place: hereName(o.dest) }) + ' ' + shown(SH.insistEta || SH.coming, p, { mins });
+    box(p, beat(p, line, words(p, 'insist' + cap(kind)) || words(p, 'insistNo'), .8), [{ t: act('hangup', p), f: end }], 'neutral');
+  }
+  const arriveLine = (p, kind) => words(p, 'arrive' + cap(kind));
   // the telephone talk's extra choice: ask them to where you are
   function callItems(p) { const N = I(); if (!N) return []; const d = N.canHere?.(); if (!d || d.closed || (d.kind === 'home' && !d.mine) || N.live?.(p.id)) return [];
     return [{ t: act(d.kind === 'home' && d.mine ? 'askHome' : 'askHere', p, { place: hereName(d) }), f: () => ask(p, { dest: d, kind: 'here' }, 'line') }]; }
@@ -209,5 +231,5 @@ export function makeReach(G) {
   // an invitation you accepted or declined: a word back
   function answered(note, yes) { const p = fromPerson(note); if (!p) return; const R = rel(p.id, me().id); respond(p, words(p, yes ? 'accepted' : R.f < 10 ? 'declinedCool' : 'declined', {}, true), yes || R.f >= 10 ? 'warm' : 'cool'); }
 
-  return { call, ring, why, picks, pickedUp, callItems, text, textMenu, textCome, textDelay, replies, reply, answered, reachable, act, hereName, data: D };
+  return { insist, arriveLine, call, ring, why, picks, pickedUp, callItems, text, textMenu, textCome, textDelay, replies, reply, answered, reachable, act, hereName, data: D };
 }

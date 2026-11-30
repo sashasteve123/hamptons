@@ -1028,6 +1028,10 @@ Read by `engine/sim/reach.js` (who picks up and why not, the ask on the line, te
   in the small hours), `hiBack`, `missBack`, `missCool`, `planBack`; `react: { thanks, warm, come ({when}), love, loveCool,
   light, sorry, sorryNot, gracious, graciousNot, cold, later, accepted, declined, declinedCool }`.
 - `voices: { personId: { pickup, busy, woken, rival, callback, react: { … } } }`: the cast's own; gaps come from `quotes`.
+- The override ("Tell them it can't wait", and the cheat "People always come when called"): `shown.insist: { duty, rival, woken,
+  no }` and `shown.insistEta` on the line; `quotes.insistDuty|insistRival|insistWoken|insistNo` (said on the line) and
+  `arriveDuty|arriveRival|arriveWoken|arriveNo` (said when they walk in). Costs: fondness, mood; a duty left is missed (own.js:
+  `st.plan` = you, its `say.forYou` comes by text); woken comes in night things. Under the cheat: no cost.
 Placeholders: `{who}` `{Who}`, `{they}` `{them}` `{their}` (and capitalised), `{place}`, `{until}`, `{mins}`, `{doing}`,
 `{where}`, `{when}`, `{name}`. Invitations by phone use `invite.js` (`how.text`; the answers themselves are its `lines`).
 <!-- ==== /REACH ==== -->

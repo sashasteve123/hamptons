@@ -1757,6 +1757,10 @@ Texts (`text`, `textMenu`, `textCome`): answered after `textDelay(p)` (soon if f
 through the notes outbox as `kind: 'text'`. The invite picker: one person = Call (or Text instead), several = a text each.
 Notes: `replies(n)` (what fits it) and `reply(n, k)` (feelings, a plan for `come`, their answer by text or in person);
 `answered(note, yes)` from `notes.answer`. `notes.canCall()` is true and `notes.call` rings the phone. HUD: Phone (L).
+Override (`insist(p, o, kind)`, the choice "Tell them it can't wait" when busy, woken or refused): they come now
+(`invite.send` with `insist`, `wear: 'sleep'` when woken), at a cost: fondness and mood; a duty left is missed for you
+(sim/own.js), a rival arrives cool, someone woken arrives groggy in night things. The cheat `state.cheats.comeAlways` ("People
+always come when called"): everyone picks up and says yes, quickly, at no cost.
 Saved: `state.reach = { rang, woke, back, said }`; a note answered keeps `n.replied`.
 <!-- ==== /REACH ==== -->
 <!-- ==== DAYS ==== -->

@@ -153,7 +153,7 @@ export function makeInvite(G) {
     const m = me(), s = S(); if (!m || !dest) return [];
     const how = o.how || (G.reach ? 'text' : G.notes?.canCall?.() ? 'call' : 'note'), batch = ++s.n, out = [], party = hostFor(dest, m);
     for (const id of ids.slice(0, MAX)) { const p = P(id); if (!p || live(id)) continue;
-      const a = assess(p, dest, m), replyAt = o.live ? now() : now() + replyIn(p, how, a); let ans = 'no', pool = 'no', leave = null;
+      const a = assess(p, dest, m), replyAt = o.live ? now() : now() + (G.state.cheats?.comeAlways ? 1.5 + Math.random() * 3 : replyIn(p, how, a)); let ans = 'no', pool = 'no', leave = null;
       if (a.rival) { ans = chance(.03) ? 'yes' : 'no'; pool = ans === 'yes' ? 'yes' : 'rival'; }
       else if (a.why === 'asleep') { if (a.partner && clock.hour() < 1.5 && how !== 'text' && how !== 'note' && chance(.3)) { ans = 'yes'; pool = 'yesPartner'; } else pool = 'asleep'; }
       else if (a.why === 'busy') { if (a.soon && chance(clamp(a.p + .15, 0, .95))) { ans = 'yes'; pool = 'yesLater'; leave = a.until; } else pool = 'busy'; }
@@ -162,10 +162,11 @@ export function makeInvite(G) {
       else if (kind === 'here' && dest.kind === 'place' && !openAt(dest.place, (clock.hour() + .75) % 24)) pool = 'closed';
       else if (chance(a.p)) { ans = 'yes'; pool = a.partner ? 'partner' : 'yes'; }
       else pool = a.dislike <= -.15 ? 'dislike' : clock.hour() >= 1 && clock.hour() < 7 ? 'late' : 'no';
-      const dd = o.decide?.(a, p); if (dd) ({ ans, pool, leave = null } = dd); // REACH: settled on the line (come after work)
+      const dd = o.decide?.(a, p); if (dd) ({ ans, pool, leave = null } = dd); // REACH: settled on the line (come after work, or insisted)
+      else if (G.state.cheats?.comeAlways) { ans = 'yes'; pool = a.partner ? 'partner' : 'yes'; leave = null; } // REACH's cheat: they simply come
       // a jealous partner asks who else is there first
-      if (ans === 'yes' && a.partner && traitsOf(p).includes('jealous') && minded(p, m, dest).length) { ans = 'ask'; pool = 'jealousAsk'; }
-      const g = { id: `${batch}.${id}`, batch, who: id, by: m.id, kind, dest, how, at: now(), replyAt: Math.round(replyAt), ans, pool, leave, stage: 'asked', target: o.at || null, origin: m.scene, party: party?.id || null, other: a.other?.short || null, until0: a.until || null, quiet: o.live || undefined };
+      if (ans === 'yes' && !o.insist && !G.state.cheats?.comeAlways && a.partner && traitsOf(p).includes('jealous') && minded(p, m, dest).length) { ans = 'ask'; pool = 'jealousAsk'; }
+      const g = { id: `${batch}.${id}`, batch, who: id, by: m.id, kind, dest, how, at: now(), replyAt: Math.round(replyAt), ans, pool, leave, stage: 'asked', target: o.at || null, origin: m.scene, party: party?.id || null, other: a.other?.short || null, until0: a.until || null, quiet: o.live || undefined, insist: o.insist || undefined, wear: o.wear || undefined };
       s.out.push(g); out.push(g); s.asked[id] = now(); rel(p.id, m.id).met = 1; }
     if (o.live) for (const g of out) answerDue(g); // REACH: answered on the line, now
     if (s.out.length > 40) s.out = s.out.filter(g => !['done', 'no', 'off'].includes(g.stage)).concat(s.out.filter(g => ['done', 'no', 'off'].includes(g.stage)).slice(-12));
@@ -173,11 +174,11 @@ export function makeInvite(G) {
   }
   // the time they'd set off and get there (a 'meet' aims at your arrival)
   function schedule(g, p) {
-    const dest = g.dest, ready = g.replyAt + (needsChange(p, dest, g.target || g.replyAt) ? 12 + (strHash(p.id) % 10) + (traitsOf(p).includes('vain') ? 8 : 0) : 3), t = tripOf(p, dest), slow = traitsOf(p).some(x => x === 'late' || x === 'careless') ? 10 : 0;
+    const dest = g.dest, ready = g.replyAt + (needsChange(p, dest, g.target || g.replyAt, g) ? 12 + (strHash(p.id) % 10) + (traitsOf(p).includes('vain') ? 8 : 0) : 3), t = tripOf(p, dest), slow = traitsOf(p).some(x => x === 'late' || x === 'careless') ? 10 : 0;
     let leave = Math.max(ready, g.leave || 0), arrive = leave + t.mins + slow;
     if (g.kind === 'meet' && g.target) { const want = g.target + ((strHash(p.id + g.batch) % 13) - 4); if (want - t.mins > leave) { leave = want - t.mins - slow; arrive = want; } }
     g.leaveAt = Math.round(leave); g.arriveAt = Math.round(arrive); g.ride = t.mode; }
-  const needsChange = (p, dest, at) => !p.dressedByPlayer && occFor(dest, at) !== p.occasion;
+  const needsChange = (p, dest, at, g) => !p.dressedByPlayer && !g?.wear && occFor(dest, at) !== p.occasion; // (no changing when made to come in what they slept in)
 
   // ======================= answers come back =======================
   let answered = [], arrivals = [], flushT = 0, asking = null;
@@ -218,7 +219,7 @@ export function makeInvite(G) {
     g.stage = 'party'; p.goalKey = null; }
 
   // ======================= coming, arriving, joining =======================
-  function dressFor(p, g) { const occ = occFor(g.dest, g.arriveAt); if (occ !== p.occasion && !p.dressedByPlayer) { p.occasion = occ; dress(p, occ, clock.season()); } }
+  function dressFor(p, g) { const occ = g.wear || occFor(g.dest, g.arriveAt); /* REACH: woken and made to come: in their night things */ if (occ !== p.occasion && !p.dressedByPlayer) { p.occasion = occ; dress(p, occ, clock.season()); } }
   // a tile where someone can appear unseen: indoors the door, outdoors a little way off, out of sight
   function entrance(scId, m) { const sc = G.scene(scId); if (!sc) return null;
     if (!sc.outdoor) { const e = G.entranceTo(scId); return e ? [e[0], e[1]] : null; }
@@ -270,8 +271,9 @@ export function makeInvite(G) {
     g.stage = 'with'; g.joinedAt = now(); const [a, b] = D.stay || [140, 210]; g.until = now() + a + (strHash(p.id + g.batch) % Math.max(1, b - a));
     p.follow = m.id; p.goalKey = null; p.face = p.x < m.x ? 'right' : 'left';
     const caught = g.fib && minded(p, m, g.dest).length; if (caught) { G.social.bump(p.id, m.id, -4, -2); G.emote?.(p, 'cross', 2400); }
-    setTimeout(() => G.say(p, caught ? say(p, 'jealousCaught') : say(p, g.dest.kind === 'home' || !together(p.id, m.id) ? 'hello' : 'helloPartner', { place: g.dest.name })), 500);
-    if (together(p.id, m.id)) G.emote?.(p, 'heart', 2600); G.social.bump(p.id, m.id, 2); G.memory?.note?.(p.id, 'visited');
+    const ins = g.insist && !G.state.cheats?.comeAlways ? g.insist : null; if (ins) G.emote?.(p, ins === 'woken' ? 'dots' : 'cross', 2600); // REACH: made to come: they say so
+    setTimeout(() => G.say(p, caught ? say(p, 'jealousCaught') : ins ? (G.reach?.arriveLine?.(p, ins) || say(p, 'hello')) : say(p, g.dest.kind === 'home' || !together(p.id, m.id) ? 'hello' : 'helloPartner', { place: g.dest.name })), 500);
+    if (together(p.id, m.id) && !ins) G.emote?.(p, 'heart', 2600); if (!ins) G.social.bump(p.id, m.id, 2); G.memory?.note?.(p.id, 'visited');
     arrivals.push(g); }
   function flushArrivals() { if (!arrivals.length) return; const A = arrivals; arrivals = []; const ps = A.map(g => P(g.who)).filter(Boolean); if (!ps.length) return;
     const g = A[0], p = ps[0], vars = { who: p.short, ...pron(p) }, door = D.door?.[g.dest.place], ride = D.ride?.[g.ride];

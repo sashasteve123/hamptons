@@ -54,6 +54,14 @@ export default {
     sorry: ['You say sorry for the hour. {Who} is already half asleep again.'],
     // a reply to a note goes by text; they read it and answer, or answer in person if they're beside you
     replied: ['Sent. {Who} will see it soon.'],
+    // you wouldn't take no (Tell them it can't wait): they come, and it costs something
+    insistEta: ['About {mins} minutes.', 'There in about {mins} minutes.'],
+    insist: {
+      duty: ['A pause. Then {who} says fine: {they}\'ll walk out now. Someone at work will mind.', '{Who} walks out of work early. Somebody will hear about it.'],
+      rival: ['A long silence. Then: fine. {Who} will come, and won\'t enjoy it.', '{Who} gives in, the way people give in to weather.'],
+      woken: ['{Who} groans, gets up, and doesn\'t bother to change.', '{Who} finds {their} shoes in the dark. That\'s all {they} will find.'],
+      no: ['{Who} hears it in your voice, and gives in.', 'You don\'t let it go. {Who} sighs, and says yes.'],
+    },
   },
 
   // what you do, as an action (the choice's label): never your words
@@ -61,7 +69,7 @@ export default {
     call: 'Call {who}', text: 'Text {who}', note: 'Leave a note instead', hangup: 'Hang up', keep: 'Keep talking', askHere: 'Ask {them} to come to {place}',
     askHome: 'Ask {them} over', askAnyway: 'Ask {them} anyway', askAfter: 'Ask {them} to come after {until}', letGo: 'Let {them} get back to it',
     sorry: 'Say sorry and let {them} sleep', textCome: 'Ask {them} to come to {place}', textHome: 'Ask {them} over', textHi: 'Just say hi',
-    textMiss: 'Say you miss {them}', textPlan: 'Ask about {their} plans for later',
+    textMiss: 'Say you miss {them}', insist: 'Tell {them} it can\'t wait', textPlan: 'Ask about {their} plans for later',
   },
 
   // answering a note (the Journal): which replies fit, their labels, and how the other one takes it
@@ -86,6 +94,15 @@ export default {
     missBack: ['Miss you too.', 'Come and find me, then.'],
     missCool: ['That\'s sweet.', 'Ha. Okay.'],
     planBack: ['Nothing yet. Make me an offer.', 'No idea. Why, what are you doing?'],
+    // made to come anyway: on the line, and when they walk in
+    insistDuty: ['Fine. If I lose this job, you\'re hiring me.', 'Okay. Okay. I\'m leaving now.'],
+    insistRival: ['Fine. Ten minutes. Don\'t make me regret it.', 'You owe me.'],
+    insistWoken: ['I\'m coming. I\'m not dressing.', 'Mm. Fine. Fine.'],
+    insistNo: ['All right, all right. I\'m coming.', 'You\'re impossible. Coming.'],
+    arriveDuty: ['I walked out of work for this. It had better be good.', 'Right. I\'m here. My boss is not happy.'],
+    arriveRival: ['I\'m here. Don\'t expect me to smile.', 'Well. Here I am.'],
+    arriveWoken: ['I am here, and I am asleep.', 'Don\'t look at me. I came as I was.'],
+    arriveNo: ['I\'m here. You win.', 'Happy now?'],
     // how they take a reply to a note
     react: {
       thanks: ['You\'re welcome. Truly.', 'Don\'t mention it. Really, don\'t.', 'Anytime.'],

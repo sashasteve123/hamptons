@@ -79,8 +79,8 @@ const CAST = ['theo', 'coco', 'saskia', 'jules', 'luke', 'dev', 'harper', 'remy'
   ok(btns.some(t => /^Call /.test(t)) && btns.includes('Text instead'), 'one chosen: Call, or text instead');
   await shot(p, 'picker-call');
   const t0 = await ev(p, () => __game.clock.time);
-  await p.click('[data-send]'); await p.waitForTimeout(500); const ringing = await box(p); console.log('ringing:', JSON.stringify(ringing)); ok(/ring|purr/i.test(ringing?.shown || ''), 'it rings');
-  await p.waitForTimeout(1800); const ans = await box(p); console.log('on the line:', JSON.stringify(ans));
+  await luck(p, 0.02); await p.click('[data-send]'); await p.waitForTimeout(500); const ringing = await box(p); console.log('ringing:', JSON.stringify(ringing)); ok(/ring|purr/i.test(ringing?.shown || ''), 'it rings');
+  await p.waitForTimeout(1800); await luck(p, null); const ans = await box(p); console.log('on the line:', JSON.stringify(ans));
   const st = (await inv(p)).find(g => g.who === who); console.log('record:', JSON.stringify(st));
   ok(st?.how === 'phone' && st.stage === 'coming', `${who} said yes on the line and is coming (${st?.stage})`);
   ok(/coming|on (his|her) way/i.test(ans?.shown || '') && /minutes/.test(ans?.shown || ''), 'the answer is shown: coming, about so many minutes');
@@ -167,6 +167,47 @@ const CAST = ['theo', 'coco', 'saskia', 'jules', 'luke', 'dev', 'harper', 'remy'
   if (fr) { await (await p.$(`.ph-b.call[aria-label="Call ${await ev(p, id => __game.people[id].short, fr)}"]`))?.tap(); await p.waitForTimeout(1900); await luck(p, null); const pb = await box(p); console.log('call on a phone:', JSON.stringify(pb)); ok(!!pb && pb.ch.length >= 2, 'a call on a small screen'); await shot(p, 'phone-call');
     await click(p, 'Ask'); await p.waitForTimeout(400); await shot(p, 'phone-call-answer'); }
   await luck(p, null); await p.close(); }
+
+// ================= 6. the override: "I can override tho and make them come regardless" =================
+{ const p = await open({ width: 1180, height: 760 });
+  const at = async h => ev(p, h => { const G = __game, me = G.me(); G.jumpTo(h); G.place(me, 'saint', 8, 7); G.calm?.did?.('scene'); G.ui.close(); G.state.lastIn = G.clock.time + 900; }, h);
+  const comes = async (id, secs = 64) => { let g = null; for (let i = 0; i < secs * 2.5; i++) { await p.waitForTimeout(400); g = (await inv(p)).filter(x => x.who === id && x.stage !== 'off' && x.stage !== 'no').pop(); if (g?.stage === 'with') break; await ev(p, () => { if (__game.ui.blocking()) __game.ui.close(); }); } return g; };
+  // at work: Tell them it can't wait → they walk out, and the duty is missed
+  const busy = await ev(p, ([C]) => { const G = __game; for (const h of [20, 21, 19, 22, 18]) { G.jumpTo(h); for (const id of C) { const w = G.reach.why(G.people[id]); if (w.k === 'busy' && w.until) return { id, h }; } } return null; }, [CAST]);
+  console.log('working tonight:', JSON.stringify(busy));
+  if (busy) { await at(busy.h); await befriend(p, [busy.id], 50); const f0 = await ev(p, id => __game.social.rel(id, __game.me().id).f, busy.id);
+    await luck(p, 0.05); await ev(p, id => __game.reach.call(__game.people[id], { dest: __game.invite.canHere(), kind: 'here' }), busy.id); await p.waitForTimeout(1900); await luck(p, null);
+    const b1 = await box(p); console.log('  busy:', b1?.ch.join(' | ')); ok(b1?.ch.some(c => /can't wait/.test(c)), 'busy: "Tell them it can\'t wait" is offered');
+    await click(p, 'Tell'); await p.waitForTimeout(400); const b2 = await box(p); console.log('  insisted:', JSON.stringify(b2)); await shot(p, 'insist-busy');
+    const g = (await inv(p)).filter(x => x.who === busy.id).pop(), f1 = await ev(p, id => __game.social.rel(id, __game.me().id).f, busy.id);
+    ok(g?.stage === 'coming' && g.arriveAt - g.at < 45, `${busy.id} leaves work and comes now (${g?.stage}, ${g ? Math.round(g.arriveAt - g.at) : '?'} min)`); ok(f1 < f0, `and it costs you (${f0} → ${f1})`); await click(p, 'Hang up'); }
+  else ok(false, 'someone working in the evening');
+  // a rival: no, then made to come; cool when they walk in
+  await at(22.5); const rv = (await awake(p, ['celeste', 'jules', 'harper', 'grant', 'max', 'coco', 'charlie'], 'saint')).find(x => x !== busy?.id);
+  await ev(p, id => { const G = __game, me = G.me(), R = G.social.rel(id, me.id); R.met = 1; G.social.rel(me.id, id).met = 1; R.f = -50; G.state.reach.rang[id] = []; }, rv);
+  await luck(p, 0.02); await ev(p, id => __game.reach.call(__game.people[id], { dest: __game.invite.canHere(), kind: 'here' }), rv); await p.waitForTimeout(1900); await luck(p, 0.99); await click(p, 'Ask'); await p.waitForTimeout(300); await luck(p, null);
+  const r1 = await box(p); console.log(`rival ${rv}, asked:`, JSON.stringify(r1)); ok(r1?.ch.some(c => /can't wait/.test(c)), 'a rival says no, and you can insist');
+  await click(p, 'Tell'); await p.waitForTimeout(400); const r2 = await box(p); console.log('  insisted:', r2?.shown, r2?.quote); await shot(p, 'insist-rival'); await click(p, 'Hang up');
+  await ev(p, () => { __game.state.settings.dayMinutes = 4; }); const gr = await comes(rv);
+  ok(gr?.stage === 'with', `the rival came anyway (${gr?.stage})`); ok(await ev(p, id => __game.social.rel(id, __game.me().id).f < -50, rv), 'and is cooler with you for it');
+  await ev(p, () => { __game.state.settings.dayMinutes = 30; __game.state.settings.zoom = 1.6; }); await p.waitForTimeout(900); await shot(p, 'insist-rival-here'); await ev(p, () => { __game.state.settings.zoom = 1; });
+  // half past two at Saint: woken, made to come, in their night things
+  await at(2.5); const sl = await ev(p, ([C]) => C.find(id => __game.reach.why(__game.people[id]).k === 'asleep' && __game.people[id].scene !== 'saint'), [CAST]);
+  await befriend(p, [sl], 60); await luck(p, 0.01); await ev(p, id => __game.reach.call(__game.people[id], { dest: __game.invite.canHere(), kind: 'here' }), sl); await p.waitForTimeout(1900); await luck(p, null);
+  const w1 = await box(p); console.log(`2:30am, ${sl}:`, w1?.ch.join(' | ')); ok(w1?.ch.some(c => /can't wait/.test(c)), 'woken: you can still make them come');
+  await click(p, 'Tell'); await p.waitForTimeout(300); await click(p, 'Hang up'); await ev(p, () => { __game.state.settings.dayMinutes = 4; }); const gw = await comes(sl);
+  ok(gw?.stage === 'with' && gw.occ === 'sleep', `${sl} came, in night things (${gw?.stage}, ${gw?.occ})`);
+  await ev(p, () => { __game.state.settings.dayMinutes = 30; __game.state.settings.zoom = 1.6; }); await p.waitForTimeout(900); await shot(p, 'insist-woken-here'); await ev(p, () => { __game.state.settings.zoom = 1; });
+  // the cheat: People always come when called (no cost)
+  await ev(p, () => __game.ui.openCheats('rules')); await p.waitForTimeout(500); let on = false;
+  for (const t of await p.$$('.cht-tog')) if (/always come when called/.test(await t.textContent())) { await t.scrollIntoViewIfNeeded(); await t.click(); on = true; await p.waitForTimeout(300); await shot(p, 'cheat'); break; }
+  ok(on && await ev(p, () => !!__game.state.cheats.comeAlways), 'the cheat switches on'); await ev(p, () => __game.ui.close());
+  await at(3.5); const sl2 = await ev(p, ([C]) => C.find(id => __game.reach.why(__game.people[id]).k === 'asleep' && __game.people[id].scene !== 'saint' && !__game.invite.live(id)), [CAST]);
+  await ev(p, id => { const G = __game, me = G.me(), R = G.social.rel(id, me.id); R.met = 1; G.social.rel(me.id, id).met = 1; R.f = -40; }, sl2); const c0 = await ev(p, id => __game.social.rel(id, __game.me().id).f, sl2);
+  await ev(p, id => __game.reach.call(__game.people[id], { dest: __game.invite.canHere(), kind: 'here' }), sl2); await p.waitForTimeout(1900);
+  const cb = await box(p); const cg = (await inv(p)).filter(g => g.who === sl2).pop(), c1 = await ev(p, id => __game.social.rel(id, __game.me().id).f, sl2); console.log(`cheat, 3:30am, ${sl2} (cool with her, asleep):`, JSON.stringify(cb), cg?.stage, c0, '→', c1);
+  ok(cg?.stage === 'coming' && c1 >= c0, 'under the cheat: asleep and cool with you, they pick up and come, at no cost'); await shot(p, 'cheat-call');
+  await p.close(); }
 
 console.log(errs.length ? 'errors:\n' + [...new Set(errs)].slice(0, 15).join('\n') : 'no errors');
 console.log(fails ? `${fails} FAIL` : '0 FAIL');
