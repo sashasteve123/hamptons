@@ -13,6 +13,7 @@ for (const s of list) { // a fresh game for each (nothing carried over from the 
     let t = G.clock.dayIndex() * 1440 + Math.round(s.hour * 60); if (t <= G.state.time && s.abs == null) t += 7 * 1440; { while (G.state.time < t) { for (const q of Object.values(G.people)) if (!q.playing) for (const k of ['food', 'energy', 'fresh', 'social', 'comfort']) q[k] = Math.max(q[k] ?? 70, 72); G.skip(Math.min(30, t - G.state.time)); } }
     G.place(G.me(), s.scene, s.x, s.y); G.me().face = s.face || 'down'; if (s.pre) (0, eval)(s.pre); }, s);
   await p.waitForTimeout(s.wait || 3500); await p.evaluate(() => document.querySelectorAll('.toast').forEach(e => e.remove()));
+  if (process.env.WHO) console.log(await p.evaluate(([x, y, sc]) => Object.values(__game.people).filter(q => !q.playing && q.scene === sc && Math.hypot(q.x / 16 - x, q.y / 16 - y) < 16).map(q => `${q.id} ${q.outfit} ${q.pose} ${q.goal?.act}@${q.goal?.place} (${(q.x / 16).toFixed(0)},${(q.y / 16).toFixed(0)})`).join('\n'), [s.x, s.y, s.scene]));
   await p.screenshot({ path: `${out}/${s.n}.jpg`, type: 'jpeg', quality: 72 }); console.log('shot', `${out}/${s.n}.jpg`);
 }
 console.log(errs.length ? 'ERRORS ' + [...new Set(errs)].slice(0, 6).join('\n') : 'no errors'); await b.close();
