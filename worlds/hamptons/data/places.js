@@ -34,7 +34,7 @@ export default [
   { id: 'ice_cream', name: 'The ice cream stand', scene: 'east_end', spots: [[51, 2, 'work'], [53, 2, 'stand'], [57, 3, 'sit'], [52, 3, 'stand'], [55, 3, 'stand'], 'wharf_bench'], offers: ['ice_cream'], open: [11, 23] },
   { id: 'wharf', name: 'The end of the wharf', scene: 'east_end', spots: [[57, 3, 'sit'], [54, 2, 'sit'], [56, 8, 'sit'], 'wharf_bench', [55, 6, 'stand']] },
   { id: 'marina', name: 'The marina', scene: 'east_end', spots: [[58, 3, 'stand'], [62, 3, 'stand'], [60, 6, 'work'], [63, 6, 'stand'], [37, 21, 'stand'], [46, 21, 'stand']] },
-  { id: 'dots_diner', name: "Dot's Diner", scene: 'dots_diner', spots: ['dots_booth_1', 'dots_booth_2', 'dots_booth_3', 'dots_stool_1', 'dots_stool_2', 'dots_stool_3', [4, 3, 'work']], offers: ['pie', 'coffee', 'beer'], open: [0, 24] },
+  { id: 'dots_diner', name: "Dot's Diner", scene: 'dots_diner', spots: ['dots_booth_1', 'dots_booth_2', 'dots_booth_3', 'dots_stool_1', 'dots_stool_2', 'dots_stool_3', [4, 3, 'work', 'down'], [2, 3, 'work', 'down'], [6, 3, 'work', 'down']], offers: ['pie', 'coffee', 'beer'], open: [0, 24] },
   { id: 'saint', name: 'Saint', scene: 'saint', spots: [...R(7, 6, 8, 3, 'dance', 12), 'saint_pew_1', 'saint_pew_2', 'saint_sofa', 'saint_vip', [4, 10, 'work']], offers: ['cocktail', 'champagne'], open: [21, 28], party: true },
   { id: 'saint_booth', name: 'The DJ booth at Saint', scene: 'saint', spots: [[11, 3, 'work', 'down'], [9, 3, 'work', 'down']] }, // two behind the decks: Dex warms up, Max takes over
   { id: 'church', name: 'Christ Church', scene: 'church', spots: ['church_pew_1', 'church_pew_2', 'church_pew_3', 'church_pew_4'] },
