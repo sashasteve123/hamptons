@@ -72,9 +72,10 @@ for (const k of [...byTime.keys()].sort((a, b) => a - b)) {
   for (const [id, , , places, act, occs, words] of list) { const x = L[id], T = (tally[id] ||= { n: 0, ok: 0 });
     const night = x.night, placeOk = places.includes(x.place) || night, actOk = act.test(x.act || '') || night, dressOk = night || (occs.includes(x.occ) && x.for.includes(x.occ)) || x.at.includes(x.place), wordsOk = !words || /until|On the way/.test(x.doing) || night;
     const sick = x.sick && !placeOk; // a sick day (needs.js: the lazy get more of them) is allowed: missed, and Who's this says so
-    const plan = x.plan && !placeOk; // a plan made with someone takes them first (the duty's miss is the cost)
+    const dayOut = !words && !placeOk && /^day:/.test(x.key); // a leisure slot (no duty on it) may be given up for a day out (DAYS: the spa, a ride, a paddle): it is dressed for it
+    const plan = (x.plan || dayOut) && !placeOk; // a plan made with someone takes them first (the duty's miss is the cost)
     const good = (placeOk && actOk && dressOk && wordsOk) || sick || plan; T.n++; if (good) T.ok++;
-    check(good, `${when.padEnd(24)} ${id.padEnd(8)} ${String(x.place).padEnd(16)} ${String(x.act).padEnd(9)} ${x.outfit} [${x.occ}${x.look ? ' · ' + x.look : ''}]${night ? ' (a set piece)' : ''}${sick ? ' (called in sick: allowed, and missed)' : ''}${plan ? ' (a plan with someone: allowed, and missed)' : ''} · ${x.doing} {${x.why}}`); } }
+    check(good, `${when.padEnd(24)} ${id.padEnd(8)} ${String(x.place).padEnd(16)} ${String(x.act).padEnd(9)} ${x.outfit} [${x.occ}${x.look ? ' · ' + x.look : ''}]${night ? ' (a set piece)' : ''}${sick ? ' (called in sick: allowed, and missed)' : ''}${plan ? (x.plan ? ' (a plan with someone: allowed, and missed)' : ' (a day out: allowed)') : ''} · ${x.doing} {${x.why}}`); } }
 console.log('  per person:', Object.entries(tally).map(([id, t]) => `${id} ${t.ok}/${t.n}`).join(', '));
 
 // ============================================================== 2. skipping, running late, a plan instead, and what it costs
