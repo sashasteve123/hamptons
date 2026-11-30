@@ -38,7 +38,7 @@ const CASES = [
   ['alix', 'grant', { place: 'dune_club_bar', hour: 22, f: 20 }],
   ['alix', 'lola', { place: 'beach', hour: 10, f: -30 }],
   ['celeste', 'max', { place: 'main_street', hour: 11, f: 5, met: 0 }],
-  ['alix', 'dot', { place: 'dots_diner', hour: 21, f: 0, met: 0 }], // a background person, never met
+  ['alix', 'dot', { place: 'dots_diner', hour: 21, f: 5 }], // a background person: the diner's owner, a face Alix has known for years
 ];
 for (const [meId, id, o] of CASES) {
   console.log(`== ${meId} with ${id} (${o.place}, ${o.hour}h, f ${o.f}${o.r ? ', r ' + o.r : ''}${o.met === 0 ? ', never met' : ''})`);

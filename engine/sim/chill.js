@@ -67,10 +67,11 @@ export function makeChill(G) {
     return out.filter(x => x[1]); }
   function beat(npc, act, o = {}) { const a = A[act] || {}, st = stance(npc), v = vars(npc, o);
     v.topic = topic(npc, v); v.life = life(npc, v);
-    const key = o.k || (act === 'hello' ? (o.again ? 'again' : st) : o.ok === false ? 'no' : 'yes');
+    const low = (npc.mood ?? 60) < 30 || /^(sad|heartbroken|angry|avoid)$/.test(G.moods?.of?.(npc)?.k || '');
+    const key = o.k || (act === 'hello' ? (o.again ? 'again' : low && a.low && st !== 'rival' ? 'low' : st) : o.ok === false ? 'no' : 'yes'); // someone sad greets you quietly
     const list = a[key] || (act === 'hello' ? a.known : a.yes);
     let shown = o.shown || one(list, v, npc, st); if (o.after) shown = (shown + ' ' + String(o.after).trim()).trim();
-    const em = o.emote !== undefined ? o.emote : act === 'hello' && (npc.mood ?? 60) < 30 ? null /* no heart from someone sad */ : a.emote?.[key]; if (em) G.emote?.(npc, em, 2600);
+    const em = o.emote !== undefined ? o.emote : act === 'hello' && low ? null /* no heart from someone sad, hurt or cross */ : a.emote?.[key]; if (em) G.emote?.(npc, em, 2600);
     const quote = o.quote ? quoteOk(npc, o.quote, o.rate ?? (act === 'hello' ? P.hello ?? .35 : P.quote ?? .3), o) : null;
     return { shown, quote, before: o.before, who: npc.short }; } // the chips are worked out as the box opens (below)
   function show(npc, act, o = {}, mood) { const b = beat(npc, act, o);

@@ -13,8 +13,8 @@ export default {
     gap: 40,          // game minutes, with the same person, before another quote may come
     words: 16,        // a quote is short: at most this many words (longer lines are never quoted)
     questions: .25,   // how often a chat still turns into one of their questions (TALK's conversations), against the old rate
-    overheard: .25,
-    said: .35,        // a feature's own word bubble (staff, a pastime, a place): in words this often; scenes, secrets and choices always   // how often small talk between other people is heard in words (the rest are icons)
+    overheard: .25,   // how often small talk between other people is heard in words (the rest are icons)
+    said: .27,        // a feature's own word bubble (staff, a pastime, a place): in words this often; scenes, secrets and choices always
     rotate: 120,      // game minutes before the same shown line comes round again (anyone)
     storyWords: 24,   // any other feature's box: one shown line and one short quote, at most this many words
   },
@@ -28,7 +28,8 @@ export default {
       love: ['{Who} looks at you for a moment before saying anything.', '{Who} smiles slowly, just for you.', { t: '{Who} reaches for your hand, then thinks better of it here.', with: 'crowd' }],
       rival: ['{Who} gives you a cool little nod.', '{Who} finds something interesting over your shoulder.', '{Who} smiles. It doesn\'t reach {their} eyes.'],
       again: ['{Who} looks up again, amused.', '{Who} turns back to you.'],
-      emote: { stranger: null, known: 'smile', friend: 'wave', close: 'heart', love: 'heart', rival: 'dots', again: 'smile' },
+      low: ['{Who} manages a small smile.', '{Who} looks up, a little slowly.', '{Who} gives you a quiet hello.'], // someone sad, hurt or cross
+      emote: { low: null, stranger: null, known: 'smile', friend: 'wave', close: 'heart', love: 'heart', rival: 'dots', again: 'smile' },
     },
     chat: {
       yes: ['You and {who} talk about {topic}.', 'You chat with {who} about {topic}. Easy and unhurried.', 'You and {who} talk about {topic}, then about nothing in particular.', '{Who} tells you about {topic}, and you trade stories.'],

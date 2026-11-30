@@ -1,3 +1,4 @@
+import background from './background.js'; // the town's faces, by role
 // Starting feelings between people. Nothing locked in. f = friendship -100..100, r = romance 0..100.
 // Pairs apply both ways unless oneWay (a feels it toward b). See SCHEMA.md.
 export default {
@@ -26,6 +27,11 @@ export default {
     { id: 'edges_years', f: 12, years: true, members: ['lola', 'grant', 'tatiana'], and: ['alix', 'celeste', 'theo', 'jules', 'luke', 'isla', 'harper', 'coco', 'remy', 'charlie', 'dev', 'max'] },
     { id: 'edges_each_years', f: 10, years: true, members: ['lola', 'grant', 'tatiana'] },
     { id: 'old_families_years', f: 14, years: true, members: ['alix', 'celeste', 'harper', 'theo', 'charlie', 'jules'], and: ['margaret', 'caroline', 'bianca', 'peter', 'robert', 'elise', 'hunter', 'delphine', 'diana'] },
+    // the town's faces (the CEO: "alix and these people have been in the same circle for years"): the summer people of many years
+    // and the people who keep the town (shops, the diner, the hotel, the bar, the farms, the beach) know each other by sight and
+    // name; nobody greets Alix at Dot's as a newcomer. Newer arrivals (Lola, Grant, Tatiana, the new families) aren't in it.
+    { id: 'town_faces_years', f: 3, years: true, members: ['alix', 'celeste', 'theo', 'jules', 'luke', 'isla', 'harper', 'coco', 'remy', 'charlie', 'dev', 'max', 'margaret', 'caroline', 'bianca', 'peter', 'robert', 'elise', 'hunter', 'delphine', 'diana'],
+      and: background.filter(p => ['shopkeeper', 'local', 'farmer', 'waitress', 'housekeeper', 'chef', 'staff_hotel', 'night_manager', 'bartender', 'surfer'].includes(p.role)).map(p => p.id) },
   ],
   groups: [
     { members: ['isla', 'harper', 'coco', 'remy'], f: 40, tie: 'the four girls', note: 'bound by the barn fire and the sleepover; they cannot walk away from each other' },
