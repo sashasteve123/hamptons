@@ -315,7 +315,7 @@ export function makeKin(G) {
     s.i++; s.day = day(); delete S().force['post:' + m.id];
     const sig = who ? who.short : D.away?.[away]?.sign || D.away?.[away]?.short || '';
     const text = fillV(l.text, { name: m.short }) + (sig && !/\n— /.test(l.text) ? `\n— ${sig}` : '');
-    if (l.money && !G.state.cheats?.money) m.money += l.money;
+    if (l.money) m.money += l.money;
     G.notes.deliver(m.id, { from: who ? who.id : null, away: away || undefined, kind: 'note', mood: l.mood || 'warm', text: l.call && who ? `${who.short} telephoned. "${fillV(l.text, { name: m.short })}"` : text, phone: l.call ? true : undefined, kin: { c: m.id, i } }); // a call you weren't home for is a message
     G.own?.note?.('letter', { who: who?.id || null, away, money: l.money || 0 });
   }
