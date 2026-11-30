@@ -79,3 +79,8 @@ Work lives on GitHub wip branches (cloud sessions, own containers; no machine lo
 - wip/drive-fixes (session ...NQzCmSzRrWrb8bMktU): sent back (out-of-car into the stream, drawbridge layout, angled oncoming car, fade in view).
 - v47 sheet: first one FAILED (scratchpad v47-sheet). Redo from a merge of drive-fixes + venue-fixes once both pass.
 - wip/purpose still waits until v47 is out.
+- Later 2026-11-30: CEO approved dialogue, money/model house, hover, crowd: merged to main. rc/v47 = main + venue-fixes + drive-fixes.
+  v47 sheet #2 (wip/v47-sheet, session ...NQyhFwrCBukD266YJq) FAILED my bar: Isla leaves the barre, staff off their counters, wrong-hour lines,
+  towels under the net, car across a lawn, camera/letterbox on phone, cyclists/night beams. Round 2: wip/v47-people (session ...NSkfjwHFuSR8zPB3UN)
+  and wip/drive-fixes2 (session ...NQzCmSzRrWrb8bMktU). Then merge both into rc/v47 and make sheet #3.
+  wip/reach-people (phone, note replies, override, cheat; session ...NPpyra4NZ8qK79CL8Q): done, shown to CEO, awaiting their yes/no for v47.
