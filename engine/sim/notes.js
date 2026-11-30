@@ -19,6 +19,9 @@ export function makeNotes(G) {
   function deliver(to, n) {
     if (n?.text) n = { ...n, text: oneSign(n.text) };
     const note = { id: ++state.noteId, read: false, at: clock.time, ...n };
+    // MONEY: what a note says it encloses (`pay`) reaches the recipient's purse the moment it arrives, so the note and the balance always agree
+    // (whoever you're playing, whatever's in the box, saved or not). Cheats only change what you SPEND, never what comes in.
+    if (note.pay > 0 && !note.paid && note.at <= clock.time && G.people[to]) { G.people[to].money = (G.people[to].money || 0) + note.pay; note.paid = 1; if (to === me()?.id) G.ui.toast?.('Enclosed', G.price(note.pay)); }
     box(to).unshift(note); if (box(to).length > 40) box(to).pop();
     if (to === me()?.id) G.ui.noteArrived?.(note);
     return note;

@@ -129,7 +129,7 @@ export function makeOwn(G) {
     const A = M.allowance; if (A && (A.days || [A.day]).includes(wd) && h >= (A.hour ?? 10) && !S().paid[paidKey('allow')] && !firstHour()) { S().paid[paidKey('allow')] = 1;
       const who = A.from && !A.from.startsWith('away:') ? P(A.from) : null, away = A.from?.startsWith('away:') ? A.from.slice(5) : null;
       if (A.need != null && who && rel(who.id, m.id).f < A.need) return; // only while they're fond enough of you (pin money)
-      if (!G.state.cheats?.money) m.money += A.amt;
+      m.money += A.amt; // income always lands (the note says so); cheats only waive what you spend
       if (!who && !away && A.toast) G.ui.toast(fill(A.toast, {}), fill(A.sub || '{money}', { money: G.price?.(A.amt) ?? A.amt }), { pri: 0 });
       if (who || away) { const sig = who ? who.short : world.kin?.away?.[away]?.sign || world.kin?.away?.[away]?.short || ''; G.notes.deliver(m.id, { from: who?.id || null, away: away || undefined, kind: 'note', mood: 'warm', text: fill(pick([].concat(A.text)), { name: m.short, money: G.price?.(A.amt) ?? A.amt }) + (sig ? `\n— ${sig}` : '') }); }
       note('allowance', { who: who?.id || null, money: A.amt }); }

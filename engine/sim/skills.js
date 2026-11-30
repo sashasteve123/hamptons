@@ -214,7 +214,7 @@ export function makeSkills(G) {
     if (m.pose === 'dance') practise('dancing', dm * .12);
     if (danceT && performance.now() > danceT) { danceT = 0; if (m.pose === 'dance') m.pose = 'stand'; }
     if (!state.cheats.needs) m.energy = clamp(m.energy + 4.5 * dm / 60 * lv('fitness') * .03, 0, 100);
-    if ((payT += dm) > 5) { payT = 0; for (const n of (state.notes?.[m.id] || []).slice(0, 6)) if (n.pay && !n.paid && n.at <= clock.time) { n.paid = 1; m.money += n.pay; G.ui.toast('Enclosed', G.price(n.pay)); } // what a note encloses
+    if ((payT += dm) > 5) { payT = 0; for (const n of (state.notes?.[m.id] || [])) if (n.pay && !n.paid && n.at <= clock.time) { n.paid = 1; m.money += n.pay; G.ui.toast('Enclosed', G.price(n.pay)); } // what a note encloses
       for (const n of (state.notes?.[m.id] || []).slice(0, 6)) if (n.back && !n.backed && n.at <= clock.time) { n.backed = 1; if (G.bag().length < 24) G.bag().push(n.back); } }
   }
 
