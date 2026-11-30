@@ -47,7 +47,7 @@ for (const { id: who, days } of WHO) {
         const tile = q => [Math.floor(q.x / 16), Math.floor((q.y - 4) / 16)], name = q => q.id + (q.core ? '' : `(${q.def.role || 'bg'})`);
         const SWIMK = new Set(['swimsuit']), SWIMT = new Set(['bikini', 'bandeau', 'swim_shorts']);
         const swimOnly = o => { const L = o?.layers || []; const swim = L.some(l => SWIMK.has(l.k) || ((l.k === 'top' || l.k === 'bottom') && SWIMT.has(l.type))); const cover = L.some(l => l.k === 'dress' || l.k === 'outer' || (l.k === 'top' && !SWIMT.has(l.type)) || (l.k === 'bottom' && !SWIMT.has(l.type))); return swim && !cover; };
-        const WET = new Set(['sand', 'sea', 'shallows', 'water', 'pool', 'dune', 'boardwalk', 'dock', 'surf', 'bay', 'pond', 'terrace']);
+        const WET = new Set(['sand', 'ocean', 'sea', 'shallows', 'water', 'pool', 'dune', 'boardwalk', 'dock', 'surf', 'bay', 'pond', 'terrace']);
         const COAT = new Set(['coat', 'overcoat', 'fur', 'shearling', 'puffer', 'quilted', 'peacoat', 'polo_coat']);
         const heat = G.state.weather === 'heat' || (G.weatherNow?.heat || 0) > .6, hour = G.clock.hour();
         const homeOf = q => { const s = q.def.home?.scene, sc = G.scene(s); return new Set([s, sc?.home?.building, ...(Object.values(G.people).filter(o => o.def.home?.scene && G.scene(o.def.home.scene)?.home?.building && G.scene(o.def.home.scene).home.building === sc?.home?.building).map(o => o.def.home.scene))].filter(Boolean)); };
