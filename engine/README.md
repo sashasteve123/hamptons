@@ -1408,10 +1408,16 @@ The CEO, 2026-11-30: "make it more sims 4 style or just more chill. i want my im
   how it landed is shown (`acts.answer.good/ok/bad`), with their reaction as a quote now and then; callbacks are `recall`.
 - **Story moments** keep words, in one page: a lore chapter is `acts.story` plus its `quote` (or its last line when you can reply to it, else its shortest full line);
   "Mention Sloane" always quotes them (never solved). Any other feature's box (a dilemma, a scene that comes to you, a mood
-  asked about) is put in shown form by the `talkMenu` hook (priority -30): narration becomes the shown line, their words (the
-  last `pace.story` pages) one quote, your words left out. On the main menu, words tacked onto a hello become the quote or wait.
-- **Other people's small talk** (the paired bubbles): mostly icons over their heads (`bubbles`), the words `pace.overheard`
-  of the time. Scenes' own bubbles are untouched.
+  asked about) is put in shown form by the `talkMenu` hook (priority -30): narration becomes the shown line, all their words one quote
+  on one page (`pace.story` can keep only the last few; 0 keeps all, so nothing a secret or a choice needs is cut), your words left
+  out. A choice can carry `act`, a short action label shown in place of your sentence (moods: "Ask if she's all right", "Take
+  her side"; a summer's opening: `choices.arcAsk`); choices in a story (a dilemma's answers, a chapter's replies) keep their words. A mood noticed and asked about (MOODS) is `acts.mood.<kind>` with
+  their answer as the quote, and how your words landed is `acts.moodAnswer`; a background person's life is `acts.bgLife` + their line. On the main menu, words tacked onto a hello become the quote or wait.
+- **Other people's small talk** (paired bubbles, and a lone word to nobody, `chat`): mostly icons over their heads (`bubbles`;
+  a new `laugh` icon: eyes shut, mouth open), the words `pace.overheard` of the time; a name tag gives way while an icon shows.
+  Icons sit just above the head (`EMOTE_Y` in sim/people.js). Scenes', staff's and set pieces' own bubbles (`G.say`) keep words.
+- **Sense**: templates take voice tags (place, hour, season, weather, company `with`), `pose` (sit, stand, lie), `s` (stance) and
+  `adult`; a tagged line is used only where it fits. Flirt moves' lines about a drink or a rail need a bar or the water.
 - Checks: `check-lines.mjs` section 6 (placeholders, no quotes or hard-coded he/she in a shown line, every emote key has lines,
   all tones and stances). Play-tests: `tools/tests/chill-sweep.mjs [shown|spoken] [outdir]` (every action, five pairs, slips
   flagged, a shot per box), `tools/tests/chill.mjs` (the first sample). Saved: `state.chill.q` (when they were last quoted).

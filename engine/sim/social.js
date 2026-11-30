@@ -165,7 +165,7 @@ export function makeSocial(G) {
     const pl = activePlan(npc, me); if (pl) items.unshift({ t: `Our ${G.label(pl.what)}`, f: () => doPlan(npc, pl) });
     const tj = G.romance?.talkItem?.(npc); if (tj) items.unshift(tj); // ROMANCE: the talk that mends it or ends it
     if (G.bag().length) items.push({ t: 'Give a gift…', f: () => G.ui.giftTo(npc) });
-    const v = G.venueHere?.(); if (v && (v.offers || []).length && adult(npc) && adult(me)) items.push({ t: `Buy them a drink · ${G.price(L.drinkPrice || 24)}`, f: () => doBuyDrink(npc) }); // EASE: the price on the choice
+    const v = G.venueHere?.(), onDuty = /work|serve|bartend|shift/.test(G.routineNow?.(npc)?.act || ''); if (v && (v.offers || []).length && adult(npc) && adult(me) && !onDuty /* SENSE: not a drink for someone working the room */) items.push({ t: `Buy them a drink · ${G.price(L.drinkPrice || 24)}`, f: () => doBuyDrink(npc) }); // EASE: the price on the choice
     if (G.danceHere?.() && adult(npc)) items.push({ t: 'Ask them to dance', f: () => doDance(npc) });
     items.push({ t: 'Make a plan…', f: () => G.ui.planWith(npc) });
     items.push(npc.follow === me.id ? { t: 'Part ways for now', f: () => doPart(npc) } : { t: 'Come along with me', f: () => doFollow(npc) });
@@ -252,7 +252,7 @@ export function makeSocial(G) {
   }
   function doWalk(npc) {
     const me = G.me(), vars = { name: me.short, me: npc.short };
-    G.ui.fade(() => { state.time += 40; bump(npc.id, me.id, 3, 5); me.mood = clamp(me.mood + 6, 0, 100); }, () => { const w = say(L.romance?.walk, vars), sc = scandal(npc, 'walking arm in arm'); tell(npc, 'walk', { shown: w, after: sc, quote: null }, 'flirt', [w + sc]); });
+    G.ui.fade(() => { state.time += 40; bump(npc.id, me.id, 3, 5); me.mood = clamp(me.mood + 6, 0, 100); }, () => { const w = say(L.romance?.walk, vars), sc = scandal(npc, 'walking arm in arm'); tell(npc, 'walk', { after: sc, quote: null }, 'flirt', [w + sc]); /* CHILL: the walk shown for where you are (the sea only on the beach) */ });
   }
   function doHands(npc) { const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, 2, 5); const sc = scandal(npc, 'holding hands'); tell(npc, 'hands', { after: sc }, 'flirt', [[1, say(L.romance?.hands, vars) + sc]]); }
   function doLove(npc) {

@@ -7,7 +7,8 @@ const PORT = process.env.PORT || 8765, S = (process.env.OUT || '/tmp/claude-0/-h
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 await p.goto(`http://127.0.0.1:${PORT}/dist/hamptons/#debug`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(3000);
-await p.evaluate(() => { const G = __game; G.endMoment?.(); G.ui.close(); G.setSeason?.('summer'); });
+const MODE = process.env.TALK || 'shown'; // CHILL: TALK=spoken for every word, as before
+await p.evaluate(m => { const G = __game; G.endMoment?.(); G.ui.close(); G.setSeason?.('summer'); G.state.settings.talk = m; }, MODE);
 let fails = 0; const bad = m => { fails++; console.log('  FAIL', m); };
 const ev = (f, a) => p.evaluate(f, a), wait = ms => p.waitForTimeout(ms);
 // the box as it stands: who, the words, the choices you can see (and the ones under More…)
@@ -53,7 +54,7 @@ await talkTo('max', { place: 'dune_club_bar', hour: 22, f: 30, r: 0, reset: 1 })
 if (!t.top.some(x => /^Buy them a drink/.test(x))) bad('bar: no drink first'); await p.screenshot({ path: S + 'menu-max.png' });
 // 4. Remy, sad, at the beach in the morning: "You seem far away" first
 await talkTo('remy', { place: 'beach', hour: 9.5, f: 40, sad: 1, reset: 1 }); t = await mainMenu(); show('Remy, sad, the beach, 9:30 am', t);
-if (!/far away|elsewhere|seem|miles/i.test(t.top[0] || '')) bad('sad: no mood ask first: ' + t.top[0]); await p.screenshot({ path: S + 'menu-remy.png' });
+if (!(MODE === 'spoken' ? /far away|elsewhere|seem|miles/i : /all right|holding up/i).test(t.top[0] || '')) /* CHILL: shown, it is an action */ bad('sad: no mood ask first: ' + t.top[0]); await p.screenshot({ path: S + 'menu-remy.png' });
 // 5. Luke, a chapter due: Ask about their life is first
 await talkTo('luke', { place: 'bookshop', hour: 11, f: 40, reset: 1 }); const due = await ev(() => !!__game.lore.due(__game.people.luke)); t = await mainMenu(); show(`Luke, the bookshop, 11 am (chapter due: ${due})`, t);
 if (due && !t.top.includes('Ask about their life')) bad('lore due: Ask not first'); await p.screenshot({ path: S + 'menu-luke.png' });
@@ -73,7 +74,7 @@ async function converse(id, topic, tone, o = {}) {
   await talkTo(id, { f: 40, ...o }); await ev(() => __game.ui.close());
   const ok = await ev(([id, topic]) => __game.converse.debug.ask(id, topic), [id, topic]); if (!ok) { bad(`${id}: no question (${topic})`); return; }
   await wait(250); const q = await read(); const qq = q.at(-1);
-  if ((qq?.tones || []).length < 2) bad(`${id}: no tone chips`);
+  if (MODE === 'spoken' ? (qq?.tones || []).length < 2 : !(qq?.top || []).includes('Answer warmly')) bad(`${id}: no tone ${MODE === 'spoken' ? 'chips' : 'actions'}`); // CHILL: shown, your answers are tones as actions
   const lines = [`${id} (${topic || 'any'}) · ${q.map(x => `${x.who}: ${x.text}`).join(' / ')}`, `    you could say: ${qq.top.join(' | ')}`];
   if (o.shot) await p.screenshot({ path: S + o.shot + '-ask.png' });
   const pickT = await ev(tone => { const bs = [...document.querySelectorAll('.dlg .choices [data-k]')]; const b = bs.find(b => b.querySelector('.tone')?.className.includes('t-' + tone)) || bs[0]; const t = b.textContent; b.click(); return t; }, tone);

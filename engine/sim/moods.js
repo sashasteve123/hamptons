@@ -123,12 +123,12 @@ export function makeMoods(G) {
     if (c.mood !== 'drunk') c.mood = FACE[m.k] || c.mood;
     const k = m.k === 'avoid' ? 'angry' : m.k, d = T[k], key = npc.id + ':' + k + ':' + clock.dayIndex(); if (!d || S().asked[key] || !Array.isArray(c.choices)) return;
     if (c.choices.some(x => x._mood) || (G.converse && !G.converse.isMain(c.choices))) return; /* TALK: only the main talk menu, not a question's answers */ const ask = d.ask[strHash(key) % d.ask.length];
-    c.choices = [{ t: ask, _mood: 1, f: () => notice(npc, m, k, ask, key) }, ...c.choices]; }
+    c.choices = [{ t: ask, act: G.chill?.label(npc, d.act) /* CHILL */, _mood: 1, f: () => notice(npc, m, k, ask, key) }, ...c.choices]; }
   function notice(npc, m, k, ask, key) { const s = S(), d = T[k], me = G.me(), o = P(m.w), vars = { name: me.short, me: npc.short, o: o?.short || '' };
     s.asked[key] = clock.time; const ks = Object.keys(s.asked); if (ks.length > 60) delete s.asked[ks[0]];
     const ok = l => o || !l.includes('{o}'), own = (D.voices?.[npc.id]?.[k] || []).filter(ok), open = fill(pick(own.length && Math.random() < .7 ? own : d.open.filter(ok)), vars);
     const opts = [...d.kind.map(x => ({ ...x, good: 1 })), pick(d.wrong)].filter(x => ok(x.t)).sort(() => Math.random() - .5);
-    G.ui.converse(npc, FACE[m.k] || 'neutral', [[1, ask], [0, open]], [...opts.map(x => ({ t: fill(x.t, vars), f: () => answer(npc, m, x, vars) })), { t: D.leaveIt || 'Leave it', f: () => G.ui.converse(npc, FACE[m.k] || 'neutral', ['…'], G.social.menu(npc)) }]); }
+    G.ui.converse(npc, FACE[m.k] || 'neutral', G.chill?.on() ? [G.chill.beat(npc, 'mood', { k, quote: open, rate: 1, force: true, words: 40, emote: null })] /* CHILL: what they do, then their words */ : [[1, ask], [0, open]], [...opts.map(x => ({ t: fill(x.t, vars), act: x.act ? G.chill?.label(npc, fill(x.act, vars)) : undefined /* CHILL */, f: () => answer(npc, m, x, vars) })), { t: D.leaveIt || 'Leave it', f: () => G.ui.converse(npc, FACE[m.k] || 'neutral', ['…'], G.social.menu(npc)) }]); }
   function answer(npc, m, x, vars) { const me = G.me(), R = rel(npc.id, me.id), Q = rel(me.id, npc.id), reply = fill(pick(x.reply), vars), s = S();
     if (x.good) { const deep = m.k === 'heartbroken' || m.k === 'sad' ? 2 : 0; R.f = clamp(R.f + 3 + deep + ((npc.def.personality || []).includes('kind') ? 1 : 0), -100, 100); Q.f = clamp(Q.f + 1, -100, 100);
       npc.mood = clamp((npc.mood ?? 60) + (deep ? 18 : 12), 0, 100); G.emote(npc, m.k === 'love' || m.k === 'happy' ? 'heart' : 'smile', 2400); G.memory?.note(npc.id, 'kind_word');
@@ -136,7 +136,7 @@ export function makeMoods(G) {
       if (m.k === 'avoid' || m.k === 'angry') clear(npc.id, 'angry'); }
     else { R.f = clamp(R.f - 2, -100, 100); npc.mood = clamp((npc.mood ?? 60) - 4, 0, 100); G.emote(npc, 'cross', 2000); G.memory?.note(npc.id, 'wrong_word'); }
     G.skills?.practise?.('charm', x.good ? 2 : 0, me);
-    G.ui.converse(npc, x.good ? (m.k === 'hungover' ? 'hungover' : 'smile') : FACE[m.k] || 'neutral', [[1, fill(x.t, vars)], [0, reply]], G.social.menu(npc)); }
+    G.ui.converse(npc, x.good ? (m.k === 'hungover' ? 'hungover' : 'smile') : FACE[m.k] || 'neutral', G.chill?.on() ? [G.chill.beat(npc, 'moodAnswer', { ok: !!x.good, quote: reply, rate: .5, emote: null })] /* CHILL */ : [[1, fill(x.t, vars)], [0, reply]], G.social.menu(npc)); }
 
   G.on('tick', dt => { try { tick(dt); } catch (e) { console.warn('moods', e); } }, { name: 'moods' });
   G.on('decide', (p, force) => steer(p, force), { priority: 7, name: 'moods' });

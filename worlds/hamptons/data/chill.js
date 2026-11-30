@@ -12,18 +12,19 @@ export default {
     hello: .35,       // the chance a hello does
     gap: 40,          // game minutes, with the same person, before another quote may come
     words: 16,        // a quote is short: at most this many words (longer lines are never quoted)
-    questions: .25,
+    questions: .25,   // how often a chat still turns into one of their questions (TALK's conversations), against the old rate
     overheard: .25,   // how often small talk between other people is heard in words (the rest are icons)
-    story: 2,         // a story box: at most this many of their pages, as one quote   // how often a chat still turns into one of their questions (TALK's conversations), against the old rate
+    rotate: 120,      // game minutes before the same shown line comes round again (anyone)
+    story: 0,         // a story box: their last this-many pages as one quote (0: all of them, on one page; nothing a secret or a choice needs is cut)
   },
   // what each action shows: yes (it landed), no (it didn't); an emote over their head for each
   acts: {
-    hello: {
-      stranger: ['{Who} looks at you with polite interest.', '{Who} gives you a small, curious smile.', { t: '{Who} glances up from {their} towel and nods hello.', at: 'beach' }],
-      known: ['{Who} nods and smiles.', '{Who} lifts a hand in greeting.', { t: '{Who} looks up from the table and smiles.', at: ['restaurant', 'cafe', 'bar'] }],
-      friend: ['{Who} brightens when {they} sees you.', '{Who} waves you over.', '{Who} smiles and makes room for you.'],
-      close: ['{Who}\'s face lights up. A kiss on each cheek.', '{Who} hooks an arm through yours.', '{Who} pulls you into a quick hug.'],
-      love: ['{Who} looks at you for a moment before saying anything.', '{Who} smiles slowly, just for you.', '{Who} reaches for your hand, then thinks better of it here.'],
+    hello: { // `pose`: sitting, standing or lying (a towel); `with: 'crowd'`: other people about; `at`: the kind of place
+      stranger: ['{Who} looks at you with polite interest.', '{Who} gives you a small, curious smile.', { t: '{Who} glances up from {their} towel and nods hello.', at: 'beach', pose: ['lie', 'sit'] }],
+      known: ['{Who} nods and smiles.', { t: '{Who} lifts a hand in greeting.', pose: 'stand' }, { t: '{Who} looks up from the table and smiles.', at: ['restaurant', 'cafe', 'bar', 'diner'], pose: 'sit' }, { t: '{Who} looks up and smiles.', pose: ['sit', 'lie'] }],
+      friend: ['{Who} brightens when {they} sees you.', { t: '{Who} turns to you with a smile.', pose: 'stand' }, { t: '{Who} smiles and makes room for you.', pose: 'sit' }],
+      close: ['{Who}\'s face lights up.', { t: '{Who}\'s face lights up. A kiss on each cheek.', pose: 'stand' }, { t: '{Who} hooks an arm through yours.', pose: 'stand' }, { t: '{Who} pulls you into a quick hug.', pose: 'stand' }, { t: '{Who} pats the seat beside {them}.', pose: 'sit' }],
+      love: ['{Who} looks at you for a moment before saying anything.', '{Who} smiles slowly, just for you.', { t: '{Who} reaches for your hand, then thinks better of it here.', with: 'crowd' }],
       rival: ['{Who} gives you a cool little nod.', '{Who} finds something interesting over your shoulder.', '{Who} smiles. It doesn\'t reach {their} eyes.'],
       again: ['{Who} looks up again, amused.', '{Who} turns back to you.'],
       emote: { stranger: null, known: 'smile', friend: 'wave', close: 'heart', love: 'heart', rival: 'dots', again: 'smile' },
@@ -39,19 +40,21 @@ export default {
       emote: { yes: 'smile', no: 'dots' },
     },
     compliment: {
-      yes: ['You tell {who} {they} looks wonderful. {They} smiles, pleased.', 'You compliment {their} look. {Who} glows a little.', 'You say something kind. {Who} pretends not to be pleased, and is.'],
-      no: ['You pay {who} a compliment. {They} takes it politely, and moves on.', '{Who} gives you a look that says: what do you want?'],
+      yes: ['You tell {who} {they} looks wonderful. {They} smiles, pleased.', 'You compliment {their} look. {Who} glows a little.', 'You say something kind. {Who} pretends not to be pleased, and is.',
+        'You admire {their} taste out loud. {Who} takes it well.', 'A compliment, lightly given. {Who} turns a little pink.', 'You notice something nobody else did. {Who} is touched.'],
+      no: ['You pay {who} a compliment. {They} takes it politely, and moves on.', '{Who} gives you a look that says: what do you want?', '{Who} accepts the compliment the way one accepts a parking ticket.'],
       emote: { yes: 'heart', no: 'dots' },
     },
     flirt: { // the moves have their own lines (romance.js flirts: land / miss); these are for one without
       yes: ['{Who} holds your look, and smiles.', 'Something shifts between you. {Who} noticed it too.'],
       no: ['{Who} smiles, but lets it pass.'],
-      emote: { yes: 'heart', no: 'dots' },
+      cold: ['{Who} isn\'t having it. Not from you.', '{Who} gives you a long, flat look.'],
+      emote: { yes: 'heart', no: 'dots', cold: 'cross' },
     },
     joke: {
       yes: ['You tell {who} a joke. {They} laughs, properly.', 'You make {who} laugh, and {they} swats your arm.', 'Your joke lands. {Who} is still smiling a minute later.'],
       no: ['You tell a joke. {Who} smiles politely.', 'The joke falls a little flat. {Who} is kind about it.'],
-      emote: { yes: 'note', no: 'dots' },
+      emote: { yes: 'laugh', no: 'dots' },
     },
     opinion: { // a chat that turns to someone you both know (LORE): what they think of them is the quote, when it comes
       yes: ['You and {who} talk about people you both know.', '{Who} gives you {their} honest view of someone you both know.', 'The talk turns to friends, and {who} has opinions.'],
@@ -115,9 +118,15 @@ export default {
       no: ['You offer a truce. {Who} isn\'t ready.'],
       emote: { yes: 'smile', no: 'dots' },
     },
-    throw: { yes: ['You throw your drink at {who}. The whole room turns.', 'Your drink hits {who} square on. A gasp goes round the room.'], emote: { yes: 'bang' } },
+    throw: { yes: [{ t: 'You throw your drink at {who}. The whole room turns.', at: 'in' }, { t: 'Your drink hits {who} square on. A gasp goes round the room.', at: 'in' }, { t: 'You throw your drink at {who}. Everyone nearby turns to stare.', at: 'out' }], emote: { yes: 'bang' } },
     // ---- romance (a kiss, then the fade: nothing further is ever told) ----
-    walk: { yes: ['You take a walk with {who}.'], emote: { yes: 'heart' } },
+    walk: { // the walk is forty minutes, then back here: by the sea on the beach, a garden in a garden, else the lanes
+      yes: [{ t: 'Down to the water and back with {who}, the long way. Neither of you says much. Neither of you needs to.', at: 'beach' },
+        { t: 'Along the dunes with {who} as the light goes pink, your shoulders touching every few steps.', at: 'beach', h: 'evening' },
+        { t: 'You walk {who} round the garden, slowly, stopping at every rose.', at: 'garden' },
+        { t: 'You take the long way round the block with {who}, past the hedges and the sleeping houses.', not: ['beach', 'garden'], dark: true },
+        { t: 'You walk with {who} a while, under the trees, not saying much.', not: ['beach', 'garden'] }],
+      emote: { yes: 'heart' } },
     hands: { yes: ['You take {their} hand. {Who} laces {their} fingers through yours.', 'Your hand finds {theirs}. Neither of you lets go.'], emote: { yes: 'heart' } },
     love: {
       yes: ['You tell {who} you love {them}. {They} says it back.', 'You say it. {Who} says it too, and means it.'],
@@ -151,7 +160,7 @@ export default {
     // ---- their questions (TALK's back-and-forth), and stories ----
     ask: { yes: ['{Who} asks you something.', '{Who} turns to you with a question.', '{Who} has a question for you.'], emote: { yes: 'dots' } },
     answer: {
-      good: ['That lands. {Who} laughs and leans closer.', '{Who} likes that answer a lot.', 'Just the right thing. {Who} is delighted.'],
+      good: ['That lands. {Who} looks at you properly, pleased.', '{Who} likes that answer a lot.', 'Just the right thing. {Who} is delighted.'],
       ok: ['{Who} nods. Fair enough.', '{Who} smiles and lets it go.'],
       bad: ['Wrong answer. {Who} goes a little cool.', 'That doesn\'t land. {Who} looks away.'],
       emote: { good: null, ok: null, bad: null },
@@ -162,12 +171,25 @@ export default {
       yes: ['{Who} tells you a story from long ago, and you listen.', '{Who} lets you in a little: a story {they} doesn\'t often tell.', '{Who} talks for a while about the past. You mostly listen.'],
       emote: { yes: null },
     },
+    mood: { // you noticed how they feel, and asked (MOODS): what they do, then their words
+      sad: ['{Who} shrugs, and tries a smile.', '{Who} looks away for a moment before answering.'],
+      heartbroken: ['{Who} doesn\'t quite manage an answer at first.', '{Who} takes a breath.'],
+      hungover: ['{Who} winces at the light.', '{Who} lowers {their} sunglasses, slowly.'],
+      angry: ['{Who} lets out a long breath.', '{Who}\'s jaw tightens.'],
+      happy: ['{Who} can\'t stop smiling.', '{Who} laughs, caught out.'],
+      love: ['{Who} goes a little pink.', '{Who} pretends not to know what you mean.'],
+    },
+    moodAnswer: { yes: ['{Who} softens. That helped.', 'That was the right thing. {Who} is grateful.'], no: ['Wrong thing to say. {Who} goes quiet.', '{Who} stiffens. That didn\'t help.'], emote: { yes: null, no: null } },
+    bgLife: { yes: ['{Who} tells you a little about {their} life.', 'You ask about {them}. {Who} tells you, plainly.'], emote: { yes: 'smile' } },
     storyReply: { yes: ['{Who} answers that.', '{Who} smiles at the question.'], emote: { yes: null } },
   },
   // your answers to their questions, as things you do (TALK's tones)
+  choices: { // short action labels for features' choices that were your sentences
+    arcAsk: 'Ask what\'s on {their} mind',
+  },
   tones: { warm: 'Answer warmly', tease: 'Tease {them}', honest: 'Be honest', cool: 'Play it cool' },
   // small talk between other people, shown as icons over their heads
-  bubbles: ['dots', 'dots', 'smile', 'note'],
+  bubbles: ['dots', 'dots', 'smile', 'laugh'],
   // what you talk about: by the place, the hour and the season (tags), then by what they love (their natures)
   topics: [
     'the summer so far', 'who\'s in town this week', 'nothing at all, happily', 'the weekend ahead',
@@ -175,7 +197,7 @@ export default {
     { t: 'the menu, and what\'s good today', at: ['restaurant', 'cafe'] }, { t: 'the wine list, at length', at: ['restaurant', 'bar'], h: ['evening', 'night'] },
     { t: 'the music, and who chose it', at: ['party', 'bar'] }, { t: 'the garden, and what\'s coming into flower', at: ['garden', 'home'] },
     { t: 'the morning, and the coffee', h: 'morning' }, { t: 'the light this evening', h: 'evening', not: 'in' }, { t: 'last night', h: ['morning', 'afternoon'] },
-    { t: 'the rain', wx: ['rain', 'storm'] }, { t: 'the heat', se: 'summer', not: 'in' },
+    { t: 'the rain', wx: ['rain', 'storm'] }, { t: 'the heat', se: 'summer', not: 'in', h: ['morning', 'afternoon'] },
   ],
   likes: { // a topic from what they love, now and then
     outdoorsy: ['the swim out past the break', 'the walk along the dunes'], party_animal: ['last night', 'who\'s throwing what this weekend'],

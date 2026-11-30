@@ -164,7 +164,7 @@ export function makeConverse(G) {
     const df = (e.f ?? (verdict === 'good' ? 3 : verdict === 'bad' ? -2 : 1)) + (verdict === 'good' && tone === 'honest' ? (E.honestBonus ?? 1) : 0);
     const dr = verdict === 'good' && tone === 'tease' && R.r >= 15 && adult(npc) && adult(m) ? (E.teaseR ?? 2) : verdict === 'good' && tone === 'warm' && R.r >= 30 ? 1 : 0;
     G.social.bump(npc.id, m.id, df, dr); npc.mood = clamp((npc.mood ?? 60) + (verdict === 'good' ? 4 : verdict === 'bad' ? -3 : 1), 0, 100);
-    G.emote?.(npc, verdict === 'bad' ? (tone === 'cool' ? 'dots' : 'cross') : dr > 0 ? 'heart' : verdict === 'good' ? 'note' : 'smile', 2000);
+    G.emote?.(npc, verdict === 'bad' ? (tone === 'cool' ? 'dots' : 'cross') : dr > 0 ? 'heart' : verdict === 'good' ? (tone === 'tease' ? 'laugh' : 'smile') : 'smile', 2000); // CHILL: a laugh, not a music note
     if (verdict !== 'bad') G.skills?.practise?.('charm', verdict === 'good' ? 1.2 : .5, m);
     if (verdict === 'good' && tone === 'honest') G.arcs?.addTrust?.(npc.id, E.honestTrust ?? 1);
   }
@@ -202,7 +202,7 @@ export function makeConverse(G) {
       opts.push(['arc', Tn.arcOdds ?? .45, () => ({ line: (O?.arc && fit(O.arc, v, npc)) || one(Tn.arc, v, npc), choices: [{ t: Tn.tellMe || 'Tell me', f: () => G.arcs.about(npc) }, { t: Tn.another || 'Another time', f: back }] })]);
     const A = G.friends?.arc?.(npc, m), j = A?.jokes?.length && G.friends.jokeOf?.(A.jokes.at(-1).id);
     if (j && (tone === 'tease' || tone === 'warm') && (G.friends.stage?.(npc, m) || 0) >= 2)
-      opts.push(['joke', Tn.jokeOdds ?? .5, () => ({ line: pick([].concat(j.line)), mood: 'smile', choices: [{ t: Tn.laugh || 'Laugh', f: () => { G.social.bump(npc.id, m.id, 2, 0); G.emote?.(npc, 'note', 2000); toMenu(npc, 'smile', [one(Tn.laughed, v, npc) || '…']); } }] })]);
+      opts.push(['joke', Tn.jokeOdds ?? .5, () => ({ line: pick([].concat(j.line)), mood: 'smile', choices: [{ t: Tn.laugh || 'Laugh', f: () => { G.social.bump(npc.id, m.id, 2, 0); G.emote?.(npc, 'laugh', 2000); toMenu(npc, 'smile', [one(Tn.laughed, v, npc) || '…']); } }] })]);
     for (const [, p, f] of opts) if (chance(p)) return f();
     return null;
   }

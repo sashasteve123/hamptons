@@ -344,7 +344,7 @@ export function makeArcs(G) {
   G.on('talkMenu', c => { const { npc } = c; if (!npc || npc.extra || npc.playing) return; const ch = c.choices || [];
     const main = ch.some(x => x.t === W.chat), open = opening && opening.id === npc.id && now() - opening.t < 600 && main; if (open) { opening = null; const l = openingLine(npc); if (l && (!G.voice?.says || G.voice.says(npc, l)) && (!G.voice?.room || G.voice.room(c))) c.lines = [...(c.lines || []), l]; } // SPEECH: only if the hello has room for it
     if (!main || G.state.callWith === npc.id) return; const id = npc.id, D = ARCS[id], a = D && arc(id); if (!a || a.end) return;
-    let add = null; if (!known(id)) { if (gateMet(id, npc)) add = { t: fillT(D.ask || W.ask, varsFor(npc)), f: () => tellGoal(npc) }; }
+    let add = null; if (!known(id)) { if (gateMet(id, npc)) add = { t: fillT(D.ask || W.ask, varsFor(npc)), act: G.chill?.label(npc, G.chill.choices.arcAsk) /* CHILL: an action, not your sentence */, f: () => tellGoal(npc) }; }
     else if (optsFor(id, stageOf(id)).length) add = { t: fillT(D.about || W.about, varsFor(npc)), f: () => aboutMenu(npc) };
     if (!add) return; add._arc = 1; /* TALK: their summer, near the top of the menu */ const out = ch.slice(), i = out.findIndex(x => x.t === W.menuAfter); out.splice(i >= 0 ? i + 1 : 1, 0, add); c.choices = out; }, { priority: 12, name: 'arcs' });
   let acc = 0, slowN = 0, lastPass = null;

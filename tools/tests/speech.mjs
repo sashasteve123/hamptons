@@ -24,6 +24,8 @@ mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 await p.goto(`http://127.0.0.1:${PORT}/dist/hamptons/#debug`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-s]'); await p.waitForTimeout(3000);
+const MODE = process.env.TALK || 'shown'; // CHILL: TALK=spoken for every word
+await p.evaluate(m => { const G = __game; G.state.settings.talk = m; }, MODE);
 await p.evaluate(() => { const G = __game; G.endMoment?.(); G.ui.close(); G.setSeason?.('summer'); Math.random = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })(); });
 const ev = (f, a) => p.evaluate(f, a), wait = ms => p.waitForTimeout(ms);
 
@@ -38,7 +40,8 @@ function glued(text) { const t = norm(text); if (PATS.some(x => x.full.test(t)))
 
 // ---- the box ----
 const box = () => ev(() => { const d = document.querySelector('.dlg'); if (!d || d.classList.contains('off')) return null;
-  return { who: d.querySelector('.who')?.textContent || '', text: d.querySelector('.txt p')?.textContent || '', more: !!d.querySelector('.more'),
+  const sh = d.querySelector('.txt p.shown'), q = d.querySelector('.txt p.quote'); // CHILL: a shown beat: what happens (a template, by design with a topic in it) and their quote
+  return { who: d.querySelector('.who')?.textContent || '', text: sh || q ? (q?.textContent || '').replace(/^“|”$/g, '') : d.querySelector('.txt p')?.textContent || '', shown: sh?.textContent || '', more: !!d.querySelector('.more'),
     top: [...d.querySelectorAll('.choices [data-k]')].map(b => b.textContent), all: [...d.querySelectorAll('[data-k]')].map(b => b.textContent), tones: [...d.querySelectorAll('.choices [data-k]')].map(b => b.querySelector('.tone')?.className.replace('tone t-', '') || '') }; });
 async function read() { const out = []; for (let k = 0; k < 12; k++) { const t = await box(); if (!t) break; out.push(t); if (!t.more) break; await ev(() => document.querySelector('.dlg .more').click()); await wait(60); } return out; }
 const click = label => ev(l => { const b = [...document.querySelectorAll('.dlg [data-k]')].find(b => b.textContent === l || b.textContent.startsWith(l)); if (!b) return false; b.click(); return true; }, label);
@@ -72,7 +75,7 @@ function check(t, i, seq, opening) {
 }
 function log(boxes, label, opening) {
   if (label) T.push(`    > ${label}`);
-  let npcN = 0; boxes.forEach((t, i) => { const mine = t.who === cur.meName; T.push(`      ${mine ? '(you)' : t.who.split(' ')[0]}: ${t.text}`); check(t, i, boxes, opening);
+  let npcN = 0; boxes.forEach((t, i) => { const mine = t.who === cur.meName; T.push(`      ${mine ? '(you)' : t.who.split(' ')[0]}: ${t.shown ? '<' + t.shown + '> ' : ''}${t.text}`); check(t, i, boxes, opening);
     if (!mine && !/·/.test(t.text)) npcN++;
     if (!mine && /\?["”]?$/.test(t.text.trim()) && i < boxes.length - 1 && boxes[i + 1].who !== cur.meName && !/·/.test(boxes[i + 1].text)) flag('QSKIP', `"${t.text}" → "${boxes[i + 1].text}"`); });
   if (opening && npcN > 2) flag('PILE', `${npcN} lines before you can answer`);

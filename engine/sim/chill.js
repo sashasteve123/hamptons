@@ -12,8 +12,8 @@
 //   G.chill.speech(npc, t)             only the spoken part of a line (narration and lines naming the speaker left out), or ''
 // The talkMenu hook (priority -30: after every feature has added to the box, before SPEECH remembers it) puts every talk box in
 // shown form: the chip from how you stood when the last box with them opened; on the main menu, words a feature tacked onto
-// the hello become the quote if short, or wait; anywhere else, narration joins the shown line and their words (the last two
-// pages at most) become one quote, and your own words are left out. The bubble hook turns most small talk between other people
+// the hello become the quote if short, or wait; anywhere else, narration joins the shown line and their words become one quote
+// on one page (all of them, unless pace.story says fewer: a secret or a choice is never cut short), and your words are left out. The bubble hook turns most small talk between other people
 // into icons (dots, a smile, a laugh), the words only now and then.
 import { pick, chance } from '../core/util.js';
 
@@ -35,10 +35,12 @@ export function makeChill(G) {
     if (!R.met) return 'stranger'; if (R.f <= -15) return 'rival'; if (R.r >= 45 || R.dating || R.lovers || R.engaged) return 'love';
     if (R.f >= 50) return 'close'; if (R.f >= 15 || R.years) return 'friend'; return 'known'; }
   // a line from a list: for this stance (`s`), pose (`pose`), grown-ups only (`adult`), then the place and the hour (voice tags)
-  function one(list, v, npc, st) { const m = me(), sit = npc && (npc.sitting || /^(sit|eat)$/.test(npc.pose)), pose = sit ? 'sit' : npc?.pose === 'lie' ? 'lie' : 'stand';
+  function one(list, v, npc, st) { const m = me(), sit = npc && (npc.sitting || /^(sit|eat)$/.test(npc.pose)), pose = sit ? 'sit' : ['lie', 'sleep'].includes(npc?.pose) ? 'lie' : npc?.pose === 'swim' ? 'swim' : 'stand'; // in the sea, no arm through yours
     const L = [].concat(list || []).filter(x => x && (typeof x === 'string' || ((!x.s || [].concat(x.s).includes(st)) && (!x.pose || [].concat(x.pose).includes(pose)) && (!x.adult || (adult(npc) && adult(m)))))); if (!L.length) return '';
-    const t = G.voice?.pick ? G.voice.pick(L, {}) : null;
-    return fillV(t || (x => (typeof x === 'string' ? x : x.t))(pick(L)), v); }
+    // a tagged line only where it fits (never by chance when nothing fits: then an untagged one)
+    const t = G.voice?.choose ? G.voice.choose(L, {}, false, { again: P.rotate ?? 120 }) : null, plain = L.filter(x => typeof x === 'string');
+    const out = t || (plain.length ? pick(plain) : (x => (typeof x === 'string' ? x : x.t))(pick(L))); G.voice?.said?.(out); // rotates: not the same line again for a while
+    return fillV(out, v); }
   const traits = p => [...(p.def.personality || []), ...(p.def.traits || [])];
   function topic(npc, v) { const fromLikes = traits(npc).flatMap(t => D.likes?.[t] || []);
     return fillV(fromLikes.length && chance(.35) ? pick(fromLikes) : one(D.topics, v, npc, stance(npc)) || 'the summer', v); }
@@ -65,7 +67,7 @@ export function makeChill(G) {
     const key = o.k || (act === 'hello' ? (o.again ? 'again' : st) : o.ok === false ? 'no' : 'yes');
     const list = a[key] || (act === 'hello' ? a.known : a.yes);
     let shown = o.shown || one(list, v, npc, st); if (o.after) shown = (shown + ' ' + String(o.after).trim()).trim();
-    const em = o.emote !== undefined ? o.emote : a.emote?.[key]; if (em) G.emote?.(npc, em, 2600);
+    const em = o.emote !== undefined ? o.emote : act === 'hello' && (npc.mood ?? 60) < 30 ? null /* no heart from someone sad */ : a.emote?.[key]; if (em) G.emote?.(npc, em, 2600);
     const quote = o.quote ? quoteOk(npc, o.quote, o.rate ?? (act === 'hello' ? P.hello ?? .35 : P.quote ?? .3), o) : null;
     return { shown, quote, before: o.before, who: npc.short }; } // the chips are worked out as the box opens (below)
   function show(npc, act, o = {}, mood) { const b = beat(npc, act, o);
@@ -78,7 +80,7 @@ export function makeChill(G) {
     const theirs = rest.filter(l => !(Array.isArray(l) && l[0] === 1)).map(l => (Array.isArray(l) ? l[1] : l)).filter(x => typeof x === 'string' && x.trim() && !x.startsWith(npc.name + ' · ')); // not the menu's own header (Back)
     if (b && main) { if (!b.quote && c.open && theirs.length) b.quote = quoteOk(npc, theirs[theirs.length - 1], .5); } // a hello's extras: the quote, or they wait
     else if (theirs.length) { b ||= { shown: '', quote: null, who: npc.short }; const n = theirs.filter(t => narration(npc, t) && !/[“"]/.test(t)), s = theirs.map(t => speech(npc, t)).filter(Boolean);
-      if (n.length && !b.shown) b.shown = n.slice(-1)[0]; b.quote = [b.quote, ...s].filter(Boolean).slice(-(P.story ?? 2)).join(' ') || null; }
+      if (n.length && !b.shown) b.shown = n.slice(-1)[0]; b.quote = [b.quote, ...s].filter(Boolean).slice(-(P.story ?? 0)).join(' ') || null; }
     if (!b) return; if (!b.chips) b.chips = chips(npc, b.before || base); c.lines = [b]; }, { priority: -30, name: 'chill' });
   // small talk between other people: mostly icons, the words now and then
   G.on?.('bubble', b => { if (!b || !on() || !(b.pair || b.chat) || !b.small || b._chill) return b; if (chance(P.overheard ?? .25)) { b._chill = 1; return b; }
@@ -86,5 +88,7 @@ export function makeChill(G) {
     if (o && (b.next || []).length) setTimeout(() => G.emote?.(o, pick(ks), 2200), 1600); return null; }, { priority: -50, name: 'chill:bubbles' }); // last: whatever else shapes a bubble has had its turn
   // their question's answers as tones you choose, not words you say (TALK)
   const toneWord = (k, npc) => fillV(D.tones?.[k] || k, vars(npc));
-  return { on, stance, beat, snap, show, speech, toneWord, words: D.words || {} };
+  // a choice's short action label (`act`), filled for them: what the box shows in place of your words
+  const label = (npc, t) => (t ? fillV(t, vars(npc)) : undefined);
+  return { on, stance, beat, snap, show, speech, toneWord, label, words: D.words || {}, choices: D.choices || {} };
 }
