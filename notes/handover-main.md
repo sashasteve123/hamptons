@@ -68,3 +68,14 @@ glossy, romantic and cozy; a gossip-drama cast on the East End, the summer a gir
   method beyond what the cast knows, grief not shock); the fresh manager must read that tab itself to judge, never quote it.
 - Look at screenshots at full size before merging: workers have missed a grey golden-hour sea, people standing behind dinner
   chairs, and oval bridge pads.
+
+## Status 2026-11-30 (second manager, this container: /home/user/hamptons, symlinked as /home/user/three-cities)
+Work lives on GitHub wip branches (cloud sessions, own containers; no machine lock needed there). None merged to main yet.
+- wip/bugs-money-modelhouse (session ...QpgH7k3s2th1e6LCE): DONE, checked; awaiting CEO pass. Squash on merge (old PNGs in history).
+- wip/hover-highlight (session ...NPNiJnxyeeK2uLAjBt): DONE (rim style B), checked; awaiting CEO pass.
+- wip/crowd-fixes (local worker, pushed by manager): DONE, checked; awaiting CEO pass.
+- wip/dialogue-chill (session ...NSH92AakLg34rmHHKf): DONE (Shown/Spoken), checked; awaiting CEO pass.
+- wip/venue-fixes (session ...NRg49ZkWapyE4pvAdg): DONE, merged crowd-fixes in; checked; goes into the new v47 sheet.
+- wip/drive-fixes (session ...NQzCmSzRrWrb8bMktU): sent back (out-of-car into the stream, drawbridge layout, angled oncoming car, fade in view).
+- v47 sheet: first one FAILED (scratchpad v47-sheet). Redo from a merge of drive-fixes + venue-fixes once both pass.
+- wip/purpose still waits until v47 is out.
