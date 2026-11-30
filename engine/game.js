@@ -8,6 +8,7 @@ import { makeClock } from './core/time.js';
 import { makeStore } from './core/save.js';
 import { makeInput } from './core/input.js';
 import { buildOutdoor, buildInterior, objectSprite } from './world/scene.js';
+import { onThing, depthOf } from './render/hover.js'; // HOVER
 import { findPath, linkScenes, routeScenes, tileOf, centre } from './world/path.js';
 import { makeView } from './render/view.js';
 import { GROUND } from './render/ground.js';
@@ -666,9 +667,10 @@ export async function startGame(world, mount) {
   // everything a thing offers (G.actionsFor, for the long press and right-click), and walking over to do it (G.goUse: a
   // person who moves is followed, and talked to once you're beside them; a thing is used, or `then` is done, on arrival) ====
   function thingAt(p, touch) { if (!p || !G.me()) return null; const k = touch ? 1.7 : 1, me = G.me();
-    const L = interactables().filter(o => o.rect ? (p.x >= o.rect[0] - 4 * k && p.x <= o.rect[0] + o.rect[2] + 4 * k && p.y >= o.rect[1] - 30 && p.y <= o.rect[1] + o.rect[3] + 4 * k) : (Math.abs(p.x - o.x) < 9 * k && p.y > o.y - 40 && p.y < o.y + 4 * k));
-    const dd = o => o.isPerson ? Math.abs(p.x - o.x) + Math.abs(p.y - (o.y - 18)) * .5 : o.rect ? Math.hypot(p.x - (o.rect[0] + o.rect[2] / 2), p.y - (o.rect[1] + o.rect[3] / 2)) * .6 + 20 : 30;
-    return L.filter(o => !(o.isPerson && o.p === me)).sort((a, b) => (b.isPerson ? 1 : 0) - (a.isPerson ? 1 : 0) || dd(a) - dd(b))[0] || null; }
+    // HOVER: a thing is hit on its own painted shape (render/hover.js), a finger given a few units round it; of two that overlap, the one in front
+    const L = interactables().filter(o => o.rect ? onThing(o, p, touch ? 5 : 1.5) : (Math.abs(p.x - o.x) < 9 * k && p.y > o.y - 40 && p.y < o.y + 4 * k));
+    const dd = o => o.isPerson ? Math.abs(p.x - o.x) + Math.abs(p.y - (o.y - 18)) * .5 : 0;
+    return L.filter(o => !(o.isPerson && o.p === me)).sort((a, b) => (b.isPerson ? 1 : 0) - (a.isPerson ? 1 : 0) || dd(a) - dd(b) || depthOf(b) - depthOf(a))[0] || null; }
   const seatLike = o => !o.isPerson && !o.door && !o.secret && (o.use === 'sit' || o.use === 'lie');
   function goUse(o, then) { const me = G.me(); if (!me || !o) return; if (me.sitting || ['sleep', 'lie', 'sit'].includes(me.pose)) { me.sitting = false; me.pose = 'stand'; G.unstick(me, true); }
     const sc = scenes[me.scene], q = o.isPerson ? o.p : null; let tx = tileOf(q ? q.x : o.x), ty = tileOf(q ? q.y : o.y + (o.door ? 0 : 4)); if (o.door) { tx = o.door.x; ty = o.door.y; }

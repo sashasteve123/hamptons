@@ -15,6 +15,7 @@
 // - A phone: 44px targets, panels as bottom sheets, swipe down or right to close a panel or the talk box, a thumb stick that
 //   appears where you touch and drag (two fingers look around), one action for a double tap.
 import { esc, el, fill, clamp, TS } from '../core/util.js';
+import { drawMark } from '../render/hover.js'; // HOVER
 
 export const CALM_CSS = `
 /* breathing: the cards fade to a whisper while you walk */
@@ -137,10 +138,14 @@ export function makeCalmScreen(G, ui, root) {
   if (canvas) canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || hovRaf) return; hovRaf = requestAnimationFrame(() => { hovRaf = 0;
     hov = ui.blocking() || run || G.momentView?.() || G.build?.active?.() ? null : G.thingAt?.(toWorld(e.clientX, e.clientY)) || null; }); });
   canvas?.addEventListener('pointerleave', () => { hov = null; });
-  G.on('overlay', (ctx, time, sc) => { const o = hov, m = me(); if (!o || !m || m.scene !== sc.id || ui.blocking() || G.momentView?.()) return; if (o.isPerson && o.p.scene !== sc.id) { hov = null; return; }
-    ctx.save(); const a = .5 + Math.sin(time / 420) * .12;
-    if (o.isPerson) { const p = o.p, lie = p.pose === 'lie' || p.pose === 'sleep'; ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(255,240,214,.95)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(p.x, p.y + (lie ? 4 : .5), lie ? 11 : 9, lie ? 5 : 3.4, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = a * .35; ctx.lineWidth = 3; ctx.stroke(); }
-    else if (o.rect) { const [x, y, w, h] = o.rect, top = o.door ? y : y - Math.min(12, h * .6); ctx.globalAlpha = a * .3; ctx.fillStyle = 'rgba(255,244,222,.55)'; ctx.beginPath(); ctx.roundRect(x - 2, top - 2, w + 4, y + h - top + 4, 5); ctx.fill(); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(255,246,228,.9)'; ctx.lineWidth = .8; ctx.stroke(); }
+  // HOVER: a thin warm line around the thing's own shape (render/hover.js); the thing a list is open for keeps it, so a
+  // finger held on something (a phone has no hover) sees what the list is about. G.hoverStyle picks another look (debug).
+  let hovOn = null, hovT0 = 0, hovName = '';
+  G.on('overlay', (ctx, time, sc) => { const pin = menu?.thing, o = pin || hov, m = me(); if (!o || !m || m.scene !== sc.id || (!pin && ui.blocking()) || G.momentView?.()) return; if (o.isPerson && o.p.scene !== sc.id) { hov = null; return; }
+    const key = o.isPerson ? o.p : o.obj || o.door || o; if (key !== hovOn) { hovOn = key; hovT0 = time; hovName = o.isPerson ? '' : G.actionsFor?.(o)?.title || o.name || ''; } const a = Math.min(1, (time - hovT0) / 160) * (pin ? 1 : .86 + Math.sin(time / 700) * .08);
+    ctx.save();
+    if (o.isPerson) { const p = o.p, lie = p.pose === 'lie' || p.pose === 'sleep', rx = lie ? 11 : 8.5, ry = lie ? 4.6 : 3.1, cy = p.y + (lie ? 4 : .5); ctx.globalAlpha = a * .5; ctx.strokeStyle = 'rgba(46,24,16,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, cy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(255,236,196,.95)'; ctx.lineWidth = .8; ctx.stroke(); }
+    else drawMark(ctx, o, G.hoverStyle || 'rim', a, hovName);
     ctx.restore(); }, { priority: 3, name: 'calm:hover' });
 
   // the list of what something offers: right-click, or hold a finger on it
@@ -167,7 +172,7 @@ export function makeCalmScreen(G, ui, root) {
     else { const e = exitAt(pt); title = e ? e.name : 'Here';
       items = e ? [{ t: e.label, f: () => input.emit('tap', { x: e.x, y: e.y }) }] : [{ t: 'Walk here', f: () => input.emit('tap', pt) }, { t: 'Let time pass…', f: () => skips() }, ...(G.tidy?.here?.(pt) || []), ...(G.inviteUI?.floor?.() || [])]; } // TIDY: a messy room offers Tidy the room…, Make the bed
     const d = sheet('cs-menu', title, sub, items, [cx, cy], { pic, onPick: closeMenu, onClose: closeMenu });
-    menu = { el: d, card: false }; return true; }
+    menu = { el: d, card: false, thing: o || null }; return true; }
   // a way out of a room (stairs, the front door) under the pointer: what it leads to
   function exitAt(pt) { const m = me(), E = G.edges?.[m.scene] || [], tx = Math.floor(pt.x / TS), ty = Math.floor(pt.y / TS);
     const e = E.find(e => Math.abs(e.tile[0] - tx) <= 0 && Math.abs(e.tile[1] - ty) <= 1); if (!e) return null; const to = G.scene(e.to);
