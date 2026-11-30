@@ -1009,6 +1009,33 @@ it's offered). Saved: `state.invite` (who you asked, where, the answer and how f
 Placeholders: `{name}` (you), `{who}` (them), `{place}`, `{other}`, `{until}`, and their pronouns `{they} {them} {their} {They}`.
 <!-- ==== /INVITE ==== -->
 
+<!-- ==== REACH ==== -->
+## reach.js (world.reach): the phone in your pocket, and answering notes
+Read by `engine/sim/reach.js` (who picks up and why not, the ask on the line, texts, replies to notes) and `engine/ui/phone.js`
+(the Phone button, L: contacts with Call and Text, Messages). Everything is shown, not spoken: `shown` lines say what happens,
+`quotes`/`voices` give a few of their own words now and then, and `acts` are what you do (never your words).
+- `noPhone: { act: words }`: routine acts during which the phone is in a bag (`training`, `on a shoot`): a call rings out, and a
+  text waits until they're free. `tooMany` (calls in an hour before they stop picking up), `smallHours: [from, to]` (a call that
+  wakes someone then costs fondness and mood; least with the one they're with).
+- `shown`: `ring`; `pickup: { stranger, known, friend, close, love, rival, loud }`; no answer: `missed`, `locker` (`{doing}`),
+  `asleep`, `smallHours`, `rival`, `again`; `woke`; `busy` (`{until}`, `{where}`); the ask: `asked`, `askedHome`, `askedMeet`,
+  `coming` (`{mins}`), `comingMeet`, `comingLater` (`{until}`), `comingAsk`, `no: { <invite answer pool>: lines }`; `replied`.
+- `acts`: the labels (`call`, `text`, `note` (the fallback), `askHere`, `askAfter`, `askAnyway`, `sorry`, `textHi`, …).
+- `reply.labels` / `reply.effects`: answering a note: `thanks`, `warm`, `come` (an afternoon at theirs in the diary), `love`,
+  `light`, `sorry`, `gracious`, `cold`, `later`, each `{ f, r }`. Which fit is decided by the note (money enclosed, a love note,
+  a cold one, their "no", "I came and you'd gone").
+- `quotes`: `pickup`, `busy`, `woken`, `rival`, `callback` (a text after a missed call), `lateCall` (the morning after a call
+  in the small hours), `hiBack`, `missBack`, `missCool`, `planBack`; `react: { thanks, warm, come ({when}), love, loveCool,
+  light, sorry, sorryNot, gracious, graciousNot, cold, later, accepted, declined, declinedCool }`.
+- `voices: { personId: { pickup, busy, woken, rival, callback, react: { … } } }`: the cast's own; gaps come from `quotes`.
+- The override ("Tell them it can't wait", and the cheat "People always come when called"): `shown.insist: { duty, rival, woken,
+  no }` and `shown.insistEta` on the line; `quotes.insistDuty|insistRival|insistWoken|insistNo` (said on the line) and
+  `arriveDuty|arriveRival|arriveWoken|arriveNo` (said when they walk in). Costs: fondness, mood; a duty left is missed (own.js:
+  `st.plan` = you, its `say.forYou` comes by text); woken comes in night things. Under the cheat: no cost.
+Placeholders: `{who}` `{Who}`, `{they}` `{them}` `{their}` (and capitalised), `{place}`, `{until}`, `{mins}`, `{doing}`,
+`{where}`, `{when}`, `{name}`. Invitations by phone use `invite.js` (`how.text`; the answers themselves are its `lines`).
+<!-- ==== /REACH ==== -->
+
 <!-- ==== DAYS ==== -->
 ## days.js (world.days): things to do by day, day trips, the daytime calendar
 

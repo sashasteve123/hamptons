@@ -10,7 +10,7 @@ export function makeInput(canvas, toWorld) {
     const k = MAP[e.code];
     if (k) { keys[k] = true; if (k !== 'run') { e.preventDefault(); emit('move'); } return; }
     if (e.code === 'Backquote' && e.shiftKey) return; /* Shift+` is the debug panel; ` alone the cheats */
-    const act = { KeyE: 'act', Space: 'act', Enter: 'act', Escape: 'back', KeyM: 'map', KeyC: 'cast', KeyN: 'diary', KeyP: 'pause', KeyF: 'fullscreen', KeyH: 'home', KeyU: 'unstick', Slash: 'help', Backquote: 'cheats', KeyT: 'wait' }[e.code];
+    const act = { KeyE: 'act', Space: 'act', Enter: 'act', Escape: 'back', KeyM: 'map', KeyC: 'cast', KeyN: 'diary', KeyP: 'pause', KeyF: 'fullscreen', KeyH: 'home', KeyU: 'unstick', Slash: 'help', Backquote: 'cheats', KeyT: 'wait', KeyL: 'phone' }[e.code];
     if (act) { e.preventDefault(); emit('key', act, e); }
     else if (/^Digit[1-9]$/.test(e.code)) emit('key', 'num' + e.code.slice(5), e);
   });

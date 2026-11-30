@@ -432,7 +432,8 @@ export function makeRelations(G, ui, root) {
     const here = p.scene && p.scene === me.scene;
     btn(here ? 'Make a plan' : 'Invite…', () => { ui.close(); ui.planWith(p, { byNote: !here }); });
     G.inviteUI?.personBtn?.(p, btn); // INVITE: ask them to where you are
-    if (G.notes.canCall()) btn('Telephone', () => { ui.close(); G.notes.call(p); });
+    if (G.notes.canCall()) btn(G.reach ? 'Call' : 'Telephone', () => { ui.close(); G.notes.call(p); });
+    if (G.reach && !here) btn('Text', () => { ui.close(); G.reach.textMenu(p); }); // REACH
     btn('Send a note', () => (ui.openContact ? ui.openContact(p) : (ui.close(), G.notes.write(p, 'hello'))));
     if (!G.notes.canCall()) acts.appendChild(el('small', '', 'To telephone, find a telephone indoors.'));
     side.appendChild(acts);

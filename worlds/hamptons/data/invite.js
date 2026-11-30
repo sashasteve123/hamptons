@@ -25,8 +25,9 @@ export default {
     bicycle: ['{who} leans a bicycle against the wall and comes in.', '{who} has come by bicycle, and looks it, in the best way.'],
     walk: ['{who} has walked over, and comes in a little out of breath.', '{who} comes in on foot, shoes in one hand.'],
   },
-  // how it goes out: from somewhere with a telephone, or by a note somebody carries
+  // how it goes out: by text (REACH: the phone in your pocket), from somewhere with a telephone, or by a note somebody carries
   how: {
+    text: ['A text to each of them.', 'Your phone, a few quick texts.'],
     call: ['You telephone round from {place}.', 'A telephone at {place}, and a few quick calls.'],
     note: ['A boy on a bicycle takes the notes, folded twice.', 'Notes go out by hand: a boy on a bicycle, a dollar each.'],
   },

@@ -1,7 +1,8 @@
 // INVITE (ui): "Invite someone here…" and "Ask someone to meet you there…". World-agnostic; words are world.invite.
 // - The picker: everyone you know, best first, free above busy; who is free and who isn't (working until six, asleep,
 //   out with someone), each one's likely answer in words ("probably yes", "busy until 6pm"), several at once (world.invite.max).
-//   Sent by telephone if there's one where you are, else by notes carried by hand.
+//   REACH: one person is a call (they answer on the line, and a yes sets off now), several a text each (answered when they
+//   see it); without the phone, by telephone if there's one where you are, else by notes carried by hand.
 // - Where it's offered: the place card (venue chip, ui/venue.js providers), the Now card when you're somewhere social and
 //   alone or nearly so (and "On your way to …" while you walk somewhere), a long press on the floor (ui/calm-screen.js), a
 //   person's page in People, the travel chooser (ui.goSheet's extra way) and today's diary.
@@ -45,17 +46,17 @@ export function makeInviteUI(G, ui, root) {
   // ======================= the picker =======================
   // mode 'here' (come to where I am) or 'meet' (meet me there); o: { pre: [ids], at (when you'll get there), then }
   function open(mode, dest, o = {}) {
-    const m = me(); if (!m || !dest) return; const party = I.hostFor(dest), how = G.notes?.canCall?.() ? 'call' : 'note', max = I.MAX;
+    const m = me(); if (!m || !dest) return; const party = I.hostFor(dest), how = G.reach ? 'phone' : G.notes?.canCall?.() ? 'call' : 'note', max = I.MAX;
     const list = I.candidates(dest, mode), chosen = new Set((o.pre || []).filter(id => list.some(x => x.p.id === id && !x.pend && !x.recent)).slice(0, max));
     const title = mode === 'meet' ? `Meet you at ${dest.kind === 'home' ? 'home' : dest.name}` : party ? `Ask someone to ${party.n.replace(/^(a|an) /i, 'your ')}` : dest.kind === 'home' && dest.mine ? 'Have someone over' : `Invite someone to ${dest.name}`;
     const mins = o.at ? Math.max(1, Math.round(o.at - clock.time)) : 0;
-    const sub = [mode === 'meet' ? `You'll be there in about ${mins} minutes; they'll aim to arrive when you do.` : '', how === 'call' ? 'There\'s a telephone here: a few quick calls.' : 'No telephone here: notes go by hand.', `Up to ${max} at once.`].filter(Boolean).join(' ');
+    const sub = [mode === 'meet' ? `You'll be there in about ${mins} minutes; they'll aim to arrive when you do.` : '', how === 'phone' ? 'Call one and hear the answer now, or text a few.' : how === 'call' ? 'There\'s a telephone here: a few quick calls.' : 'No telephone here: notes go by hand.', `Up to ${max} at once.`].filter(Boolean).join(' ');
     const body = el('div', 'ivp');
     if (list.length > 10) body.insertAdjacentHTML('beforeend', '<input class="ivs" type="search" placeholder="Search names" aria-label="Search names">');
     const ls = el('div', 'ivl'); body.appendChild(ls);
     if (dest.kind === 'home' && dest.mine && !party && G.hostMenuItem) { const it = G.hostMenuItem()?.[0]; if (it) { const hp = el('p', 'ivh', `Something bigger, with food and music? <button type="button">${esc(it[0])}</button>`); hp.querySelector('button').addEventListener('click', () => { ui.close(); it[1](); }); body.appendChild(hp); } }
-    const foot = el('div', 'ivf', `<small></small><button class="btn primary" type="button" data-send disabled>Ask</button>`); body.appendChild(foot);
-    const send = foot.querySelector('[data-send]'), count = foot.querySelector('small');
+    const foot = el('div', 'ivf', `<small></small><span style="display:flex;gap:8px;flex-wrap:wrap">${how === 'phone' ? '<button class="btn" type="button" data-text hidden>Text instead</button>' : ''}<button class="btn primary" type="button" data-send disabled>Ask</button></span>`); body.appendChild(foot);
+    const send = foot.querySelector('[data-send]'), count = foot.querySelector('small'), alt = foot.querySelector('[data-text]');
     const rows = [];
     const draw = (q = '') => { ls.innerHTML = ''; const ql = q.trim().toLowerCase(); let head = null;
       const show = list.filter(x => !ql || x.p.name.toLowerCase().includes(ql) || x.p.short.toLowerCase().includes(ql));
@@ -72,13 +73,17 @@ export function makeInviteUI(G, ui, root) {
         b.addEventListener('click', () => { if (off) return; if (chosen.has(x.p.id)) chosen.delete(x.p.id); else if (chosen.size < max) chosen.add(x.p.id); else return G.toast(`${max} at once`, 'Send these first, or let one go.', { pri: 0 }); b.classList.toggle('on', chosen.has(x.p.id)); b.setAttribute('aria-pressed', String(chosen.has(x.p.id))); sync(); });
         ls.appendChild(b); rows.push(b); } };
     const sync = () => { const n = chosen.size, who = [...chosen].map(id => G.people[id].short); send.disabled = !n;
-      send.textContent = !n ? (how === 'call' ? 'Telephone' : 'Send a note') : how === 'call' ? `Telephone ${n > 2 ? n : names(who)}` : `Send ${n > 1 ? n + ' notes' : 'a note to ' + who[0]}`;
+      send.textContent = !n ? (how === 'phone' ? 'Call' : how === 'call' ? 'Telephone' : 'Send a note') : how === 'phone' ? (n === 1 ? `Call ${who[0]}` : `Text ${n > 2 ? n : names(who)}`) : how === 'call' ? `Telephone ${n > 2 ? n : names(who)}` : `Send ${n > 1 ? n + ' notes' : 'a note to ' + who[0]}`;
+      if (alt) alt.hidden = n !== 1; // REACH: one person: a call, or a text instead
       count.textContent = n ? `${n} of ${max}` : `Choose up to ${max}`; };
     draw(); sync();
     body.querySelector('.ivs')?.addEventListener('input', e => draw(e.target.value));
-    send.addEventListener('click', () => { const ids = [...chosen]; if (!ids.length) return; const sent = I.send(ids, dest, mode, { at: o.at }); ui.close();
-      if (sent.length) G.toast(`${how === 'call' ? 'Telephoned' : 'Notes to'} ${names(sent.map(g => G.people[g.who].short))}`, fill(pick(D.how?.[how] || ['']) || '', { place: (() => { const w = I.where(); return !w ? 'here' : w.kind === 'home' ? (w.mine ? 'home' : w.name) : w.name; })() }) + ' They\'ll answer soon.', { pri: 2, key: 'inv-sent' });
-      o.then?.(); });
+    const go = asText => { const ids = [...chosen]; if (!ids.length) return;
+      if (how === 'phone' && ids.length === 1 && !asText) { ui.close(); return G.reach.call(G.people[ids[0]], { dest, kind: mode, at: o.at, then: o.then }); } // REACH: ring them; the answer on the line
+      const sent = I.send(ids, dest, mode, { at: o.at, how: how === 'phone' ? 'text' : undefined }); ui.close();
+      if (sent.length) G.toast(`${how === 'phone' ? (sent.length > 1 ? 'Texts to' : 'A text to') : how === 'call' ? 'Telephoned' : 'Notes to'} ${names(sent.map(g => G.people[g.who].short))}`, fill(pick(D.how?.[how === 'phone' ? 'text' : how] || ['']) || '', { place: (() => { const w = I.where(); return !w ? 'here' : w.kind === 'home' ? (w.mine ? 'home' : w.name) : w.name; })() }) + ' They\'ll answer soon.', { pri: 2, key: 'inv-sent' });
+      o.then?.(); };
+    send.addEventListener('click', () => go(false)); alt?.addEventListener('click', () => go(true));
     ui.panel(title, sub, body);
   }
   // here and now: the place, a word if it's shut, the host asked first in someone else's house
@@ -123,7 +128,7 @@ export function makeInviteUI(G, ui, root) {
   G.on('now', x => { try { const m = x.me, h = clock.hour(), ow = I.onWay();
     if (ow.length) { const ps = ow.map(g => G.people[g.who]).filter(Boolean), soonest = Math.min(...ow.map(g => g.arriveAt)), mins = Math.round(soonest - clock.time), d = ow[0].dest;
       x.add(58, { k: 'inv-way', cls: ow.some(g => G.social.rel(g.who, m.id).dating) ? 'love' : '', t: ps.length > 1 ? `${names(ps.map(p => p.short))} are on their way` : `${ps[0].short} is on the way`, s: `${d.kind === 'home' ? (d.mine ? 'To yours' : d.name) : d.name} · ${mins <= 2 ? 'any minute' : mins < 60 ? `about ${Math.round(mins / 5) * 5 || mins} min` : `by ${G.when(soonest).replace(/^today at /, '')}`}`, a: '' }); }
-    else { const wt = I.waiting(); if (wt.length) x.add(30, { k: 'inv-wait', t: `Waiting to hear from ${names(wt.map(g => G.people[g.who]?.short).filter(Boolean))}`, s: wt[0].how === 'call' ? 'You telephoned' : 'Your notes are out', a: '' }); }
+    else { const wt = I.waiting(); if (wt.length) x.add(30, { k: 'inv-wait', t: `Waiting to hear from ${names(wt.map(g => G.people[g.who]?.short).filter(Boolean))}`, s: wt[0].how === 'call' ? 'You telephoned' : wt[0].how === 'text' ? 'Your texts are out' : 'Your notes are out', a: '' }); }
     const j = G.journey?.(); if (j) { const d = I.destOf(j.pl); if (d && !I.pending().some(g => I.sameDest(g.dest, d))) { const mins = G.tripsTo?.(j.pl)?.[0]?.mins || 8;
         x.add(52, { k: 'inv-j', t: `On your way to ${d.kind === 'home' ? 'home' : d.name}`, s: 'Ask someone to meet you there', a: 'Ask', f: () => open('meet', d, { at: clock.time + mins }) }); } return; }
     if (I.pending().length || !(h >= 10 || h < 1.5)) return;
