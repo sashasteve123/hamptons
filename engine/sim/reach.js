@@ -114,7 +114,9 @@ export function makeReach(G) {
     if (!s.back[p.id] && R.f >= 10 && w.k !== 'rival' && w.k !== 'again') { s.back[p.id] = 1; const due = w.k === 'asleep' ? morning() : w.k === 'locker' || w.k === 'busy' ? (w.until || now() + 60) + 4 + Math.random() * 8 : now() + 6 + Math.random() * 14;
       const line = w.k === 'asleep' && small() && !together(p.id, m.id) ? (G.social.bump(p.id, m.id, -1), words(p, 'lateCall')) : words(p, 'callback');
       later(due, p, line, { back: 1 }); }
-    const ch = [], d = o.dest;
+    const ch = [], d = o.dest, dIns = d || (() => { const x = I()?.canHere?.(); return x && !x.closed && (x.kind !== 'home' || x.mine) ? x : null; })();
+    // the override, when the phone is only out of reach for now (asleep, a shoot, the water): ring until they answer, and make them come
+    if (dIns && (w.k === 'asleep' || w.k === 'locker')) ch.push({ t: act('ringOn', p), f: () => { G.sound?.ui('ring'); insist(p, { ...o, dest: dIns }, w.k === 'asleep' ? 'woken' : 'duty', shown(SH.ringOn?.[w.k], p, { doing: w.doing || '' })); } });
     ch.push({ t: act('text', p), f: () => d ? (G.ui.close(), textCome(p, d, o)) : textMenu(p, o) });
     ch.push({ t: act('note', p), f: () => { G.ui.close(); if (d && I()) { I().send([p.id], d, o.kind || 'here', { how: 'note', at: o.at }); G.toast('A note goes by hand', `To ${p.short}.`, { pri: 1 }); } else G.notes.write(p, 'hello'); o.then?.(); } });
     ch.push({ t: act('hangup', p), f: () => { G.ui.close(); o.then?.(); } });
@@ -145,7 +147,7 @@ export function makeReach(G) {
   // you won't take no: they come now, and it shows (the CEO: "I can override tho and make them come regardless").
   // kind: 'duty' (they leave work: a missed duty is missed, sim/own.js), 'rival' (they come, and are cool with you), 'woken'
   // (groggy, in their night things), 'no' (they give in). Under the cheat there is no cost.
-  function insist(p, o, kind) {
+  function insist(p, o, kind, lead = '') {
     const m = me(), N = I(); if (!N || !o.dest) return; const end = () => { state.callWith = null; G.ui.close(); o.then?.(); };
     const old = N.live(p.id); if (old && old.stage !== 'coming') old.stage = 'off';
     const free = always(), cost = free ? 0 : kind === 'rival' ? -4 : kind === 'woken' ? -3 : kind === 'duty' ? -2 : -2;
@@ -155,7 +157,7 @@ export function makeReach(G) {
     if (!free) { p.mood = clamp((p.mood ?? 60) - (kind === 'woken' ? 14 : kind === 'rival' ? 10 : 6), 0, 100); if (kind === 'woken') p.energy = clamp((p.energy ?? 60) - 15, 0, 100); }
     G.emote?.(p, free ? 'smile' : kind === 'woken' ? 'dots' : 'cross', 2400);
     const mins = g.arriveAt ? Math.max(5, Math.round((g.arriveAt - now()) / 5) * 5) : 10, where = G.whereIs(p);
-    const line = shown(SH.insist?.[kind] || SH.insist?.no, p, { mins, where, place: hereName(o.dest) }) + ' ' + shown(SH.insistEta || SH.coming, p, { mins });
+    const line = (lead ? lead + ' ' : '') + shown(SH.insist?.[kind] || SH.insist?.no, p, { mins, where, place: hereName(o.dest) }) + ' ' + shown(SH.insistEta || SH.coming, p, { mins });
     box(p, beat(p, line, words(p, 'insist' + cap(kind)) || words(p, 'insistNo'), .8), [{ t: act('hangup', p), f: end }], 'neutral');
   }
   const arriveLine = (p, kind) => words(p, 'arrive' + cap(kind));

@@ -209,6 +209,27 @@ const CAST = ['theo', 'coco', 'saskia', 'jules', 'luke', 'dev', 'harper', 'remy'
   ok(cg?.stage === 'coming' && c1 >= c0, 'under the cheat: asleep and cool with you, they pick up and come, at no cost'); await shot(p, 'cheat-call');
   await p.close(); }
 
+// ================= 7. out of reach for now: keep ringing; a text read after work =================
+{ const p = await open({ width: 1180, height: 760 });
+  const lock = await ev(p, ([C]) => { const G = __game; for (const h of [10, 11, 14, 15, 9, 16]) { G.jumpTo(h); const ids = C.filter(id => G.reach.why(G.people[id]).k === 'locker'); if (ids.length) return { ids, h }; } return null; }, [CAST]);
+  console.log('phones in bags:', JSON.stringify(lock));
+  if (lock) { await ev(p, () => { const G = __game, pl = G.places.cafe_lila, s0 = Array.isArray(pl.spots[0]) ? pl.spots[0] : G.scene(pl.scene).spots[pl.spots[0]]; G.place(G.me(), pl.scene, s0[0], s0[1] + 1); G.ui.close(); G.calm?.did?.('scene'); G.state.lastIn = G.clock.time + 900; });
+    const id = lock.ids[0]; await befriend(p, [id], 55);
+    await ev(p, id => __game.reach.call(__game.people[id]), id); await p.waitForTimeout(1900); const b1 = await box(p); console.log(`  ${id}:`, b1?.ch.join(' | '));
+    ok(b1?.ch.some(c => /Keep ringing/.test(c)), 'no answer (a shoot, training, asleep): keep ringing is offered');
+    await click(p, 'Keep ringing'); await p.waitForTimeout(400); const b2 = await box(p); console.log('  kept ringing:', b2?.shown); await shot(p, 'ring-on');
+    const g = (await inv(p)).filter(x => x.who === id).pop(); ok(g?.stage === 'coming', `they answer, and come (${g?.stage})`); await ev(p, () => __game.ui.close());
+    // a text to someone whose phone is in a bag: answered after, never "working till"
+    const id2 = lock.ids[1] || (await ev(p, ([C, x]) => C.find(c => c !== x && ['locker', 'busy'].includes(__game.reach.why(__game.people[c]).k)), [CAST, id]));
+    if (id2) { await befriend(p, [id2], 55); await ev(p, id => { const G = __game; G.reach.textCome(G.people[id], G.invite.canHere()); }, id2); const w = await ev(p, id => __game.reach.why(__game.people[id]), id2);
+      let g2 = (await inv(p)).filter(x => x.who === id2).pop(); console.log(`  sent; due at ${await ev(p, id => __game.invite.live(id)?.replyAt, id2)}`);
+      await ev(p, id => { const G = __game, g = G.invite.live(id); G.ui.close(); if (g) G.state.time = g.replyAt + 1; }, id2); // straight to when they read it
+      for (let i = 0; i < 20; i++) { await p.waitForTimeout(300); g2 = (await inv(p)).filter(x => x.who === id2).pop(); if (g2 && g2.stage !== 'asked') break; }
+      const t = await ev(p, () => __game.clock.time); console.log(`  text to ${id2} (${w.k} until ${w.until}): answered at ${Math.round(t)} "${g2?.line}"`);
+      ok(g2 && g2.stage !== 'asked' && !(t >= (w.until || 1e9) && /work|till/i.test(g2.line)), 'a text read after work never says "working till"'); }
+  } else ok(false, 'someone with no phone to hand');
+  await p.close(); }
+
 console.log(errs.length ? 'errors:\n' + [...new Set(errs)].slice(0, 15).join('\n') : 'no errors');
 console.log(fails ? `${fails} FAIL` : '0 FAIL');
 await b.close();

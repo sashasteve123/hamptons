@@ -55,6 +55,7 @@ export const CALM_CSS = `
 .cs-stick{position:absolute;left:0;top:0;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:radial-gradient(circle,rgba(255,250,242,.16),rgba(255,250,242,.06) 70%);border:1.5px solid rgba(255,246,232,.5);box-shadow:0 4px 18px rgba(30,14,10,.18);pointer-events:none!important;opacity:0;transition:opacity .25s;z-index:1}
 .cs-stick.on{opacity:1}.cs-stick u{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(255,252,246,.95),rgba(240,226,204,.85));box-shadow:0 3px 10px rgba(30,14,10,.25)}
 /* a phone: targets for a thumb, panels as sheets from the bottom */
+@media (pointer:coarse) and (max-width:460px){.ui .btns .btn[data-a=full]{display:none}} /* REACH: room for the Phone; full screen stays in the Menu (and iPhones don't do it anyway) */
 @media (pointer:coarse){
   .ui .btns .btn[data-a]{min-height:40px;min-width:40px}.ui .btns .btn::after{content:'';position:absolute;left:0;right:0;top:-4px;bottom:-4px}
   .ui .me{min-height:40px}.ui .clock{min-height:30px;display:flex;align-items:center}

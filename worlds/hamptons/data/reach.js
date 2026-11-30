@@ -55,6 +55,7 @@ export default {
     // a reply to a note goes by text; they read it and answer, or answer in person if they're beside you
     replied: ['Sent. {Who} will see it soon.'],
     // you wouldn't take no (Tell them it can't wait): they come, and it costs something
+    ringOn: { asleep: ['You ring again, and again. On the fifth try, {who} answers, barely awake.'], locker: ['You ring until somebody hands {who} the phone. {They} was {doing}.'] },
     insistEta: ['About {mins} minutes.', 'There in about {mins} minutes.'],
     insist: {
       duty: ['A pause. Then {who} says fine: {they}\'ll walk out now. Someone at work will mind.', '{Who} walks out of work early. Somebody will hear about it.'],
@@ -69,7 +70,7 @@ export default {
     call: 'Call {who}', text: 'Text {who}', note: 'Leave a note instead', hangup: 'Hang up', keep: 'Keep talking', askHere: 'Ask {them} to come to {place}',
     askHome: 'Ask {them} over', askAnyway: 'Ask {them} anyway', askAfter: 'Ask {them} to come after {until}', letGo: 'Let {them} get back to it',
     sorry: 'Say sorry and let {them} sleep', textCome: 'Ask {them} to come to {place}', textHome: 'Ask {them} over', textHi: 'Just say hi',
-    textMiss: 'Say you miss {them}', insist: 'Tell {them} it can\'t wait', textPlan: 'Ask about {their} plans for later',
+    textMiss: 'Say you miss {them}', ringOn: 'Keep ringing until {they} answers', insist: 'Tell {them} it can\'t wait', textPlan: 'Ask about {their} plans for later',
   },
 
   // answering a note (the Journal): which replies fit, their labels, and how the other one takes it

@@ -156,7 +156,7 @@ export function makeInvite(G) {
       const a = assess(p, dest, m), replyAt = o.live ? now() : now() + (G.state.cheats?.comeAlways ? 1.5 + Math.random() * 3 : replyIn(p, how, a)); let ans = 'no', pool = 'no', leave = null;
       if (a.rival) { ans = chance(.03) ? 'yes' : 'no'; pool = ans === 'yes' ? 'yes' : 'rival'; }
       else if (a.why === 'asleep') { if (a.partner && clock.hour() < 1.5 && how !== 'text' && how !== 'note' && chance(.3)) { ans = 'yes'; pool = 'yesPartner'; } else pool = 'asleep'; }
-      else if (a.why === 'busy') { if (a.soon && chance(clamp(a.p + .15, 0, .95))) { ans = 'yes'; pool = 'yesLater'; leave = a.until; } else pool = 'busy'; }
+      else if (a.why === 'busy' && !(how === 'text' && a.until && replyAt >= a.until)) { /* a text read after work is answered as from someone free: never "working till" */ if (a.soon && chance(clamp(a.p + .15, 0, .95))) { ans = 'yes'; pool = 'yesLater'; leave = a.until; } else pool = 'busy'; }
       else if (a.why === 'avoid') pool = 'avoid';
       else if (a.why === 'plans' && !chance(a.p)) pool = 'plans';
       else if (kind === 'here' && dest.kind === 'place' && !openAt(dest.place, (clock.hour() + .75) % 24)) pool = 'closed';
