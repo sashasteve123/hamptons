@@ -4,7 +4,7 @@
 import { hash, shade, mix, rgba, clamp } from '../core/util.js';
 import { rrect, ell, fillEll, shadow, radial, vgradFill, hgradFill, speckle, LOOK } from './paint.js';
 import { OUTDOOR_PROPS } from './props-outdoor.js';
-import { CAR_SCALE } from './vehicles.js'; // DRIVE: one scale for every car in the world
+import { drawCar as drawPlanCar } from './vehicles.js'; // DRIVE: one scale and one look for every car in the world
 import { DAY_PROPS } from './days.js'; // DAYS: a kayak rack, paddleboards, the first tee, a putting green, a mounting block
 import { NATURE_PROPS } from './props-nature.js'; // NATURE
 
@@ -287,23 +287,13 @@ function drawFlag(g, o) { // a flagpole with the Stars and Stripes
   g.fillStyle = '#243a72'; g.fillRect(x0, y0, 7, 5); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(x0 + 1 + (i % 3) * 2, y0 + 1 + Math.floor(i / 3) * 2, .6, .6);
 }
 function drawMailbox(g, o) { g.fillStyle = '#e8e2d4'; g.fillRect(-.8, -10, 1.6, 10); g.fillStyle = o.c || '#f4f0e6'; rrect(g, -3, -14, 6, 4.5, 2); g.fill(); g.fillStyle = '#c8283a'; g.fillRect(2.5, -15, .8, 3); }
-function drawCar(g, o, se) { // a vintage convertible from the side; o.c colour, o.face 'left'|'right'
-  g.scale(CAR_SCALE, CAR_SCALE); // DRIVE: the same size as the cars on the road
-  if (o.face === 'left') g.scale(-1, 1);
-  const c = o.c || '#c8283a';
-  shadow(g, 0, 1, 26, 4, .32);
-  g.fillStyle = shade(c, .7); rrect(g, -24, -11, 48, 8, 3); g.fill();
-  g.fillStyle = vgradFill(g, -14, -4, shade(c, 1.25), c); g.beginPath(); g.moveTo(-24, -6); g.quadraticCurveTo(-24, -12, -16, -12); g.lineTo(-6, -13); g.lineTo(2, -13); g.lineTo(18, -12); g.quadraticCurveTo(25, -11, 25, -6); g.closePath(); g.fill();
-  g.fillStyle = '#e8d8b8'; rrect(g, -8, -16, 16, 4, 1.5); g.fill(); g.fillStyle = '#c8b898'; g.fillRect(-6, -14, 12, 1);
-  g.strokeStyle = 'rgba(200,230,240,.85)'; g.lineWidth = .8; g.beginPath(); g.moveTo(8, -12.5); g.lineTo(10, -18); g.stroke();
-  g.fillStyle = '#d8d8d8'; g.fillRect(-25, -6, 50, 1.2); fillEll(g, 23, -9, 1.4, 1.2, '#fff6d0');
-  if (LOOK.on && !LOOK.off('materials')) { // LOOK: a clear coat: the sky laid along the shoulder of the body, the ground darker in the lower panel, a hard glint, chrome that shines
-    g.save(); g.beginPath(); g.moveTo(-24, -6); g.quadraticCurveTo(-24, -12, -16, -12); g.lineTo(-6, -13); g.lineTo(2, -13); g.lineTo(18, -12); g.quadraticCurveTo(25, -11, 25, -6); g.lineTo(25, -3); g.lineTo(-24, -3); g.closePath(); g.clip();
-    g.fillStyle = vgradFill(g, -13, -3, 'rgba(255,255,255,0)', 'rgba(30,20,30,.28)'); g.fillRect(-25, -13, 51, 10);
-    g.fillStyle = 'rgba(236,246,255,.42)'; g.beginPath(); g.moveTo(-22, -9.6); g.quadraticCurveTo(0, -11.4, 23, -9.2); g.lineTo(23, -8.4); g.quadraticCurveTo(0, -10.2, -22, -8.8); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.85)'; ell(g, -12, -11.2, 2.4, .45); g.fill(); g.restore();
-    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(-20, -5.9, 12, .4); g.fillStyle = 'rgba(60,60,70,.5)'; g.fillRect(-25, -5, 50, .35); }
-  [[-15, -3], [15, -3]].forEach(([x, y]) => { fillEll(g, x, y, 5, 5, '#1e1c1e'); fillEll(g, x, y, 3, 3, '#e8e8e8'); fillEll(g, x, y, 1.2, 1.2, '#9a9a9a'); if (LOOK.on) { fillEll(g, x - .9, y - .9, 1.2, .7, 'rgba(255,255,255,.8)'); } });
+// DRIVE (fixes): a parked car is seen from above like every car on the road (one look, one scale), and it is a closed car,
+// a saloon or a wood-sided station wagon (o.style; never a convertible like yours). o.face: 'right' | 'left' | 'up' | 'down'
+// (the way its nose points); it stands centred in its footprint (two tiles along, one across).
+function drawCar(g, o) {
+  const face = o.face || 'right', vert = face === 'up' || face === 'down', h = { right: 0, left: Math.PI, up: -Math.PI / 2, down: Math.PI / 2 }[face] ?? 0;
+  const style = o.style || (hash(Math.round((o.x || 0) * 5), Math.round((o.y || 0) * 5), 11) > .55 ? 'wagon' : 'saloon');
+  drawPlanCar(g, { x: 0, y: vert ? -16 : -8, h, color: o.c || '#5a6a7a', style, v: 0, crew: [] }, 0);
 }
 function drawBicycle(g, o) { g.strokeStyle = o.c || '#7fb6c8'; g.lineWidth = .9; [[-6, -4], [6, -4]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 4, 0, 7); g.stroke(); }); g.beginPath(); g.moveTo(-6, -4); g.lineTo(-1, -10); g.lineTo(5, -10); g.lineTo(6, -4); g.moveTo(-1, -10); g.lineTo(0, -4); g.lineTo(-6, -4); g.stroke(); g.fillStyle = '#c8a070'; rrect(g, 4, -14, 6, 4, 1); g.fill(); [['#f4a0b8', 5], ['#ffffff', 7], ['#e86a90', 9]].forEach(([c, x]) => fillEll(g, x, -14.4, 1.4, 1.2, c)); }
 function drawBoat(g, o, se) { // moored sailboat (o.kind sail) or a varnished speedboat (riva) or rowboat
@@ -388,7 +378,7 @@ export const PROPS = {
   fountain: { draw: drawFountain, foot: [2, 1], box: () => [36, 24] },
   flag: { draw: drawFlag, foot: null, box: () => [24, 52] },
   mailbox: { draw: drawMailbox, foot: null, box: () => [10, 18] },
-  car: { draw: drawCar, foot: [3, 1], box: () => [60, 24] },
+  car: { draw: drawCar, foot: p => (p.face === 'up' || p.face === 'down' ? [1, 2] : [2, 1]), box: p => (p?.face === 'up' || p?.face === 'down' ? [22, 44] : [36, 28]) },
   bicycle: { draw: drawBicycle, foot: null, box: () => [20, 18] },
   boat: { draw: drawBoat, foot: null, water: true, box: () => [60, 50] },
   dock_post: { draw: drawDockPost, foot: null, box: () => [6, 12] },

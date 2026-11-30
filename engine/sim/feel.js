@@ -340,7 +340,7 @@ export function makeFeel(G, D) {
   function items(sc, list, vs, time) {
     if (!vs?.player || sc !== out()) return list; const m = me(), t = time / 1000, cx = G.view.cam?.x ?? m.x - 300, cy = G.view.cam?.y ?? m.y - 200, VW = (G.view.VW || 400) / (G.view.zoom || 1), VH = (G.view.VH || 225) / (G.view.zoom || 1);
     const inV = (x, y, mg = 120) => x > cx - mg && x < cx + VW + mg && y > cy - mg && y < cy + VH + mg * 1.4;
-    const CAR = DRV.driving(), hide = [BOAT, CAR].filter(Boolean); const L = hide.length ? list.filter(o => !(o.drawPerson && hide.some(v => o.x === v.x && o.y === v.y))) : list.slice(), add = o => L.push(o);
+    const CAR = DRV.driving(), hide = [BOAT, CAR].filter(Boolean); const L = list.filter(o => !(o.who?.aboard || (hide.length && o.drawPerson && hide.some(v => o.x === v.x && o.y === v.y)))) /* DRIVE (fixes): by who they are (a body nudged off the car's spot was drawn twice) */, add = o => L.push(o);
     if (BOAT) { const B = BOAT, w = wx().wind; for (const c of B.crew) c.wind = Math.min(1, B.v / 70 + w * .3);
       add({ z: B.y - 30, x: B.x, y: B.y - 30, drawPerson: g => drawWake(g, B.wake, now()) }); add({ z: B.y, x: B.x, y: B.y, feel: true, drawPerson: (g, tm) => { B._lamp = drawSailboat(g, B, tm / 1000, bust(g, tm)).lamp; } }); }
     if (!BOAT) { const s2 = slip(); if (s2 && !s2.prop && inV(s2.x, s2.y, 160)) { const Mo = s2._moored ||= { x: s2.x, y: s2.y, h: s2.away, v: 0, side: 1, boom: 0, heel: 0, furled: true, hull: SA.boat?.hull, deck: SA.boat?.deck, sail: SA.boat?.sail, trim: SA.boat?.trim, crew: [], seed: 3 };

@@ -25,14 +25,17 @@ async function open(vp = { width: 1280, height: 800 }, touch = false) {
   await p.evaluate(() => { const G = __game; G.moment?.(0, 0, 1, 1); G.ui.close?.(); G.state.settings.quality = 'auto'; G.state.cheats.needs = true; });
   await p.waitForTimeout(400);
   // a sampler in the page: where the car is, how much road under it, whether it gets anywhere
-  await p.evaluate(() => { const G = __game; window.__trk = { on: false, n: 0, minRoom: 99, worst: null, stuck: 0, stuckAt: null, hist: [], overlaps: 0, maxWait: 0 };
+  await p.evaluate(() => { const G = __game; window.__trk = { on: false, n: 0, minRoom: 99, worst: null, stuck: 0, stuckAt: null, hist: [], overlaps: 0, maxWait: 0, peds: 0, twin: 0, twinRun: 0 };
     setInterval(() => { const T = window.__trk; if (!T.on) return; const Cr = G.feel.driving(); if (!Cr) { T.hist.length = 0; return; } const c = G.feel.car, r = c.room(Cr.x, Cr.y), now = performance.now(); T.n++;
       if (r < T.minRoom) { T.minRoom = r; T.worst = [Math.round(Cr.x / 16), Math.round(Cr.y / 16)]; }
       T.hist.push([now, Cr.x, Cr.y]); while (T.hist.length && now - T.hist[0][0] > 6000) T.hist.shift();
       const st = c.status(), waiting = !!st?.dbg?.wait || G.ui.blocking() || Cr.busy || Cr.out || G.paused;
-      if (!waiting && T.hist.length > 20 && now - T.hist[0][0] > 5500) { const [, x0, y0] = T.hist[0], mv = Math.hypot(Cr.x - x0, Cr.y - y0); if (mv < 10) { T.stuck++; T.stuckAt = [Math.round(Cr.x / 16), Math.round(Cr.y / 16)]; T.hist.length = 0; } }
+      if (waiting) T.hist.length = 0; /* (stuck: 5.5s getting nowhere with no reason; the clock starts again after a wait) */ if (!waiting && T.hist.length > 20 && now - T.hist[0][0] > 5500) { const [, x0, y0] = T.hist[0], mv = Math.hypot(Cr.x - x0, Cr.y - y0); if (mv < 10) { T.stuck++; T.stuckAt = [Math.round(Cr.x / 16), Math.round(Cr.y / 16), st?.dbg?.wait, (c.traffic().find(o => o.id === st?.dbg?.wait) || {}).why, c.traffic().filter(o => Math.hypot(o.x - Cr.x, o.y - Cr.y) < 90).map(o => o.id + ':' + o.why + ':' + Math.round(o.v)).join(' ')]; T.hist.length = 0; } }
       if (waiting) T.maxWait = Math.max(T.maxWait, (T.waitT = (T.waitT || 0) + .2)); else T.waitT = 0;
-      for (const o of c.traffic()) { if (boxHit(Cr.x, Cr.y, Cr.h, 37.1, 15.4, o.x, o.y, o.h, o.len, o.wid, 2)) { T.overlaps++; if ((T.ov ||= []).length < 4) { const fx = Math.cos(Cr.h), fy = Math.sin(Cr.h), dx = o.x - Cr.x, dy = o.y - Cr.y; T.ov.push({ at: [Math.round(Cr.x / 16), Math.round(Cr.y / 16)], al: Math.round(dx * fx + dy * fy), lt: Math.round(-dx * fy + dy * fx), dh: +Math.cos(o.h - Cr.h).toFixed(2), v: Math.round(Cr.v), ov: Math.round(o.v), bike: o.bike, pass: o.pass, dbg: c.status()?.dbg }); } } } }, 200);
+      const DM = c.dims; // DRIVE (fixes): nobody in the car's footprint (characters and passers-by), and nobody aboard drawn standing too
+      for (const q of [...G.peopleHere(), ...(G._crowdNow || [])]) { if (q === G.me() || q.aboard || q.pose === 'swim' || q.sitting || ['sit', 'lie', 'sleep'].includes(q.pose)) continue; const fx = Math.cos(Cr.h), fy = Math.sin(Cr.h), dx = q.x - Cr.x, dy = q.y - 3 - Cr.y; if (Math.abs(dx * fx + dy * fy) < DM.len / 2 - 1 && Math.abs(-dx * fy + dy * fx) < DM.wid / 2 - 1) { T.peds++; if ((T.pd ||= []).length < 3) T.pd.push([q.id, Math.round(Cr.x / 16), Math.round(Cr.y / 16)]); } }
+      if (G.me().aboard && G.me().scene && Math.hypot(G.me().x - Cr.x, G.me().y - Cr.y) > 1) { if (++T.twinRun > 1) T.twin++; } else T.twinRun = 0; // (two samples running: a frame's lag as the car is placed at the kerb is no body left behind)
+      for (const o of c.traffic()) { if (boxHit(Cr.x, Cr.y, Cr.h, DM.len, DM.wid, o.x, o.y, o.h, o.len, o.wid, 0)) { T.overlaps++; if ((T.ov ||= []).length < 4) { const fx = Math.cos(Cr.h), fy = Math.sin(Cr.h), dx = o.x - Cr.x, dy = o.y - Cr.y; T.ov.push({ at: [Math.round(Cr.x / 16), Math.round(Cr.y / 16)], al: Math.round(dx * fx + dy * fy), lt: Math.round(-dx * fy + dy * fx), dh: +Math.cos(o.h - Cr.h).toFixed(2), v: Math.round(Cr.v), ov: Math.round(o.v), bike: o.bike, pass: o.pass, dbg: c.status()?.dbg }); } } } }, 200);
     // oriented boxes overlapping by more than `slack` (separating axis)
     window.boxHit = (ax, ay, ah, al, aw, bx, by, bh, bl, bw, slack) => { const axes = [ah, ah + Math.PI / 2, bh, bh + Math.PI / 2], dx = bx - ax, dy = by - ay;
       for (const a of axes) { const c = Math.cos(a), s = Math.sin(a), pa = Math.abs(al / 2 * Math.cos(ah - a)) + Math.abs(aw / 2 * Math.sin(ah - a)), pb = Math.abs(bl / 2 * Math.cos(bh - a)) + Math.abs(bw / 2 * Math.sin(bh - a)); if (Math.abs(dx * c + dy * s) > pa + pb - slack) return false; } return true; }; });
@@ -40,8 +43,8 @@ async function open(vp = { width: 1280, height: 800 }, touch = false) {
 }
 const shot = (p, n) => p.screenshot({ path: S + 'drv-' + n + '.png' });
 const W8 = ms => new Promise(r => setTimeout(r, ms));
-const trk = (p, on = true) => p.evaluate(on => { Object.assign(window.__trk, { on, ov: [], n: 0, minRoom: 99, worst: null, stuck: 0, stuckAt: null, hist: [], overlaps: 0, maxWait: 0 }); }, on);
-const trkGet = p => p.evaluate(() => { const T = window.__trk; return { n: T.n, minRoom: +T.minRoom.toFixed(1), worst: T.worst, stuck: T.stuck, stuckAt: T.stuckAt, overlaps: T.overlaps, ov: T.ov || [], maxWait: +T.maxWait.toFixed(1) }; });
+const trk = (p, on = true) => p.evaluate(on => { Object.assign(window.__trk, { on, ov: [], pd: [], peds: 0, twin: 0, n: 0, minRoom: 99, worst: null, stuck: 0, stuckAt: null, hist: [], overlaps: 0, maxWait: 0 }); }, on);
+const trkGet = p => p.evaluate(() => { const T = window.__trk; return { n: T.n, minRoom: +T.minRoom.toFixed(1), worst: T.worst, stuck: T.stuck, stuckAt: T.stuckAt, overlaps: T.overlaps, ov: T.ov || [], peds: T.peds, pd: T.pd || [], twin: T.twin, maxWait: +T.maxWait.toFixed(1) }; });
 const plFind = (p, re) => p.evaluate(src => { const G = __game, R = new RegExp(src, 'i'); const pl = G.mapPlaces().find(pl => R.test(pl.id || '') || R.test(pl.name) || R.test(pl.sub || '') || R.test(pl.label || ''));
   if (pl) return pl; const P = Object.values(G.places).find(q => q.scene === 'east_end' && (R.test(q.id) || R.test(q.name))), s0 = P?.spots.find(Array.isArray); return s0 ? { id: P.id, name: P.name, x: s0[0] + .5, y: s0[1] + 1, tile: [s0[0], s0[1]] } : null; }, re.source); // (an open-air place: its first spot)
 const home = async p => { await p.evaluate(() => { __game.ui.close(); __game.feel.driving() && __game.feel.getOut(); }); await waitFor(p, () => !__game.feel.driving() && !__game.feel.car.pending(), 8000);
@@ -61,6 +64,7 @@ async function autoTrip(p, name, re, tag) {
   ok(await waitFor(p, () => !!__game.feel.driving(), 30000), `auto ${name}: the car comes round`); const stop = await p.evaluate(() => __game.feel.driving()?.dest?.spot || null); await p.waitForTimeout(2500); await shot(p, `${tag}-a`);
   let mid = false; const done = await waitFor(p, () => { const Cr = __game.feel.driving(); if (Cr && !window.__mid && Cr.route && Cr.route.s > Cr.route.len * .5) { window.__mid = 1; } return !Cr; }, 170000);
   const T = await trkGet(p), s1 = await stats(p), secs = Math.round((Date.now() - t0) / 1000);
+  if (!done) console.log('  (where it stood) ' + JSON.stringify(await p.evaluate(() => { const G = __game, Cr = G.feel.driving(); if (!Cr) return null; return { at: [+(Cr.x / 16).toFixed(1), +(Cr.y / 16).toFixed(1), +Cr.h.toFixed(2)], v: Math.round(Cr.v), dbg: G.feel.car.status()?.dbg, near: G.feel.car.traffic().filter(o => Math.hypot(o.x - Cr.x, o.y - Cr.y) < 90).map(o => ({ id: o.id, x: +(o.x / 16).toFixed(1), y: +(o.y / 16).toFixed(1), h: +o.h.toFixed(2), v: Math.round(o.v), why: o.why, w: +o.wait.toFixed(1) })) }; })));
   const me = await p.evaluate(([pl, stop]) => { const G = __game, m = G.me(), c = G.feel.car, d = pl.door || [pl.x, pl.y]; return { x: m.x / 16, y: m.y / 16, room: +c.room(m.x, m.y - 4).toFixed(1), ground: m.scene === 'east_end' ? G.outdoor.ground[Math.floor((m.y - 4) / 16)][Math.floor(m.x / 16)] : 'indoors', far: +Math.hypot(m.x / 16 - d[0] - .5, m.y / 16 - d[1] - 1).toFixed(1), stop: stop ? +(Math.hypot(m.x - stop[0], m.y - 4 - stop[1]) / 16).toFixed(1) : 99, scene: m.scene }; }, [pl, stop]);
   await p.waitForTimeout(900); await shot(p, `${tag}-b`);
   ok(done && s1.arrived > s0.arrived && me.stop < 3.5, `auto ${name}: there in ${secs}s (out ${me.stop} tiles from where it pulled up, ${me.far} from the door${me.far > 6 ? ': a walk on from the road' : ''})`);
@@ -68,6 +72,8 @@ async function autoTrip(p, name, re, tag) {
   ok(T.minRoom >= -.5, `auto ${name}: on the road all the way (least room ${T.minRoom}${T.worst ? ' at ' + T.worst : ''}, ${T.n} samples)`);
   ok(me.ground !== 'road', `auto ${name}: stepped out onto the pavement, not into the road (${me.ground}, room ${me.room})`);
   ok(T.overlaps === 0, `auto ${name}: never through another car or a bicycle (${T.overlaps}${T.overlaps ? ' ' + JSON.stringify(T.ov) : ''})`);
+  ok(T.peds === 0, `auto ${name}: nobody inside the car's footprint, characters or passers-by (${T.peds}${T.peds ? ' ' + JSON.stringify(T.pd) : ''})`);
+  ok(T.twin === 0, `auto ${name}: you are only in the car, never left standing by the road as well (${T.twin})`);
   ok(await waitFor(p, () => !__game.feel.driving() && !__game.feel.car.ghost(), 5000), `auto ${name}: the car is gone again (back in Things)`);
   if (pl.door && me.far > 4) { const inside = await waitFor(p, door => { const G = __game, d = G.outdoor.doors.find(d => d.x === door[0] && d.y === door[1]); return !!d && G.me().scene === d.to; }, 60000, pl.door); await shot(p, `${tag}-in`); ok(inside, `auto ${name}: walked on from the car (${me.far} tiles) and in at the door`); }
   await trk(p, false);
@@ -130,15 +136,16 @@ if (want('bridges')) {
       const [A, Z] = dir > 0 ? [B.ends[1], B.ends[0]] : [B.ends[0], B.ends[1]]; // from one end (heading in) to the other
       await p.evaluate(A => { const G = __game, m = G.me(); G.feel.driving() && G.feel.getOut(); G.place(m, 'east_end', Math.floor(A.x / 16), Math.floor(A.y / 16)); }, A);
       await p.waitForTimeout(300); await p.evaluate(() => __game.feel.drive({})); await waitFor(p, () => !!__game.feel.driving(), 8000);
+      await waitFor(p, A => !__game.feel.car.traffic().some(o => Math.hypot(o.x - A.x, o.y - A.y) < 50), 15000, A); // (the start clear of traffic: never set down on top of a car)
       await p.evaluate(([A, hw]) => { const Cr = __game.feel.driving(), off = hw >= 13 ? hw * .53 : 0, ux = -A.ux, uy = -A.uy; Cr.x = A.x - uy * off; Cr.y = A.y + ux * off; Cr.h = Math.atan2(uy, ux); Cr.v = 0; Cr.alpha = 1; }, [A, B.hw]);
       await trk(p); const t0 = Date.now();
       if (how === 'auto') await p.evaluate(([Z, hw]) => { const off = hw >= 13 ? hw * .53 : 0, x = Z.x - Z.uy * off, y = Z.y + Z.ux * off; __game.feel.car.cruiseTo({ name: 'there', pt: [x, y], x: x / 16, y: y / 16 }); }, [Z, B.hw]);
       else await p.keyboard.down('ArrowUp');
       let shotOn = false;
-      const crossed = await (async () => { while (Date.now() - t0 < 25000) { const r = await p.evaluate(([B, Z]) => { const Cr = __game.feel.driving(); if (!Cr) return { gone: 1 }; return { mid: Math.hypot(Cr.x - B.lane.x, Cr.y - B.lane.y), end: Math.hypot(Cr.x - Z.x, Cr.y - Z.y), past: (Cr.x - Z.x) * Z.ux + (Cr.y - Z.y) * Z.uy }; }, [B, Z]);
+      let lastR = null; const crossed = await (async () => { while (Date.now() - t0 < 25000) { const r = await p.evaluate(([B, Z]) => { const Cr = __game.feel.driving(); if (!Cr) return { gone: 1 }; return { mid: Math.hypot(Cr.x - B.lane.x, Cr.y - B.lane.y), end: Math.hypot(Cr.x - Z.x, Cr.y - Z.y), past: (Cr.x - Z.x) * Z.ux + (Cr.y - Z.y) * Z.uy, at: [Math.round(Cr.x / 16), Math.round(Cr.y / 16)], v: Math.round(Cr.v), dbg: __game.feel.car.status()?.dbg }; }, [B, Z]); lastR = r;
         if (r.gone) return false; if (!shotOn && r.mid < 30) { shotOn = true; await shot(p, `bridge-${B.at.join('-')}-${how}-${dir > 0 ? 'a' : 'b'}`); } if (r.end < 34 || r.past > 0) return true; await W8(150); } return false; })();
       if (how === 'keys') await p.keyboard.up('ArrowUp');
-      const T = await trkGet(p); ok(crossed && T.stuck === 0 && T.minRoom >= -.5, `bridge at ${B.at}: ${how === 'auto' ? 'self-driven' : 'held ↑ (lane assist)'} ${dir > 0 ? 'one way' : 'the other'}: across in ${((Date.now() - t0) / 1000).toFixed(1)}s, least room ${T.minRoom}`);
+      const T = await trkGet(p); ok(crossed && T.stuck === 0 && T.minRoom >= -.5, `bridge at ${B.at}: ${how === 'auto' ? 'self-driven' : 'held ↑ (lane assist)'} ${dir > 0 ? 'one way' : 'the other'}: across in ${((Date.now() - t0) / 1000).toFixed(1)}s, least room ${T.minRoom}${crossed ? '' : ' last ' + JSON.stringify(lastR)}${T.stuck ? `, stuck ${T.stuck} at ${JSON.stringify(T.stuckAt)}` : ''}`);
       await trk(p, false); await p.evaluate(() => __game.feel.getOut()); await waitFor(p, () => !__game.feel.driving(), 6000);
     }
   }
@@ -235,7 +242,7 @@ if (want('traffic')) {
   const res = await p.evaluate(async () => { const G = __game, c = G.feel.car, stillT = {}, worst = {}; let overlaps = 0, pairs = new Set(), n = 0; const t0 = G.state.time, r0 = performance.now();
     await new Promise(res => { const iv = setInterval(() => { n++; const V = c.traffic();
       for (const o of V) { const k = o.id; if (o.v < 1) stillT[k] = (stillT[k] || 0) + .25; else stillT[k] = 0; worst[k] = Math.max(worst[k] || 0, stillT[k]); }
-      for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) { const a = V[i], b2 = V[j]; if (Math.hypot(a.x - b2.x, a.y - b2.y) > 60 || a.fade < .5 || b2.fade < .5 || a.x < 48 || a.y < 48 || a.x > G.outdoor.w * 16 - 48 || a.y > G.outdoor.h * 16 - 48) continue; /* (lanes wrap round off the map edges, out of sight) */ if (boxHit(a.x, a.y, a.h, a.len, a.wid, b2.x, b2.y, b2.h, b2.len, b2.wid, 1.5)) { overlaps++; pairs.add(`${a.id}${a.bike ? 'b' : ''}/${b2.id}${b2.bike ? 'b' : ''}@${Math.round(a.x / 16)},${Math.round(a.y / 16)}`); } }
+      for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) { const a = V[i], b2 = V[j]; if (Math.hypot(a.x - b2.x, a.y - b2.y) > 60 || a.fade < .5 || b2.fade < .5 || a.x < 48 || a.y < 48 || a.x > G.outdoor.w * 16 - 48 || a.y > G.outdoor.h * 16 - 48) continue; /* (lanes wrap round off the map edges, out of sight) */ if (boxHit(a.x, a.y, a.h, a.len, a.wid, b2.x, b2.y, b2.h, b2.len, b2.wid, 0)) { overlaps++; pairs.add(`${a.id}${a.bike ? 'b' : ''}/${b2.id}${b2.bike ? 'b' : ''}@${Math.round(a.x / 16)},${Math.round(a.y / 16)}`); } }
       if (G.state.time - t0 > 130 || performance.now() - r0 > 170000) { clearInterval(iv); res(); } }, 250); });
     const W = Object.entries(worst).sort((a, b) => b[1] - a[1]); return { mins: Math.round(G.state.time - t0), n, overlaps, pairs: [...pairs].slice(0, 8), longest: W.slice(0, 3), count: c.traffic().length }; });
   await shot(p, 'traffic-after');

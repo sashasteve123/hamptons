@@ -45,10 +45,11 @@ blob('grass', [[23, 11.8], [36, 10.8], [50, 10.8], [66, 11.2], [72, 11.8], [70, 
 blob('cobble', [[66.6, 17.6], [78, 17.4], [89, 19], [91, 25], [89, 31.6], [78, 32.6], [68.4, 31.6], [66.4, 27.6], [67.6, 22]]);
 blob('lawn', [[73.6, 22.4], [79.6, 22.2], [81, 25.6], [79.2, 28.2], [74.2, 28], [72.8, 25]], { late: true, vec: true, amp: 1.5 }); // the round of grass under the elm
 // Front Street: the quay along the spit, shopfronts on one side, the basin and the boats on the other
-way('cobble', [[16, 17.6], [24, 17.6], [34, 17.9], [46, 17.6], [58, 17.4], [66, 18.6], [70, 21]], 3, { grassEdge: false });
+way('cobble', [[23.4, 16.6], [28, 17.2], [34, 17.9], [46, 17.6], [58, 17.4], [66, 18.6], [70, 21]], 3, { grassEdge: false });
 curve('terrace', [[23, 19.4], [34, 19.6], [46, 19.5], [58, 19.4], [64.2, 20.4]], 1, { quay: true });
 // the drawbridge over the channel to the west bank
-curve('bridge', [[23.6, 16.8], [19, 15], [13.6, 15]], 3, { rails: true, cap: 'butt' }); // (DRIVE: square ends where it meets the quay and the street)
+// (DRIVE fixes: straight across the channel, Front Street's own width and line, water under it, square ends on the two quays)
+curve('bridge', [[14.4, 16.6], [23.6, 16.6]], 3, { rails: true, cap: 'butt' });
 // the Long Wharf out into the bay from the head of the wharf; the platform at its end
 blob('cobble', [[51.4, 10], [58.6, 10], [59, 16.4], [51, 16.4]]);
 curve('boardwalk', [[55, 10.4], [55, 2.6]], 3, { rails: true });
@@ -67,7 +68,7 @@ export const MAIN = [[-2, 38.6], [10, 37.6], [22, 36.6], [36, 36.6], [50, 36.8],
 { const s = smoothPts(MAIN, false, 3), pts = []; for (let i = 0; i < s.length; i += 2) if (s[i] / 16 <= 103.5) pts.push([s[i] / 16, s[i + 1] / 16]); curve('path', pts, 4, { kerb: false }); }
 way('road', MAIN, 2, { line: 'centre' });
 // West Water Street on the west bank: from the drawbridge down to Main Street; a lane west to the Moreau rental
-way('path', [[13.6, 15.6], [12, 20], [12.4, 28], [13.4, 35.6]], 2);
+way('path', [[14.6, 16.6], [12.8, 18.4], [12, 20.6], [12.4, 28], [13.4, 35.6]], 2);
 way('path', [[12.4, 23.6], [6, 24.2], [0, 24]], 1.6);
 curve('path', [[5.4, 33.2], [5.6, 36]], 1.4);
 // the green: an old green with the church on it, cottages along its north side, paths across under the elms
@@ -167,7 +168,8 @@ const STREAM = [[150.4, 19.6], [147, 22.6], [143.2, 26.4], [141, 31], [136.4, 35
 curve('stream', STREAM, 1.5);
 blob('pond', [[148.4, 16.4], [152.6, 16.2], [153.4, 19.2], [150.6, 20.8], [147.8, 19.6]]); // the spring: a deep clear pool
 // the Springs Road through the woods, from the highway up to the motel on the bay
-export const SPRINGS = [[128, 42.8], [127.2, 36.4], [122.4, 31], [121.4, 24], [125.6, 19], [138, 17.4], [150, 14.8], [162, 13.8], [170, 12.4]];
+export const SPRINGS = [[128, 42.8], [127.6, 38.6], [127.1, 34.4], [124.4, 31.6], [122.4, 31], // (DRIVE fixes: straight across the stream, the bend after the bridge)
+   [121.4, 24], [125.6, 19], [138, 17.4], [150, 14.8], [162, 13.8], [170, 12.4]];
 way('gravel', SPRINGS, 2);
 // the clearings: the model house, Anton's barn, the house and the cottage in the Springs, the trailer, the motel
 blob('lawn', [[105.6, 21.8], [119.4, 21.8], [120, 30.6], [105.6, 31]]);
@@ -253,7 +255,11 @@ const stretch = (RR, at, half) => { const cum = [0]; for (let k = 1; k < RR.leng
 for (const c of crossings.sort((a, b) => b.roadish - a.roadish)) { const { r, x, y, ux, uy, sin, cos, roadish, RR, at } = c, kind = r.o.cross || 'bridge';
   if (!roadish && crossings.some(o => o.roadish && Math.hypot(o.x - x, o.y - y) < 6)) continue;
   const half = roadish ? Math.min(3.4, Math.max(2, (1.4 + (r.w / 2 + .3) * cos) / Math.max(.35, sin) + .4)) : kind === 'ford' ? Math.min(2.1, (.8 + (r.w / 2) * cos) / Math.max(.35, sin)) : 2.1; // (stepping stones: just across the water, not a channel of their own)
-  curve(kind, roadish ? stretch(RR, at, half) : [[x - ux * half, y - uy * half], [x + ux * half, y + uy * half]], kind === 'ford' ? 1.2 : r.w + (roadish ? .5 : .3), kind === 'ford' ? { cap: 'butt' } : { rails: true, railC: roadish ? '#e8e2d6' : '#6a4a2e', cap: 'butt' }); }
+  // DRIVE (fixes): a bridge is straight, end to end, its ends square across it (a road on a bend: the deck as wide as it takes
+  // to carry the road's curve across, rather than rails bowed round the bend)
+  let pts = roadish ? stretch(RR, at, half) : [[x - ux * half, y - uy * half], [x + ux * half, y + uy * half]], extra = 0;
+  if (roadish) { const [a0, a1] = pts[0], [b0, b1] = pts[pts.length - 1], L = Math.hypot(b0 - a0, b1 - a1) || 1; for (const [px, py] of pts) extra = Math.max(extra, Math.abs((px - a0) * (b1 - a1) - (py - a1) * (b0 - a0)) / L); if (extra > .08) pts = [pts[0], pts[pts.length - 1]]; else extra = 0; }
+  curve(kind, pts, kind === 'ford' ? 1.2 : r.w + (roadish ? .5 + extra * 2 : .3) /* (a road's bridge: the road's own width, its rails just outside it) */, kind === 'ford' ? { cap: 'butt' } : { rails: true, railC: roadish ? '#e8e2d6' : '#6a4a2e', cap: 'butt' }); }
 
 // ---- the order the ground is laid in: the land first (water, sand, grass, lawns, the forest: soft, by tile), then the
 // made things over it (roads, lanes, trails, terraces, the square: smooth vector edges), then what sits in those
