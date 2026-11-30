@@ -1,6 +1,7 @@
-// Notes, invitations and the telephone. The East End is timeless: no phones in pockets. You write a note
-// (somebody always carries it: a waiter, a housekeeper, a boy on a bicycle) or you find a telephone indoors
-// and call a house. Replies come back in each person's own voice, after a while, the way notes do.
+// Notes, invitations and the telephone. You write a note (somebody always carries it: a waiter, a housekeeper, a boy on a
+// bicycle), and replies come back in each person's own voice, after a while, the way notes do. With REACH (sim/reach.js) you
+// carry a phone: calling works anywhere (`call` rings them on it), and the notes you get can be answered (reach.replies);
+// without it, a call needs a telephone indoors.
 import { pick, fill, clamp, chance } from '../core/util.js';
 
 export function makeNotes(G) {
@@ -111,7 +112,7 @@ export function makeNotes(G) {
     if (!who || !text) return;
     state.lastIn = clock.time;
     // at home, near a telephone in the day, it might ring instead
-    if (G.atHome() && h < 22 && chance(.35) && (!G.calm || G.calm.ok('call'))) { G.ui.ring?.(who, kind, text, invite); return; } // CALM: the telephone rings only if nothing else is going on; else it's a note
+    if ((G.atHome() || G.reach) && h < 22 && chance(G.reach && !G.atHome() ? .25 : .35) && (!G.calm || G.calm.ok('call'))) { G.ui.ring?.(who, kind, text, invite); return; } // REACH: your phone rings wherever you are // CALM: the telephone rings only if nothing else is going on; else it's a note
     deliver(m.id, { from: who.id, kind: kind === 'invite' ? 'invite' : 'note', text: sign(who, text), invite, mood: kind });
   }
   function invitationFrom(who) { // something from the world's plans that fits the next few hours: tonight's party, or lunch, a swim, a sail
@@ -127,13 +128,15 @@ export function makeNotes(G) {
   function answer(note, yes, opts = {}) { // EASE: opts.payer 'them' when you said yes on the understanding they pay
     const inv = note.invite, who = G.people[note.from], m = me(); if (!inv || inv.state !== 'open') return;
     inv.state = yes ? 'yes' : 'no';
+    G.reach?.answered?.(note, yes); // REACH: they hear back, and say so
     if (yes) { state.plans.push({ id: (state.plans.at(-1)?.id || 0) + 1, with: who.id, by: m.id, what: inv.what, place: inv.place, act: inv.act, at: inv.at, until: inv.at + 180, comes: true, tag: inv.tag, ride: inv.ride || undefined, treat: who.id, payer: opts.payer || undefined }); /* EASE: they asked you, so they mean to pay */ S().bump(who.id, m.id, 3); G.toast('In your diary', `${G.places[inv.place]?.name}, ${G.when(inv.at)}, with ${who.short}`); }
     else { S().bump(who.id, m.id, -1); G.toast('Declined', 'A polite note goes back.'); }
   }
 
   // ---- the telephone: you need one (any house, shop, the club, the diner: anywhere indoors) ----
-  const canCall = () => !!G.scene(me()?.scene)?.inside;
+  const canCall = () => !!G.reach || !!G.scene(me()?.scene)?.inside; // REACH: the phone in your pocket
   function call(npc) {
+    if (G.reach) return G.reach.call(npc);
     const m = me(), R = S().rel(npc.id, m.id), homeSc = npc.def.home?.scene, atHome = npc.scene === homeSc, h = clock.hour();
     if (npc.scene === m.scene) { G.inner?.(`${npc.short} is right here. Just talk to them.`); return; }
     state.time += 2;

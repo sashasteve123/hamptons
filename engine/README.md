@@ -1744,6 +1744,21 @@ ui/venue.js (an act marked `keep` always shows on the place card).
   meet me there from the map's chooser (they arrive about when she does) and a change of plan, home (Have someone over, Host a
   party…) and Grant's house (ask the host first), and an iPhone-sized screen with touch. Screenshots `inv-*`.
 <!-- ==== /INVITE ==== -->
+
+<!-- ==== REACH ==== -->
+## The phone, and answering notes (`sim/reach.js` as `G.reach`, `ui/phone.js` as `G.phoneUI`; data `world.reach`)
+You carry a phone. `G.reach.call(p, o)` rings (1.5 s), then: they pick up, or don't for a reason you'd guess (`why(p)`: asleep,
+`locker` (no phone to hand: `noPhone` acts), at work, rival, called too often, missed). Woken in the small hours: fondness and mood
+drop. At work: they say until when and may come after (`askAfter`, `o.decide` in `invite.send`). Picked up: the telephone talk
+(`social.menu` with `callItems`: "Ask them to come to …"), or with `o.dest` (the invite picker's Call) the ask at once:
+`invite.send(..., { how: 'phone', live: true })` answers on the spot (no notice, no journal entry), a yes is scheduled as any
+invitation (dress, set off, arrive). No answer: text, or a note (the fallback). A friend who missed it texts back when free.
+Texts (`text`, `textMenu`, `textCome`): answered after `textDelay(p)` (soon if free, after work, in the morning), delivered
+through the notes outbox as `kind: 'text'`. The invite picker: one person = Call (or Text instead), several = a text each.
+Notes: `replies(n)` (what fits it) and `reply(n, k)` (feelings, a plan for `come`, their answer by text or in person);
+`answered(note, yes)` from `notes.answer`. `notes.canCall()` is true and `notes.call` rings the phone. HUD: Phone (L).
+Saved: `state.reach = { rang, woke, back, said }`; a note answered keeps `n.replied`.
+<!-- ==== /REACH ==== -->
 <!-- ==== DAYS ==== -->
 ## Days as full as the nights (`sim/days.js` as `G.days`, `ui/days.js`, `ui/play/days.js`, `render/days.js`; data `world.days`)
 
