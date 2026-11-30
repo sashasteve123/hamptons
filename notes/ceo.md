@@ -33,6 +33,8 @@ Kept by the manager (main chat). Dated, in the CEO's own words where given. Appl
 - Git author `Three Cities <three-cities@users.noreply.github.com>`, messages ending with the Co-Authored-By and Claude-Session lines.
 
 ## Taste verdicts and decisions (most recent first)
+- 2026-11-30: "Approve" (dialogue, money + model house, hover highlight, crowd fixes: merged to main for v47).
+- 2026-11-30: "I can't reply to notes, if I ask someone to join me somewhere it sends a note I'd rather a better way to reach them so they can come right away".
 - 2026-11-30 (standing): "be smart, logical, double check stuff, make sure it makes sense". Brief every worker with it.
 - 2026-11-30: "id just do it all at once. no need for samples first" (said of the dialogue and hover-highlight work: build it whole,
   show the finished result; overrides "sample before bulk" for these).
