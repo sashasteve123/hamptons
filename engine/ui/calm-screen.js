@@ -15,7 +15,7 @@
 // - A phone: 44px targets, panels as bottom sheets, swipe down or right to close a panel or the talk box, a thumb stick that
 //   appears where you touch and drag (two fingers look around), one action for a double tap.
 import { esc, el, fill, clamp, TS } from '../core/util.js';
-import { drawMark } from '../render/hover.js'; // HOVER
+import { drawMark, personDepth } from '../render/hover.js'; // HOVER
 
 export const CALM_CSS = `
 /* breathing: the cards fade to a whisper while you walk */
@@ -139,13 +139,17 @@ export function makeCalmScreen(G, ui, root) {
     hov = ui.blocking() || run || G.momentView?.() || G.build?.active?.() ? null : G.thingAt?.(toWorld(e.clientX, e.clientY)) || null; }); });
   canvas?.addEventListener('pointerleave', () => { hov = null; });
   // HOVER: a thin warm line around the thing's own shape (render/hover.js); the thing a list is open for keeps it, so a
-  // finger held on something (a phone has no hover) sees what the list is about. G.hoverStyle picks another look (debug).
-  let hovOn = null, hovT0 = 0, hovName = '';
+  // finger held on something (a phone has no hover) sees what the list is about. What stands in front of it is passed along,
+  // so the line goes faint behind a nearer plant or person instead of drawing over them.
+  let hovOn = null, hovT0 = 0;
   G.on('overlay', (ctx, time, sc) => { const pin = menu?.thing, o = pin || hov, m = me(); if (!o || !m || m.scene !== sc.id || (!pin && ui.blocking()) || G.momentView?.()) return; if (o.isPerson && o.p.scene !== sc.id) { hov = null; return; }
-    const key = o.isPerson ? o.p : o.obj || o.door || o; if (key !== hovOn) { hovOn = key; hovT0 = time; hovName = o.isPerson ? '' : G.actionsFor?.(o)?.title || o.name || ''; } const a = Math.min(1, (time - hovT0) / 160) * (pin ? 1 : .86 + Math.sin(time / 700) * .08);
+    const key = o.isPerson ? o.p : o.obj || o.door || o; if (key !== hovOn) { hovOn = key; hovT0 = time; } const a = Math.min(1, (time - hovT0) / 160) * (pin ? 1 : .86 + Math.sin(time / 700) * .08);
     ctx.save();
     if (o.isPerson) { const p = o.p, lie = p.pose === 'lie' || p.pose === 'sleep', rx = lie ? 11 : 8.5, ry = lie ? 4.6 : 3.1, cy = p.y + (lie ? 4 : .5); ctx.globalAlpha = a * .5; ctx.strokeStyle = 'rgba(46,24,16,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, cy, rx, ry, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(255,236,196,.95)'; ctx.lineWidth = .8; ctx.stroke(); }
-    else drawMark(ctx, o, G.hoverStyle || 'rim', a, hovName);
+    else { const b = o.obj, z = b ? (o.decor ? -Infinity : b.z ?? b.y) : Infinity, front = [];
+      if (b) { for (const q of sc.objects) if (q !== b && !q.hidden && !q.flat && q._sp && (q.z ?? q.y) > z) front.push({ sp: q._sp, x: q.x, y: q.y });
+        for (const p of G.peopleHere()) if (personDepth(p) > z) front.push({ p }); }
+      drawMark(ctx, o, a, front); }
     ctx.restore(); }, { priority: 3, name: 'calm:hover' });
 
   // the list of what something offers: right-click, or hold a finger on it

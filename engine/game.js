@@ -8,7 +8,7 @@ import { makeClock } from './core/time.js';
 import { makeStore } from './core/save.js';
 import { makeInput } from './core/input.js';
 import { buildOutdoor, buildInterior, objectSprite } from './world/scene.js';
-import { onThing, depthOf } from './render/hover.js'; // HOVER
+import { onThing, onPerson, depthOf } from './render/hover.js'; // HOVER
 import { findPath, linkScenes, routeScenes, tileOf, centre } from './world/path.js';
 import { makeView } from './render/view.js';
 import { GROUND } from './render/ground.js';
@@ -657,7 +657,7 @@ export async function startGame(world, mount) {
   input.on('tap', (p, e) => {
     if (ui.blocking() || !G.me() || G.feel?.driving?.()) return; const me = G.me(); // DRIVE: a tap while driving is the car's (sim/drive.js)
     if (me.sitting || ['sleep', 'lie', 'sit'].includes(me.pose)) { me.sitting = false; me.pose = 'stand'; G.unstick(me, true); }
-    let hit = thingAt(p, e?.pointerType === 'touch'); // CALM SCREEN: a finger is given a little more room, and the person nearest it wins
+    let hit = thingAt(p, e?.pointerType === 'touch'); // CALM SCREEN: a finger is given a little more room (HOVER: what's under it, the nearest in front)
     if (hit && seatLike(hit)) hit = { ...hit, direct: true }; // CALM SCREEN: a tap on a seat sits you in it (the long press, or E, offers the rest)
     if (hit) return goUse(hit);
     const sc = scenes[me.scene], path = findPath(sc, tileOf(me.x), tileOf(me.y - 4), tileOf(p.x), tileOf(p.y), { toSolid: false });
@@ -666,11 +666,12 @@ export async function startGame(world, mount) {
   // ==== CALM SCREEN: do it from where you are (engine/ui/calm-screen.js). What's under a finger or the mouse (G.thingAt),
   // everything a thing offers (G.actionsFor, for the long press and right-click), and walking over to do it (G.goUse: a
   // person who moves is followed, and talked to once you're beside them; a thing is used, or `then` is done, on arrival) ====
-  function thingAt(p, touch) { if (!p || !G.me()) return null; const k = touch ? 1.7 : 1, me = G.me();
-    // HOVER: a thing is hit on its own painted shape (render/hover.js), a finger given a few units round it; of two that overlap, the one in front
-    const L = interactables().filter(o => o.rect ? onThing(o, p, touch ? 5 : 1.5) : (Math.abs(p.x - o.x) < 9 * k && p.y > o.y - 40 && p.y < o.y + 4 * k));
-    const dd = o => o.isPerson ? Math.abs(p.x - o.x) + Math.abs(p.y - (o.y - 18)) * .5 : 0;
-    return L.filter(o => !(o.isPerson && o.p === me)).sort((a, b) => (b.isPerson ? 1 : 0) - (a.isPerson ? 1 : 0) || dd(a) - dd(b) || depthOf(b) - depthOf(a))[0] || null; }
+  function thingAt(p, touch) { if (!p || !G.me()) return null; const me = G.me();
+    // HOVER: a thing is hit on its own painted shape, someone on their figure (render/hover.js), a finger given a few units round them.
+    // What's right under the pointer comes first, then what's just beside it, then what a finger is near; of those, the one in front.
+    const on = (o, pad) => o.isPerson ? onPerson(o.p, p, pad) : onThing(o, p, pad), tier = o => on(o, 0) ? 0 : on(o, 1.5) ? 1 : 2;
+    const L = interactables().filter(o => !(o.isPerson && o.p === me) && on(o, touch ? 5 : 1.5)).map(o => [o, tier(o), depthOf(o)]);
+    return L.sort((a, b) => a[1] - b[1] || b[2] - a[2])[0]?.[0] || null; }
   const seatLike = o => !o.isPerson && !o.door && !o.secret && (o.use === 'sit' || o.use === 'lie');
   function goUse(o, then) { const me = G.me(); if (!me || !o) return; if (me.sitting || ['sleep', 'lie', 'sit'].includes(me.pose)) { me.sitting = false; me.pose = 'stand'; G.unstick(me, true); }
     const sc = scenes[me.scene], q = o.isPerson ? o.p : null; let tx = tileOf(q ? q.x : o.x), ty = tileOf(q ? q.y : o.y + (o.door ? 0 : 4)); if (o.door) { tx = o.door.x; ty = o.door.y; }
