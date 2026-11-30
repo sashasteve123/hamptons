@@ -33,6 +33,7 @@ Kept by the manager (main chat). Dated, in the CEO's own words where given. Appl
 - Git author `Three Cities <three-cities@users.noreply.github.com>`, messages ending with the Co-Authored-By and Claude-Session lines.
 
 ## Taste verdicts and decisions (most recent first)
+- 2026-11-30: "the white square that i hover that selects any item in the room is overwhelming and the area is too wide".
 - 2026-11-30: dialogue: "i dont like the dialogue. make it more sims 4 style or just more chill. i want my imagination to carry the
   dialogue. u can include some personal quotes of theirs, but i dont want to always hear what they are saying".
 - 2026-11-30: bugs: "fix alixs money sent her money in notes but her bank stayed the same"; "model house isnt showing up as a workplace".
