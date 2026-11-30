@@ -646,8 +646,8 @@ const bookshop = { // Harbor Books, Café Lila next door, Mr Pike's back room, t
       acts: [{ t: 'Lift a lid', say: ['Twelve copies of a novel about a family who summer in a big house and ruin each other. It will sell out by Sunday.'] }] }),
     F('table', 5, 10, 1, 1, { wood: 'oak', things: ['book', 'book'], name: 'Summer reading', desc: 'Beach books with sand already in them, from the last people who returned them.' }), F('pendant', 4, 10, 1, 1), F('pendant', 8, 10, 1, 1), F('plant', 11, 11, 1, 1, { kind: 'fern' }), F('plant', 5, 5, 1, 1, { kind: 'palm' }),
     // Café Lila: the pastry case, the espresso machine, every table set
-    F('pastry_case', 13, 2, 4, 1, { id: 'cafe_counter', name: 'The counter at Café Lila', desc: 'Croissants, iced coffee, a tip jar with three old French francs in it, and the corner table by the window where Isla sketches every morning.' }),
-    F('counter', 17, 2, 2, 1, { c: '#2f6a4a', top: '#d8d0c0', things: ['coffee', 'coffee'], shelf: true, name: 'The espresso machine', desc: 'Brass, Italian, temperamental. Lila talks to it.',
+    F('pastry_case', 14, 3, 3, 1, { id: 'cafe_counter', name: 'The counter at Café Lila', desc: 'Croissants, iced coffee, a tip jar with three old French francs in it, and the corner table by the window where Isla sketches every morning.' }),
+    F('counter', 17, 3, 2, 1, { c: '#2f6a4a', top: '#d8d0c0', things: ['coffee', 'coffee'], shelf: true, name: 'The espresso machine', desc: 'Brass, Italian, temperamental. Lila talks to it.',
       acts: [{ t: 'Talk to the machine', mood: 2, say: ['"Avanti, bella." It hisses, considers you, and produces the best coffee on the East End. Lila was right all along.'] }] }),
     F('table', 20, 3, 1, 1, { id: 'lila_corner', round: true, things: ['coffee', 'book'], name: 'The corner table', desc: 'Isla\'s table, by the window. There is charcoal dust on it.',
       acts: [{ t: 'Sketch the room like Isla does', time: 30, mood: 3, say: ['Three customers, the pastry case, the light on the window. Your drawing is terrible. It is also, somehow, exactly this morning.'] }] }),

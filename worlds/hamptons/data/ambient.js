@@ -42,7 +42,7 @@ export default {
     { kind: 'busk', spots: [[82, 27, 'down'], [43.4, 18.2, 'down']], n: 2, dress: 'day', hours: [11, 20], days: ['fri', 'sat', 'sun'], seasons: ['spring', 'summer', 'autumn'] },
     { kind: 'market', market: 'saturday', spots: [[69, 22.2, 'up'], [70, 22.2, 'up'], [83.6, 24.6, 'up'], [84.6, 25.2, 'left'], [83.6, 28, 'up'], [75.6, 32, 'up'], [76.6, 32, 'up'], [87.6, 23.4, 'up'], [79, 24.6, 'right'], [72, 26, 'right'], [80, 29.6, 'up'], [67.6, 23, 'right']], n: 12, dress: 'day', hours: [7.6, 12.8] },
     // the nights and the rooms that fill up, as before
-    { kind: 'room', near: 'saint', pose: 'dance', n: 22, dress: 'night', hours: [22, 27.5], margin: 1 }, { kind: 'room', near: 'saint', pose: 'stand', n: 8, dress: 'night', hours: [21.5, 27], margin: 3 },
+    { kind: 'room', near: 'saint', pose: 'dance', n: 22, dress: 'night', hours: [22, 27.5], margin: 1, avoid: [[7, 2, 8, 4]] }, { kind: 'room', near: 'saint', pose: 'stand', n: 8, dress: 'night', hours: [21.5, 27], margin: 3, avoid: [[7, 2, 8, 4]] },
     { kind: 'spots', place: 'saint_booth', n: 1, act: 'work', pose: 'stand', face: 'down', dress: 'night', hours: [22, 27.5] }, { kind: 'spots', place: 'dune_club_bar', n: 8, act: 'drink', dress: 'night', hours: [17.5, 25] },
     { kind: 'room', near: 'dune_club_bar', n: 6, act: 'drink', dress: 'night', hours: [18, 24.5] },
     { kind: 'room', near: 'villa_sole_party', pose: 'dance', n: 18, dress: 'night', hours: [21, 27], party: 'villa_sole_party', margin: 1 }, { kind: 'room', near: 'villa_sole_party', n: 10, act: 'drink', dress: 'night', hours: [20.5, 27], party: 'villa_sole_party', margin: 3 },

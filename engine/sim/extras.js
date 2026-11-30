@@ -50,7 +50,7 @@ export function makeExtras(G, world) {
       C.rooms = new Set(pts.map(p => sc.roomOf?.(p[0], p[1])?.name).filter(Boolean)); // and never out of the room those spots are in
       const m = C.margin ?? 2, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.max(1, Math.min(...xs) - m), y0 = Math.max(1, Math.min(...ys) - m); C.area = [x0, y0, Math.min(sc.w - 1, Math.max(...xs) + m + 1) - x0, Math.min(sc.h - 1, Math.max(...ys) + m + 1) - y0]; }
     const [ax, ay, aw, ah] = C.area; for (let tries = 0; tries < 40; tries++) { const x = ax + hash(e.k, tries, 11) * aw, y = ay + hash(e.k, tries, 12) * ah, tx = Math.floor(x), ty = Math.floor(y);
-      if (sc.solid?.[ty]?.[tx] || (!sc.outdoor && furnished(sc).has(ty * 1000 + tx))) continue; if (C.rooms?.size && sc.roomOf && !C.rooms.has(sc.roomOf(tx, ty)?.name)) continue; const px = x * TS, py = y * TS + 4; if (made.some(o => o !== e && o.pos && Math.hypot(o.pos[0] - px, (o.pos[1] - py) * 1.4) < 11)) continue;
+      if (sc.solid?.[ty]?.[tx] || (!sc.outdoor && furnished(sc).has(ty * 1000 + tx))) continue; if (C.avoid?.some(([rx, ry, rw, rh]) => tx >= rx && tx < rx + rw && ty >= ry && ty < ry + rh)) continue; /* data `avoid: [[x, y, w, h]]`: a booth kept clear so whoever works it is seen */ if (C.rooms?.size && sc.roomOf && !C.rooms.has(sc.roomOf(tx, ty)?.name)) continue; const px = x * TS, py = y * TS + 4; if (made.some(o => o !== e && o.pos && Math.hypot(o.pos[0] - px, (o.pos[1] - py) * 1.4) < 11)) continue;
       return [px, py, C.pose || 'stand', ['down', 'left', 'right', 'up'][Math.floor(hash(e.k, 13, 13) * 4)]]; }
     return null;
   }
