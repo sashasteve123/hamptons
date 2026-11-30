@@ -87,7 +87,7 @@ export function makeVenues(G) {
   function seatNear(d, p, r = 14) { const mine = seatsOf(d).find(s => reserved[s.key]?.id === p.id && !live[s.key] && Math.hypot(s.px - p.x, s.py - p.y) < 48); if (mine) return mine; let best = null, bd = r; for (const s of seatsOf(d)) { const dd = Math.hypot(s.px - p.x, s.py - p.y); if (dd < bd && (!live[s.key] || live[s.key].who === p) && !(reserved[s.key] && reserved[s.key].id !== p.id && reserved[s.key].until > clock.time)) { bd = dd; best = s; } } return best; } // MINDS: not a seat kept for someone on their way to it
   const holdBy = p => p.hold === 'venue';
   const hold = p => { if (!p.hold) { p.hold = 'venue'; p._vheld = G.state.time; } p.path = null; p.route = null; };
-  const release = p => { unperch(p); if (!holdBy(p)) return; p.hold = null; p.goalKey = null; p.moving = false; p._vwalk = null; walkers.delete(p); if (!p.playing) G.life?.decide(p, true); };
+  const release = p => { unperch(p); if (!holdBy(p)) return; if (p._vdressed) { p._vdressed = null; p.occasion = null; p.dressKey = null; } /* DINING: back in what the day asks of them */ p.hold = null; p.goalKey = null; p.moving = false; p._vwalk = null; walkers.delete(p); if (!p.playing) G.life?.decide(p, true); };
   function seatPerson(p, s) { p.x = s.px; p.y = s.py; p.face = s.face; p.pose = s.pose || 'sit'; p.moving = false; p.path = null; if (p.playing) p.sitting = true; }
   const unperch = p => { if (p._vgoal) { if (p.goal?.dine) p.goal = p._vgoal.goal; p._vgoal = null; } }; // (older saves' perched sitters)
 
@@ -103,7 +103,7 @@ export function makeVenues(G) {
 
   // ---- staff: whoever is on at this place now ----
   function staffOf(d) { const places = new Set([...(d.staff || []), d.id]), roles = new Set(d.roles || []);
-    return Object.values(G.people).filter(p => !p.playing && p.scene === d.scene && (!p.hold || holdBy(p)) && !p.follow && (p.pose !== 'sleep') && (() => { const r = G.routineNow(p); return (places.has(r.place) && /work|cook/.test(r.act)) || (places.has(p.goal?.place) && /work|cook/.test(p.goal?.act || '')) || (p._vstaff === d.id); })() && (!roles.size || roles.has(p.def.role) || p._vstaff === d.id)); }
+    return Object.values(G.people).filter(p => !p.playing && p.scene === d.scene && (!p.hold || holdBy(p)) && !p.follow && (p.pose !== 'sleep') && (() => { const r = G.routineNow(p); return (places.has(r.place) && /work|cook/.test(r.act)) || (places.has(p.goal?.place) && /work|cook/.test(p.goal?.act || '')) || (p._vstaff === d.id) || (p._vcover === d.id && p.goal?.place === (d.place?.id || d.id)); })() && (!roles.size || roles.has(p.def.role) || p._vstaff === d.id || p._vcover === d.id)); }
   const waiterOf = d => { if (G.work?.servingAt?.(d.id)) return null; const st = staffOf(d); const idle = st.find(p => !walkers.has(p) && !p._vserving); if (idle) return idle;
     const r = st.find(p => p._vserving?.rounds); if (r) { walkers.delete(r); r._vserving = null; return r; } return null; };
   const hostOf = d => staffOf(d)[0] || null;
@@ -140,7 +140,10 @@ export function makeVenues(G) {
     walk(waiter, T.seat.ap, () => { faceTo(waiter, T.seat.px, T.seat.py); wait(waiter, .8, () => { T.items = []; T.carry = waiter; T.plates = true; const pt = passTile(d); const fin = () => { waiter._vserving = null; release(waiter); }; if (pt) walk(waiter, pt, () => { T.carry = null; go(); fin(); }, d); else { go(); fin(); } }); }, d); }
 
   // someone sits down: a table of their own
-  function sitDown(p, d, s, opts = {}) { const T = { seat: s, who: p, venue: d, items: (opts.items || []).map(it => ({ it })), phase: 'waiting', since: clock.time, ...opts.cb }; live[s.key] = T; delete reserved[s.key]; return T; }
+  // DINING: whoever sits down to eat at a table with linen on it is dressed for a meal (day or evening), not for the golf course, the sail or the sand they were headed to
+  function dressForTable(p, d) { if (p.playing || p.dressedByPlayer || (d.tier || 1) < 2 || d.kind === 'counter' || p._vdressed === d.id) return; const want = clock.hour() >= 18.5 || clock.hour() < 4 ? 'night' : 'day';
+    p._vdressed = d.id; p.occasion = want; p.dressKey = want; dress(p, want, clock.season(), { place: d.id, act: 'eat', day: clock.day(), weather: G.state?.weather }); }
+  function sitDown(p, d, s, opts = {}) { const T = { seat: s, who: p, venue: d, items: (opts.items || []).map(it => ({ it })), phase: 'waiting', since: clock.time, ...opts.cb }; live[s.key] = T; delete reserved[s.key]; dressForTable(p, d); return T; }
 
   // ---- the people who eat here (not you): sit them, serve them, let them go ----
   function adoptDiners(d) { if (!openAt(d) || d.type !== 'menu') return;
@@ -196,7 +199,7 @@ export function makeVenues(G) {
   // ---- each frame (only the scene you're in is acted out; elsewhere it all happens off stage) ----
   let tickT = 0, lastScene = null, liveT = 0, fillT = 0;
   function endScene() { for (const T of Object.values(live)) { if (T.who.playing) T.onAbandon?.(T); } for (const p of Object.values(G.people)) if (holdBy(p)) release(p); live = {}; tasks = []; walkers.clear(); queues.clear(); waiting.clear(); }
-  function tick(dt) { const me = G.me(); if (!me) return;
+  function tick(dt) { const me = G.me(); if (!me) return; try { coverTick(); } catch (e) { console.warn('cover', e); }
     if (me.scene !== lastScene) { endScene(); lastScene = me.scene; hereT = 0; G.venueUI?.chip?.(); arriveFill(); }
     stepWalkers(dt); while (tasks.length) tasks.shift()();
     for (const T of Object.values(live)) { const p = T.who; if (walkers.has(p) || p.moving || (p.playing && !p.sitting)) continue; if (p.face !== T.seat.face) p.face = T.seat.face; if (!p.playing && (p.x !== T.seat.px || p.y !== T.seat.py)) { p.x = T.seat.px; p.y = T.seat.py; p.pose = T.seat.pose || 'sit'; } }
@@ -282,7 +285,7 @@ export function makeVenues(G) {
       .map(it => ({ ...it, left: Math.max(0, (it.stock ?? 3) - (soldOf(st.id)[it.n] || 0)), price: Math.round(it.p * (G.business?.priceAt?.(st.id) || 1)) })); }
   function sectionAt(st, o) { const name = o.name || o.obj?.f?.name, id = o.obj?.f?.id || o.id; return st.sections.find(s => s.at === id || s.at === name) || null; }
   const keeperOf = st => { const k = st.keeper || {}, sc = st.scene; const ps = Object.values(G.people).filter(p => p.scene === sc && !p.playing && p.pose !== 'sleep' && (!st.near || Math.hypot(p.x / TS - st.near[0], p.y / TS - st.near[1]) < st.near[2] + 4));
-    return ps.find(p => (k.ids || []).includes(p.id)) || ps.find(p => (k.roles || []).includes(p.def.role) && /work/.test(G.routineNow(p).act)) || ps.find(p => p._vstaff === st.id) || null; };
+    return ps.find(p => (k.ids || []).includes(p.id)) || ps.find(p => (k.roles || []).includes(p.def.role) && /work/.test(G.routineNow(p).act)) || ps.find(p => p.goal && p.goal.place === (st.place?.id || st.id) && WORKACT.test(p.goal.act || '')) /* COVER: anyone on a shift here (Luke at the farm stand on a Sunday) */ || ps.find(p => p._vstaff === st.id) || ps.find(p => p._vcover === st.id && p.goal?.place === (st.place?.id || st.id)) || null; };
   // buying: outfits into your closet, gifts and flowers into your bag, books to read, furniture to your house's store room
   function owned(p) { const o = (G.state.owned ||= {}); return (o[p.id] ||= []); }
   function addOutfit(p, outfit) { const list = owned(p); list.push(outfit); while (list.length > 30) { const i = list.findIndex(x => x.id !== p.outfit); list.splice(i < 0 ? 0 : i, 1); } syncWardrobe(p); }
@@ -316,11 +319,42 @@ export function makeVenues(G) {
     return G.dining?.labelFor?.(d, o) || null; }
   const hh = h => `${((Math.floor(h % 24) + 11) % 12) + 1}${h % 1 ? ':30' : ''}${h % 24 < 12 ? 'am' : 'pm'}`;
 
+  // ==== COVER ====
+  // Every venue and shop is staffed for every open hour, every day: when nobody who is meant to be there is (a sick day, a
+  // plan or a party that took them, a day off), someone suitable covers the shift (a routine filter: they work there, dressed
+  // for it, until the regular is back). Roles first (a shop's own people, then its roles), then any background adult at a loose end.
+  const cover = {}; let coverNext = 0; const WORKACT = /work|cook/;
+  const dKey = d => d.type + ':' + d.id, placesOf = d => new Set([d.id, ...(d.staff || []), ...(d.place?.id ? [d.place.id] : [])]);
+  const coverRoles = d => d.type === 'store' ? (d.keeper?.roles || []) : (d.roles || []);
+  const onShift = (p, d) => { if (p.playing || p.pose === 'sleep' || p._vcover === d.id) return false; const g = p.goal, pl = placesOf(d); return g ? pl.has(g.place) && WORKACT.test(g.act || '') : (() => { const r = G.routineNow(p); return pl.has(r.place) && WORKACT.test(r.act); })(); };
+  const coverList = d => VD.cover?.[d.type];
+  // data: only people whose own life is working in town may cover (never a resident or a guest)
+  const canCover = (p, d, busy) => !p.playing && !(VD.cover?.never || []).includes(p.id) && (VD.cover ? (coverList(d) || []).includes(p.def.role) || (d.keeper?.ids || []).includes(p.id) : true) && !p.extra && !p.core && !p.follow && !p.hold && p.pose !== 'sleep' && !p._vstaff && !p._vcover && !busy.has(p.id) && (p.def.age || 30) >= 16 && (p.def.age || 30) <= 68
+    && !G.wants?.sick?.(p) && !G.own?.onDuty?.(p) && !G.planFor?.(p.id) && !(p.goal && WORKACT.test(p.goal.act || '')) && !/work|cook|sleep|shoot|lifeguard/.test(G.routineNow(p).act) && !['sleep', 'swim'].includes(p.occasion);
+  function coverTick(force) {
+    if (G.state.noCover) { for (const k of Object.keys(cover)) end(k, []); return []; } const t = clock.time; if (!force && t < coverNext) return []; coverNext = t + 10; const h = clock.hour(), moved = [], busy = new Set(Object.values(cover).map(c => c.pid)); const all = Object.values(G.people);
+    for (const d of defs) { const k = dKey(d), c = cover[k]; if (!G.scene(d.scene)) continue;
+      if (!(openAt(d) || openAt(d, (h + .3) % 24))) { if (c) end(k, moved); continue; }
+      if (G.work?.servingAt?.(d.id)) continue;
+      if (all.some(p => onShift(p, d))) { if (c) end(k, moved); continue; } // the regulars are on
+      const pid = d.place?.id || d.id, cp = c && G.people[c.pid]; if (cp && !cp.playing && !G.wants?.sick?.(cp) && cp.pose !== 'sleep' && (!cp.goal || cp.goal.place === pid)) continue; // still covering
+      if (c) end(k, moved);
+      const ids = d.keeper?.ids || [], roles = coverRoles(d), rank = p => (ids.includes(p.id) ? 0 : roles.includes(p.def.role) ? 1 : 3) * 1000 + strHash(p.id + k + clock.dayIndex()) % 1000;
+      for (const p1 of all.filter(p => canCover(p, d, busy)).sort((a, b) => rank(a) - rank(b)).slice(0, 8)) { // whoever a claim (a family lunch, a plan, a night) hasn't already taken
+        p1._vcover = d.id; G.wants?.force?.(p1, pid, 'work', 240, { kind: 'job' });
+        if (p1.goal && p1.goal.place !== pid) { p1._vcover = null; p1.mind = null; p1.goalKey = null; G.life?.decide?.(p1, true); continue; }
+        cover[k] = { pid: p1.id }; busy.add(p1.id); moved.push(p1); break; } }
+    return moved; }
+  function end(k, moved) { const c = cover[k]; delete cover[k]; const p = c && G.people[c.pid]; if (!p) return; p._vcover = null; p.mind = null; p.goalKey = null; G.life?.decide?.(p, true); moved.push(p); }
+  G.on('routine', (r, p) => { if (!p?._vcover) return; const d = byId[p._vcover]; if (!d) return; return { place: d.place?.id || d.id, act: 'work' }; }, { name: 'venues:cover', priority: 5 });
+  // ==== /COVER ====
   // ---- the public face ----
   function letGo(p) { for (const k in live) if (live[k].who === p) delete live[k]; release(p); } // DUTIES: held at a counter while hours went by (a skip): their day goes on
   // DUTIES: a place someone works a shift in (a venue's staff places, a shop's place): a shift there holds like a duty (needs.js)
   const STAFFED = new Set(defs.flatMap(d => [d.id, ...(d.staff || []), ...(d.place ? [d.place] : [])]));
   const api = { letGo, isStaffPlace: pid => STAFFED.has(pid),
+    coverNow() { for (const p of coverTick(true)) { const g = p.goal; if (!g) continue; p.scene = g.scene; p.x = centre(g.x); p.y = centre(g.y) + 4; p.pose = g.pose; p.route = null; p.path = null; p.transitUntil = 0; p.moving = false; } }, // COVER: after a skip, whoever covers a gap is already there
+    cover: () => ({ ...cover }),
     defs, byId, here, inside, openAt, hoursOf, seatsOf, freeSeats, pickSeats, seatNear, sitDown, serve, clearTable, live: () => live, staffOf, hostOf, keeperOf, waiterOf, items, choose, isDrink,
     walk, wait, hold, release, seatPerson, unperch, bring, tick, use, label, claimers, drawers, picOf, tray, stockOf, buy, readBook, sectionAt, addOutfit, owned, syncWardrobe, hh, pay, passTile, endScene,
     // SENSE: hours went by (a skip, a sleep, the cheats): whoever sat down well before it has finished and gone; their table is let go

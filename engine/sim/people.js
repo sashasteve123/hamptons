@@ -21,7 +21,9 @@ export function buildPeople(world) {
     const role0 = roles[b.role] || {}, sex = b.look?.sex === 'm' ? 'm' : 'f';
     const role = b.workAt && role0.routine ? { ...role0, routine: atWork(role0.routine, b.workAt) } : role0; // SENSE: their own shop, not the role's street
     const kit = (kits[b.style] || kits[role.kit] || kits.local || {})[sex] || [];
-    people[b.id] = person({ ...b, wardrobe: (b.wardrobe || kit).map(o => varyOutfit(o, b.id, world.roles.vary)), routine: b.routine || (STAFF_ROLES.has(b.role) ? vary(role.routine, b.id, {}, { dayOff: world.dayOff, offAlts: world.routineVariety }) : vary(role.routine, b.id, world.routineVariety, { evening: world.eveningOut })), voice: b.voice || roleVoice(role.lines || {}, b.lines) }, false);
+    const own = b.wardrobe || kit, beachKit = (kits.beach?.[sex] || []).filter(o => (o.for || []).some(f => f === 'swim' || f === 'beach') && o.season === 'summer'); // DRESS: whoever goes to the sand or the water has something to wear there (their kit made no swimwear): the beach kit's, never a work shirt on a towel
+    const wardrobe = own.some(o => (o.for || []).some(f => f === 'swim' || f === 'beach')) ? own : [...own, ...beachKit];
+    people[b.id] = person({ ...b, wardrobe: wardrobe.map(o => varyOutfit(o, b.id, world.roles.vary)), routine: b.routine || (STAFF_ROLES.has(b.role) ? vary(role.routine, b.id, {}, { dayOff: world.dayOff, offAlts: world.routineVariety }) : vary(role.routine, b.id, world.routineVariety, { evening: world.eveningOut })), voice: b.voice || roleVoice(role.lines || {}, b.lines) }, false);
   }
   // who each one is painted from
   const pool = world.cast.pool, src = world.cast.sources;
@@ -85,7 +87,8 @@ export function outfitFor(p, occasion, season, ctx = {}) {
   const best = w.filter(o => fits(o) && seasonOk(o)), any_ = w.filter(fits), dayish = w.filter(o => (o.for || []).includes('day') && seasonOk(o));
   const wx = ctx.weather || '', wet = /rain|storm|snow|wind|fog/.test(wx), hot = wx === 'heat';
   const coat = o => (o.layers || []).some(l => l.k === 'outer' && COATS.has(l.type)), heavy = o => (o.layers || []).some(l => l.k === 'outer' && ['fur', 'shearling', 'puffer', 'overcoat'].includes(l.type));
-  const score = o => (o.at ? (ctx.place && o.at.includes(ctx.place) ? 4 : -2) : 0) + (o.acts ? (ctx.act && o.acts.includes(ctx.act) ? 3 : -1.5) : 0) + (wet && coat(o) && occasion !== 'sleep' && occasion !== 'swim' ? 2 : 0) + (hot && heavy(o) ? -3 : 0) + ((o.for || [])[0] === occasion ? .4 : 0);
+  const score = o => (o.at ? (ctx.place && o.at.includes(ctx.place) ? 4 : -2) : 0) + (o.acts ? (ctx.act && o.acts.includes(ctx.act) ? 3 : -1.5) : 0) + (wet && coat(o) && occasion !== 'sleep' && occasion !== 'swim' ? 2 : 0) + (hot && heavy(o) ? -3 : 0) + ((o.for || [])[0] === occasion ? .4 : 0) + ((occasion === 'beach' || occasion === 'swim') && (o.layers || []).some(l => l.k === 'bottom' && /trousers|chinos|jeans|slacks|pants/.test(l.type || '')) ? -6 : 0) + poolish(o); // DRESS: nobody lies on a towel in long trousers when they own trunks
+  const poolish = o => occasion === 'work' && (o.for || []).some(f => f === 'swim' || f === 'beach') && !(o.at && ctx.place && o.at.includes(ctx.place)) ? -3 : 0; // a pool attendant's kit isn't what you wear to serve at a diner
   const pickFrom = list => { if (!list.length) return null; let top = -1e9; for (const o of list) top = Math.max(top, score(o)); const L = list.filter(o => score(o) >= top - .45), day = ctx.day ?? Math.floor(Date.now() / 8.64e7); return L[(strHash(p.id + occasion) + day * 7 + (day >> 2)) % L.length]; };
   return pickFrom(best) || pickFrom(any_) || pickFrom(dayish) || w[0];
 }
@@ -93,7 +96,8 @@ export function occasionFor(act, place, hour) {
   if (act === 'sleep') return 'sleep';
   if (act === 'swim' || act === 'lifeguard' || act === 'bath') return 'swim';
   if (place?.party || act === 'dance' || ((act === 'drink' || act === 'eat') && hour >= 19)) return 'night';
-  if (['beach', 'le_bleu', 'dune_club_pool', 'grand_dune_pool', 'glass_house_pool', 'beach_swim'].includes(place?.id)) return place.id === 'beach_swim' ? 'swim' : 'beach';
+  if (act === 'work' && !place?.party && ['beach', 'le_bleu', 'dune_club_pool', 'grand_dune_pool', 'glass_house_pool'].includes(place?.id)) return 'work'; // staff dress for the shift, not the sand: the bartender at Le Bleu, the pool attendant
+  if (['beach', 'le_bleu', 'dune_club_pool', 'grand_dune_pool', 'glass_house_pool', 'beach_swim'].includes(place?.id) || place?.beach) /* data: a place flagged `beach` (a hollow in the dunes) is dressed for like the sand */ return place.id === 'beach_swim' ? 'swim' : 'beach';
   if (act === 'train' || act === 'play' || act === 'sail' || act === 'run') return 'sport';
   if (act === 'work' || act === 'shoot' || act === 'study') return 'work';
   return hour >= 20 || hour < 4 ? 'night' : 'day';
@@ -158,8 +162,10 @@ export function makeLife(G) {
     const pl = places[pid], sc = G.scene(pl.scene); if (!sc) return null;
     const occ = (occupied[pid] ||= {}), n = pl.spots.length, start = strHash(p.id) % n;
     // SENSE: a place's 'work' spots (behind the counter, at the ticket stand) are for whoever works there, first; everyone else takes the rest
-    const isWork = s => (Array.isArray(s) ? s[2] : sc.spots[s]?.[2]) === 'work', order = [...Array(n).keys()].map(i => (start + i) % n);
-    if (pl.spots.some(isWork)) order.sort((a, b) => ((isWork(pl.spots[b]) ? 1 : 0) - (isWork(pl.spots[a]) ? 1 : 0)) * (act === 'work' ? 1 : -1));
+    // STATION: a spot `[x, y, pose, face, [acts]]` is for those acts (the barre for a class, a stool for a drink) and last for everyone else
+    const isWork = s => (Array.isArray(s) ? s[2] : sc.spots[s]?.[2]) === 'work', forActs = s => (Array.isArray(s) && Array.isArray(s[4]) ? s[4] : null), order = [...Array(n).keys()].map(i => (start + i) % n);
+    const rankOf = s => isWork(s) ? (act === 'work' ? -2 : 2) : forActs(s) ? (forActs(s).includes(act) ? -2 : 2) : 0;
+    if (pl.spots.some(s => isWork(s) || forActs(s))) order.sort((a, b) => rankOf(pl.spots[a]) - rankOf(pl.spots[b]));
     for (let i = 0; i < n; i++) {
       const idx = order[i]; if (occ[idx] && occ[idx] !== p.id && G.people[occ[idx]]?.goal?.place === pid) continue; // a seat is only taken while its sitter is still here
       let s = pl.spots[idx]; if (typeof s === 'string') { const sp = sc.spots[s]; if (!sp) continue; s = [sp[0], sp[1], poseOfUse(sp[2]), sp[3]]; } else s = freeNear(sc, s);

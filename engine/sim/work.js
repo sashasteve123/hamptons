@@ -143,7 +143,7 @@ export function makeWork(G) {
   G.venueUI?.providers.push(d => { const me = G.me(); if (S) { const j = S.j; return { title: j.name, sub: `${LOOPS[j.loop].label(S)} · until ${hh(j.hours[1])}`, replace: true, bar: clamp(S.done / S.goal, 0, 1), acts: [{ t: 'Work the rest of the shift', p: 1, f: () => finish(true) }, { t: 'Leave early', f: () => finish(false) }] }; }
     const acts = []; let title = '', sub = '';
     for (const [id, j] of Object.entries(JOBS)) { if (!atWork(j, me)) continue; const J = mine()[id];
-      if (!J) { acts.push({ t: 'Ask about work', f: () => ask(id) }); if (!d) { title = place(j)?.name || j.name; sub = j.name; } continue; }
+      if (!J) { const several = Object.entries(JOBS).filter(([i, jj]) => !mine()[i] && atWork(jj, me)).length > 1; /* VENUES: one line each, named, where a place has two jobs (Ondine's floor and its kitchen) */ acts.push({ t: several ? `Ask about work: ${j.name}` : 'Ask about work', f: () => ask(id) }); if (!d) { title = place(j)?.name || j.name; sub = j.name; } continue; }
       const on = shiftOn(j); if (on && J.last !== on.day) { acts.unshift({ t: 'Start your shift', p: 1, f: () => start(id) }); title = title || place(j)?.name; sub = `Your shift: ${hh(j.hours[0])} to ${hh(j.hours[1])}`; }
       else if (!d) { title = place(j)?.name; const n = nextShift(j); sub = `${rankOf(id)[0]} · next shift ${n ? G.when(n.a) : ''}`; } }
     return acts.length || title ? { title, sub, acts } : null; });

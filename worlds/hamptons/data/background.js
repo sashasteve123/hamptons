@@ -711,8 +711,8 @@ export default [
   title: "Luke's sister, who sews her own copies of the rich girls' dresses",
   personality: ["artistic", "workaholic", "romantic"],
   routine: { // DUTIES: Dot's at lunch, Ondine from half five (every open place has someone at work in it for its whole day)
-   weekday: [[0, "home", "sleep"], [9, "home", "dress"], [10, "dots_diner", "work"], [16.25, "home", "sit"], [17.25, "ondine", "work"], [23.5, "home", "sleep"]],
-   weekend: [[0, "home", "sleep"], [9, "home", "dress"], [10, "dots_diner", "work"], [16.25, "home", "dress"], [17.25, "ondine", "work"], [23.5, "home", "sleep"]],
+   weekday: [[0, "home", "sleep"], [9, "home", "dress"], [10, "dots_diner", "work"], [16.25, "home", "sit"], [17.25, "ondine", "work"], [23.98, "home", "sleep"]],
+   weekend: [[0, "home", "sleep"], [9, "home", "dress"], [10, "dots_diner", "work"], [16.25, "home", "dress"], [17.25, "ondine", "work"], [23.98, "home", "sleep"]],
   },
   home: {
    scene: "dunn_farm",
@@ -2340,6 +2340,37 @@ export default [
   lines: [
    "I came here for the money. The money's in the lawns, apparently.",
    "I keep a list of what the rich throw away. It's a good list."
+  ]
+ },
+ {
+  id: "ines",
+  name: "Ines Vidal",
+  short: "Ines",
+  age: 31,
+  role: "bartender",
+  title: "the night bartender at Saint",
+  workAt: "saint", // COVER: Saint is open until four, and its bar needs a second pair of hands when Dmitri is not there
+  personality: ["night_owl", "workaholic", "kind"],
+  routine: { // the bar at Saint from nine until four, the day asleep (a room at the Sea Breeze, the made-up bed in Room 5)
+   weekday: [[0, "saint", "work"], [4.25, "home", "sleep"], [13, "home", "dress"], [14, "main_street", "stroll"], [17, "home", "eat"], [20.75, "saint", "work"]],
+   weekend: [[0, "saint", "work"], [4.25, "home", "sleep"], [13, "home", "dress"], [14, "beach", "lounge"], [17, "home", "eat"], [20.75, "saint", "work"]],
+  },
+  home: {
+   scene: "motel",
+   bed: "motel_spare"
+  },
+  look: {
+   sex: "f",
+   skin: "#d8ac88",
+   hair: "#2a1e1a",
+   hairStyle: "bob",
+   eyes: "#4a3426",
+   build: "slim"
+  },
+  style: "nightlife",
+  lines: [
+   "Nobody tips at four in the morning like they do at midnight. I've stopped taking it personally.",
+   "I know what everyone drinks. I know what they drink when they're sad. It's not the same drink."
   ]
  }
 ];

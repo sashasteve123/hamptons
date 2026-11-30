@@ -21,7 +21,7 @@ import sound from './data/sound.js';
 import weather from './data/weather.js'; // WILD
 import wildlife from './data/wildlife.js'; // WILD
 import skills from './data/skills.js'; import hosting from './data/hosting.js'; // SKILLS
-import menus, { memory as tableMemory } from './data/menus.js'; import jobs from './data/jobs.js'; import business from './data/business.js'; import { stores } from './data/shop.js'; // VENUES
+import menus, { memory as tableMemory } from './data/menus.js'; import jobs from './data/jobs.js'; import business from './data/business.js'; import { stores } from './data/shop.js'; import cover from './data/cover.js'; // VENUES
 import cozy from './data/cozy.js'; // COZY
 import town from './data/town.js'; // TOWN
 import romance from './data/romance.js'; // ROMANCE
@@ -71,7 +71,7 @@ export default {
   // staff on their day off: a lie-in, the town, the beach, an evening out
   dayOff: [[0, 'home', 'sleep'], [9.5, 'home', 'dress'], [11, 'main_street', 'stroll'], [13, 'cafe_lila', 'eat'], [14.5, 'beach', 'lounge'], [18, 'home', 'eat'], [20, 'party', 'drink'], [23.5, 'home', 'sleep']],
   sound, // music and ambience: where and when (data/sound.js)
-  venues: { menus, stores, jobs, business, memory: tableMemory }, // VENUES: restaurants, shops, jobs, a business of your own
+  venues: { menus, stores, jobs, business, cover, memory: tableMemory }, // VENUES: restaurants, shops, jobs, a business of your own
   cozy, // COZY: lived-in homes, slow evenings, cozy acts, kinder needs (data/cozy.js)
   romance, // ROMANCE: dates, flirting, notes and flowers, the slow arc, jealousy (data/romance.js)
   glam, // GLAM: the dressing room, the vanity, Mireille's salon, dressing for where you're going (data/glam.js)

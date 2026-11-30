@@ -136,7 +136,7 @@ export default {
     },
   },
   cafe_lila: {
-    kind: 'counter', seatAll: true, tier: 2, room: 'Café Lila', staff: ['cafe_lila'], roles: ['waitress', 'shopkeeper', 'refugee'], pass: [15, 3], counter: 'cafe_counter',
+    kind: 'counter', seatAll: true, tier: 2, room: 'Café Lila', staff: ['cafe_lila'], roles: ['waitress', 'shopkeeper', 'refugee'], pass: [16, 2], counter: 'cafe_counter',
     menu: [
       { s: 'From the counter', items: [
         D('A croissant', 'Warm, flaking all over your lap.', 5, 14, { style: 'roll', bread: '#d8a058', fill: '#e8c070' }),

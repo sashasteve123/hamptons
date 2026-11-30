@@ -180,6 +180,10 @@ seat facing 'up', 'left' or 'right'; a dining table's faces it; a booth's id is 
 on the booth). Seats only where people would sit: a spot in front of a bar that draws its stools, facing 'up', is on a stool;
 never a coordinate on the floor in front of a booth or in a table (`node tools/tests/seatsheet.mjs` shows them as drawn).
 
+A spot may also be `[x, y, pose, face, [acts]]`: the barre at the Barn Studio is for `train`, and for no one else until it is free. Staff stations are
+`'work'` spots (behind the counter or at the pass, never a chair); every venue has at least one. A place may carry `beach: true` to be dressed for as the sand.
+Venues are covered if their regulars aren't on (engine/README.md, VENUES: "Staffed for every open hour"); `node tools/tests/staffed.mjs` checks it.
+
 ### Home scene ids (from `homes.js`)
 
 `grand_dune` (main house), `gd_pool_house` (Harper), `gd_boathouse` (Theo), `hart_house` (Alix,

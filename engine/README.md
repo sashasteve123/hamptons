@@ -414,6 +414,20 @@ General Store are for sale (the corner card). Name it, set prices and hours, cho
 people. Each morning the day is settled (season, weekday, weather, prices, hours, staff, reputation, the hours you spent
 there) and money comes in or goes out; while you're there your staff are on the floor and regulars come in. The ledger keeps
 a fortnight. Saved as `state.biz[id]`.
+**Staffed for every open hour, every day** (`sim/venues.js`, COVER): a venue or shop is never empty while it's open. When nobody who is
+meant to be there is (a sick day, a plan or a party that took them, a day off, a long shift with one name on it), someone suitable
+covers: a routine filter (`venues:cover`) puts them at the place's station, working, dressed for it, until a regular is back. The
+shop's own people first, then the venue's roles, then any background adult at a loose end (never the cast, anyone on a duty, a plan,
+asleep or ill, or whom a claim like a family lunch has already taken). `G.venues.cover()` says who covers what; `G.state.noCover`
+switches it off (to see the roster alone). `node tools/tests/staffed.mjs [port] [season] [week] [nocover]` sweeps every venue and
+shop over every open half hour of a week and fails on any gap. Staff stand at their station: give a place `work` spots
+(`[x, y, 'work', face]`, behind the counter, at the pass, by the kitchen door; never a seat), and they never take a diner's chair.
+A spot can name its acts, `[x, y, pose, face, ['train']]` (the barre for a class): it is for those acts first and for everyone else last.
+Whoever sits to eat at a linen table (tier 2 and up) is dressed for a meal, day or evening, not for the golf course or the sail they
+were headed to, and back in their own things when they leave (`dressForTable`). A place flagged `beach: true` (data) is dressed for like
+the sand; `work` at the beach or pool is dressed for work. Where a place has two jobs, the chip names each ("Ask about work: Server at Ondine").
+Ambient crowds take `avoid: [[x, y, w, h]]` to keep a booth or a door clear (Saint's DJ booth). A speech bubble for someone up under the
+top bar goes beneath their feet, not over their face. `node tools/tests/vshot.mjs <outDir> '<json>'` photographs a place at a day and hour.
 <!-- ==== /VENUES ==== -->
 
 <!-- ==== CHEATS ==== -->
