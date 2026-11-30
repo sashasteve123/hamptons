@@ -71,7 +71,13 @@ export function makeDays(G) {
     let o = w.find(x => x.id === id); const cold = ['spring', 'autumn', 'winter'].includes(clock.season()) && K.cold;
     const layers = [...(K[sex] || K.f || [])].map(l => ({ ...l })); if (cold) layers.push({ ...K.cold });
     if (!o) { o = { id, name: K.name, desc: K.desc || '', for: ['kit'], season: 'all', layers, kit: kid }; w.push(o); } else o.layers = layers; return o; }
+  // swimwear (and nothing over it) is for the water, the sand, the pool and the spa: not for a pond's grassy shore or a lane
+  const SWIMK = ['swimsuit'], SWIMT = ['bikini', 'bandeau', 'swim_shorts'];
+  const swimOnly = o => { const L = o?.layers || []; return L.some(l => SWIMK.includes(l.k) || ((l.k === 'top' || l.k === 'bottom') && SWIMT.includes(l.type))) && !L.some(l => l.k === 'dress' || l.k === 'outer' || ((l.k === 'top' || l.k === 'bottom') && !SWIMT.includes(l.type))); };
+  const wetAct = a => !!(a.wet || a.beachy || a.rig === 'spa' || /beach|pool|swim/.test(a.place || '') || /ocean|sea|bay|pool/.test(a.site?.on || ''));
   const fits = (o, a) => { if (!o) return false; const f = o.for || [];
+    if (swimOnly(o) && !wetAct(a)) return false;
+    if (f.includes('sleep') && !f.includes('day')) return false;
     if (a.wearActs?.length && (o.acts || []).some(x => a.wearActs.includes(x))) return true;
     if (a.wear?.length) return f.some(t => a.wear.includes(t));
     return !f.includes('sleep') && !(f.includes('formal') && !f.includes('day')) && !(f.includes('swim') && !f.includes('beach') && !f.includes('day') && !a.beachy) && f.length > 0; };
@@ -302,30 +308,38 @@ export function makeDays(G) {
   // THEIR OWN DAYS: people surfing, riding, golfing, kayaking, cycling, at the net, picnicking (a decide claim, then a rig)
   // =====================================================================================================================
   let roster = null, rosterDay = -1;
+  // what their own routine has them doing at hour h of day d (the last entry that has begun): a night manager asleep through the afternoon is not free for a picnic
+  const busyAt = (p, d, h) => { const R = p.def.routine || {}, wk = wdOf(d), list = R[wk] || (wk === 'sat' || wk === 'sun' ? R.weekend : R.weekday) || R.weekday; if (!list?.length) return false; let cur = null; for (const e of list) if (e[0] <= h) cur = e; return !!cur && /sleep|work|shoot|lifeguard|study|cook/.test(cur[2] || ''); };
   function rosterFor(d) { if (rosterDay === d && roster) return roster; rosterDay = d; roster = new Map(); const se = clock.seasonOn ? clock.seasonOn(d) : clock.season();
     for (const [id, a] of Object.entries(ACTS)) { const Np = a.npc; if (!Np || (a.seasons && !a.seasons.includes(se)) || (a.weekdays && !a.weekdays.includes(wdOf(d)))) continue;
       const pool = Object.values(G.people).filter(p => !p.extra && (p.def.age || 30) >= 16 && ((Np.ids || []).includes(p.id) || (Np.roles || []).includes(p.def.role) || (p.def.personality || []).some(t => (Np.traits || []).includes(t))) && !(Np.not || []).includes(p.def.role) && (!Np.member || isMember(p)) && !roster.has(p.id));
       pool.sort((x, y) => hash(strHash(x.id), d, strHash(id)) - hash(strHash(y.id), d, strHash(id)) - ((Np.ids || []).includes(x.id) ? .25 : 0) + ((Np.ids || []).includes(y.id) ? .25 : 0));
       const n = Math.max(1, Math.round((Np.n || 2) * (1 + hash(d, strHash(id), 9) * .6))); let lead = null;
-      for (const p of pool.slice(0, n)) { const u = hash(strHash(p.id), d, 11), dur = (Np.mins?.[0] || 60) + u * ((Np.mins?.[1] || 90) - (Np.mins?.[0] || 60)), from = (Np.hours?.[0] || 9) + hash(strHash(p.id), d, 12) * Math.max(0, (Np.hours?.[1] || 17) - (Np.hours?.[0] || 9) - dur / 60);
+      let took = 0; for (const p of pool) { if (took >= n) break; const u = hash(strHash(p.id), d, 11), dur = (Np.mins?.[0] || 60) + u * ((Np.mins?.[1] || 90) - (Np.mins?.[0] || 60)), from = (Np.hours?.[0] || 9) + hash(strHash(p.id), d, 12) * Math.max(0, (Np.hours?.[1] || 17) - (Np.hours?.[0] || 9) - dur / 60);
         const slot = { act: id, from: Np.pair && lead ? lead.from : from, to: (Np.pair && lead ? lead.from : from) + dur / 60, with: Np.pair && lead ? lead.id : null };
-        roster.set(p.id, slot); if (Np.pair) { if (!lead) lead = { id: p.id, from }; else lead = null; } } }
+        if ([slot.from, (slot.from + slot.to) / 2, slot.to].some(t => busyAt(p, d, t))) continue; // DUTIES/work first: nobody is given a day out over their sleep or their shift
+        took++; roster.set(p.id, slot); if (Np.pair) { if (!lead) lead = { id: p.id, from }; else lead = null; } } }
     return roster; }
-  function npcSteer(p, force) { if (p.playing || p.hold || p.follow || (p.approach && p.approach > pnow()) || G.planFor?.(p.id) || G.outings?.live?.(p.id)) return false;
+  // whatever they put on for a day out is only for the day out: when it's over (or a duty, a plan or a shift gets them first) they're dressed afresh for where they go next
+  function npcSteer(p, force) { const r = npcSteer0(p, force); if (!r && p._dayKit) { p._dayKit = false; p._dayDress = null; p.occasion = null; p.dressKey = null; if (!p.dressedByPlayer) G.pcacheClear?.(); } return r; }
+  function npcSteer0(p, force) { if (p.playing || p.hold || p.follow || (p.approach && p.approach > pnow()) || G.planFor?.(p.id) || G.outings?.live?.(p.id)) return false;
     const slot = rosterFor(today()).get(p.id), h = hr(); if (!slot || h < slot.from || h >= slot.to) { if (p.goalKey?.startsWith('day:')) { p.goalKey = null; if (p._day && !RUN?.all.includes(p)) unrig(p); } return false; }
     const a = ACTS[slot.act]; if (!a || weatherWhy(a.weather) || (!a.indoor && clock.darkness() > .3) || (a.days?.closed || []).includes(wd())) return false;
     const r = G.routineNow(p); if (/work|sleep|shoot|lifeguard|study/.test(r.act)) return false;
-    if (G.own?.onDuty?.(p)) return false; // DUTIES: a duty of the day (the salon, church, the farm) before a day out
+    if (G.own?.onDuty?.(p) || G.own?.mustNow?.(p) || G.own?.activeDuty?.(p.id, h + .5)?.d?.must) return false; // DUTIES: a duty of the day (the salon, church, the farm) before a day out
     if (RUN?.all.includes(p) || RUN?.extra?.includes(p)) return false;
     let goal = null; if (a.indoor || a.rig === 'table') { const pl = G.places[a.place || a.venues?.[0]]; goal = pl && G.life.spotFor(p, pl.id, a.rig === 'table' ? 'eat' : 'stand'); if (goal) goal.act = 'day_' + slot.act; }
     else { const sp = siteSpots(a, 8), i = strHash(p.id) % sp.length, s = a.site?.on && a.site.on !== 'land' ? (a.site.shore || a.site.near) : [sp[i].x, sp[i].y]; goal = { scene: OUT, x: Math.round(s[0]), y: Math.round(s[1]), pose: 'stand', face: 'down', act: 'day_' + slot.act, place: a.place || null }; }
     if (!goal) return false; const key = `day:${slot.act}:${goal.x},${goal.y}`;
     if (!force && p.goalKey === key && p.goal) return true;
-    if (!p.dressedByPlayer && a.kit && !fits(currentOutfit(p), a)) { const o = (a.wear?.length && outfitFor(p, a.wear[0], clock.season())) || null; if (o && fits(o, a)) p.outfit = o.id; else { const k = kitOutfit(p, a.coldKit && (a.coldSeasons || []).includes(clock.season()) ? a.coldKit : a.kit); if (k) p.outfit = k.id; } }
+    if (!p.dressedByPlayer) { p._dayDress = slot.act; p._dayKit = true; } // changed into it where it happens (npcDressUp), not at home or in the shop
     p.goalKey = key; p.goal = goal; p.mind = { r: { place: goal.place || a.place || 'beach', act: goal.act }, why: { kind: 'day', place: goal.place || a.place || 'beach', what: a.n }, key, hk: '', wx: wxWord(), at: clock.time, until: clock.time + 60, s: 99 };
     if (p.scene !== goal.scene) { if (p.scene && p.scene === G.here()) { const route = G.routeTo?.(p.scene, goal.scene); if (route?.length) { p.route = route; p.path = null; p.pose = 'stand'; return true; } } p.scene = null; p.transitUntil = clock.time + 5 + (strHash(p.id) % 12); }
     else p.path = null;
     return true; }
+  function npcDressUp() { const ros = rosterFor(today()); for (const [id] of ros) { const p = P(id); if (!p?._dayDress || p.dressedByPlayer || p.moving || !p.goal || p.scene !== p.goal.scene) continue; if (p.scene === G.here() && Math.hypot(p.x - centre(p.goal.x), p.y - centre(p.goal.y) - 4) > 24) continue;
+    const a = ACTS[p._dayDress]; p._dayDress = null; if (!a || (!a.alwaysKit && fits(currentOutfit(p), a))) continue; const o = (!a.alwaysKit && a.wear?.length && outfitFor(p, a.wear[0], clock.season(), { weather: state.weather })) || null;
+    if (o && fits(o, a)) p.outfit = o.id; else { const k = a.kit && kitOutfit(p, a.coldKit && (a.coldSeasons || []).includes(clock.season()) ? a.coldKit : a.kit); const dy = !k && outfitFor(p, 'day', clock.season(), { weather: state.weather }); if (k || dy) p.outfit = (k || dy).id; } G.pcacheClear?.(); } }
   G.on('decide', (p, force) => { try { return npcSteer(p, force); } catch (e) { console.warn('days decide', e); return false; } }, { priority: 6, name: 'days:npc' });
   // arrived at the water's edge, the yard, the tee, the net: on with the rig (only where you can see it); done: off again
   function npcRigs() { const m = me(); if (!m || m.scene !== OUT) return; const ros = rosterFor(today()), h = hr();
@@ -593,7 +607,7 @@ export function makeDays(G) {
     if (RUN?.follow && RUN.all.includes(m) && m._day) { const mo = G.momentView?.(); if (mo) { mo.x += (m.x - mo.x) * .08; mo.y += (m.y - 10 - mo.y) * .08; } }
     if (RUN?.a.rig === 'volley' && RUN.players) volleyStep(RUN, dt);
     npcLife(dt);
-    if ((acc += dt) < .5) return; acc = 0; npcRigs(); evLife(); pendTick();
+    if ((acc += dt) < .5) return; acc = 0; npcDressUp(); npcRigs(); evLife(); pendTick();
     if ((slow += .5) < 2) return; slow = 0; evPost(); evBeats();
     if (RUN && m.scene !== RUN.all[0]?.scene && !RUN.a.indoor && RUN.a.rig !== 'table') finish(); // switched to someone else, or somewhere else
   }, { name: 'days' });
