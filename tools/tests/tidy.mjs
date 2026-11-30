@@ -31,6 +31,10 @@ const bare = async (p, touch, box) => { const pts = await p.evaluate(touch => { 
   for (const [x, y] of pts) { const [sx, sy] = await scr(p, x, y); if (sx > box[0] && sx < box[2] && sy > box[1] && sy < box[3]) return [sx, sy]; } return null; };
 const inner = p => p.evaluate(() => (window.__said || []).at(-1) || ''); // the last thing the inner voice was given to say
 const items = (p, sid, rn, gen) => p.evaluate(([s, rn, gen]) => __game.tidy.items(s).filter(i => i.room === rn && (!gen || !i.auth)), [sid, rn, gen]);
+// HOVER: things are picked on their painted shape, so a thing dropped behind a rail or a chair is the rail's to click: the
+// ones in the open first (nothing standing is painted over the point the test clicks)
+const inOpen = (p, list) => p.evaluate(list => { const sc = __game.scene(__game.me().scene), open = it => { const x = it.x + 8, y = it.y - 8; return !sc.objects.some(q => q._sp && !q.flat && !q.hidden && q.x + q._sp.ox < x && q.x + q._sp.ox + q._sp.w > x && q.y + q._sp.oy < y && q.y + q._sp.oy + q._sp.h > y); };
+  return [...list.filter(open), ...list.filter(it => !open(it))]; }, list);
 // stand somewhere in a room, clear of the mess: its free floor, the tile with nothing on it nearest the middle
 const standIn = (p, sid, rn, h) => p.evaluate(([s, rn, h]) => { const G = __game, T = G.tidy, x = T.room(s, rn), R = x.R, r = x.r, taken = new Set(r.it.filter(i => i.x != null).map(i => i.y * 1000 + i.x));
   const [rx, ry, rw, rh] = R.rect, cx = rx + rw / 2, cy = ry + rh / 2, t = R.floor.filter(t => !taken.has(t.y * 1000 + t.x) && !t.under).sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
@@ -60,14 +64,14 @@ const standIn = (p, sid, rn, h) => p.evaluate(([s, rn, h]) => { const G = __game
 
   // ---- 2. single things: a tap (Put it away, carried where it goes), a right-click (Pick it up) ----
   await p.evaluate(() => { const G = __game; G.tidy.set('hart_upstairs', "Alix's room", 100); }); await standIn(p, ...ALIX, 11); await settle(p); await shot(p, 'd-alix-before');
-  let gen = await items(p, 'hart_upstairs', "Alix's room", true); ok(gen.length >= 3, `things lying about to pick up (${gen.length}: ${gen.map(i => i.k).join(', ')})`);
+  let gen = await inOpen(p, await items(p, 'hart_upstairs', "Alix's room", true)); ok(gen.length >= 3, `things lying about to pick up (${gen.length}: ${gen.map(i => i.k).join(', ')})`);
   const before = (await items(p, 'hart_upstairs', "Alix's room")).length, t0 = await p.evaluate(() => __game.state.time);
   { const it = gen[0], [sx, sy] = await scr(p, it.x + 8, it.y - 8); await p.mouse.click(sx, sy);
     const opened = await wait(p, () => !document.querySelector('.dlg').classList.contains('off'), 12000); const ch = opened ? await p.$$eval('.dlg .choices button', bs => bs.map(x => x.textContent)) : [];
     ok(opened && ch.includes('Put it away') && ch.includes('Pick it up'), `a tap on ${it.name} walks over and offers: ${ch.join(' | ')}`); await shot(p, 'd-item-menu');
     if (opened) { await p.click('.dlg .choices button:has-text("Put it away")'); await p.waitForTimeout(3500); }
     const after = (await items(p, 'hart_upstairs', "Alix's room")).length; ok(after === before - 1, `put away: ${before} -> ${after} things; "${await inner(p)}"`); }
-  { gen = await items(p, 'hart_upstairs', "Alix's room", true); const it = gen[0], [sx, sy] = await scr(p, it.x + 8, it.y - 8); await p.mouse.click(sx, sy, { button: 'right' }); await p.waitForTimeout(500);
+  { gen = await inOpen(p, await items(p, 'hart_upstairs', "Alix's room", true)); const it = gen[0], [sx, sy] = await scr(p, it.x + 8, it.y - 8); await p.mouse.click(sx, sy, { button: 'right' }); await p.waitForTimeout(500);
     const mt = await p.$$eval('.cs-menu .cs-it', bs => bs.map(x => x.textContent)).catch(() => []); ok(mt.includes('Pick it up'), `right-click on ${it.name}: ${mt.join(' | ')}`); await shot(p, 'd-item-right');
     const n0 = (await items(p, 'hart_upstairs', "Alix's room")).length; if (mt.includes('Pick it up')) await p.click('.cs-menu .cs-it:has-text("Pick it up")');
     await wait(p, n => __game.tidy.items('hart_upstairs').filter(i => i.room === "Alix's room").length < n, 12000, n0); ok((await items(p, 'hart_upstairs', "Alix's room")).length === n0 - 1, `picked up (${n0} -> ${(await items(p, 'hart_upstairs', "Alix's room")).length}): "${await inner(p)}"`); }
@@ -136,7 +140,7 @@ const standIn = (p, sid, rn, h) => p.evaluate(([s, rn, h]) => { const G = __game
   const touch = async (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
   const hold = async (x, y) => { await touch('touchStart', [[x, y]]); await p.waitForTimeout(750); await touch('touchEnd', []); await p.waitForTimeout(400); };
   await p.evaluate(() => __game.tidy.set('hart_upstairs', "Alix's room", 100)); const [fx, fy] = await standIn(p, ...ALIX, 11); await p.waitForTimeout(1800); await shot(p, 'p-alix-before');
-  const gen = await items(p, 'hart_upstairs', "Alix's room", true); const vis = []; for (const it of gen) { const [x, y] = await scr(p, it.x + 8, it.y - 8); if (x > 30 && x < 360 && y > 260 && y < 700) vis.push([it, x, y]); }
+  const gen = await inOpen(p, await items(p, 'hart_upstairs', "Alix's room", true)); const vis = []; for (const it of gen) { const [x, y] = await scr(p, it.x + 8, it.y - 8); if (x > 30 && x < 360 && y > 260 && y < 700) vis.push([it, x, y]); }
   vis.sort((a, b) => Math.abs(a[2] - 480) - Math.abs(b[2] - 480)); // clear of the HUD above and the sheet below
   ok(vis.length >= 1, `things on screen on a phone (${vis.length} of ${gen.length})`);
   if (vis.length) { const [it, x, y] = vis[0]; await hold(x, y); const mt = await p.$$eval('.cs-menu .cs-it', bs => bs.map(x => x.textContent)).catch(() => []); ok(mt.includes('Put it away'), `a long press on ${it.name}: ${mt.join(' | ')}`); await shot(p, 'p-item-hold');
