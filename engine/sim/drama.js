@@ -98,7 +98,7 @@ export function makeDrama(G) {
     const sc = G.scene(placeScene(e.place)), who = b.who ? P(b.who) : null;
     if (b.kind === 'fireworks') { G.fx.fireworks = now() + (b.ms || 60000); const m = me(); G.moment(m.x, m.y - 80, 9000, 1.05); }
     if (who && !who.playing && who.scene !== G.here() && who.pose !== 'sleep' && who.occasion !== 'sleep' && !/sleep|nap/.test(who.goal?.act || '')) { const sp = spotsOf(e.place, sc)[0]; if (sp) G.place(who, G.here(), sp[0], sp[1]); } // the host is there for their own toast (SENSE: unless they've gone home to bed: not fetched back in their night things)
-    if (who && who.scene === G.here() && b.text && fits(b.text)) { G.say(who, fill(b.text, { name: me().short })); if (b.kind === 'toast') { G.moment(who.x, who.y - 10, 7000, 1.8); const q = G.peopleHere().filter(p => p !== who && !p.extra).sort((x, y) => Math.hypot(x.x - who.x, x.y - who.y) - Math.hypot(y.x - who.x, y.y - who.y))[0]; if (q) setTimeout(() => G.pair(who, q, 'toast', 2600), 2200); } }
+    if (who && who.scene === G.here() && b.text && fits(b.text)) { G.sayKeep(who, fill(b.text, { name: me().short })); if (b.kind === 'toast') { G.moment(who.x, who.y - 10, 7000, 1.8); const q = G.peopleHere().filter(p => p !== who && !p.extra).sort((x, y) => Math.hypot(x.x - who.x, x.y - who.y) - Math.hypot(y.x - who.x, y.y - who.y))[0]; if (q) setTimeout(() => G.pair(who, q, 'toast', 2600), 2200); } }
     const sc0 = G.here(), t0 = clock.time; if (b.inner && fits(b.inner)) setTimeout(() => { if (G.here() === sc0 && clock.time - t0 < 30) G.ui.inner(fill(b.inner, { name: me().short })); }, b.kind === 'fireworks' ? 3000 : 4500); // SENSE: only if you're still there (not at home, hours later)
     if (b.rumour) G.social.rumour(fill(b.rumour, {}), [b.who].filter(Boolean), G.peopleHere().map(p => p.id));
   }
@@ -156,9 +156,9 @@ export function makeDrama(G) {
     if (!b) { end(true); return; }
     if (b.do) { b.do(live); live.next = now() + (b.ms ?? 900); return; } // TOWN: an action (a hug, a slap, someone walking out)
     if (b.choose) { const o = b.choose(live); if (!o || !live.watched || G.ui.blocking() || (live.quiet && dm > 5 * TS)) { /* CALM SCREEN: a quiet scene asks you only if you're right there */ b.auto?.(live); live.next = now() + 300; return; } // TOWN: you step in, or don't
-      live.wait = true; G.ui.choose(o.title, o.text, o.options.map(x => ({ t: x.t, f: () => { if (!live) return; live.wait = false; live.next = now() + 700; x.f(live); } }))); return; }
+      live.wait = true; G.ui.choose(o.title, o.text, o.options.map(x => ({ t: x.t, act: x.act /* CHILL */, f: () => { if (!live) return; live.wait = false; live.next = now() + 700; x.f(live); } }))); return; }
     const [who, text, em] = b, p = who === 'inner' ? null : P(who);
-    if (p) { G.say(p, fill(text, { name: m.short })); const fk = em || v.emote || { quarrel: 'cross', flirt: 'heart', tender: 'heart', gossip: 'dots', makeup: 'note' }[v.kind]; if (fk && (em || Math.random() < .45)) G.emote(p, fk, 2000); } else G.ui.inner(fill(text, { name: m.short }), { story: true });
+    if (p) { G.sayKeep(p, fill(text, { name: m.short })); const fk = em || v.emote || { quarrel: 'cross', flirt: 'heart', tender: 'heart', gossip: 'dots', makeup: 'note' }[v.kind]; if (fk && (em || Math.random() < .45)) G.emote(p, fk, 2000); } else G.ui.inner(fill(text, { name: m.short }), { story: true });
     live.next = now() + Math.min(5200, 2200 + text.length * 45);
   }
   function end(full) {
@@ -203,9 +203,9 @@ export function makeDrama(G) {
   // ---- stepping in: you saw it, close enough to be seen seeing it. What do you do? ----
   function stepIn(v, cast) {
     const m = me(), [a, b] = cast, L = world.lines.stepIn || {}, vars = { name: m.short }, place = G.placeName(); if (G.ui.blocking() || !a || !b) return;
-    G.emote(pick(cast), 'bang', 1800); if (L.caught && Math.random() < .5) G.say(pick(cast), fill(pick(L.caught), vars));
+    G.emote(pick(cast), 'bang', 1800); if (L.caught && Math.random() < .5) G.sayKeep(pick(cast), fill(pick(L.caught), vars));
     const side = (w, x) => { G.social.bump(w.id, m.id, 8, 0); G.social.bump(x.id, m.id, -8, 0); G.memory.note(w.id, 'sided_with', { place, other: x.id }); G.memory.note(x.id, 'sided_against', { place, other: w.id });
-      G.emote(w, 'heart', 2400); G.emote(x, 'cross', 2400); if (L.thanks) G.say(w, fill(pick(L.thanks), vars)); if (L.snub) setTimeout(() => G.say(x, fill(pick(L.snub), vars)), 1800); G.social.bump(x.id, w.id, -3, 0); };
+      G.emote(w, 'heart', 2400); G.emote(x, 'cross', 2400); if (L.thanks) G.sayKeep(w, fill(pick(L.thanks), vars)); if (L.snub) setTimeout(() => G.sayKeep(x, fill(pick(L.snub), vars)), 1800); G.social.bump(x.id, w.id, -3, 0); };
     const keep = () => { for (const p of cast) { G.social.bump(p.id, m.id, 3, 0); G.memory.note(p.id, 'kept', { place }); } G.ui.inner('You saw nothing. You were never here.'); };
     const tell = () => { const known = Object.values(G.people).filter(p => p !== m && !cast.includes(p) && !p.extra && (G.social.rel(m.id, p.id).met || G.social.rel(p.id, m.id).met)).sort((x, y) => G.social.rel(y.id, m.id).f - G.social.rel(x.id, m.id).f).slice(0, 6);
       if (!known.length) return keep(); G.ui.choose('Tell whom?', 'Whoever you tell, it will be everywhere by lunch.', known.map(p => ({ t: p.name, f: () => {
@@ -238,7 +238,7 @@ export function makeDrama(G) {
     const near = G.peopleHere().filter(p => p !== m && Math.hypot(p.x - m.x, p.y - m.y) < 120 && p.pose !== 'sleep' && !p.extra && (p.def?.age ?? 30) >= 16 && !/work|cook|sleep/.test(G.routineNow?.(p)?.act || '')), who = near[0]; // SENSE: someone awake, a guest, not the staff on shift
     if (!who) { delete S().coded[key]; return; } // nobody to notice yet: the next arrival can be
     const pool = [].concat(ok ? (L[want + 'Yes'] || L.yes) : (L[want + 'No'] || L.no) || []), said = (S().codeSaid ||= []), fresh = pool.filter(t => !said.includes(t)), line = pick(fresh.length ? fresh : pool); if (line) { said.push(line); if (said.length > 16) said.shift(); } // TALK: not the same remark from two people in one evening
-    setTimeout(() => { if (who) G.say(who, fill(line || '', { name: m.short })); m.mood = clamp(m.mood + (ok ? 6 : -6), 0, 100); if (who) { G.social.bump(who.id, m.id, ok ? 2 : -2, 0); G.memory?.note(who.id, ok ? 'outfit_yes' : 'outfit_no', { place: ev ? ev.name : G.placeName() }); G.emote?.(who, ok ? 'heart' : 'dots', 2200); } }, 2200);
+    setTimeout(() => { if (who) G.sayKeep(who, fill(line || '', { name: m.short })); m.mood = clamp(m.mood + (ok ? 6 : -6), 0, 100); if (who) { G.social.bump(who.id, m.id, ok ? 2 : -2, 0); G.memory?.note(who.id, ok ? 'outfit_yes' : 'outfit_no', { place: ev ? ev.name : G.placeName() }); G.emote?.(who, ok ? 'heart' : 'dots', 2200); } }, 2200);
   }
   const lum = c => { const n = parseInt(String(c).slice(1), 16); return isNaN(n) ? 0 : ((n >> 16 & 255) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; };
 

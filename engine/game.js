@@ -856,7 +856,8 @@ export async function startGame(world, mount) {
     look.x -= dx / k; look.y -= dy / k; const sc = scenes[G.me()?.scene], lim = sc ? Math.max(sc.w, sc.h) * TS : 2000; look.x = clamp(look.x, -lim, lim); look.y = clamp(look.y, -lim, lim); canvas.style.cursor = 'grabbing'; });
   input.on('dragend', () => { canvas.style.cursor = ''; });
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.target.closest?.('input,textarea,select') && !G.build?.active?.()) { look.x = look.y = 0; } }); // R: back to you
-  G.say = (p, text) => { if (p && text) addBubble({ p, text, t: performance.now() }); };
+  G.say = (p, text, o) => { if (p && text) addBubble({ p, text, t: performance.now(), said: 1, keep: o?.keep }); };
+  G.sayKeep = (p, text) => G.say(p, text, { keep: 1 }); // CHILL: words that a scene, a secret or a choice needs (never turned into an icon)
   G.bubbles = () => bubble; G.bubbleBoxes = () => placed; // CALM SCREEN: for the play-tests (what is said, and where it was drawn)
   // CALM: someone near you is talking (the inner voice waits for them)
   G.bubbling = () => { const me = G.me(), t = performance.now(); return !!me && bubble.some(b => b.p.scene === me.scene && (t - b.t) / 1000 < bubbleDur(b) && t >= b.t - 1500 && dist(b.p.x, b.p.y, me.x, me.y) < 260); };

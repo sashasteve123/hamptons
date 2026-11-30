@@ -43,7 +43,7 @@ export function makeArcs(G) {
   const free = p => p && !p.playing && !p.extra && !p.follow && !p.hold && !(p.approach > now()) && p.pose !== 'sleep' && !G.planFor?.(p.id);
   const awake = p => p.pose !== 'sleep' && G.routineNow?.(p)?.act !== 'sleep';
   const memo = (id, kind, data = {}) => G.memory?.note(id, kind, { ...data, arcs: true });
-  const say = (p, t) => { if (p && t && p.scene === G.here()) G.say(p, t); };
+  const say = (p, t) => { if (p && t && p.scene === G.here()) G.sayKeep(p, t); };
 
   // ================================================================ trust: what you did with what they told you
   const trust = (npc, who = me()?.id) => S().tr[npc]?.[who] || 0;
@@ -247,7 +247,7 @@ export function makeArcs(G) {
   // they bring it up when you talk to them
   function talkDilemma(npc, phone) { if (!canDil()) return false; const d = DIL.find(x => x.how === 'talk' && x.who[0] === npc.id && (!phone || x.phone) && dilReady(x, npc)); if (!d) return false;
     const v = dVars(d); dilDay.n++; lastDil = clock.time; S().d[d.id] = { c: null, t: Math.round(clock.time), by: me().id, open: 1 };
-    G.ui.converse(npc, d.mood || 'neutral', [].concat(d.open || []).map(t => (Array.isArray(t) ? [t[0], fillT(t[1], v)] : fillT(t, v))), d.options.map(o => ({ t: fillT(o.t, v), f: () => choose(d, o) })).concat(
+    G.ui.converse(npc, d.mood || 'neutral', [].concat(d.open || []).map(t => (Array.isArray(t) ? [t[0], fillT(t[1], v)] : fillT(t, v))), d.options.map(o => ({ t: fillT(o.t, v), act: o.act ? fillT(o.act, v) : undefined /* CHILL */, f: () => choose(d, o) })).concat(
       // TALK: "Not now" (twice at most): it waits for another day, and the talk goes on (their story, the rest of the menu)
       (S().k['dl:' + d.id] || 0) < 2 ? [{ t: W.notNow || 'Not now', f: () => { delete S().d[d.id]; S().k['dl:' + d.id] = (S().k['dl:' + d.id] || 0) + 1; G.ui.converse(npc, 'neutral', [one(A.lines?.notNow || 'Later, then.', v)], G.social.menu(npc)); } }] : []));
     return true; }
@@ -256,7 +256,7 @@ export function makeArcs(G) {
   function sceneDilemma() { if (!canDil() || !canScene()) return false;
     for (const d of DIL) { if (d.how !== 'scene' || !dilReady(d)) continue; const cast = d.who.map(P); if (cast.some(p => !p || !free(p) || !awake(p))) continue; const at = spotAt(d.at || []); if (!at) continue;
       const roles = { a: cast[0], b: cast[1], c: cast[2] }, v = dVars(d), beats = compile(d.beats, roles, v);
-      beats.push({ choose: L => (L.watched ? { title: fillT(d.title || `${v.a}${v.b ? ' and ' + v.b : ''}`, v), text: fillT(d.text || '', v), options: d.options.map(o => ({ t: fillT(o.t, v), f: () => choose(d, o) })) } : null), auto: () => { S().k['dm:' + d.id] = (S().k['dm:' + d.id] || 0) + 1; } });
+      beats.push({ choose: L => (L.watched ? { title: fillT(d.title || `${v.a}${v.b ? ' and ' + v.b : ''}`, v), text: fillT(d.text || '', v), options: d.options.map(o => ({ t: fillT(o.t, v), act: o.act ? fillT(o.act, v) : undefined /* CHILL */, f: () => choose(d, o) })) } : null), auto: () => { S().k['dm:' + d.id] = (S().k['dm:' + d.id] || 0) + 1; } });
       if (stageScene(cast, { beats }, at.at, { place: at.place, kind: d.kind === 'sides' ? 'quarrel' : 'tender', poses: d.poses, faces: d.poses ? [at.face || 'down'] : null })) { dilDay.n++; lastDil = clock.time; return true; } }
     return false; }
   function choose(d, o) { // what you chose: felt now, remembered, and some of it comes back later
@@ -344,7 +344,7 @@ export function makeArcs(G) {
   G.on('talkMenu', c => { const { npc } = c; if (!npc || npc.extra || npc.playing) return; const ch = c.choices || [];
     const main = ch.some(x => x.t === W.chat), open = opening && opening.id === npc.id && now() - opening.t < 600 && main; if (open) { opening = null; const l = openingLine(npc); if (l && (!G.voice?.says || G.voice.says(npc, l)) && (!G.voice?.room || G.voice.room(c))) c.lines = [...(c.lines || []), l]; } // SPEECH: only if the hello has room for it
     if (!main || G.state.callWith === npc.id) return; const id = npc.id, D = ARCS[id], a = D && arc(id); if (!a || a.end) return;
-    let add = null; if (!known(id)) { if (gateMet(id, npc)) add = { t: fillT(D.ask || W.ask, varsFor(npc)), act: G.chill?.label(npc, G.chill.choices.arcAsk) /* CHILL: an action, not your sentence */, f: () => tellGoal(npc) }; }
+    let add = null; if (!known(id)) { if (gateMet(id, npc)) add = { t: fillT(D.ask || W.ask, varsFor(npc)), act: G.chill?.label(npc, D.askAct || G.chill.choices.arcAsk) /* CHILL: an action, not your sentence */, f: () => tellGoal(npc) }; }
     else if (optsFor(id, stageOf(id)).length) add = { t: fillT(D.about || W.about, varsFor(npc)), f: () => aboutMenu(npc) };
     if (!add) return; add._arc = 1; /* TALK: their summer, near the top of the menu */ const out = ch.slice(), i = out.findIndex(x => x.t === W.menuAfter); out.splice(i >= 0 ? i + 1 : 1, 0, add); c.choices = out; }, { priority: 12, name: 'arcs' });
   let acc = 0, slowN = 0, lastPass = null;

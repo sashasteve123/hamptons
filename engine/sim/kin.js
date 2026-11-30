@@ -59,7 +59,7 @@ export function makeKin(G) {
     const f0 = impression(member, m);
     R.f = clamp(Math.round((R.f || 0) * .4 + f0), -100, 100); R.met = 1; rel(m.id, member).met = 1;
     const p = P(member); if (p && p.scene === G.here() && opts.say !== false) { const L = D.people[member].first || {}, t = pick(f0 >= 8 ? L.warm || [] : f0 <= -8 ? L.cool || [] : L.mild || L.warm || []);
-      if (t) setTimeout(() => { if (p.scene === G.here()) G.say(p, fillV(t, { name: m.short })); }, opts.delay ?? 2600);
+      if (t) setTimeout(() => { if (p.scene === G.here()) G.sayKeep(p, fillV(t, { name: m.short })); }, opts.delay ?? 2600);
       if (f0 >= 14) G.emote?.(p, 'smile', 2200); else if (f0 <= -14) G.emote?.(p, 'dots', 2200); }
     return f0;
   }
@@ -261,8 +261,8 @@ export function makeKin(G) {
       const pool = (v.lines || []).filter(b => { const who = b[0] === 'host' ? v.host : b[0]; const p = P(who); return p && p !== m && p.scene === scId && Math.hypot(p.x - m.x, p.y - m.y) < 12 * TS; });
       if (!pool.length || !(G.calm?.free?.('overheard') ?? true)) continue;
       const i = (S().seen[k + ':i'] || 0) % pool.length; S().seen[k + ':i'] = i + 1; S().seen[k + ':l'] = clock.time; G.calm?.did?.('overheard', 6000);
-      const b = pool[i], who = P(b[0] === 'host' ? v.host : b[0]); G.say(who, fillV(b[1], { name: m.short, host: P(v.host)?.short || '' }));
-      if (b[2]) { const w2 = P(b[2][0] === 'host' ? v.host : b[2][0]); if (w2 && w2 !== m && w2.scene === scId) setTimeout(() => G.say(w2, fillV(b[2][1], { name: m.short })), 3400); } }
+      const b = pool[i], who = P(b[0] === 'host' ? v.host : b[0]); G.sayKeep(who, fillV(b[1], { name: m.short, host: P(v.host)?.short || '' }));
+      if (b[2]) { const w2 = P(b[2][0] === 'host' ? v.host : b[2][0]); if (w2 && w2 !== m && w2.scene === scId) setTimeout(() => G.sayKeep(w2, fillV(b[2][1], { name: m.short })), 3400); } }
   }
   // meeting the family through someone you know: they introduce you
   // grew up together: the four girls, the Summer Set... know each other's parents already (no introduction, just their view of you)
@@ -278,7 +278,7 @@ export function makeKin(G) {
       if (!by) continue; if (!(G.calm?.free?.('glance') ?? true)) return; G.calm?.did?.('glance', 6000);
       const L = D.intro?.[by.id]?.[k.id] || D.intro?._ || ['{kin}, this is {name}.'];
       const sx = m.def?.look?.sex, P = sx === 'f' ? { they: 'she', them: 'her', their: 'her', Theyre: 'She\'s', Theyve: 'She\'s' } : sx === 'm' ? { they: 'he', them: 'him', their: 'his', Theyre: 'He\'s', Theyve: 'He\'s' } : { they: 'they', them: 'them', their: 'their', Theyre: 'They\'re', Theyve: 'They\'ve' }; // you, in the right words
-      G.say(by, fillV(pick([].concat(L)), { kin: k.short, name: m.short, kinName: k.name, ...P }));
+      G.sayKeep(by, fillV(pick([].concat(L)), { kin: k.short, name: m.short, kinName: k.name, ...P }));
       meet(k.id, { delay: 2800 }); G.own?.note?.('met_family', { who: k.id, by: by.id }); return; }
   }
   // your own family doesn't ask after your family: a hello in their voice instead (the general greetings are for strangers)

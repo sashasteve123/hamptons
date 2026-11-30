@@ -114,8 +114,8 @@ export function makeUndercurrent(G) {
     if (fresh.length && Math.random() > (AL.theirOwn ?? .3)) { const [x, i] = fresh[Math.floor(Math.random() * fresh.length)]; pair = x; used.push(i); if (used.length >= own.length) used.length = 0; }
     else { const L = ownLate(p); const t = L[strHash(p.id + day()) % Math.max(1, L.length)]; if (t) pair = [t]; else if (fresh.length) pair = fresh[0][0]; }
     if (!pair) return; s.last = clock.time; s.lastWho = p.id; G.calm?.did?.('overheard', 12000);
-    G.say(p, fill(pair[0], { name: m.short })); if (p.mood != null) p.mood = clamp(p.mood - 3, 0, 100);
-    if (pair[1]) setTimeout(() => { if (p.scene === G.here()) G.say(p, fill(pair[1], { name: m.short })); }, AL.beat ?? 3600);
+    G.sayKeep(p, fill(pair[0], { name: m.short })); if (p.mood != null) p.mood = clamp(p.mood - 3, 0, 100);
+    if (pair[1]) setTimeout(() => { if (p.scene === G.here()) G.sayKeep(p, fill(pair[1], { name: m.short })); }, AL.beat ?? 3600);
     if (D.after?.length && Math.random() < (AL.notice ?? .5)) setTimeout(() => { if (me() === m && m.scene === p.scene) G.ui.inner(fill(pick(D.after), { who: p.short, name: m.short })); }, (AL.beat ?? 3600) + 3600);
     G.own?.note?.('almost', { who: p.id });
   }

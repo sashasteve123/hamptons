@@ -117,7 +117,7 @@ export function makeTown(G) {
     const side = (w, x) => { G.social.bump(w.id, m.id, 7, 0); G.social.bump(x.id, m.id, -7, 0); G.social.bump(x.id, w.id, -3, 0); G.memory.note(w.id, 'sided_with', { place, other: x.id }); G.memory.note(x.id, 'sided_against', { place, other: w.id }); G.emote(w, 'heart', 2400); G.emote(x, 'cross', 2400); };
     G.ui.choose(fillT(L.title, v), fillT(L.text, v), [
       { t: fillT(L.calm, v), f: () => { for (const p of [a, b]) { G.social.bump(p.id, m.id, 3, 0); G.memory.note(p.id, 'calmed', { place }); } G.social.bump(a.id, b.id, 3, 0); const X = R(a.id, b.id), Y = R(b.id, a.id); if (X.rough) X.rough = Y.rough = clock.dayIndex(); // it'll mend sooner
-        if (a.scene === m.scene) G.say(pick([a, b]), fillT(pick(L.calmSay || ['']), v)); setTimeout(() => G.ui.inner(fillT(pick(L.calmInner || ['']), v)), 1600); } },
+        if (a.scene === m.scene) G.sayKeep(pick([a, b]), fillT(pick(L.calmSay || ['']), v)); setTimeout(() => G.ui.inner(fillT(pick(L.calmInner || ['']), v)), 1600); } },
       { t: fillT(L.sideA, v), f: () => side(a, b) }, { t: fillT(L.sideB, v), f: () => side(b, a) },
       { t: fillT(L.away, v), f: () => G.ui.inner(fillT(pick(L.awayInner || ['']), v)) }]);
   }
@@ -229,7 +229,7 @@ export function makeTown(G) {
       G.ui.converse(p, guest.why === 'sad' ? 'sad' : 'smile', [voiceLine(p, guest.why === 'sad' ? 'cry' : 'drop', v)], [
         { t: L.tea, f: () => tea(p) },
         { t: L.talk, f: () => { stay(p, 40); G.social.talk(p); } },
-        { t: L.leave, f: () => { G.ui.close(); G.say(p, pick(L.leaveSay || ['Another time.'])); bye(p, true); } }]); } return; }
+        { t: L.leave, f: () => { G.ui.close(); G.sayKeep(p, pick(L.leaveSay || ['Another time.'])); bye(p, true); } }]); } return; }
     if (clock.time >= guest.until || m.scene !== guest.scene || p.scene !== guest.scene) bye(p);
   }
   function stay(p, mins) { guest.stage = 'stay'; guest.until = clock.time + mins; }
@@ -242,7 +242,7 @@ export function makeTown(G) {
       setTimeout(() => { if (G.ui.blocking()) return; const ask = myAsk(p), fu = S().adv.find(x => x.n === p.id && x.out && x.out !== 'none' && !x.told && x.to === m.id);
         G.ui.converse(p, 'smile', [fillT(pick(T.plain?.tea || ['Tea.']), v)], ask || fu ? [{ t: 'Go on', f: () => (fu ? followUp(p) : askFlow(p)) }] : G.social.menu(p)); }, 2600); });
   }
-  function bye(p, quick) { const m = me(); if (!quick && p.scene === m.scene && !G.ui.blocking()) G.say(p, pick(T.plain?.bye || ['Bye.'])); p.approach = 0; p.hold = false; p.mind = null; p.goalKey = null; guest = null; G.life.decide(p, true); }
+  function bye(p, quick) { const m = me(); if (!quick && p.scene === m.scene && !G.ui.blocking()) G.sayKeep(p, pick(T.plain?.bye || ['Bye.'])); p.approach = 0; p.hold = false; p.mind = null; p.goalKey = null; guest = null; G.life.decide(p, true); }
 
   // ---------------------------------------------------------------- 2. they ring you
   function calls() {
@@ -306,7 +306,7 @@ export function makeTown(G) {
   }
   function ohStep() { if (!oh || now() < oh.next) return; const m = me(); if (m.scene !== oh.scene || G.drama.live()) { oh = null; return; }
     const l = oh.lines.shift(); if (!l) { oh = null; return; } const [who, text] = l;
-    if (who === 'inner') G.ui.inner(text, { story: true }); else if (who.scene === oh.scene) G.say(who, text); else { oh = null; return; }
+    if (who === 'inner') G.ui.inner(text, { story: true }); else if (who.scene === oh.scene) G.sayKeep(who, text); else { oh = null; return; }
     oh.next = now() + Math.min(5200, 2100 + text.length * 45); }
 
   // ---------------------------------------------------------------- 4. scenes at a party
@@ -350,7 +350,7 @@ export function makeTown(G) {
   function toast(a, b, v0) {
     const C = T.party.toast, m = me(), roles = { a, b }, near = G.peopleHere().filter(p => p !== a && p !== b && p !== m && !p.extra && dist(p, a) < 60).sort((x, y) => dist(x, a) - dist(y, a))[0];
     const react = () => [[b.id, pick(C.react), 'bang'], { do: () => leave(b), ms: 1600 }];
-    const ins = (L, beats) => L.v.beats.splice(L.i + 1, 0, ...beats), sayMe = t => ({ do: () => G.say(m, fillT(t, v0)), ms: 2600 });
+    const ins = (L, beats) => L.v.beats.splice(L.i + 1, 0, ...beats), sayMe = t => ({ do: () => G.sayKeep(m, fillT(t, v0)), ms: 2600 });
     const beats = [[a.id, pick(C.raise)], { do: () => { if (near) G.pair(a, near, 'toast', 2400); }, ms: 2000 }, [a.id, fillT(pick(C.barb), v0)], ['inner', fillT(pick(C.inner), v0)], { do: () => G.emote(b, 'bang', 2400), ms: 700 },
       { choose: () => ({ title: C.step.title, text: fillT(C.step.text, v0), options: [
         { t: C.step.save, f: L => { const ok = Math.random() < .35 + (G.skills?.level?.(m, 'charm') || 0) * .05;

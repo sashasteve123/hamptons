@@ -354,13 +354,14 @@ export function makeSocial(G) {
   function doKiss(npc) {
     const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short };
     if (R.r < 25 && npc.drunk < 50) { bump(npc.id, me.id, -4, -3); tell(npc, 'kiss', { ok: false }, 'neutral', ['Whoa. Not here. Not like this.']); return; }
+    const before = R.kissed || R.dating || R.lovers || R.engaged; // SENSE: no "I wasn't expecting that" from someone you're already kissing
     bump(npc.id, me.id, 2, 10); R.kissed = rel(me.id, npc.id).kissed = 1;
     const seen = G.peopleHere().filter(p => p.id !== npc.id && p.id !== me.id).map(p => p.id);
     const sc = scandal(npc, 'kissing'); if (!sc && seen.length) rumour(`${me.short} and ${npc.short} were kissing at ${G.placeName()}`, [me.id, npc.id], seen);
     G.moment?.((me.x + npc.x) / 2, (me.y + npc.y) / 2 - 24, 5200, 2.1); // the camera leans in
     G.romance?.kissed?.(npc, true); // ROMANCE: after "are we...?", the kiss makes you together
     G.pair?.(me, npc, 'kiss', 4200); G.emote?.(npc, 'heart', 3000); G.memory?.note(npc.id, 'kiss');
-    G.ui.kiss(npc, () => tell(npc, 'kiss', { ok: true, after: sc, emote: null, rate: .6 }, 'flirt', [(line(npc, 'kiss', vars) || '...') + (sc && sc.trim() ? '' : ''), ...(sc.trim() ? [[1, sc.trim()]] : [])])); // CHILL: the kiss, then (as ever) the fade
+    G.ui.kiss(npc, () => tell(npc, 'kiss', { ok: true, after: sc, emote: null, rate: .6 }, 'flirt', [((before ? choose(npc, (voice(npc).kiss || []).filter(t => !/expect|first time|finally|never thought|did that just|where did that come from|about time|at last/i.test(tx(t))), vars) || '...' : line(npc, 'kiss', vars)) || '...') + (sc && sc.trim() ? '' : ''), ...(sc.trim() ? [[1, sc.trim()]] : [])])); // CHILL: the kiss, then (as ever) the fade
   }
   function doNight(npc) {
     const me = G.me(); bump(npc.id, me.id, 4, 8); const R = rel(npc.id, me.id); R.nights = (R.nights || 0) + 1;

@@ -13,9 +13,10 @@ export default {
     gap: 40,          // game minutes, with the same person, before another quote may come
     words: 16,        // a quote is short: at most this many words (longer lines are never quoted)
     questions: .25,   // how often a chat still turns into one of their questions (TALK's conversations), against the old rate
-    overheard: .25,   // how often small talk between other people is heard in words (the rest are icons)
+    overheard: .25,
+    said: .35,        // a feature's own word bubble (staff, a pastime, a place): in words this often; scenes, secrets and choices always   // how often small talk between other people is heard in words (the rest are icons)
     rotate: 120,      // game minutes before the same shown line comes round again (anyone)
-    story: 0,         // a story box: their last this-many pages as one quote (0: all of them, on one page; nothing a secret or a choice needs is cut)
+    storyWords: 24,   // any other feature's box: one shown line and one short quote, at most this many words
   },
   // what each action shows: yes (it landed), no (it didn't); an emote over their head for each
   acts: {
@@ -181,7 +182,17 @@ export default {
     },
     moodAnswer: { yes: ['{Who} softens. That helped.', 'That was the right thing. {Who} is grateful.'], no: ['Wrong thing to say. {Who} goes quiet.', '{Who} stiffens. That didn\'t help.'], emote: { yes: null, no: null } },
     bgLife: { yes: ['{Who} tells you a little about {their} life.', 'You ask about {them}. {Who} tells you, plainly.'], emote: { yes: 'smile' } },
+    aside: { yes: ['{Who} draws you aside.', '{Who} lowers {their} voice.', '{Who} has something to ask you.'], emote: { yes: null } },
     storyReply: { yes: ['{Who} answers that.', '{Who} smiles at the question.'], emote: { yes: null } },
+  },
+  // your words as an action, by one rule (sim/chill.js labelFor): a short sentence of yours as reported speech ("Say {it}"),
+  // a question by its word, a long line by what it does. A choice's own `act` comes first.
+  choiceWords: {
+    say: 'Say {it}', maxWords: 8, other: 'Answer {them}',
+    ask: { why: 'Ask why', who: 'Ask who', what: 'Ask {them} what {they} means', where: 'Ask where', when: 'Ask when', how: 'Ask how', yes: 'Ask {them} about it' },
+    alt: ['Ask {them} more', 'Ask something else', 'Say something else'],
+    askTo: 'Ask {them} to {it}', askNot: 'Ask {them} not to {it}',
+    kinds: [['^thank|\\bthank you\\b', 'Thank {them}', 1], ['\\b(sorry|apologi[sz]e)\\b', 'Apologise', 1], ['\\b(won\'t|can\'t|refuse|never)\\b', 'Say no'], ['\\blove\\b', 'Say something tender'], ['\\b(ha|joke|funny)\\b', 'Make a joke of it'], ['\\b(beautiful|lovely|wonderful|brave)\\b', 'Say something kind']],
   },
   // your answers to their questions, as things you do (TALK's tones)
   choices: { // short action labels for features' choices that were your sentences

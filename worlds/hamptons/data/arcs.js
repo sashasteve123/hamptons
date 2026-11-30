@@ -123,7 +123,7 @@ export default {
   people: {
     // ---------------------------------------------------------------- Theo: his grandfather's catboat, a name, Block Island
     theo: {
-      gate: { f: 30, r: 40 }, ask: 'You\'ve got sawdust in your hair, Theo.', about: 'About the catboat…', mood: 'smile',
+      gate: { f: 30, r: 40 }, askAct: 'Ask about the sawdust', ask: 'You\'ve got sawdust in your hair, Theo.', about: 'About the catboat…', mood: 'smile',
       tell: ['Okay. Don\'t laugh. The catboat downstairs, my grandfather\'s. I\'m putting her back together. With my hands. New planks, a new mast, the works.',
         'And I\'m going to decide what she\'s called before anybody else does. And sail her to Block Island. And tell somebody first. That\'s the whole plan. It\'s a lot of plan, for me.'],
       idle: ['She\'s coming along. Slowly. Like me.'],
@@ -174,7 +174,7 @@ export default {
 
     // ---------------------------------------------------------------- Charlie: the pram dinghy, red, one thing in pencil
     charlie: {
-      gate: { f: 30, r: 40 }, ask: 'You\'ve got varnish on your signet ring, Charlie.', about: 'About the dinghy…', mood: 'smile',
+      gate: { f: 30, r: 40 }, askAct: 'Ask about the varnish', ask: 'You\'ve got varnish on your signet ring, Charlie.', about: 'About the dinghy…', mood: 'smile',
       tell: ['You\'ve caught me. I\'m building the pram dinghy again. From the plans I kept. In the carriage-house yard, after polo, when nobody is looking.',
         'Red, when she\'s done. Pillar-box red. Named something that isn\'t a virtue. And I\'ve written it in my diary. In pencil. Isn\'t that absurd? I\'m rather thrilled.'],
       idle: ['One plank a day. It\'s a very civilised pace.'],
@@ -209,7 +209,7 @@ export default {
 
     // ---------------------------------------------------------------- Dev: Linden Hill, and someone over the lawn for lunch
     dev: {
-      gate: { f: 30, r: 40 }, ask: 'You keep looking over the hedge, Dev.', about: 'About Linden Hill…', mood: 'neutral',
+      gate: { f: 30, r: 40 }, askAct: 'Ask what\'s over the hedge', ask: 'You keep looking over the hedge, Dev.', about: 'About Linden Hill…', mood: 'neutral',
       tell: ['I\'ve written to Linden Hill again. Third time. On better paper than theirs. Everyone thinks that\'s what I want.',
         'What I want is somebody from Grand Dune to walk over the lawn to my table. For lunch. My grandmother\'s food on the table, not on a plinth. And somebody asking for seconds.'],
       idle: ['Patience. I\'m extremely patient. It\'s my only vice that pays.'],
@@ -245,7 +245,7 @@ export default {
 
     // ---------------------------------------------------------------- Max: a record of his own (not sobriety: he says so)
     max: {
-      gate: { f: 30, r: 40 }, ask: 'You were humming something at Saint. Something that wasn\'t anybody else\'s.', about: 'About the record…', mood: 'smile',
+      gate: { f: 30, r: 40 }, askAct: 'Ask about the song', ask: 'You were humming something at Saint. Something that wasn\'t anybody else\'s.', about: 'About the record…', mood: 'smile',
       tell: ['Not sobriety. Everyone thinks it\'s sobriety. Sobriety\'s what they want for me.', 'A record. Mine. Pressed in my father\'s garage, in the studio he thinks I\'ve never been in. Played at Saint at four in the morning, and somebody crying on the dance floor. That\'s how you know it\'s finished.'],
       idle: ['Side B is the true one. I keep getting to the second verse and going out for cigarettes.'],
       stages: [
@@ -280,7 +280,7 @@ export default {
 
     // ---------------------------------------------------------------- Lola: to stay, and not because she has to
     lola: {
-      gate: { f: 32, r: 40 }, ask: 'Lola. What do you actually want?', about: 'About staying…', mood: 'sad',
+      gate: { f: 32, r: 40 }, askAct: 'Ask what she really wants', ask: 'Lola. What do you actually want?', about: 'About staying…', mood: 'sad',
       tell: ['Stay. That\'s it. That\'s the whole dream. Not the motel. Not the drowned city. A house where somebody wants me in it.',
         'And not because I\'m pretty in his guest room. Because I\'d be fine if I left. Do you know how long it\'s been since I could leave anywhere, baby?'],
       idle: ['I\'m fine. I\'m always fine. That\'s my talent.'],
@@ -320,7 +320,7 @@ export default {
 
     // ---------------------------------------------------------------- Grant: to be given something, once
     grant: {
-      gate: { f: 35, r: 40 }, ask: 'What does a man who\'s bought everything want, Grant?', about: 'About being given something…', mood: 'neutral',
+      gate: { f: 35, r: 40 }, askAct: 'Ask what he still wants', ask: 'What does a man who\'s bought everything want, Grant?', about: 'About being given something…', mood: 'neutral',
       tell: ['I\'ve bought everything on the East End that was for sale, and two things that weren\'t. I\'d like to be given something. Once.',
         'An invitation I didn\'t pay for. A seat by somebody\'s fire. Somebody laughing before I\'ve finished the joke. And then I\'d put something in the pig.'],
       idle: ['One sits at one\'s table. It\'s a very good table.'],
@@ -349,7 +349,7 @@ export default {
 
     // ---------------------------------------------------------------- Coco: a shop of her own (a corner of one, to start)
     coco: {
-      gate: { f: 30, r: 40 }, ask: 'You keep looking at Maison Blanche\'s back corner, Coco.', about: 'About the shop…', mood: 'smile',
+      gate: { f: 30, r: 40 }, askAct: 'Ask about the back corner', ask: 'You keep looking at Maison Blanche\'s back corner, Coco.', about: 'About the shop…', mood: 'smile',
       tell: ['A shop. Tiny. One of everything, and nothing anybody else has. Every girl who comes in leaves looking like she had the best idea of her life.',
         'Maison Blanche has a corner nobody uses. I could start there. Don\'t tell anyone. Don\'t tell Madison. Especially don\'t tell Madison.'],
       idle: ['A shop starts with a rail. Rails are how corners begin.'],
@@ -385,7 +385,7 @@ export default {
 
     // ---------------------------------------------------------------- Harper: to lose, once, on purpose
     harper: {
-      gate: { f: 30, r: 40 }, ask: 'Harper, when did you last lose at anything?', about: 'About Sunday…', mood: 'neutral',
+      gate: { f: 30, r: 40 }, askAct: 'Ask when she last lost', ask: 'Harper, when did you last lose at anything?', about: 'About Sunday…', mood: 'neutral',
       tell: ['To lose on purpose. Once. Something small. A game of croquet. To see if anyone still likes me afterwards.', 'And a Sunday with nothing in the planner. I tried writing "nothing" in the box. It didn\'t count.'],
       idle: ['I have a binder. Of course I have a binder.'],
       stages: [
@@ -415,7 +415,7 @@ export default {
 
     // ---------------------------------------------------------------- Celeste: one afternoon where nothing needs fixing
     celeste: {
-      gate: { f: 35, r: 40 }, ask: 'Celeste, when did you last do nothing at all?', about: 'About the afternoon…', mood: 'smile',
+      gate: { f: 35, r: 40 }, askAct: 'Ask when she last rested', ask: 'Celeste, when did you last do nothing at all?', about: 'About the afternoon…', mood: 'smile',
       tell: ['Everyone thinks I want to be queen of the East End. I already am. It\'s very tiring and the hours are dreadful.',
         'What I want is one afternoon where nothing needs fixing. In a garden, doing absolutely nothing, beautifully, until somebody brings tea.'],
       idle: ['It\'s in the diary. In ink. It\'s going to happen if it kills me.'],
@@ -448,7 +448,7 @@ export default {
 
     // ---------------------------------------------------------------- Alix: to do one thing for Celeste, planned, on time
     alix: {
-      gate: { f: 35, r: 40 }, ask: 'Alix, you keep starting sentences and not finishing them.', about: 'About Celeste…', mood: 'smile',
+      gate: { f: 35, r: 40 }, askAct: 'Ask what she isn\'t saying', ask: 'Alix, you keep starting sentences and not finishing them.', about: 'About Celeste…', mood: 'smile',
       tell: ['When I went away to school I didn\'t even call. Two years. Celeste held up the whole East End on her own, and I let her.',
         'I want to do one thing for her. Properly. Planned. All the way through, on time. Do you know how hard that is for me? I\'m being serious. Look at my face.'],
       idle: ['I\'m planning. Me. It\'s terrifying. I love it.'],
@@ -482,7 +482,7 @@ export default {
 
     // ---------------------------------------------------------------- Isla: her paintings, and her name on them
     isla: {
-      gate: { f: 35, r: 40 }, ask: 'Isla, the canvases facing the wall. They\'re yours, aren\'t they?', about: 'About the paintings…', mood: 'smile',
+      gate: { f: 35, r: 40 }, askAct: 'Ask about the canvases', ask: 'Isla, the canvases facing the wall. They\'re yours, aren\'t they?', about: 'About the paintings…', mood: 'smile',
       tell: ['A studio with a north window. Paint on the floor. My name on the door and nobody else\'s, not a company, not a teacher, not a man.',
         'I\'ve been painting again. Every night. I turn them to the wall in the morning so Tatiana won\'t see. Or so I won\'t.'],
       idle: ['Turpentine and rosin. I smell like both of my lives at once.'],
@@ -514,7 +514,7 @@ export default {
 
     // ---------------------------------------------------------------- Tatiana: cake with someone who doesn't count
     tatiana: {
-      gate: { f: 35, r: 40 }, ask: 'Tatiana, what would you do with an hour nobody counted?', about: 'About the cake…', mood: 'neutral',
+      gate: { f: 35, r: 40 }, askAct: 'Ask about an hour of her own', ask: 'Tatiana, what would you do with an hour nobody counted?', about: 'About the cake…', mood: 'neutral',
       tell: ['I have the role, the mother and Grand Dune. I am supposed to want nothing.',
         'I would like someone to eat cake with. Medovik, honey cake, eleven layers, my grandmother\'s. A whole slice. Not counted. With someone who also does not count.'],
       idle: ['Eleven layers. Each rolled as thin as paper. It is the only thing I make that nobody corrects.'],
@@ -548,7 +548,7 @@ export default {
 
     // ---------------------------------------------------------------- Remy: a door, instead of a window
     remy: {
-      gate: { f: 30, r: 40 }, ask: 'Remy, what are you saving for? That jar\'s getting full.', about: 'About the door…', mood: 'smile',
+      gate: { f: 30, r: 40 }, askAct: 'Ask what the jar is for', ask: 'Remy, what are you saving for? That jar\'s getting full.', about: 'About the door…', mood: 'smile',
       tell: ['A room. Anywhere. With a door that opens and closes like an ordinary door.', 'I\'d go in and out by the door, in the daytime, in whatever I wanted to wear. I\'d never use a window again. Except to look out of.'],
       idle: ['Slow and steady. It\'s a swimming thing.'],
       stages: [
@@ -583,7 +583,7 @@ export default {
 
     // ---------------------------------------------------------------- Saskia: a drawer, a reason that isn't the sea
     saskia: {
-      gate: { f: 30, r: 40 }, ask: 'Saskia, how long are you staying?', about: 'About the drawer…', mood: 'smile',
+      gate: { f: 30, r: 40 }, askAct: 'Ask how long she\'s staying', ask: 'Saskia, how long are you staying?', about: 'About the drawer…', mood: 'smile',
       tell: ['A drawer. One drawer, with my things in it, folded. Not a suitcase. A drawer, in a room, that I come back to.', 'The sea can have weekends. I would like a reason that isn\'t the sea. I think I have found one. I am being careful not to say it out loud.'],
       idle: ['I am practising staying. It is like holding your breath, but nicer.'],
       stages: [
@@ -613,7 +613,7 @@ export default {
 
     // ---------------------------------------------------------------- Jules: a Tuesday at Dot's, wanting nothing
     jules: {
-      gate: { f: 35, r: 40 }, ask: 'Jules, what does a man like you want? Not more. Something else.', about: 'About Tuesday…', mood: 'smile',
+      gate: { f: 35, r: 40 }, askAct: 'Ask what he really wants', ask: 'Jules, what does a man like you want? Not more. Something else.', about: 'About Tuesday…', mood: 'smile',
       tell: ['A booth at Dot\'s on a Tuesday night. A slice of pie. Coffee nobody\'s trying to impress me with. Someone across the table who doesn\'t want a single thing from me.',
         'And then I\'d like her to stay for a second slice. You know who. Don\'t make me say it.'],
       idle: ['Pie. Coffee. No angle. I\'m trying it. It\'s exhausting.'],
@@ -644,7 +644,7 @@ export default {
 
     // ---------------------------------------------------------------- Luke: a book, his name on the spine
     luke: {
-      gate: { f: 30, r: 40 }, ask: 'Luke, how many poems are on that wall now?', about: 'About the book…', mood: 'smile',
+      gate: { f: 30, r: 40 }, askAct: 'Ask about the poems', ask: 'Luke, how many poems are on that wall now?', about: 'About the book…', mood: 'smile',
       tell: ['A book. Mine. My name on the spine, in Ambrose\'s window, between the dead people.', 'Thirty-one poems. I\'ve numbered them. I renumber them every night. It\'s a sickness.'],
       idle: ['Seventeen drafts. The eighteenth is worse, which is how you know it\'s done.'],
       stages: [
@@ -689,7 +689,7 @@ export default {
       beats: [['inner', 'Coco, at the scarf table, lifts a silk square, looks at it the way she looks at mirrors, and slides it into her bag.'], ['a', 'Oh, don\'t look at me like that. It\'s practically a sample.']],
       title: 'Coco', text: 'She knows you saw. So does the girl at the counter, almost.',
       options: [
-        { id: 'quiet', t: '"Put it back, Coco. Quietly."', trust: { a: 4 }, f: { a: -2 }, rep: { reliable: 1, kind: 1 }, mem: [['a', 'honest']], arcs: { a: { pts: 1, help: 1 } }, say: ['...Fine. Fine! Look, it\'s back. It was the wrong pink anyway.'],
+        { id: 'quiet', act: 'Tell her to put it back', t: '"Put it back, Coco. Quietly."', trust: { a: 4 }, f: { a: -2 }, rep: { reliable: 1, kind: 1 }, mem: [['a', 'honest']], arcs: { a: { pts: 1, help: 1 } }, say: ['...Fine. Fine! Look, it\'s back. It was the wrong pink anyway.'],
           later: [{ days: [1, 2], kind: 'note', text: ['I put it back. The scarf. And the two before it, which you didn\'t see. Don\'t make a thing of it. Thank you.'] }] },
         { id: 'pay', t: 'Pay for it yourself, at the counter', cost: 90, trust: { a: 3 }, rep: { generous: 2 }, mem: [['a', 'covered']], say: ['You did not just... oh my God. I\'m mortified. I\'m wearing it out of the shop.'],
           later: [{ days: [1, 3], kind: 'greet', text: ['You paid for that scarf. I know you did. I\'m wearing it. I\'m also mortified. Mostly wearing it.'] }] },
@@ -702,20 +702,20 @@ export default {
     { id: 'harper_glass', who: ['harper'], how: 'talk', kind: 'secret', when: { f: 20, hours: [21, 26] }, mood: 'sad',
       open: ['You didn\'t see this. The glass. Me, at this hour, alone. Bianca would have it on the lawn by breakfast.', 'I\'m asking you. I don\'t ask people things. Keep it.'],
       options: [
-        { id: 'keep', t: '"I never saw a thing."', trust: { a: 8 }, mem: [['a', 'secret']], say: ['Thank you. That\'s... thank you. I\'ll owe you. I hate owing. I\'ll make an exception.'],
+        { id: 'keep', act: 'Promise you saw nothing', t: '"I never saw a thing."', trust: { a: 8 }, mem: [['a', 'secret']], say: ['Thank you. That\'s... thank you. I\'ll owe you. I hate owing. I\'ll make an exception.'],
           later: [{ days: [1, 2], kind: 'sit', for: 4, text: ['Move over. I\'m sitting with you. It\'s allowed.', 'I kept you a seat. Don\'t make a thing of it.'] }, { days: [2, 4], kind: 'invite', what: 'swim', hour: 7, text: ['Swim at seven? Before anyone\'s up. No glasses. No lists.'] }] },
-        { id: 'worry', t: '"I\'ll keep it. But not alone, Harper. Call me instead."', trust: { a: 6 }, f: { a: 3 }, mem: [['a', 'secret']], arcs: { a: { pts: 1, help: 1 } }, say: ['Call you. At eleven at night. ...Maybe. Don\'t wait by the phone. Okay, wait a bit.'],
+        { id: 'worry', act: 'Keep it, and ask her to call you', t: '"I\'ll keep it. But not alone, Harper. Call me instead."', trust: { a: 6 }, f: { a: 3 }, mem: [['a', 'secret']], arcs: { a: { pts: 1, help: 1 } }, say: ['Call you. At eleven at night. ...Maybe. Don\'t wait by the phone. Okay, wait a bit.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['I didn\'t have the glass last night. I went for a swim instead. Don\'t congratulate me. Okay, a little.'] }] },
-        { id: 'bianca', t: '"Bianca ought to know."', trust: { a: -22 }, f: { a: -10 }, rel: [['bianca', 'me', 4, 0]], mem: [['a', 'told']], arcs: { a: { hurt: 2 } }, say: ['Ought to. Right. Of course she ought. Everybody ought to know everything about me. Goodnight.'],
+        { id: 'bianca', act: 'Say Bianca ought to know', t: '"Bianca ought to know."', trust: { a: -22 }, f: { a: -10 }, rel: [['bianca', 'me', 4, 0]], mem: [['a', 'told']], arcs: { a: { hurt: 2 } }, say: ['Ought to. Right. Of course she ought. Everybody ought to know everything about me. Goodnight.'],
           later: [{ days: 0, kind: 'avoid', for: 3 }, { days: [1, 2], kind: 'rumour', text: ['Harper Vanderhalte drinks alone in the pool house, and Bianca knows'] }] },
       ] },
     // ---- Theo and the boat (keep it from Celeste?)
     { id: 'theo_secret', who: ['theo'], how: 'talk', kind: 'secret', when: { arc: ['theo', 1, 3], f: 20, known: 'theo' }, mood: 'smile',
       open: ['Hey. Can I ask you something? Don\'t tell Celeste about the boat. Not yet.', 'She\'ll name her. She\'ll name her something with a capital letter, and I\'ll let her, and that\'ll be that.'],
       options: [
-        { id: 'keep', t: '"Your boat. Your secret."', trust: { a: 6 }, mem: [['a', 'secret']], say: ['Thanks. Really. You\'re a good... person. Thing. Friend.'],
+        { id: 'keep', act: 'Keep his secret', t: '"Your boat. Your secret."', trust: { a: 6 }, mem: [['a', 'secret']], say: ['Thanks. Really. You\'re a good... person. Thing. Friend.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['Celeste asked what I\'m doing at the boathouse. I said nothing. She believed me. That\'s how I know you didn\'t tell her. Thanks.'] }] },
-        { id: 'yourself', t: '"Tell her yourself, Theo. Then it\'s yours to tell."', trust: { a: 2 }, mem: [['a', 'honest']], arcs: { a: { pts: 1, help: 1 } }, say: ['Tell her myself. Huh. Before she finds out. That\'s... that\'s deciding something, isn\'t it?'] },
+        { id: 'yourself', act: 'Tell him to tell her himself', t: '"Tell her yourself, Theo. Then it\'s yours to tell."', trust: { a: 2 }, mem: [['a', 'honest']], arcs: { a: { pts: 1, help: 1 } }, say: ['Tell her myself. Huh. Before she finds out. That\'s... that\'s deciding something, isn\'t it?'] },
         { id: 'tell', t: 'Tell Celeste anyway, later', trust: { a: -15 }, flags: ['theo_celeste_names'], rel: [['celeste', 'me', 3, 0]], mem: [['a', 'told']], arcs: { a: { hurt: 1 } }, inner: ['You tell Celeste at the club the next day. Her eyes go very bright. She takes out the diary.'],
           later: [{ days: [1, 2], kind: 'tell', who: 'celeste', text: ['Thank you for telling me about the boat. Somebody has to tell me things. I\'ve made Theo a shortlist.'] }, { days: [2, 3], kind: 'greet', text: ['Celeste\'s got a list of names for my boat. Seven of them. All virtues. Funny how she found out.'] }] },
       ] },
@@ -723,37 +723,37 @@ export default {
     { id: 'charlie_cover', who: ['charlie'], how: 'talk', kind: 'cover', when: { arc: ['charlie', 1, 3], f: 15, known: 'charlie' }, mood: 'neutral',
       open: ['I wonder if I might ask a small, rather dishonourable favour.', 'If Bianca asks where I was on Saturday, I was with you. At lunch. Somewhere respectable. I was in the carriage-house yard with a plane and a pot of glue.'],
       options: [
-        { id: 'cover', t: '"You were with me. Lunch. Very respectable."', trust: { a: 8 }, mem: [['a', 'covered']], say: ['You\'re a brick. An absolute brick. I shall never ask again. I shall probably ask again.'],
+        { id: 'cover', act: 'Cover for him', t: '"You were with me. Lunch. Very respectable."', trust: { a: 8 }, mem: [['a', 'covered']], say: ['You\'re a brick. An absolute brick. I shall never ask again. I shall probably ask again.'],
           later: [{ days: [1, 3], kind: 'sit', for: 4, text: ['May I? Thank you. One sits with one\'s accomplices. It\'s only manners.'] }] },
-        { id: 'yourself', t: '"Tell her yourself. It\'s only a boat."', trust: { a: 1 }, mem: [['a', 'honest']], arcs: { a: { pts: 1, help: 1 } }, say: ['Only a boat. Quite. Quite right. I shall tell her. Today. Possibly tomorrow.'],
+        { id: 'yourself', act: 'Tell him to tell her himself', t: '"Tell her yourself. It\'s only a boat."', trust: { a: 1 }, mem: [['a', 'honest']], arcs: { a: { pts: 1, help: 1 } }, say: ['Only a boat. Quite. Quite right. I shall tell her. Today. Possibly tomorrow.'],
           later: [{ days: [1, 2], kind: 'tell', text: ['I told Bianca myself. About the boat. She said "a what?" and then, after a long pause, "what colour?" I think it went rather well.'] }] },
-        { id: 'no', t: '"I won\'t lie to Bianca."', trust: { a: -4 }, f: { a: -2 }, mem: [['a', 'honest']], say: ['No. Of course not. I shouldn\'t have asked. Forgive me.'] },
+        { id: 'no', act: 'Refuse to lie to Bianca', t: '"I won\'t lie to Bianca."', trust: { a: -4 }, f: { a: -2 }, mem: [['a', 'honest']], say: ['No. Of course not. I shouldn\'t have asked. Forgive me.'] },
       ] },
     { id: 'bianca_asks', who: ['bianca', 'charlie'], how: 'talk', kind: 'cover', when: { chose: ['charlie_cover', 'cover'], hours: [10, 22] }, mood: 'neutral',
       open: ['Charlie says he was with you on Saturday. At lunch.', 'He\'s never once lied to me, which is how I know when he has. Was he?'],
       options: [
-        { id: 'lie', t: '"He was. All afternoon."', trust: { b: 6, a: -2 }, mem: [['b', 'covered']], say: ['Was he. How lovely for you both.'], rep: { reliable: -1 } },
-        { id: 'truth', t: '"No. He was building a boat."', trust: { a: 4, b: -15 }, rel: [['b', 'me', -8, 0]], mem: [['a', 'honest'], ['b', 'told']], arcs: { b: { hurt: 2 } }, say: ['A boat. Charlie. With his hands. ...Thank you. I think.'],
+        { id: 'lie', act: 'Cover for Charlie', t: '"He was. All afternoon."', trust: { b: 6, a: -2 }, mem: [['b', 'covered']], say: ['Was he. How lovely for you both.'], rep: { reliable: -1 } },
+        { id: 'truth', act: 'Tell her the truth', t: '"No. He was building a boat."', trust: { a: 4, b: -15 }, rel: [['b', 'me', -8, 0]], mem: [['a', 'honest'], ['b', 'told']], arcs: { b: { hurt: 2 } }, say: ['A boat. Charlie. With his hands. ...Thank you. I think.'],
           later: [{ days: 0, kind: 'avoid', who: 'b', for: 2 }, { days: [1, 2], kind: 'greet', who: 'b', cool: 6, text: ['Bianca knows about the boat. She knows you told her. I\'d have told her myself. I was going to. On Thursday.'] }] },
-        { id: 'ask', t: '"Ask Charlie, Bianca."', trust: { a: 2 }, mem: [['b', 'honest']], say: ['Ask Charlie. Yes. I suppose I shall.'], arcs: { b: { pts: 1 } } },
+        { id: 'ask', act: 'Tell her to ask Charlie', t: '"Ask Charlie, Bianca."', trust: { a: 2 }, mem: [['b', 'honest']], say: ['Ask Charlie. Yes. I suppose I shall.'], arcs: { b: { pts: 1 } } },
       ] },
     // ---- Jules, and Tuesday at Dot's (cover for him, or be honest with her?)
     { id: 'jules_tuesday', who: ['jules', 'celeste'], how: 'talk', kind: 'cover', when: { arc: ['jules', 1, 2], f: 15, known: 'jules' }, mood: 'smile',
       open: ['A favour. A delicate one. Bring Celeste to Dot\'s on Tuesday. The back booth, nine o\'clock.', 'Don\'t tell her it\'s me. Tell her it\'s you. Pie. She\'ll come for you. She won\'t come for me.'],
       options: [
-        { id: 'trick', t: '"All right. I\'ll say it\'s me."', trust: { a: 6, b: -6 }, flags: ['jules_trick'], mem: [['a', 'covered']], arcs: { a: { pts: 2, help: 1 } }, say: ['You\'re a darling. A terrible one. Nine o\'clock. Order the cherry.'],
+        { id: 'trick', act: 'Say it was you', t: '"All right. I\'ll say it\'s me."', trust: { a: 6, b: -6 }, flags: ['jules_trick'], mem: [['a', 'covered']], arcs: { a: { pts: 2, help: 1 } }, say: ['You\'re a darling. A terrible one. Nine o\'clock. Order the cherry.'],
           later: [{ days: [2, 3], kind: 'greet', who: 'b', text: ['You told me it was you at Dot\'s. It wasn\'t you. It was a very nice evening, and I\'m still cross.'] }] },
-        { id: 'honest', t: '"I\'ll tell her it\'s you. And that you want nothing."', trust: { a: 2, b: 5 }, mem: [['a', 'honest']], arcs: { a: { pts: 1, help: 1 } }, say: ['That I want nothing. She\'ll never believe it. ...Tell her anyway.'],
+        { id: 'honest', act: 'Tell her it was Jules', t: '"I\'ll tell her it\'s you. And that you want nothing."', trust: { a: 2, b: 5 }, mem: [['a', 'honest']], arcs: { a: { pts: 1, help: 1 } }, say: ['That I want nothing. She\'ll never believe it. ...Tell her anyway.'],
           later: [{ days: [1, 3], kind: 'tell', who: 'b', text: ['You told me it was Jules. Thank you. I\'d have gone anyway. Don\'t you dare tell him that.'] }] },
-        { id: 'no', t: '"Ask her yourself, Jules."', trust: { a: -3 }, say: ['Ask her myself. How very brave of you, to suggest it. Fine. Fine.'], arcs: { a: { pts: 1 } } },
+        { id: 'no', act: 'Tell him to ask her himself', t: '"Ask her yourself, Jules."', trust: { a: -3 }, say: ['Ask her myself. How very brave of you, to suggest it. Fine. Fine.'], arcs: { a: { pts: 1 } } },
       ] },
     // ---- Luke and the book (keep it from Alix?)
     { id: 'luke_alix', who: ['luke', 'alix'], how: 'talk', kind: 'secret', when: { arc: ['luke', 2], f: 15, known: 'luke' }, mood: 'neutral',
       open: ['Don\'t tell Alix the book\'s mostly her. Please.', 'She\'ll read it eventually. I\'d like to be in Montauk when she does.'],
       options: [
-        { id: 'keep', t: '"Not a word."', trust: { a: 6 }, mem: [['a', 'secret']], say: ['Thank you. I\'ll write you a poem. A bad one. On purpose.'],
+        { id: 'keep', act: 'Keep it to yourself', t: '"Not a word."', trust: { a: 6 }, mem: [['a', 'secret']], say: ['Thank you. I\'ll write you a poem. A bad one. On purpose.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['Alix came into the shop and bought Neruda and didn\'t look at me in a knowing way. So you didn\'t tell her. I owe you a coffee. A terrible one.'] }] },
-        { id: 'ought', t: '"She ought to hear it from you."', trust: { a: 1 }, mem: [['a', 'honest']], arcs: { a: { pts: 1 } }, say: ['From me. Out loud. With my face. ...You might be right. I hate that you might be right.'] },
+        { id: 'ought', act: 'Tell him she should hear it from him', t: '"She ought to hear it from you."', trust: { a: 1 }, mem: [['a', 'honest']], arcs: { a: { pts: 1 } }, say: ['From me. Out loud. With my face. ...You might be right. I hate that you might be right.'] },
         { id: 'tell', t: 'Tell Alix, the next time you see her', trust: { a: -15 }, rel: [['b', 'me', 3, 0], ['b', 'a', 2, 4]], mem: [['a', 'told']], inner: ['You tell Alix on the beach. She goes very quiet, and then very pink, and then she laughs and hides her face in her knees.'],
           later: [{ days: [1, 2], kind: 'greet', who: 'b', text: ['Luke\'s book is about me? Mostly? Nobody tells me anything. You did. I\'m terrified. I love you for it.'] }, { days: 0, kind: 'avoid', for: 2 }] },
       ] },
@@ -761,11 +761,11 @@ export default {
     { id: 'grace_window', who: ['grace', 'remy'], how: 'talk', kind: 'cover', when: { arc: ['remy', 0, 2], hours: [8, 19] }, mood: 'neutral',
       open: ['Have you seen Remy out at night? Her window was open again. I lie awake and listen for it.', 'I only want to know she\'s safe.'],
       options: [
-        { id: 'cover', t: '"She\'s been home by nine, Mrs Calloway."', trust: { b: 8, a: -3 }, mem: [['b', 'covered']], say: ['Has she. Well. That\'s a relief. Thank you, dear.'],
+        { id: 'cover', act: 'Cover for Remy', t: '"She\'s been home by nine, Mrs Calloway."', trust: { b: 8, a: -3 }, mem: [['b', 'covered']], say: ['Has she. Well. That\'s a relief. Thank you, dear.'],
           later: [{ days: [1, 2], kind: 'tell', who: 'b', text: ['Mom said you told her I\'m always home by nine. You lied to my mom. For me. Nobody\'s ever... thank you. I hate that you had to.'] }] },
-        { id: 'ask', t: '"Ask Remy. She\'ll tell you, if you ask."', trust: { b: 2 }, mem: [['a', 'honest']], arcs: { b: { pts: 1 } }, say: ['Ask her. As if it were that simple. ...Perhaps it is. I\'ll try.'],
+        { id: 'ask', act: 'Tell her to ask Remy', t: '"Ask Remy. She\'ll tell you, if you ask."', trust: { b: 2 }, mem: [['a', 'honest']], arcs: { b: { pts: 1 } }, say: ['Ask her. As if it were that simple. ...Perhaps it is. I\'ll try.'],
           later: [{ days: [1, 3], kind: 'tell', who: 'b', text: ['Mom asked me. Straight out. Where do you go at night? I nearly said nowhere. I said the beach. With a friend. She said: wear a sweater.'] }] },
-        { id: 'truth', t: '"She swims at night. She\'s safe. She\'s happy."', trust: { b: -18, a: 4 }, mem: [['b', 'told']], arcs: { b: { hurt: 2 } }, say: ['Swims. At night. With whom? ...Never mind. Thank you for telling me.'],
+        { id: 'truth', act: 'Tell her the truth, kindly', t: '"She swims at night. She\'s safe. She\'s happy."', trust: { b: -18, a: 4 }, mem: [['b', 'told']], arcs: { b: { hurt: 2 } }, say: ['Swims. At night. With whom? ...Never mind. Thank you for telling me.'],
           later: [{ days: 0, kind: 'avoid', who: 'b', for: 3 }, { days: [1, 2], kind: 'greet', who: 'b', cool: 5, text: ['Mom nailed my window shut. With actual nails. I don\'t know how she knew. I can guess.'] }] },
       ] },
     // ---- Lola and the silver lighter (you see something you could tell)
@@ -775,7 +775,7 @@ export default {
       options: [
         { id: 'keep', t: 'Say nothing', trust: { a: 6 }, mem: [['a', 'secret']], inner: ['You order a drink and say nothing. Lola raises her glass to you, very slightly.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['You saw the lighter. You didn\'t say. I gave it back, you know. Mostly. I left it on the bar at Dot\'s for somebody who needed it.'] }] },
-        { id: 'tease', t: '"Put it back, Dolores."', trust: { a: 4 }, f: { a: 2 }, mem: [['a', 'honest']], say: ['Dolores! Nobody\'s called me that since my grandmother. Fine. There. Back on the bar. You\'re no fun. You\'re a lot of fun.'],
+        { id: 'tease', act: 'Tell her to put it back', t: '"Put it back, Dolores."', trust: { a: 4 }, f: { a: 2 }, mem: [['a', 'honest']], say: ['Dolores! Nobody\'s called me that since my grandmother. Fine. There. Back on the bar. You\'re no fun. You\'re a lot of fun.'],
           later: [{ days: [1, 2], kind: 'note', text: ['Dolores. Nobody has called me that in years. I keep saying it in the mirror. I put it back, you know. I want you to know.'] }] },
         { id: 'grant', t: 'Mention it to Grant, later', trust: { a: -25 }, f: { a: -10 }, mem: [['a', 'told']], arcs: { a: { hurt: 2 } }, rel: [['grant', 'a', -3, 0]], inner: ['You mention it to Grant the next day. He says nothing at all, and writes something in a small leather book.'],
           later: [{ days: 0, kind: 'avoid', for: 3 }, { days: [1, 2], kind: 'greet', cool: 6, text: ['Grant asked me about a lighter. A lighter, baby. I wonder who told him.'] }] },
@@ -785,11 +785,11 @@ export default {
       beats: [['b', 'You. You\'re his friend. Tell him he\'ll listen to you, since he won\'t listen to me.'], ['a', 'Tell him the studio\'s a studio, not a shrine to golf.'], ['b', 'Tell him to go to a meeting.'], ['a', 'Tell him I\'ll go to two, if he lends me the key.']],
       title: 'Max and his father', text: 'They both turn to you, in exactly the same way, which neither of them would like to hear.',
       options: [
-        { id: 'max', t: '"Give him the key. Let him make something."', trust: { a: 6 }, rel: [['b', 'me', -6, 0]], mem: [['a', 'sided_with'], ['b', 'sided_against']], memOther: 'b', arcs: { a: { pts: 2, help: 1 } }, say: [['a', 'There. You see? Someone gets it.']],
+        { id: 'max', act: 'Side with Max', t: '"Give him the key. Let him make something."', trust: { a: 6 }, rel: [['b', 'me', -6, 0]], mem: [['a', 'sided_with'], ['b', 'sided_against']], memOther: 'b', arcs: { a: { pts: 2, help: 1 } }, say: [['a', 'There. You see? Someone gets it.']],
           later: [{ days: [1, 2], kind: 'note', who: 'a', text: ['Come to the garage tomorrow, about four. Bring nothing. I\'ve got coffee, which is a sentence I\'ve never written.'] }] },
-        { id: 'father', t: '"A meeting first, Max. Then the key."', trust: { b: 4, a: -6 }, mem: [['b', 'sided_with'], ['a', 'sided_against']], memOther: 'a', arcs: { a: { hurt: 1 } }, say: [['a', 'Et tu. Lovely. I\'ll be at the bar, being sober about it.']],
+        { id: 'father', act: 'Side with his father', t: '"A meeting first, Max. Then the key."', trust: { b: 4, a: -6 }, mem: [['b', 'sided_with'], ['a', 'sided_against']], memOther: 'a', arcs: { a: { hurt: 1 } }, say: [['a', 'Et tu. Lovely. I\'ll be at the bar, being sober about it.']],
           later: [{ days: 0, kind: 'avoid', who: 'a', for: 2 }, { days: [1, 3], kind: 'greet', who: 'b', text: ['Thank you for the other day. He went to a meeting. As far as the door, but.'] }] },
-        { id: 'deal', t: '"One meeting for one key. Shake on it."', trust: { a: 3, b: 3 }, rel: [['a', 'b', 4, 0], ['b', 'a', 6, 0]], mem: [['a', 'helped']], arcs: { a: { pts: 1, help: 1 } }, flags: ['max_deal'], rep: { kind: 1 }, say: [['b', 'One meeting. The whole meeting, Maxime.'], ['a', 'The whole meeting. Then the key. Shake.']],
+        { id: 'deal', act: 'Broker a deal', t: '"One meeting for one key. Shake on it."', trust: { a: 3, b: 3 }, rel: [['a', 'b', 4, 0], ['b', 'a', 6, 0]], mem: [['a', 'helped']], arcs: { a: { pts: 1, help: 1 } }, flags: ['max_deal'], rep: { kind: 1 }, say: [['b', 'One meeting. The whole meeting, Maxime.'], ['a', 'The whole meeting. Then the key. Shake.']],
           later: [{ days: [1, 3], kind: 'tell', who: 'a', text: ['I went to a meeting. The whole meeting. Then I went to the garage. My father had left the key on the hall table like an accident. We\'re very bad at this, as a family.'] }] },
       ] },
     // ---- Alix and Celeste and the Givenchy (two friends fight; each wants you)
@@ -797,11 +797,11 @@ export default {
       beats: [['a', 'That was the Givenchy, Alix. The Givenchy.'], ['b', 'It\'s a dress, darling. It\'s had a lovely life. It went swimming.'], ['a', '{name}. Tell her.'], ['b', 'Tell her it\'s only a dress.']],
       title: 'Celeste and Alix', text: 'Best friends since six, in the middle of the lawn, and each of them looking at you.',
       options: [
-        { id: 'celeste', t: '"It was the Givenchy, Alix."', trust: { a: 4 }, f: { a: 4, b: -3 }, mem: [['a', 'sided_with'], ['b', 'sided_against']], memOther: 'b', say: [['a', 'Thank you. Somebody in this town has standards.']],
+        { id: 'celeste', act: 'Side with Celeste', t: '"It was the Givenchy, Alix."', trust: { a: 4 }, f: { a: 4, b: -3 }, mem: [['a', 'sided_with'], ['b', 'sided_against']], memOther: 'b', say: [['a', 'Thank you. Somebody in this town has standards.']],
           later: [{ days: [1, 2], kind: 'sit', who: 'a', for: 3, text: ['I\'ve kept you a seat. Don\'t make it a thing.'] }, { days: [1, 2], kind: 'greet', who: 'b', text: ['You took her side about the dress. Everybody always takes her side. I would.'] }] },
-        { id: 'alix', t: '"It\'s only a dress, Celeste."', trust: { b: 4 }, f: { b: 4, a: -4 }, mem: [['b', 'sided_with'], ['a', 'sided_against']], memOther: 'a', say: [['b', 'See? Only a dress. I\'ll buy you another, C. I\'ll buy you two.']],
+        { id: 'alix', act: 'Side with Alix', t: '"It\'s only a dress, Celeste."', trust: { b: 4 }, f: { b: 4, a: -4 }, mem: [['b', 'sided_with'], ['a', 'sided_against']], memOther: 'a', say: [['b', 'See? Only a dress. I\'ll buy you another, C. I\'ll buy you two.']],
           later: [{ days: [1, 2], kind: 'sit', who: 'b', for: 3, text: ['Shove over. You\'re my favourite person today. Don\'t tell C.'] }, { days: [1, 3], kind: 'greet', who: 'a', cool: 3, text: ['"Only a dress." I\'ve written it down. In the diary. With the date.'] }] },
-        { id: 'laugh', t: '"Which of you put it in the pool?"', f: { a: 2, b: 2 }, rel: [['a', 'b', 3, 0], ['b', 'a', 3, 0]], rep: { kind: 1, glam: 1 }, say: [['b', 'Me. Obviously.'], ['a', 'She did. I pushed. ...Oh, for heaven\'s sake.']], inner: ['And then, unbelievably, they\'re both laughing, Celeste with her hand over her mouth as if it might escape.'],
+        { id: 'laugh', act: 'Laugh it off', t: '"Which of you put it in the pool?"', f: { a: 2, b: 2 }, rel: [['a', 'b', 3, 0], ['b', 'a', 3, 0]], rep: { kind: 1, glam: 1 }, say: [['b', 'Me. Obviously.'], ['a', 'She did. I pushed. ...Oh, for heaven\'s sake.']], inner: ['And then, unbelievably, they\'re both laughing, Celeste with her hand over her mouth as if it might escape.'],
           later: [{ days: [0.2, 1], kind: 'rumour', text: ['{name} made Alix and Celeste laugh in the middle of a row, which nobody has managed since they were six'] }] },
         { id: 'out', t: 'Stay out of it', f: { a: -1, b: -1 }, inner: ['You look at the sea. They go on without you, which is, after all, what they have always done.'] },
       ] },
@@ -810,11 +810,11 @@ export default {
       beats: [['a', 'You moved my shoes.'], ['b', 'I tidied them. They were on the floor. Like a crime.'], ['a', 'Tell her, {name}. Tell her a floor is a perfectly good shelf.'], ['b', 'Tell her shoes belong where they can be found.']],
       title: 'Isla and Tatiana', text: 'Two ballerinas at the same barre, and a pair of pointe shoes between them like a treaty.',
       options: [
-        { id: 'isla', t: '"They\'re Isla\'s shoes."', f: { a: 4, b: -4 }, mem: [['a', 'sided_with'], ['b', 'sided_against']], memOther: 'b', arcs: { b: { hurt: 1 } }, say: [['a', 'Thank you. Merci. Somebody understands chaos.']],
+        { id: 'isla', act: 'Side with Isla', t: '"They\'re Isla\'s shoes."', f: { a: 4, b: -4 }, mem: [['a', 'sided_with'], ['b', 'sided_against']], memOther: 'b', arcs: { b: { hurt: 1 } }, say: [['a', 'Thank you. Merci. Somebody understands chaos.']],
           later: [{ days: [1, 3], kind: 'tell', who: 'a', text: ['Tatiana left my shoes alone this week. She also left me a pastry. I think it was an apology. I ate it angrily.'] }] },
-        { id: 'tat', t: '"Tatiana has a point."', f: { b: 4, a: -4 }, mem: [['b', 'sided_with'], ['a', 'sided_against']], memOther: 'a', say: [['b', 'Thank you. It is very strange, to be agreed with.']],
+        { id: 'tat', act: 'Side with Tatiana', t: '"Tatiana has a point."', f: { b: 4, a: -4 }, mem: [['b', 'sided_with'], ['a', 'sided_against']], memOther: 'a', say: [['b', 'Thank you. It is very strange, to be agreed with.']],
           later: [{ days: [1, 3], kind: 'greet', who: 'b', text: ['You agreed with me about the shoes. Nobody agrees with me. It was very strange. Thank you.'] }] },
-        { id: 'cake', t: '"Go and eat something together. Now."', rel: [['a', 'b', 4, 0], ['b', 'a', 4, 0]], arcs: { b: { pts: 1, flag: 'tat_isla' } }, rep: { kind: 1 }, say: [['b', 'Eat. Together. ...I have a cake.'], ['a', 'You have a cake? You? Tatiana Belova has a cake?']],
+        { id: 'cake', act: 'Send them off to eat together', t: '"Go and eat something together. Now."', rel: [['a', 'b', 4, 0], ['b', 'a', 4, 0]], arcs: { b: { pts: 1, flag: 'tat_isla' } }, rep: { kind: 1 }, say: [['b', 'Eat. Together. ...I have a cake.'], ['a', 'You have a cake? You? Tatiana Belova has a cake?']],
           later: [{ days: [0.3, 1], kind: 'rumour', text: ['{name} got Isla Moreau and Tatiana Belova to sit down at the same table, which the whole company had bet against'] }] },
         { id: 'out', t: 'Stay out of it', inner: ['You leave them to it. Somewhere behind you, a shoe hits a wall.'] },
       ] },
@@ -823,101 +823,101 @@ export default {
       beats: [['a', 'Is this yours, {name}? The dress on the form? It\'s divine. Who are you dressing next?'], ['inner', 'Behind her, Celeste goes very still, a pin between her lips.']],
       title: 'A compliment', text: 'Cordelia has never been wrong about anything in her life, in her own opinion.',
       options: [
-        { id: 'credit', t: '"Thank you. It came to me in the bath."', trust: { b: -15 }, f: { b: -8, a: 4 }, rep: { glam: 3, kind: -1 }, mem: [['b', 'took_credit']], say: [['a', 'Genius. I knew it. You must do mine.']], inner: ['Celeste takes the pin out of her mouth very slowly, and smiles at you with every one of her teeth.'],
+        { id: 'credit', act: 'Take the credit', t: '"Thank you. It came to me in the bath."', trust: { b: -15 }, f: { b: -8, a: 4 }, rep: { glam: 3, kind: -1 }, mem: [['b', 'took_credit']], say: [['a', 'Genius. I knew it. You must do mine.']], inner: ['Celeste takes the pin out of her mouth very slowly, and smiles at you with every one of her teeth.'],
           later: [{ days: 0, kind: 'avoid', who: 'b', for: 2 }, { days: [1, 2], kind: 'greet', who: 'b', cool: 4, text: ['Cordelia thinks you designed my dress. She\'s telling everyone. Isn\'t that funny. I\'m laughing.'] }] },
-        { id: 'give', t: '"It\'s Celeste\'s. All of it."', trust: { b: 6 }, f: { b: 5 }, rep: { kind: 1, reliable: 1 }, mem: [['b', 'gave_credit']], arcs: { b: { pts: 1 } }, say: [['a', 'Celeste? Our Celeste? Darling, why didn\'t you say?']],
+        { id: 'give', act: 'Give Celeste the credit', t: '"It\'s Celeste\'s. All of it."', trust: { b: 6 }, f: { b: 5 }, rep: { kind: 1, reliable: 1 }, mem: [['b', 'gave_credit']], arcs: { b: { pts: 1 } }, say: [['a', 'Celeste? Our Celeste? Darling, why didn\'t you say?']],
           later: [{ days: [1, 2], kind: 'note', who: 'b', text: ['Cordelia has ordered three dresses. From me. Because somebody said my name out loud. Thank you.'] }] },
-        { id: 'joke', t: '"I can\'t sew on a button."', f: { b: 2 }, say: [['a', 'Then who on earth...? Oh. Oh! Celeste.']] },
+        { id: 'joke', act: 'Joke your way out', t: '"I can\'t sew on a button."', f: { b: 2 }, say: [['a', 'Then who on earth...? Oh. Oh! Celeste.']] },
       ] },
     // ---- Theo's boat, and Margaret's thanks (a chance to take credit)
     { id: 'theo_credit', who: ['margaret', 'theo'], how: 'scene', kind: 'credit', at: ['marina', 'grand_dune_lawn'], when: { arc: ['theo', 3], hours: [11, 19] },
       beats: [['a', '{name}. I\'m told you got my grandson to finish something. I should like to know how.'], ['inner', 'Theo, beside her, looks at the boat and smiles at nothing.']],
       title: 'Margaret', text: 'Margaret Vanderhalte does not often ask anyone how they did anything.',
       options: [
-        { id: 'credit', t: '"He just needed a push."', trust: { b: -8 }, rel: [['a', 'me', 6, 0]], rep: { reliable: 2 }, mem: [['b', 'took_credit']], say: [['a', 'A push. Well. Somebody had to.']],
+        { id: 'credit', act: 'Take the credit', t: '"He just needed a push."', trust: { b: -8 }, rel: [['a', 'me', 6, 0]], rep: { reliable: 2 }, mem: [['b', 'took_credit']], say: [['a', 'A push. Well. Somebody had to.']],
           later: [{ days: [1, 2], kind: 'greet', who: 'b', text: ['Grandmother thinks you built my boat. That\'s fine. It\'s fine. She\'s never asked me how.'] }] },
-        { id: 'give', t: '"Theo did it. With his hands."', trust: { b: 8 }, rel: [['a', 'b', 6, 0]], mem: [['b', 'gave_credit']], rep: { kind: 1 }, say: [['a', 'With his hands. Theodore. Well.']],
+        { id: 'give', act: 'Give Theo the credit', t: '"Theo did it. With his hands."', trust: { b: 8 }, rel: [['a', 'b', 6, 0]], mem: [['b', 'gave_credit']], rep: { kind: 1 }, say: [['a', 'With his hands. Theodore. Well.']],
           later: [{ days: [1, 2], kind: 'note', who: 'b', text: ['Grandmother came down to the marina and looked at her for ten minutes. Then she said "well." Well! Thank you for saying it was me. It was me.'] }] },
       ] },
     // ---- Charlie tells you something Dev doesn't know (tell, or keep a confidence?)
     { id: 'dev_tipoff', who: ['charlie', 'dev'], how: 'talk', kind: 'secret', when: { arc: ['dev', 1, 2], f: 15, notTook: [] }, mood: 'neutral',
       open: ['I oughtn\'t to say this. The committee won\'t have Dev Malhotra. Not this year. I was told in confidence.', 'He doesn\'t know. He\'s had his dinner jacket pressed.'],
       options: [
-        { id: 'sign', t: '"Then sign for him, Charlie. First on the page."', trust: { a: 2 }, f: { a: 2 }, flags: ['dev_seconded'], arcs: { b: { pts: 2, help: 1 } }, rep: { kind: 1 }, say: ['Sign. First. I... one could. One could, couldn\'t one. Good heavens.'],
+        { id: 'sign', act: 'Ask Charlie to sign for him', t: '"Then sign for him, Charlie. First on the page."', trust: { a: 2 }, f: { a: 2 }, flags: ['dev_seconded'], arcs: { b: { pts: 2, help: 1 } }, rep: { kind: 1 }, say: ['Sign. First. I... one could. One could, couldn\'t one. Good heavens.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['I signed. For Dev. First on the page. Nobody\'s ever told me to do the right thing before. They usually tell me the correct one.'] }] },
         { id: 'tell', t: 'Tell Dev, gently, before the letter comes', trust: { a: -6, b: 8 }, mem: [['b', 'warned'], ['a', 'told']], inner: ['You tell Dev by the pool. He listens without moving, and then thanks you, very formally, as if you had brought him a parcel.'],
           later: [{ days: [1, 3], kind: 'tell', who: 'b', text: ['You told me before the letter came. I read it already knowing. It\'s a different letter, that way. Thank you.'] }] },
-        { id: 'keep', t: '"It isn\'t mine to tell."', trust: { a: 6 }, mem: [['a', 'secret']], say: ['No. Quite right. Forgive me for putting it on you.'] },
+        { id: 'keep', act: 'Keep out of it', t: '"It isn\'t mine to tell."', trust: { a: 6 }, mem: [['a', 'secret']], say: ['No. Quite right. Forgive me for putting it on you.'] },
       ] },
     // ---- Grant asks about Lola (spy for him?)
     { id: 'grant_spy', who: ['grant', 'lola'], how: 'talk', kind: 'cover', when: { arc: ['lola', 1, 3], f: 5 }, mood: 'neutral',
       open: ['A question, and I\'d appreciate a straight answer. What does Lola do all day?', 'You see her. I don\'t. I pay for the afternoons. I\'d like to know what\'s in them.'],
       options: [
-        { id: 'cover', t: '"The diving board. Records. She looks lovely."', trust: { b: 6 }, mem: [['b', 'covered']], say: ['The diving board. Of course. Thank you.'],
+        { id: 'cover', act: 'Cover for Lola', t: '"The diving board. Records. She looks lovely."', trust: { b: 6 }, mem: [['b', 'covered']], say: ['The diving board. Of course. Thank you.'],
           later: [{ days: [1, 3], kind: 'tell', who: 'b', text: ['Grant asked you about me. You said the diving board. I know, because he told me you said the diving board. Thank you, baby.'] }] },
-        { id: 'truth', t: '"She\'s been asking Dot about work."', trust: { b: -15 }, mem: [['b', 'told']], arcs: { b: { hurt: 2 } }, say: ['Work. Lola. At Dot\'s. ...I see. Thank you for telling me.'],
+        { id: 'truth', act: 'Tell him the truth', t: '"She\'s been asking Dot about work."', trust: { b: -15 }, mem: [['b', 'told']], arcs: { b: { hurt: 2 } }, say: ['Work. Lola. At Dot\'s. ...I see. Thank you for telling me.'],
           later: [{ days: 0, kind: 'avoid', who: 'b', for: 3 }] },
-        { id: 'ask', t: '"Ask her, Grant. Over dinner."', f: { a: -2 }, mem: [['a', 'honest']], arcs: { a: { pts: 1 }, b: { pts: 1 } }, say: ['Ask her. Over dinner. As if that were how it worked. ...Perhaps it is.'],
+        { id: 'ask', act: 'Tell him to ask her', t: '"Ask her, Grant. Over dinner."', f: { a: -2 }, mem: [['a', 'honest']], arcs: { a: { pts: 1 }, b: { pts: 1 } }, say: ['Ask her. Over dinner. As if that were how it worked. ...Perhaps it is.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['I asked her. Myself. She told me about the counter at Dot\'s. I didn\'t know what to say, so I said "good." It seems to have been the right word.'] }] },
       ] },
     // ---- Anton wants Saskia's Polaroids (persuade her, or warn her?)
     { id: 'anton_polaroids', who: ['anton', 'saskia'], how: 'talk', kind: 'credit', when: { f: 0 }, mood: 'neutral',
       open: ['Saskia\'s Polaroids of the sea. You\'ve seen them. They\'re good. Better than she knows.', 'I want them in my show. A collaboration, under my name. You\'re her friend. Talk her into it.'],
       options: [
-        { id: 'persuade', t: '"I\'ll talk to her."', f: { a: 6 }, trust: { b: -10 }, rep: { glam: 1 }, mem: [['b', 'took_credit']], arcs: { b: { hurt: 1 } }, say: ['Good. You\'ll be doing her a favour. She\'ll see that. Eventually.'],
+        { id: 'persuade', act: 'Agree to talk to Saskia', t: '"I\'ll talk to her."', f: { a: 6 }, trust: { b: -10 }, rep: { glam: 1 }, mem: [['b', 'took_credit']], arcs: { b: { hurt: 1 } }, say: ['Good. You\'ll be doing her a favour. She\'ll see that. Eventually.'],
           later: [{ days: [2, 4], kind: 'greet', who: 'b', cool: 3, text: ['Anton has my Polaroids now. In his show. With his name. You said it would be good for me. Was it?'] }] },
         { id: 'warn', t: 'Warn Saskia instead', f: { a: -6 }, trust: { b: 8 }, mem: [['b', 'warned']], arcs: { b: { pts: 1 } }, say: ['Ah. A friend of hers, then. Not of mine. Noted.'],
           later: [{ days: [1, 3], kind: 'tell', who: 'b', text: ['Anton asked me for the Polaroids. I said no. I said no! I have never said no to a photographer. It felt like swimming in winter.'] }] },
-        { id: 'out', t: '"Ask her yourself."', f: { a: -2 }, say: ['I did. She laughed. That\'s why I\'m asking you.'] },
+        { id: 'out', act: 'Tell him to ask her himself', t: '"Ask her yourself."', f: { a: -2 }, say: ['I did. She laughed. That\'s why I\'m asking you.'] },
       ] },
     // ---- Tatiana's evening off (cover for her, to her mother?)
     { id: 'tatiana_cover', who: ['tatiana'], how: 'talk', kind: 'cover', when: { arc: ['tatiana', 0, 1], f: 15 }, mood: 'neutral',
       open: ['If my mother asks, I was at Grand Dune with Madame Vanderhalte on Thursday evening.', 'I was at the cinema. I sat in the dark and ate chocolate and nobody counted anything. Please.'],
       options: [
-        { id: 'cover', t: '"Grand Dune. All evening. Very dull."', trust: { a: 8 }, mem: [['a', 'covered']], say: ['Very dull. Yes. Thank you. You are a better liar than you look. That is a compliment.'],
+        { id: 'cover', act: 'Cover for her', t: '"Grand Dune. All evening. Very dull."', trust: { a: 8 }, mem: [['a', 'covered']], say: ['Very dull. Yes. Thank you. You are a better liar than you look. That is a compliment.'],
           later: [{ days: [1, 3], kind: 'sit', for: 4, text: ['There is a seat. Next to me. It is not counted.'] }] },
-        { id: 'no', t: '"I won\'t lie to your mother."', trust: { a: -4 }, mem: [['a', 'honest']], say: ['No. Of course not. Nobody lies to my mother. Not even me, very well.'],
+        { id: 'no', act: 'Refuse to lie to her mother', t: '"I won\'t lie to your mother."', trust: { a: -4 }, mem: [['a', 'honest']], say: ['No. Of course not. Nobody lies to my mother. Not even me, very well.'],
           later: [{ days: [1, 3], kind: 'greet', text: ['You would not lie to my mother. Good. Someone should be honest with her. Not me, obviously.'] }] },
-        { id: 'tell', t: '"Tell her yourself. You\'re allowed a film."', trust: { a: 2 }, mem: [['a', 'honest']], arcs: { a: { pts: 1 } }, say: ['Allowed. I am... allowed. I will try the word on her. In Russian, it is longer.'] },
+        { id: 'tell', act: 'Tell her to tell her mother', t: '"Tell her yourself. You\'re allowed a film."', trust: { a: 2 }, mem: [['a', 'honest']], arcs: { a: { pts: 1 } }, say: ['Allowed. I am... allowed. I will try the word on her. In Russian, it is longer.'] },
       ] },
     // ---- Coco and Madison on Main Street (two of them; each wants you)
     { id: 'coco_madison', who: ['coco', 'madison'], how: 'scene', kind: 'sides', at: ['main_street', 'boutique'], when: { hours: [12, 18], days: ['sat', 'sun'] },
       beats: [['b', '{name}. You\'ve seen her billboard. Isn\'t it a bit much? The hair, I mean.'], ['a', 'Tell her. Tell her it\'s perfect, and that her trophies are sad.']],
       title: 'Coco and Madison', text: 'Stepsisters, on the pavement, both smiling, neither of them meaning it.',
       options: [
-        { id: 'coco', t: '"The billboard\'s perfect."', trust: { a: 5 }, f: { a: 4, b: -6 }, mem: [['a', 'sided_with'], ['b', 'sided_against']], memOther: 'b', say: [['a', 'See? Perfect. Bye, Madison.']],
+        { id: 'coco', act: 'Praise Coco\'s billboard', t: '"The billboard\'s perfect."', trust: { a: 5 }, f: { a: 4, b: -6 }, mem: [['a', 'sided_with'], ['b', 'sided_against']], memOther: 'b', say: [['a', 'See? Perfect. Bye, Madison.']],
           later: [{ days: [1, 3], kind: 'tell', who: 'a', text: ['Madison has stopped mentioning the billboard. You did that. I\'d kiss you but my gloss.'] }] },
-        { id: 'madison', t: '"The hair is a bit much."', f: { a: -8, b: 4 }, trust: { a: -10 }, mem: [['a', 'sided_against'], ['b', 'sided_with']], memOther: 'b', say: [['b', 'Thank you. Someone with eyes.']],
+        { id: 'madison', act: 'Side with Madison', t: '"The hair is a bit much."', f: { a: -8, b: 4 }, trust: { a: -10 }, mem: [['a', 'sided_against'], ['b', 'sided_with']], memOther: 'b', say: [['b', 'Thank you. Someone with eyes.']],
           later: [{ days: 0, kind: 'avoid', who: 'a', for: 2 }] },
-        { id: 'both', t: '"You both look wonderful. Lunch?"', f: { a: 1, b: 1 }, rep: { kind: 1 }, say: [['a', 'Lunch. With her. ...Fine. You\'re paying. She\'s paying.']] },
+        { id: 'both', act: 'Make peace over lunch', t: '"You both look wonderful. Lunch?"', f: { a: 1, b: 1 }, rep: { kind: 1 }, say: [['a', 'Lunch. With her. ...Fine. You\'re paying. She\'s paying.']] },
       ] },
     // ---- Dev, and Max in the pool at dawn (cover for a friend?)
     { id: 'dev_max', who: ['dev', 'max'], how: 'talk', kind: 'cover', when: { f: 15, hours: [7, 14] }, mood: 'neutral',
       open: ['Max came in at dawn and went into the pool fully dressed. In the fur.', 'If his father asks, he\'s been sleeping. Every night. Like a choirboy. Would you say so, if it came up?'],
       options: [
-        { id: 'cover', t: '"Like a choirboy."', trust: { a: 5, b: 5 }, mem: [['a', 'covered'], ['b', 'covered']], say: ['Thank you. I owe you a towel. I\'m always owing people towels.'],
+        { id: 'cover', act: 'Cover for Max', t: '"Like a choirboy."', trust: { a: 5, b: 5 }, mem: [['a', 'covered'], ['b', 'covered']], say: ['Thank you. I owe you a towel. I\'m always owing people towels.'],
           later: [{ days: [1, 3], kind: 'greet', who: 'b', text: ['Dev says you\'d lie to my father for me. Beautifully, he says. I\'m told you have a gift.'] }] },
-        { id: 'well', t: '"Is Max all right?"', trust: { a: 4 }, mem: [['a', 'honest']], arcs: { b: { pts: 1 } }, rep: { kind: 1 }, say: ['...Nobody asks that. Yes. I think so. He\'s making something, if you can believe it.'],
+        { id: 'well', act: 'Ask if Max is all right', t: '"Is Max all right?"', trust: { a: 4 }, mem: [['a', 'honest']], arcs: { b: { pts: 1 } }, rep: { kind: 1 }, say: ['...Nobody asks that. Yes. I think so. He\'s making something, if you can believe it.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['You asked if Max was all right. Nobody asks. He is, mostly. He\'s been in his father\'s garage all week, with headphones. I\'ve never seen him like it.'] }] },
-        { id: 'no', t: '"I won\'t lie to his father."', trust: { a: -3 }, mem: [['a', 'honest']], say: ['No. Fair. I\'ll do the lying, then. I\'m better at it.'] },
+        { id: 'no', act: 'Refuse to lie to his father', t: '"I won\'t lie to his father."', trust: { a: -3 }, mem: [['a', 'honest']], say: ['No. Fair. I\'ll do the lying, then. I\'m better at it.'] },
       ] },
     // ---- Alix and the missed shoot (cover for her?)
     { id: 'alix_shoot', who: ['alix', 'anton'], how: 'talk', kind: 'cover', when: { f: 15, hours: [12, 20] }, mood: 'smile',
       open: ['If Anton asks, I was sick on Tuesday. Very sick. Tragically.', 'I was on the beach. It was gorgeous. You\'d have done the same. You\'d have done worse.'],
       options: [
-        { id: 'cover', t: '"Tragically sick. I held your hand."', trust: { a: 5 }, mem: [['a', 'covered']], rep: { reliable: -1 }, say: ['You\'re an angel. A lying angel. My favourite kind.'],
+        { id: 'cover', act: 'Cover for her', t: '"Tragically sick. I held your hand."', trust: { a: 5 }, mem: [['a', 'covered']], rep: { reliable: -1 }, say: ['You\'re an angel. A lying angel. My favourite kind.'],
           later: [{ days: [1, 3], kind: 'sit', for: 3, text: ['Sit with me. You\'re my alibi. Alibis sit together.'] }] },
-        { id: 'next', t: '"Go to the next one, then. On time."', trust: { a: 1 }, mem: [['a', 'honest']], rep: { reliable: 1 }, say: ['On time. You sound like Celeste. ...Fine. I\'ll go. I\'ll be early. I\'ll be so early.'],
+        { id: 'next', act: 'Tell her to make the next one', t: '"Go to the next one, then. On time."', trust: { a: 1 }, mem: [['a', 'honest']], rep: { reliable: 1 }, say: ['On time. You sound like Celeste. ...Fine. I\'ll go. I\'ll be early. I\'ll be so early.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['I went to the shoot. On time! Anton was so surprised he forgot to be cross. He said I looked like I meant it. I did, a bit.'] }] },
-        { id: 'no', t: '"I won\'t lie for you, Alix."', f: { a: -2 }, mem: [['a', 'honest']], say: ['No? Okay. I\'ll tell him the truth. He\'ll be so shocked he\'ll forgive me.'] },
+        { id: 'no', act: 'Refuse to lie for her', t: '"I won\'t lie for you, Alix."', f: { a: -2 }, mem: [['a', 'honest']], say: ['No? Okay. I\'ll tell him the truth. He\'ll be so shocked he\'ll forgive me.'] },
       ] },
     // ---- Harper and Bianca's desk (snoop with her?)
     { id: 'harper_snoop', who: ['harper', 'bianca'], how: 'talk', kind: 'secret', when: { f: 20, hours: [9, 20], notTook: ['harper_glass'] }, mood: 'neutral',
       open: ['Bianca keeps a file on me. I\'m sure of it. I keep one on her.', 'She\'s at the club till three. Help me look in her desk. Ten minutes. I\'ll do the drawers, you watch the stairs.'],
       options: [
-        { id: 'help', t: '"Ten minutes. I\'ll watch the stairs."', trust: { a: 6 }, rep: { gossip: 2 }, mem: [['a', 'snooped']], arcs: { a: { pts: 1 } }, say: ['Good. Good. Don\'t look so guilty. Look like a lamp.'], inner: ['Ten minutes in Bianca\'s room at Grand Dune, watching the stairs, while Harper goes through every drawer and finds absolutely nothing about herself.'],
+        { id: 'help', act: 'Keep watch for her', t: '"Ten minutes. I\'ll watch the stairs."', trust: { a: 6 }, rep: { gossip: 2 }, mem: [['a', 'snooped']], arcs: { a: { pts: 1 } }, say: ['Good. Good. Don\'t look so guilty. Look like a lamp.'], inner: ['Ten minutes in Bianca\'s room at Grand Dune, watching the stairs, while Harper goes through every drawer and finds absolutely nothing about herself.'],
           later: [{ days: [1, 2], kind: 'tell', text: ['We found nothing in Bianca\'s desk. Nothing! Not a single file on me. She doesn\'t keep one. I don\'t know how to feel about that. Small, mostly.'] }] },
-        { id: 'no', t: '"Leave it, Harper. There\'s nothing there."', f: { a: -2 }, mem: [['a', 'honest']], say: ['You don\'t know that. ...You don\'t. Fine. I\'ll go alone.'],
+        { id: 'no', act: 'Tell her to leave it', t: '"Leave it, Harper. There\'s nothing there."', f: { a: -2 }, mem: [['a', 'honest']], say: ['You don\'t know that. ...You don\'t. Fine. I\'ll go alone.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['You wouldn\'t snoop. I went alone. There was nothing. You knew there\'d be nothing, didn\'t you?'] }] },
         { id: 'warn', t: 'Warn Bianca, later', trust: { a: -20 }, rel: [['b', 'me', 4, 0]], mem: [['a', 'told']], inner: ['You mention it to Bianca on the lawn. She laughs, a little sadly, and says: of course she would.'],
           later: [{ days: 0, kind: 'avoid', for: 2 }] },
@@ -926,9 +926,9 @@ export default {
     { id: 'lola_room', who: ['lola', 'grant'], how: 'talk', kind: 'secret', when: { arc: ['lola', 2], f: 15, known: 'lola' }, mood: 'sad',
       open: ['I looked at a room at the Sea Breeze. Room five. Don\'t tell Grant. Don\'t tell anyone.', 'I might want to stay. I might want to go. I want to be able to.'],
       options: [
-        { id: 'keep', t: '"It\'s yours. Nobody hears it from me."', trust: { a: 8 }, mem: [['a', 'secret']], say: ['Thank you, baby. You don\'t know what that is, knowing someone won\'t tell.'],
+        { id: 'keep', act: 'Keep her secret', t: '"It\'s yours. Nobody hears it from me."', trust: { a: 8 }, mem: [['a', 'secret']], say: ['Thank you, baby. You don\'t know what that is, knowing someone won\'t tell.'],
           later: [{ days: [1, 3], kind: 'tell', text: ['Room five is still there. I go and look at the door sometimes. Knowing I could is like money in my shoe.'] }] },
-        { id: 'take', t: '"Take it. On your own money."', trust: { a: 4 }, f: { a: 3 }, arcs: { a: { pts: 1, help: 1 } }, say: ['On my own money. Listen to you. Listen to me, listening to you.'] },
+        { id: 'take', act: 'Tell her to take the room, on her own money', t: '"Take it. On your own money."', trust: { a: 4 }, f: { a: 3 }, arcs: { a: { pts: 1, help: 1 } }, say: ['On my own money. Listen to you. Listen to me, listening to you.'] },
         { id: 'grant', t: 'Tell Grant, for her own good', trust: { a: -30 }, f: { a: -15 }, mem: [['a', 'told']], arcs: { a: { hurt: 3 } }, inner: ['You tell Grant. He thanks you, in exactly the voice he uses for invoices.'],
           later: [{ days: 0, kind: 'avoid', for: 4 }] },
       ] },

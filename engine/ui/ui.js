@@ -310,11 +310,12 @@ export function makeUI(G, root) {
   // one quiet box at the bottom for everything said or chosen: a name tag, the words, the choices as a list, a portrait at the side
   const QUIET = /^(Leave it|Put it back|Never mind|Goodbye|Bye|Hang up|Let it ring|Not now|Not this time|Walk away)/;
   const tidy = t => { t = t.replace(/^"([^"]*)"$/, '$1'); return t.charAt(0).toUpperCase() + t.slice(1); }; // a whole line in quotes is just speech here
+  let boxNpc = null; // CHILL: who the talk box is with (the labels' pronouns)
   function box({ who, color, heart, text, choices, pic, mood, more, onMore, beat }) {
-    closeLayer();
+    closeLayer(); const labs = G.chill?.labels?.(boxNpc, choices) || []; // CHILL: your words as actions, one rule for every feature
     // ==== TALK ==== a choice may carry a tone (a small chip before your words); choices marked `_more` (a group's name) wait
     // behind the `_toggle` choice ("More…") in groups, in the same box (sim/converse.js shapes the main talk menu)
-    const btn = (c, k) => `<button type="button" data-k="${k}"${QUIET.test(c.t) ? ' class="quiet"' : c._toggle ? ' class="tog" aria-expanded="false"' : ''}>${c.tone ? `<i class="tone t-${esc(c.tone)}">${esc(G.world.converse?.tones?.[c.tone] || c.tone)}</i>` : ''}${esc(c.act && G.chill?.on() ? c.act : c.t)}</button>`; // CHILL: a choice's action label (`act`) in place of your words
+    const btn = (c, k) => `<button type="button" data-k="${k}"${QUIET.test(c.t) ? ' class="quiet"' : c._toggle ? ' class="tog" aria-expanded="false"' : ''}>${c.tone ? `<i class="tone t-${esc(c.tone)}">${esc(G.world.converse?.tones?.[c.tone] || c.tone)}</i>` : ''}${esc(labs[k] || c.t)}</button>`; // CHILL: a choice's action label (`act`, or made from your sentence) in place of your words
     const shown = choices.filter(c => !c._more), groups = []; choices.forEach((c, k) => { if (!c._more && c._more !== '') return; let g = groups.find(x => x.n === c._more); if (!g) groups.push(g = { n: c._more, h: [] }); g.h.push(btn(c, k)); });
     if (choices.some(c => c._more != null)) { const pre = choices.map((c, k) => (c._more == null ? btn(c, k) : '')).join(''); choices._html = `<div class="choices">${pre}</div><div class="rest">${groups.map(g => `<div class="grp">${g.n ? `<small>${esc(g.n)}</small>` : ''}${g.h.join('')}</div>`).join('')}</div>`; }
     // ==== /TALK ====
@@ -334,6 +335,7 @@ export function makeUI(G, root) {
   // ==== /CHILL ====
   ui.converse = (npc, mood, lines, choices) => { // lines: their words, or [1, your words] / [0, theirs] for a back-and-forth
     if (G.hooks) { const c = { npc, mood, lines, choices, open: !!lines?.open, spare: lines?.spare }; G.hooks.emit('talkMenu', c); ({ mood, lines, choices } = c); } // HOOKS: a recipe to ask for (LOOPS), then charm (SKILLS); SPEECH: `open` (a hello: G.voice.room says whether a feature may add a beat to it) and `spare` (the hello's own next beat)
+    boxNpc = npc; // CHILL
     if (G.converse) choices = G.converse.shape(npc, choices); // TALK: the few that fit first, the rest under More… (sim/converse.js)
     const me = G.me(), heart = G.social.header ? G.social.header(npc, me) : '';
     let i = 0; const ls = lines.filter(l => Array.isArray(l) ? l[1] : l);
@@ -342,10 +344,10 @@ export function makeUI(G, root) {
     show();
   };
   ui.say = (who, text, then) => { // a line from you, or the world, with a single "go on"
-    const p = typeof who === 'object' ? who : null;
+    const p = typeof who === 'object' ? who : null; boxNpc = p && !p.playing ? p : null;
     box({ who: p ? p.name : who, color: p?.def?.color, text, pic: p, choices: [{ t: 'Go on', f: () => { ui.close(); then && then(); } }] });
   };
-  ui.choose = (title, text, options) => box({ who: title, text, choices: options.map(o => ({ t: o.t, f: () => { ui.close(); o.f(); } })) }); // a quiet choice (the blackout, the end of a night)
+  ui.choose = (title, text, options) => (boxNpc = null, box)({ who: title, text, choices: options.map(o => ({ t: o.t, f: () => { ui.close(); o.f(); } })) }); // a quiet choice (the blackout, the end of a night)
   ui.kiss = (npc, then) => { ui.fade(() => {}, then, 500); };
   // ==== TALK ==== 1 to 9 pick the choices you can see in the talk box, in order (More… counts as one)
   addEventListener('keydown', e => { if (!/^(Digit|Numpad)[1-9]$/.test(e.code) || e.ctrlKey || e.metaKey || e.altKey || dlg.classList.contains('off') || e.target?.closest?.('input,textarea,select')) return; const vs = [...dlg.querySelectorAll('[data-k]')].filter(b => b.offsetParent), b = vs[+e.code.slice(-1) - 1]; if (b) { e.preventDefault(); e.stopPropagation(); b.click(); } });

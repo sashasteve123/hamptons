@@ -20,6 +20,12 @@ in `engine/ui/ui.js`; content: `worlds/hamptons/data/chill.js`. How it works: en
   short line; Mention Sloane always quotes them (never solved); a dilemma or a scene that comes to you is one quote, two pages
   of their words at most, never "▾ more".
 - **People talking near you** are mostly icons over their heads (dots, a smile, a laugh); words a quarter of the time.
+- **Your words are never written out**, menus included: every choice that was your sentence is a short action. Dilemmas and
+  summers' openers carry their own label in data ("Cover for her", "Refuse to lie for her", "Ask about the sawdust"); anything
+  else by one rule (a request: "Ask her to drive you past it"; a question: "Ask why"; a short line as reported speech: "Say
+  you'd have danced with her"). Spoken mode keeps every sentence.
+- **Feature boxes** (a dilemma on hello, a scene that comes to you): one shown line and one short quote, never pages.
+- **Other features' word bubbles** (staff, pastimes, places) are icons two times in three; scenes, secrets and choices keep words.
 - **Settings → Conversations**: Shown (default) or Spoken: every word (exactly the old way).
 
 ## What happened to the existing lines

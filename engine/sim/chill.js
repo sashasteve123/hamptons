@@ -57,6 +57,9 @@ export function makeChill(G) {
   function quoteOk(npc, t, rate, o = {}) { t = speech(npc, t); if (!t) return null; if (t.split(/\s+/).length > (o.words || P.words || 16)) return null;
     const k = npc.id + '|' + me().id, last = S().q[k]; if (!o.force && last != null && clock.time - last < (P.gap ?? 40) && clock.time >= last) return null;
     if (!chance(rate)) return null; S().q[k] = clock.time; return t; }
+  // one short quote from a stack of their words: the first that is short enough, else the first one's opening sentences
+  function short(qs) { const W = P.storyWords ?? 24; if (!qs.length) return null; const ok = qs.find(x => x.split(/\s+/).length <= W); if (ok) return ok;
+    let out = ''; for (const s of qs[0].match(/[^.!?]+[.!?]*/g) || [qs[0]]) { const t = (out + ' ' + s).trim(); if (out && t.split(/\s+/).length > W) break; out = t; } return out; }
   const snap = npc => { const R = rel(npc.id, me().id); return { f: R.f, r: R.r }; };
   function chips(npc, before) { if (!before) return []; const R = rel(npc.id, me().id), C = D.chips || {}, out = [];
     if (R.r - before.r >= 1) out.push(['spark', C.spark]); else if (R.r - before.r <= -2) out.push(['cold', C.cold]);
@@ -80,15 +83,62 @@ export function makeChill(G) {
     const theirs = rest.filter(l => !(Array.isArray(l) && l[0] === 1)).map(l => (Array.isArray(l) ? l[1] : l)).filter(x => typeof x === 'string' && x.trim() && !x.startsWith(npc.name + ' · ')); // not the menu's own header (Back)
     if (b && main) { if (!b.quote && c.open && theirs.length) b.quote = quoteOk(npc, theirs[theirs.length - 1], .5); } // a hello's extras: the quote, or they wait
     else if (theirs.length) { b ||= { shown: '', quote: null, who: npc.short }; const n = theirs.filter(t => narration(npc, t) && !/[“"]/.test(t)), s = theirs.map(t => speech(npc, t)).filter(Boolean);
-      if (n.length && !b.shown) b.shown = n.slice(-1)[0]; b.quote = [b.quote, ...s].filter(Boolean).slice(-(P.story ?? 0)).join(' ') || null; }
+      if (n.length && !b.shown) b.shown = n.slice(-1)[0]; if (!b.shown && ch.filter(x => !/^(Back|Never mind|Not now|Leave it|Go on)/.test(x.t)).length >= 2) b.shown = one(A.aside?.yes, vars(npc), npc, stance(npc)); // a feature's question: what happens, then
+      b.quote = short([b.quote, ...s].filter(Boolean)); } // one short quote
     if (!b) return; if (!b.chips) b.chips = chips(npc, b.before || base); c.lines = [b]; }, { priority: -30, name: 'chill' });
   // small talk between other people: mostly icons, the words now and then
-  G.on?.('bubble', b => { if (!b || !on() || !(b.pair || b.chat) || !b.small || b._chill) return b; if (chance(P.overheard ?? .25)) { b._chill = 1; return b; }
+  G.on?.('bubble', b => { if (!b || !on() || b._chill || b.keep) return b; const small = (b.pair || b.chat) && b.small; if (!small && !b.said) return b;
+    if (chance(small ? P.overheard ?? .25 : P.said ?? .35)) { b._chill = 1; return b; } // a feature's word (staff, a place, a pastime): now and then in words, else an icon
     const [x, y] = b.pair || [b.p], ks = D.bubbles || ['dots', 'smile', 'note']; G.emote?.(b.p, pick(ks), 2400); const o = b.p === x ? y : x;
     if (o && (b.next || []).length) setTimeout(() => G.emote?.(o, pick(ks), 2200), 1600); return null; }, { priority: -50, name: 'chill:bubbles' }); // last: whatever else shapes a bubble has had its turn
   // their question's answers as tones you choose, not words you say (TALK)
   const toneWord = (k, npc) => fillV(D.tones?.[k] || k, vars(npc));
   // a choice's short action label (`act`), filled for them: what the box shows in place of your words
   const label = (npc, t) => (t ? fillV(t, vars(npc)) : undefined);
-  return { on, stance, beat, snap, show, speech, toneWord, label, words: D.words || {}, choices: D.choices || {} };
+  // ---- your words as an action, by one shared rule (any feature's choice): a choice that is your speech (in quotes, or a
+  // sentence with I/me/my/you in it, or a question that isn't an action) becomes reported speech ("I'd have danced with you." →
+  // "Say you'd have danced with her"), a question becomes "Ask why" / "Ask who…", and a long one a word for what it does.
+  // An action already ("Pay for it yourself", "Sit with her a minute", "Go to the regatta together?") is left as it is.
+  const CW = D.choiceWords || {}, VERB = new RegExp('^(' + (CW.verbs || 'Ask|Tell|Pay|Say|Give|Buy|Make|Go|Come|Take|Warn|Stay|Mention|Let|Help|Sit|Fetch|Just|Speak|Suggest|Walk|Leave|Play|Flirt|Hold|Kiss|Call|Throw|Argue|Insult|Apologise|Back|Never|Not|Again|Answer|Tease|Be|Promise|Groan|Brush|Laugh|Dance|Look|Keep|Read|Open|Put|Pick|Order|Invite|Accept|Decline|Wait|Follow|Join|Show|Smile|Nod|Shrug|Hug|Thank|Agree|Refuse|Our|About|Friends|Romance|Quarrel|Gossip|Chat|Compliment|Goodbye|Hang|Pick up|Let it|Talk|What do you think') + ')\\b');
+  const isSpeech = t => { t = String(t || '').trim(); if (/^["“].*["”]$/.test(t)) return true; if (t.length < 3 || /…$|·/.test(t)) return false;
+    const personal = /\b(I|I'm|I'd|I'll|I've|me|my|mine|we|we're|us|our|you|you're|you've|you'd|your|yours)\b/i.test(t);
+    if (VERB.test(t) && !/[.!]$/.test(t)) return false; // a menu's own action ("Tell Celeste anyway, later")
+    return personal || /[?.!]$/.test(t) && t.split(/\s+/).length >= 2; };
+  const SWAP = { "i'd": "you'd", "i'm": "you're", "i'll": "you'll", "i've": "you've", i: 'you', me: 'you', my: 'your', mine: 'yours', myself: 'yourself', we: 'you both', "we're": "you're both", us: 'you both', our: 'your' };
+  const NOTSUBJ = /^(and|or|but|to|for|with|at|in|on|of|from|about|too|again|back|now|then|here|there|all|both|already|anyway|either|who|what|that|a|an|the|this|so|very|more|than|as|like|if|when|before|after|because|first|one|once|forever|today|tonight|tomorrow|later|sometimes|someday|yet|much|properly|enough|instead|though|well|ever|anything|everything|nothing|something|it|them|him|her|me|us|go|out|up|down|off|home|in)$/;
+  const KEEP = /^(ought|used|won|was|made|got|said|went|came|knew|thought|took|saw|could|should|would|might|will|can|must|may|shall|did|had|is|has|does|wasn't|isn't|doesn't|didn't|couldn't|wouldn't|shouldn't|won't|can't|still|just|never|always|really|only|already|also|ever|even|so|too|not|lost|left|kept|told|felt|found|meant|built|bought|brought|caught|taught|fought|sold|held|stood|understood|forgot|chose|wore|swam|ran|sat|sang|wrote|drove|rode|gave|ate|fell|broke|spoke|woke|stole|froze|grew|threw|flew|drew|blew|knew|became|began|drank|rang|sank|shrank|stank|sprang|got|let|put|set|cut|hit|hurt|shut|cost|quit|read)$/;
+  const third = w => (/(s|sh|ch|x|z|o)$/.test(w) ? w + 'es' : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
+  const IMP = /^(drive|hand|wear|write|build|send|start|pour|lose|go|take|read|tell|talk|invite|call|let|say|come|bring|show|teach|sing|play|dance|stay|keep|try|ask|give|make|put|look|swim|paint|wait|forget|leave|sit|open|name|frame|run|sign|eat|dream|kiss|meet|find|buy|pick|choose|promise|remember|think|use|do|don't|marry|stop|hold|walk|follow|help|believe|trust|listen|sleep|rest|breathe|smile|laugh|cry|dive|sail|fish|cook|bake|plant|grow|fix|mend|ring|phone|visit|wake|tell)$/i;
+  let NAMES = null; const names = () => NAMES ||= new Set([...Object.values(G.people || {}).flatMap(p => [p.short, p.name]), ...(world.places || []).map(p => p.name)].filter(Boolean).flatMap(n => String(n).split(' ')));
+  // the sentence that carries it: one with I/me/you in it (the last such), else the longest
+  function core(raw) { let ss = raw.match(/[^.!?]+[.!?]*/g)?.map(x => x.trim()).filter(Boolean) || [raw]; const st = ss.filter(x => !/\?$/.test(x)); if (st.length) ss = st; // a statement over a question
+    if (IMP.test((ss[0].match(/^[A-Za-z']+/) || [''])[0])) return ss[0].replace(/[.!]+$/, ''); // a request first ("Pour two. I'll have the other.")
+    const per = ss.filter(x => /\b(I|I'm|I'd|I'll|I've|me|my|you|you're|you've|you'd|your)\b/i.test(x)); return (per.length ? per[per.length - 1] : ss.reduce((a, b) => (b.split(' ').length >= a.split(' ').length ? b : a))).replace(/[.!]+$/, '').replace(/^(and|but|so|then|oh|well),?\s+/i, ''); }
+  function swap(npc, s) { const v = vars(npc), they = v.they, them = v.them, their = v.their, theirs = v.theirs, sexed = /^(she|he)$/.test(they);
+    const a = s.split(/(\s+)/), words = i => a.slice(i + 1).find(x => /\w/.test(x)) || '';
+    let out = a.map((w, i) => { const m = w.match(/^([A-Za-z']+)(.*)$/); if (!m) return w; const k = m[1].toLowerCase(), tail = m[2];
+      if (SWAP[k]) return SWAP[k] + tail;
+      if (k === 'you') { const nx = words(i).toLowerCase().replace(/[^a-z']/g, ''), pv = (a.slice(0, i).reverse().find(x => /\w/.test(x)) || '').toLowerCase().replace(/[^a-z']/g, '');
+        const obj = /^(help|let|make|see|watch|hear|want|ask|tell|need|love|miss|like|owe|thank|show|teach|take|bring|give|call|find|meet|believe|trust|know|forgive|with|for|to|at|of|about|than|like|from|by|behind|beside)$/.test(pv); return (nx && !tail && !obj && !NOTSUBJ.test(nx) ? they : them) + tail; }
+      if (k === "you're") return (sexed ? they + "'s" : they + ' is') + tail; if (k === "you've") return (sexed ? they + "'s" : they + ' has') + tail; if (k === "you'd") return they + "'d" + tail; if (k === "you'll") return they + "'ll" + tail;
+      if (k === 'your') return their + tail; if (k === 'yours') return theirs + tail; if (k === 'yourself') return (them === 'her' ? 'herself' : them === 'him' ? 'himself' : them) + tail;
+      return w; }).join('');
+    // the verb after she/he agrees ("she don't" → "she doesn't", "she still paint" → "she still paints")
+    out = out.replace(/\b(she|he) ((?:still|just|never|always|really|only|also) )?([a-z']+)\b/g, (x, p, adv = '', vb) => { const m = { "don't": "doesn't", have: 'has', are: 'is', were: 'was', do: 'does' }[vb]; return p + ' ' + adv + (m || (KEEP.test(vb) || /ed$|s$/.test(vb) ? vb : third(vb))); });
+    return out; }
+  function lower(s) { const w = s.split(/\s+/)[0].replace(/[^A-Za-z']/g, ''); return w === 'I' || names().has(w) ? s : s.charAt(0).toLowerCase() + s.slice(1); }
+  function labelFor(npc, t) { t = String(t || '').trim(); if (!on() || !isSpeech(t)) return t; const raw = t.replace(/^["“]|["”]$/g, '').trim(), v = vars(npc), L = CW.ask || {};
+    const qs = raw.match(/[^.!?]*\?/g); if (qs && /\?\s*$/.test(raw)) { const q = qs[qs.length - 1].trim(), w = (q.match(/^(?:(?:and|so|but|then),?\s+)?(why|who|where|when|how)\b/i) || [])[1]?.toLowerCase(); return cap(fillV(w ? L[w] || 'Ask ' + w : L.yes || 'Ask {them} about it', v)); }
+    for (const [re, l] of (CW.kinds || []).filter(k => k[2])) if (new RegExp(re, 'i').test(raw)) return cap(fillV(l, v)); // thanks and sorry: what it does, first
+    let c = core(raw).replace(new RegExp('^' + esc(npc?.short || '§') + ',\\s*|,\\s*' + esc(npc?.short || '§') + '$', 'i'), '').trim();
+    const first = (c.match(/^[A-Za-z']+/) || [''])[0];
+    if (IMP.test(first) && !/^(I|you)\b/i.test(c)) { const neg = /^don't\s+/i.test(c); const rest = swap(npc, lower(c.replace(/^don't\s+/i, ''))); return cap(fillV(neg ? CW.askNot || 'Ask {them} not to {it}' : CW.askTo || 'Ask {them} to {it}', { ...v, it: rest })); }
+    const r = swap(npc, lower(c)), n = r.split(/\s+/).length;
+    if (n >= 3 && n <= (CW.maxWords || 8)) return cap(fillV(CW.say || 'Say {it}', { ...v, it: r }));
+    for (const [re, l] of CW.kinds || []) if (new RegExp(re, 'i').test(raw)) return cap(fillV(l, v));
+    return n < 3 ? cap(fillV(CW.say || 'Say {it}', { ...v, it: r })) : cap(fillV(CW.other || 'Answer {them}', v)); }
+  // a whole menu: labels for your speech, and if two would read the same, the second keeps its own words
+  function labels(npc, choices) { if (!on()) return null; const seen = new Set(); return choices.map(c => { if (c.act) { seen.add(c.act); return c.act; } let l = labelFor(npc, c.t); if (l === c.t) return null;
+    if (seen.has(l)) l = (CW.alt || []).map(x => cap(fillV(x, vars(npc)))).find(x => !seen.has(x)) || null; if (!l) return null; seen.add(l); return l; }); } // a second that would read the same: another word for it
+  return { on, stance, beat, snap, show, speech, toneWord, label, labelFor, labels, words: D.words || {}, choices: D.choices || {} };
 }
