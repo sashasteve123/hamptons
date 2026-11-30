@@ -57,6 +57,9 @@ export function makeLore(G) {
     G.social.bump(npc.id, m.id, there ? (P.there ?? 3) : 1); if (there) G.emote?.(npc, 'heart', 2400);
     const lines = [there ? say(c.where.there, vars) : (G.voice?.speak?.(npc, [].concat(c.lead || L.lead || []), vars) || say(c.lead || L.lead, vars)) /* SPEECH: a lead that fits where they are */, ...c.lines.map(l => fill(l, vars))].filter(Boolean);
     const choices = c.reply?.length ? c.reply.map(o => ({ t: fill(o.t, vars), f: () => answer(npc, o) })) : null;
+    if (G.chill?.on()) { // CHILL: a chapter, shown: they tell you a story, and one line of it in their words (the chapter's `quote`; its last line when you can reply to it; else its shortest full line)
+      const ls = c.lines.map(l => fill(l, vars)), best = c.quote ? fill(c.quote, vars) : choices ? ls[ls.length - 1] /* your replies answer its last line */ : ls.filter(l => l.split(/\s+/).length >= 5).sort((a, b) => a.length - b.length)[0] || ls[0];
+      return { lines: [G.chill.beat(npc, 'story', { quote: best, rate: 1, force: true, words: 40, emote: null })], mood: c.mood || 'smile', choices }; }
     return { lines, mood: c.mood || 'smile', choices };
   }
   function answer(npc, o) {
@@ -115,7 +118,7 @@ export function makeLore(G) {
     const i = ch.findIndex(x => x.t === ASK);
     if (i >= 0 && hasLore(npc)) { const o = ch[i]; put(i, { ...o, f: () => run(npc, o.f, (() => { const d = next(npc); if (d) return tell(npc, d); const t = !D.people?.[npc.id] && bgLine(npc); return t ? { lines: [t] } : null; })()) }); }
     const j = ch.findIndex(x => x.t === CHAT);
-    if (j >= 0 && opinionsOf(npc)) { const o = ch[j]; put(j, { ...o, f: () => { const a = aside(npc); run(npc, o.f, a ? (G.chill?.on() ? { lines: [G.chill.beat(npc, 'chat', { quote: a, rate: .6, before: G.chill.snap(npc) })] } /* CHILL: what they think of someone is a chat shown, and now and then their words */ : G.voice ? { lines: [a] } : { append: [a] }) : null); /* SPEECH: the chat turns to them, instead of a second subject after it */ if (pend?.npc === npc) pend = null; } }); }
+    if (j >= 0 && opinionsOf(npc)) { const o = ch[j]; put(j, { ...o, f: () => { const a = aside(npc); run(npc, o.f, a ? (G.chill?.on() ? { lines: [G.chill.beat(npc, 'opinion', { quote: a, rate: .6, before: G.chill.snap(npc) })] } /* CHILL: what they think of someone is a chat shown, and now and then their words */ : G.voice ? { lines: [a] } : { append: [a] }) : null); /* SPEECH: the chat turns to them, instead of a second subject after it */ if (pend?.npc === npc) pend = null; } }); }
     const g = ch.findIndex(x => x.t === (W.gossipMarker || 'Talk about someone…'));
     if (g >= 0 && opinionsOf(npc)) { out ||= ch.slice(); out.splice(g + 1, 0, { t: W.think || 'What do you think of…', f: () => thinkMenu(npc) }); }
     if (out) c.choices = out;

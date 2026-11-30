@@ -12,7 +12,9 @@ export default {
     hello: .35,       // the chance a hello does
     gap: 40,          // game minutes, with the same person, before another quote may come
     words: 16,        // a quote is short: at most this many words (longer lines are never quoted)
-    questions: .25,   // how often a chat still turns into one of their questions (TALK's conversations), against the old rate
+    questions: .25,
+    overheard: .25,   // how often small talk between other people is heard in words (the rest are icons)
+    story: 2,         // a story box: at most this many of their pages, as one quote   // how often a chat still turns into one of their questions (TALK's conversations), against the old rate
   },
   // what each action shows: yes (it landed), no (it didn't); an emote over their head for each
   acts: {
@@ -27,13 +29,13 @@ export default {
       emote: { stranger: null, known: 'smile', friend: 'wave', close: 'heart', love: 'heart', rival: 'dots', again: 'smile' },
     },
     chat: {
-      yes: ['You and {who} talk about {topic}.', 'You chat with {who} about {topic}. Easy and unhurried.', 'You and {who} drift from {topic} to nothing in particular.', '{Who} tells you about {topic}, and you trade stories.'],
-      no: ['You try {topic} with {who}. It doesn\'t go anywhere.', '{Who} answers, but {their} mind is somewhere else.'],
+      yes: ['You and {who} talk about {topic}.', 'You chat with {who} about {topic}. Easy and unhurried.', 'You and {who} talk about {topic}, then about nothing in particular.', '{Who} tells you about {topic}, and you trade stories.'],
+      no: ['You try {topic} with {who}. {They} answers, a little stiffly. Still, it\'s something.', 'You and {who} manage a few words about {topic}. A start.'],
       emote: { yes: 'smile', no: 'dots' },
     },
     life: {
-      yes: ['{Who} tells you about {life}.', 'You ask about {their} week. {Who} tells you about {life}.', '{Who} talks about {life}, and you mostly listen.'],
-      no: ['{Who} shrugs it off. "Oh, you know."', '{Who} keeps it short. Not today.'],
+      yes: ['{Who} tells you about {life}.', 'You ask how things are. {Who} tells you about {life}.', '{Who} talks about {life}, and you mostly listen.'],
+      no: ['{Who} keeps it short, but doesn\'t mind being asked.', '{Who} says a little about {their} week, and no more.'],
       emote: { yes: 'smile', no: 'dots' },
     },
     compliment: {
@@ -51,7 +53,121 @@ export default {
       no: ['You tell a joke. {Who} smiles politely.', 'The joke falls a little flat. {Who} is kind about it.'],
       emote: { yes: 'note', no: 'dots' },
     },
+    opinion: { // a chat that turns to someone you both know (LORE): what they think of them is the quote, when it comes
+      yes: ['You and {who} talk about people you both know.', '{Who} gives you {their} honest view of someone you both know.', 'The talk turns to friends, and {who} has opinions.'],
+      emote: { yes: 'smile' },
+    },
+    // ---- the rest of the talk menu ----
+    gossip: {
+      heard: ['{Who} leans in and tells you the latest about {x}.', '{Who} lowers {their} voice. There\'s news about {x}.', '{Who} checks nobody is listening, then tells you about {x}.'],
+      told: ['You tell {who} what you heard about {x}. {They} can\'t believe it.', 'You pass on the latest about {x}. {Who}\'s eyes go wide.'],
+      none: ['{Who} shrugs. Nothing new, for once.', '{Who} hasn\'t heard a thing, and finds that suspicious.'],
+      emote: { heard: 'bang', told: 'bang', none: 'dots' },
+    },
+    about: { // talking about someone (Gossip… → Talk about someone…)
+      yes: ['You and {who} talk about {x}, not kindly. {They} enjoys it more than {they} should.', 'You say what you really think of {x}. {Who} leans in for more.'],
+      no: ['You start on {x}. {Who} stops you: {x} is a friend.', '{Who} won\'t hear a word against {x}.'],
+      emote: { yes: 'bang', no: 'cross' },
+    },
+    drink: {
+      yes: ['You buy {who} a drink. {They} raises the glass to you.', 'A drink for {who}, on you. {They}\'s delighted.', 'You order two. {Who} clinks {their} glass against yours.'],
+      emote: { yes: 'smile' },
+    },
+    dance: { // a yes is the game's own dance line, as it happens
+      yes: ['You dance with {who}, one song and then another.'],
+      no: ['{Who} shakes {their} head, smiling. Not now.', '{Who} isn\'t in the mood to dance.'],
+      emote: { yes: 'note', no: 'dots' },
+    },
+    follow: {
+      yes: ['{Who} comes along with you.', '{Who} grabs {their} things and falls into step beside you.'],
+      no: ['{Who} politely says no. Another time, maybe.', '{Who} would rather stay.'],
+      busy: ['{Who} is working, and can\'t leave.', '{Who} has to stay: there\'s a job to do.'],
+      full: ['{Who} looks at your entourage and stays put.'],
+      emote: { yes: 'smile', no: 'dots', busy: 'dots', full: 'dots' },
+    },
+    part: { yes: ['You and {who} go your separate ways for now.', '{Who} peels off with a wave.'], emote: { yes: 'wave' } },
+    gift: {
+      love: ['You give {who} {what}. {They} loves it, truly.', '{Who} opens {what} and lights up.'],
+      fine: ['You give {who} {what}. {They} thanks you, touched.', '{Who} takes {what} with a pleased little smile.'],
+      emote: { love: 'heart', fine: 'smile' },
+    },
+    invite: { // making a plan
+      yes: ['{Who} says yes to {what}.', '{Who} is in: {what} it is.'],
+      no: ['{Who} can\'t make {what}. Another time.', '{Who} says no to {what}, nicely.'],
+      busy: ['{Who} already has something then.'],
+      emote: { yes: 'smile', no: 'dots', busy: 'dots' },
+    },
+    outing: { // after a plan you went through with
+      friends: ['{What} with {who}: easy, and over too soon.', 'You and {who} had a lovely time: {what}, and a lot of laughing.'],
+      date: ['{What} with {who}. Neither of you wanted it to end.', 'A good evening with {who}: {what}, and a long look at the end of it.'],
+      emote: { friends: 'smile', date: 'heart' },
+    },
+    // ---- quarrels ----
+    argue: { yes: ['You and {who} argue. Neither gives an inch.', 'Voices rise. {Who} won\'t back down.', 'You have it out with {who}. It doesn\'t go well.'], emote: { yes: 'cross' } },
+    insult: { yes: ['You say something unforgivable. {Who} goes very still.', 'You insult {who}. {Their} face closes like a door.'], emote: { yes: 'tear' } },
+    apologise: {
+      yes: ['You apologise. {Who} softens, and lets it go.', 'You say sorry, and mean it. {Who} forgives you.'],
+      no: ['You apologise. {Who} listens. It\'s a start.', 'You say sorry. {Who} isn\'t ready to forgive, not yet.'],
+      emote: { yes: 'smile', no: 'dots' },
+    },
+    truce: {
+      yes: ['You call a truce. {Who} agrees, without making a speech of it.', 'You and {who} shake on it: no more war.'],
+      no: ['You offer a truce. {Who} isn\'t ready.'],
+      emote: { yes: 'smile', no: 'dots' },
+    },
+    throw: { yes: ['You throw your drink at {who}. The whole room turns.', 'Your drink hits {who} square on. A gasp goes round the room.'], emote: { yes: 'bang' } },
+    // ---- romance (a kiss, then the fade: nothing further is ever told) ----
+    walk: { yes: ['You take a walk with {who}.'], emote: { yes: 'heart' } },
+    hands: { yes: ['You take {their} hand. {Who} laces {their} fingers through yours.', 'Your hand finds {theirs}. Neither of you lets go.'], emote: { yes: 'heart' } },
+    love: {
+      yes: ['You tell {who} you love {them}. {They} says it back.', 'You say it. {Who} says it too, and means it.'],
+      no: ['You tell {who} you love {them}. {They} can\'t say it back.', 'You say it. {Who} looks away.'],
+      emote: { yes: 'heart', no: 'tear' },
+    },
+    secret: { yes: ['You slip away with {who}, where nobody will look.'], emote: { yes: 'heart' } },
+    kiss: {
+      yes: ['You kiss {who}. For a while, the world goes away.', 'A kiss. Then another. {Who} is smiling when you part.'],
+      no: ['You lean in. {Who} turns {their} cheek. Not here, not like this.'],
+      emote: { yes: null, no: 'cross' },
+    },
+    date: {
+      yes: ['You ask {who} to be yours. {They} says yes.'],
+      no: ['You ask {who} to make it official. {They}\'d rather not, not yet.'],
+      emote: { yes: 'heart', no: 'dots' },
+    },
+    friends: { // let's just be friends
+      together: ['You end it with {who}, kindly. It hurts, and you are still friends.'],
+      hurt: ['You tell {who} you\'d rather be friends. {They} takes it bravely.'],
+      gracious: ['You tell {who} you\'d rather be friends. {They} takes it gracefully.'],
+      relieved: ['You tell {who} you\'d rather be friends. {They} looks relieved.'],
+      emote: { together: 'tear', hurt: 'tear', gracious: 'smile', relieved: 'smile' },
+    },
+    end: { yes: ['You end it with {who}. {They} doesn\'t make a scene. Not here.'], emote: { yes: 'tear' } },
+    sloane: { // her name: a story moment, their words always (never solved)
+      open: ['{Who} goes quiet at the name. Then, low:'],
+      guarded: ['{Who}\'s face closes at the name.'],
+      emote: { open: 'tear', guarded: 'dots' },
+    },
+    // ---- their questions (TALK's back-and-forth), and stories ----
+    ask: { yes: ['{Who} asks you something.', '{Who} turns to you with a question.', '{Who} has a question for you.'], emote: { yes: 'dots' } },
+    answer: {
+      good: ['That lands. {Who} laughs and leans closer.', '{Who} likes that answer a lot.', 'Just the right thing. {Who} is delighted.'],
+      ok: ['{Who} nods. Fair enough.', '{Who} smiles and lets it go.'],
+      bad: ['Wrong answer. {Who} goes a little cool.', 'That doesn\'t land. {Who} looks away.'],
+      emote: { good: null, ok: null, bad: null },
+    },
+    recall: { yes: ['{Who} remembers something you said, days ago.', '{Who} brings up something you told {them}.'], emote: { yes: 'note' } },
+    never: { yes: ['You let the question go.', 'You change the subject.'], emote: { yes: null } },
+    story: { // a chapter of their life (LORE): what happens, then their words
+      yes: ['{Who} tells you a story from long ago, and you listen.', '{Who} lets you in a little: a story {they} doesn\'t often tell.', '{Who} talks for a while about the past. You mostly listen.'],
+      emote: { yes: null },
+    },
+    storyReply: { yes: ['{Who} answers that.', '{Who} smiles at the question.'], emote: { yes: null } },
   },
+  // your answers to their questions, as things you do (TALK's tones)
+  tones: { warm: 'Answer warmly', tease: 'Tease {them}', honest: 'Be honest', cool: 'Play it cool' },
+  // small talk between other people, shown as icons over their heads
+  bubbles: ['dots', 'dots', 'smile', 'note'],
   // what you talk about: by the place, the hour and the season (tags), then by what they love (their natures)
   topics: [
     'the summer so far', 'who\'s in town this week', 'nothing at all, happily', 'the weekend ahead',

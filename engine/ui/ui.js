@@ -330,7 +330,7 @@ export function makeUI(G, root) {
   }
   // ==== CHILL ==== a beat shown, not spoken: what happens, in quiet italics; a few of their own words now and then; a chip if
   // how you stand changed (sim/chill.js)
-  const shownHtml = b => `<p class="shown">${esc(tidy(b.shown || '…'))}</p>${b.quote ? `<p class="quote">“${esc(b.quote)}”</p>` : ''}${b.chips?.length ? `<div class="chg">${b.chips.map(([k, t]) => `<i class="c-${esc(k)}">${esc(t)}</i>`).join('')}</div>` : ''}`;
+  const shownHtml = b => `${b.shown || !b.quote ? `<p class="shown">${esc(tidy(b.shown || '…'))}</p>` : ''}${b.quote ? `<p class="quote">“${esc(b.quote)}”</p>` : ''}${b.chips?.length ? `<div class="chg">${b.chips.map(([k, t]) => `<i class="c-${esc(k)}">${esc(t)}</i>`).join('')}</div>` : ''}`;
   // ==== /CHILL ====
   ui.converse = (npc, mood, lines, choices) => { // lines: their words, or [1, your words] / [0, theirs] for a back-and-forth
     if (G.hooks) { const c = { npc, mood, lines, choices, open: !!lines?.open, spare: lines?.spare }; G.hooks.emit('talkMenu', c); ({ mood, lines, choices } = c); } // HOOKS: a recipe to ask for (LOOPS), then charm (SKILLS); SPEECH: `open` (a hello: G.voice.room says whether a feature may add a beat to it) and `spare` (the hello's own next beat)
@@ -338,7 +338,7 @@ export function makeUI(G, root) {
     const me = G.me(), heart = G.social.header ? G.social.header(npc, me) : '';
     let i = 0; const ls = lines.filter(l => Array.isArray(l) ? l[1] : l);
     const show = () => { const l = ls[i], mine = Array.isArray(l) && l[0] === 1, text = Array.isArray(l) ? l[1] : l;
-      box({ who: mine ? me.name : npc.name, color: mine ? (me.def.color || 'var(--ink)') : npc.def.color, heart: mine ? '' : heart, text, beat: l?.shown ? l : null, pic: mine ? me : npc, mood: mine ? 'smile' : mood, choices, more: i < ls.length - 1, onMore: () => { i++; show(); } }); };
+      box({ who: mine ? me.name : npc.name, color: mine ? (me.def.color || 'var(--ink)') : npc.def.color, heart: mine ? '' : heart, text, beat: l?.shown != null ? l : null, pic: mine ? me : npc, mood: mine ? 'smile' : mood, choices, more: i < ls.length - 1, onMore: () => { i++; show(); } }); };
     show();
   };
   ui.say = (who, text, then) => { // a line from you, or the world, with a single "go on"
