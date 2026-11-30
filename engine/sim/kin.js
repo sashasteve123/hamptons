@@ -14,7 +14,7 @@
 //    time; a father who likes you warms it. Said aloud by the child, now and then.
 // Joins through hooks only: decide (priority 9: visitors and diners), tick, talk (47, never claims), talkMenu (7), diary, now.
 // Saved in state.kin = { met, ap, din, sent, post, left, miss, force, seen }, created when first needed (old saves have none).
-import { TS, pick, fill, clamp, strHash, esc } from '../core/util.js';
+import { TS, pick, fill, clamp, strHash, esc, signOff } from '../core/util.js';
 import { dress, occasionFor } from './people.js'; // DUTIES: dressed for the table (a dinner at eight is an evening; a committee at four is the day)
 
 export function makeKin(G) {
@@ -314,7 +314,7 @@ export function makeKin(G) {
     if (l.call && !l.text) return; // a call that waits until you're home
     s.i++; s.day = day(); delete S().force['post:' + m.id];
     const sig = who ? who.short : D.away?.[away]?.sign || D.away?.[away]?.short || '';
-    const text = fillV(l.text, { name: m.short }) + (sig && !/\n— /.test(l.text) ? `\n— ${sig}` : '');
+    const text = signOff(fillV(l.text, { name: m.short }), sig); // signed once
     if (l.money) m.money += l.money;
     G.notes.deliver(m.id, { from: who ? who.id : null, away: away || undefined, kind: 'note', mood: l.mood || 'warm', text: l.call && who ? `${who.short} telephoned. "${fillV(l.text, { name: m.short })}"` : text, phone: l.call ? true : undefined, kin: { c: m.id, i } }); // a call you weren't home for is a message
     G.own?.note?.('letter', { who: who?.id || null, away, money: l.money || 0 });

@@ -18,6 +18,7 @@ const D = (n, d, p, food, plate, o = {}) => ({ n, d, p, food, plate, ...o });
 
 export default {
   ondine: {
+    uniform: { f: ['hs_f_uniform', 'hs_f_winter'], m: ['hs_m_uniform', 'hs_m_winter'] }, // UNIFORM: the club's navy, for anyone on shift with nothing of their own for work
     kind: 'restaurant', seatAll: true, tier: 3, room: 'Ondine', staff: ['ondine'], kitchen: ['dune_kitchen'], roles: ['waitress', 'staff_hotel'], pass: [38, 23],
     host: "the maître d'", best: 'ondine_window',
     menu: [
@@ -44,7 +45,7 @@ export default {
       ] },
     ],
     words: {
-      greet: ['Good evening. A table for {n}?', 'Welcome back to Ondine. This way, if you please.', 'Ah. We were hoping you would come in tonight.'],
+      greet: ['Good evening. A table for {n}?', 'Welcome back to Ondine. This way, if you please.', { t: 'Ah. We were hoping you would come in tonight.', h: 'evening' }, { t: 'Ah. Just in time for lunch. This way.', h: 'noon' }] /* LINES: tagged by the hour (core/util.js hourOk) */,
       best: ['The best table. Of course.', 'Your table is ready. The one under the chandelier, naturally.'],
       seat: ['Your table. The menu is coming.', 'Here we are. May I bring you something to begin?'],
       order: ['An excellent choice.', 'Very good. Gabriel will be pleased.', 'Of course. Right away.'],
@@ -56,6 +57,7 @@ export default {
     },
   },
   dune_club_bar: {
+    uniform: { f: ['hs_f_uniform', 'hs_f_winter'], m: ['hs_m_uniform', 'hs_m_winter'] }, // UNIFORM: the club's navy, for anyone on shift with nothing of their own for work
     kind: 'bar', tier: 3, room: 'The library bar', staff: ['dune_club_bar'], roles: ['bartender', 'staff_hotel'], pass: [5, 16],
     menu: [
       { s: 'The bar', drinks: true, items: [

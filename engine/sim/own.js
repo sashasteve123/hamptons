@@ -14,7 +14,7 @@
 //    paid when kept, noticed when missed (a note from whoever expected them, a little of the town's trust).
 // Joins through hooks only: tick, talk (46, never claims), talkMenu (6), remembered, now, journal (a tab of its own).
 // Saved in state.own = { d, diary, told, duty, warn, debt, paid, asked, q, since, said }, all created when first needed.
-import { TS, pick, fill, clamp, strHash, rng, esc } from '../core/util.js';
+import { TS, pick, fill, clamp, strHash, rng, esc, lineText, lineHourOk, signOff } from '../core/util.js';
 
 export function makeOwn(G) {
   const { world, clock } = G, D = world.own; if (!D) return null;
@@ -131,7 +131,7 @@ export function makeOwn(G) {
       if (A.need != null && who && rel(who.id, m.id).f < A.need) return; // only while they're fond enough of you (pin money)
       m.money += A.amt; // income always lands (the note says so); cheats only waive what you spend
       if (!who && !away && A.toast) G.ui.toast(fill(A.toast, {}), fill(A.sub || '{money}', { money: G.price?.(A.amt) ?? A.amt }), { pri: 0 });
-      if (who || away) { const sig = who ? who.short : world.kin?.away?.[away]?.sign || world.kin?.away?.[away]?.short || ''; G.notes.deliver(m.id, { from: who?.id || null, away: away || undefined, kind: 'note', mood: 'warm', text: fill(pick([].concat(A.text)), { name: m.short, money: G.price?.(A.amt) ?? A.amt }) + (sig ? `\n— ${sig}` : '') }); }
+      if (who || away) { const sig = who ? who.short : world.kin?.away?.[away]?.sign || world.kin?.away?.[away]?.short || ''; G.notes.deliver(m.id, { from: who?.id || null, away: away || undefined, kind: 'note', mood: 'warm', text: signOff(fill(pick([].concat(A.text)), { name: m.short, money: G.price?.(A.amt) ?? A.amt }), sig) }); }
       note('allowance', { who: who?.id || null, money: A.amt }); }
     const E = M.send; if (E && (E.days || [E.day]).includes(wd) && h >= (E.hour ?? 10) && h < (E.until ?? 20) && !S().paid[paidKey('send')] && !G.ui.blocking() && (G.calm?.ok?.('knock', 6000) ?? true)) { S().paid[paidKey('send')] = 1;
       const opts = (E.options || []).map(o => ({ t: fill(o.t, { money: G.price?.(o.amt) ?? o.amt }), f: () => { if (o.amt && !G.state.cheats?.money && m.money < o.amt) { G.ui.toast(W.short || 'Not enough', `You have ${G.money?.(m)}.`, { pri: 1 }); return; } if (o.amt && !G.state.cheats?.money) m.money -= o.amt; if (o.mood) m.mood = clamp((m.mood ?? 60) + o.mood, 0, 100); note(o.amt ? 'sent_home' : 'kept_back', { money: o.amt || 0, diary: o.diary || '' }); if (o.say) setTimeout(() => G.ui.inner(o.say), 600); } }));
@@ -175,8 +175,8 @@ export function makeOwn(G) {
           if (d.with && P(d.with)) G.social.bump(d.with, m.id, d.f ?? 1); if (d.must) G.arcs?.repAdd?.({ reliable: .5 }, { unseen: true });
           note('duty_done', { duty: d.t, diary: d.done ? fill(pick([].concat(d.done)), { name: m.short }) : '' }); }
         else if (began && d.must) { const w = (S().warn[m.id + ':' + d.id] = (S().warn[m.id + ':' + d.id] || 0) + 1), Mi = d.miss || {};
-          if (Mi.from?.startsWith?.('away:')) { const k = Mi.from.slice(5), A = world.kin?.away?.[k], texts = [].concat(Mi.text || []); if (A) setTimeout(() => G.notes.deliver(m.id, { from: null, away: k, kind: 'note', mood: 'cool', text: `${fill(texts[Math.min(w - 1, texts.length - 1)] || '', { name: m.short })}\n— ${A.sign || A.short || A.name}` }), 1200); } // DUTIES: a boss who isn't a person here (a name on a note)
-          else if (Mi.from && P(Mi.from) && P(Mi.from) !== m) { const texts = [].concat(Mi.text || []); G.social.bump(Mi.from, m.id, Mi.f ?? -4); setTimeout(() => G.notes.deliver(m.id, { from: Mi.from, kind: 'note', mood: 'cool', text: `${fill(texts[Math.min(w - 1, texts.length - 1)] || '', { name: m.short })}\n— ${P(Mi.from).short}` }), 1200); }
+          if (Mi.from?.startsWith?.('away:')) { const k = Mi.from.slice(5), A = world.kin?.away?.[k], texts = [].concat(Mi.text || []); if (A) setTimeout(() => G.notes.deliver(m.id, { from: null, away: k, kind: 'note', mood: 'cool', text: signOff(fill(texts[Math.min(w - 1, texts.length - 1)] || '', { name: m.short }), A.sign || A.short || A.name) }), 1200); } /* signed once: "J.E." is his signature */ // DUTIES: a boss who isn't a person here (a name on a note)
+          else if (Mi.from && P(Mi.from) && P(Mi.from) !== m) { const texts = [].concat(Mi.text || []); G.social.bump(Mi.from, m.id, Mi.f ?? -4); setTimeout(() => G.notes.deliver(m.id, { from: Mi.from, kind: 'note', mood: 'cool', text: signOff(fill(texts[Math.min(w - 1, texts.length - 1)] || '', { name: m.short }), P(Mi.from).short) }), 1200); }
           if (Mi.money && !G.state.cheats?.money) m.money = Math.max(0, m.money - Mi.money);
           G.arcs?.repAdd?.({ reliable: -2 }, { unseen: true }); note('duty_missed', { duty: d.t, who: Mi.from || null, diary: d.missed ? fill(pick([].concat(d.missed)), { name: m.short }) : '' }); } } }
   }
@@ -240,16 +240,21 @@ export function makeOwn(G) {
         if (h < d.until) {
           const pl = G.planFor?.(id); if (pl) st.plan = pl.by === id ? pl.with : pl.by; if (/^night:/.test(p.goalKey || '')) st.night = 1;
           // arriving at it, where you can hear: a word, once
-          if (!st.hi && d.say?.arrive && m && p.scene === G.here() && atDuty(p, d) && Math.hypot(p.x - m.x, p.y - m.y) < 12 * TS && !G.ui.blocking() && !G.drama.live?.() && (G.calm?.free?.('overheard') ?? true)) { st.hi = 1; G.calm?.did?.('overheard', 6000); G.say(p, fill(pick([].concat(d.say.arrive)), { ...dv(d, p), name: m.short })); }
+          if (!st.hi && d.say?.arrive && m && p.scene === G.here() && atDuty(p, d) && Math.hypot(p.x - m.x, p.y - m.y) < 12 * TS && !G.ui.blocking() && !G.drama.live?.() && (G.calm?.free?.('overheard') ?? true)) { const t = fitLine(d.say.arrive, p); if (t) { st.hi = 1; G.calm?.did?.('overheard', 6000); G.say(p, fill(t, { ...dv(d, p), name: m.short })); } }
           continue; }
         st.end = 1; const need = (d.until - Math.max(d.at, st.from)) * 60 * (d.need ?? .5);
         st.kept = st.min >= need; if (st.kept || !d.must || st.from > d.at + .5) continue;
         st.miss = st.plan ? 'plan' : st.night ? 'night' : skips(id, d, dd) ? 'skip' : G.wants?.sick?.(p) ? 'sick' : 'away';
         const from = d.miss?.from; if (from && P(from) && from !== id) G.social.bump(from, id, -(d.npcF ?? 1)); } }
     if (dd !== npcTick.pruned) { npcTick.pruned = dd; for (const k of Object.keys(N)) if (+k.split(':').at(-1) < dd - 8) delete N[k]; } }
+  // TALK: someone at a duty with something to say about it says that first (a dilemma or a favour waits for the next talk)
+  const dutyFirst = p => { if (!p || p.playing || p.extra || !DUTY[p.id] || G.state.callWith === p.id) return false; const m = me(); if (!m || clock.time - (S().said['dt:' + p.id] ?? -1e9) < (D.pace?.dutyTalk ?? 150)) return false;
+    const a = activeDuty(p.id); return !!(a?.d.say?.during && !offNight(a.d) && atDuty(p, a.d) && !skips(p.id, a.d, a.dd)); };
+  // LINES: one of a duty's lines that fits the hour (tagged { t, h }, core/util.js) and makes sense here (social.sensible); null if none
+  const fitLine = (list, p) => { const a = [].concat(list || []).filter(l => lineHourOk(l, clock.hour()) && (!G.social?.sensible || G.social.sensible(lineText(l), p, { places: false }))); return a.length ? lineText(pick(a)) : null; };
   // what they say about it, when you talk: missed (and for you, if it was your plan), at it, soon, done
   function dutyLine(p, m) {
-    const h = clock.hour(), dd = day(), wd = clock.weekday(), N = NS(), fv = (t, d) => fill(pick([].concat(t)), { ...dv(d, p), name: m.short });
+    const h = clock.hour(), dd = day(), wd = clock.weekday(), N = NS(), fv = (t, d) => { const x = fitLine(t, p); return x ? fill(x, { ...dv(d, p), name: m.short }) : null; };
     const L = (DUTY[p.id] || []).filter(d => (!d.days || d.days.includes(wd)) && d.say && !offNight(d));
     for (const d of L) { const st = N[`${p.id}:${d.id}:${dd}`]; if (st?.miss && !st.told) { const t = st.miss === 'plan' && st.plan === m.id ? d.say.forYou || d.say.missed : d.say.missed; if (t) { st.told = 1; return fv(t, d); } } }
     const a = activeDuty(p.id); if (a?.d.say) { if (atDuty(p, a.d) && a.d.say.during) return fv(a.d.say.during, a.d); if (skips(p.id, a.d, a.dd) && a.d.say.skip) return fv(a.d.say.skip, a.d); }
@@ -260,7 +265,7 @@ export function makeOwn(G) {
     const m = me(), npc = c.npc; if (!m || !npc || npc.playing || npc.extra || !DUTY[npc.id] || G.state.callWith === npc.id) return;
     if (G.converse && !G.converse.isMain?.(c.choices)) return;
     const k = 'dt:' + npc.id; if (clock.time - (S().said[k] ?? -1e9) < (D.pace?.dutyTalk ?? 150)) return;
-    const t = dutyLine(npc, m); if (!t) return; S().said[k] = clock.time; c.lines = [...(c.lines || []), t];
+    const t = dutyLine(npc, m); if (!t) return; S().said[k] = clock.time; if (G.chill?.tell) G.chill.tell(c, t); else c.lines = [...(c.lines || []), t]; // CHILL: the duty's news always comes through
   } catch (e) { console.warn('own duty talk', e); } }, { priority: 5, name: 'own:duty' });
   // the Now card's line about someone you like says what they're doing ("Harper: Ellery & Pratt" · "At the law office until 6pm")
   G.on('now', x => { try { for (const o of x.out || []) { const r = /^(near|far)(.+)$/.exec(o.k || ''); const t = r && doingOf(P(r[2])); if (t) o.s = t; } } catch (e) { console.warn('own now', e); } }, { name: 'own:doing', priority: -5 });
@@ -311,7 +316,7 @@ export function makeOwn(G) {
     try { sample(); keepPages(); dutyTick(mins); npcTick(); } catch (e) { console.warn('own', e); }
     if (acc2 < 4) return; acc2 = 0; try { moneyTick(); morningTick(); queueTick(); } catch (e) { console.warn('own', e); } }, { name: 'own' });
 
-  return { note, compose, worries, dutiesToday, lifeOf, draw, doingOf, activeDuty, dutyLine, mustNow, onDuty: p => { const a = p && !p.playing && activeDuty(p.id); return !!(a && !skips(p.id, a.d, a.dd)); }, duties: id => DUTY[id] || [],
+  return { note, compose, worries, dutiesToday, lifeOf, draw, doingOf, activeDuty, dutyLine, dutyFirst, mustNow, onDuty: p => { const a = p && !p.playing && activeDuty(p.id); return !!(a && !skips(p.id, a.d, a.dd)); }, duties: id => DUTY[id] || [],
     debug: { npc: () => NS(), npcTick: () => npcTick(), skips: (pid, did, dd = day()) => { const d = (DUTY[pid] || []).find(x => x.id === did); return d ? skips(pid, d, dd) : null; }, late: (pid, did, dd = day()) => { const d = (DUTY[pid] || []).find(x => x.id === did); return d ? runsLate(pid, d, dd) : null; }, rec: (pid = me()?.id) => rec(pid), page: (pid = me()?.id, d = day()) => compose(pid, d), keep: () => { lastDay = day() - 1; keepPages(); }, told: () => S().told, duty: () => S().duty, debt: () => S().debt,
       confide: (npcId, sid) => { const s = (lifeOf()?.secrets || []).find(x => !sid || x.id === sid); if (s && P(npcId)) confide(P(npcId), s); return !!s; },
       ask: (npcId, sid, keep) => { const s = (lifeOf()?.secrets || []).find(x => !sid || x.id === sid); if (s && P(npcId)) asked(P(npcId), s, keep); return !!s; },

@@ -407,7 +407,7 @@ export async function startGame(world, mount) {
     save();
   }
   // the arrival banner's second line: the cast and people you've met who are here (awake), nearest first
-  function whoIsHere(me) { const L = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep' && (p.def.core || social.rel(me.id, p.id).met)).sort((a, b) => dist(a.x, a.y, me.x, me.y) - dist(b.x, b.y, me.x, me.y)).map(p => p.short);
+  function whoIsHere(me) { const L = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep' && !(p.goal && p.goal.scene !== me.scene) && !p.route?.length /* SENSE: not someone on their way out */ && (p.def.core || social.rel(me.id, p.id).met)).sort((a, b) => dist(a.x, a.y, me.x, me.y) - dist(b.x, b.y, me.x, me.y)).map(p => p.short);
     if (!L.length) return ''; const n = L.length > 4 ? [...L.slice(0, 3), 'others'] : L; return (n.length === 1 ? n[0] + ' is' : n.slice(0, -1).join(', ') + ' and ' + n.at(-1) + ' are') + ' here'; }
   // a line that fits the hour and place (MINDS: G.voice), from their own list first, else the general one ('Noon…' is never thought at night)
   function fitLine(own, general) { const V = G.voice; if (!V) return pick([].concat(own || general || [])); return V.choose(own, {}, false, { again: 30 }) || V.choose(general, {}, false, { again: 30 }) || V.choose(general || own, {}, false, { any: true, again: 30 }); }
@@ -757,7 +757,10 @@ export async function startGame(world, mount) {
   G.on('overlay', (ctx, time, sc) => {
     const me = G.me(); whoNames(ctx, sc);
     // the name of a house when you're near its door
-    if (sc.outdoor) for (const d of sc.doors) { if (dist(centre(d.x), centre(d.y), me.x, me.y) > 70) continue; const hh = G.isHouse(G.outdoor.objects.find(o => o.kind === 'building' && o.b.id === d.building)?.b) ? G.household(d.to) : null; textPill(ctx, hh ? hh.title : d.name, centre(d.x), d.y * TS - 52, .95); }
+    if (sc.outdoor) { const best = new Map(); // SENSE: one label per name, over its nearest door (a shop with two doors isn't named twice, overlapping)
+      for (const d of sc.doors) { const dd = dist(centre(d.x), centre(d.y), me.x, me.y); if (dd > 70) continue; const hh = G.isHouse(G.outdoor.objects.find(o => o.kind === 'building' && o.b.id === d.building)?.b) ? G.household(d.to) : null, t = hh ? hh.title : d.name;
+        if (t && !(best.get(t)?.dd <= dd)) best.set(t, { d, dd }); }
+      for (const [t, { d }] of best) textPill(ctx, t, centre(d.x), d.y * TS - 52, .95); }
     // speech bubbles (CALM SCREEN: what matters first, so it gets the best place; a bubble waiting its turn isn't drawn yet)
     placed.length = 0; if (!ui.blocking()) { const now = performance.now(), on = bubble.filter(b => { const age = (now - b.t) / 1000; return age >= 0 && age <= bubbleDur(b) && b.p.scene === me.scene; }).sort((a, b) => (a.small ? 1 : 0) - (b.small ? 1 : 0) || a.t - b.t);
       for (const b of on) { const age = (now - b.t) / 1000, dur = bubbleDur(b), q = b.p, known = !q.extra && (q.def.core || social.rel(me.id, q.id).met || social.rel(q.id, me.id).met);
@@ -841,7 +844,7 @@ export async function startGame(world, mount) {
     const c = G.peopleHere().filter(p => p !== me && !p.extra && !p.moving && !p.hold && !p.follow && ['stand', 'sit', undefined].includes(p.pose) && dist(p.x, p.y, me.x, me.y) < 220 && dist(p.x, p.y, me.x, me.y) > 50 && (R(p).f >= 25 || R(p).r >= 25) && !/work|sleep|train|shoot|lifeguard|study|play/.test(p.goal?.act || ''));
     const p = pick(c); if (!p) return; G.calm.did('glance', 3000); const side = p.x < me.x ? -1 : 1, sc = scenes[me.scene], free = (x, y) => !sc.solid?.[y]?.[x];
     const gx = free(tx + side, ty) ? tx + side : free(tx - side, ty) ? tx - side : null; if (gx == null) return;
-    p.goal = { scene: me.scene, x: gx, y: ty, pose: 'stand', act: 'chat', face: gx < tx ? 'right' : 'left' }; p.path = null; p.greeted = false; p.approach = performance.now() + 30000; }
+    p.goal = { scene: me.scene, x: gx, y: ty, pose: 'stand', act: 'chat', face: gx < tx ? 'right' : 'left', place: p.goal?.place }; p.goalKey = 'hello'; p.path = null; p.greeted = false; p.approach = performance.now() + 30000; } // goalKey: once the hello is over, decide() sends them back
   // footprints in the sand (and in the snow, anywhere soft): a print every stride, the oldest let go
   G.prints = {};
   function footprints(sc, list) { const now = performance.now() / 1000, P = (G.prints[sc.id] ||= []), winter = clock.season() === 'winter';

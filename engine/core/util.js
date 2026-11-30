@@ -35,6 +35,17 @@ export const luma = c => { const [r, g, b] = hexToRgb(c); return (0.299 * r + 0.
 
 // ---- text ----
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// LINES: a line may be tagged with the time of day it belongs to: { t: 'words', h: 'evening' | ['morning', 'noon'] | [from, to] }.
+// One rule for every line said, thought or shown (social.sensible, the inner voice, a venue's words, a duty's): hourOk(h, tag).
+export const DAY_PARTS = { dawn: [4.5, 8], morning: [5, 12], noon: [11.5, 14.5], afternoon: [12, 18.5], day: [7, 19], golden: [16.5, 21], evening: [17, 23.5], night: [20, 5], late: [23, 5] };
+const inHours = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
+export function hourOk(h, tag) { if (tag == null) return true; if (Array.isArray(tag) && typeof tag[0] === 'number') return inHours(h, tag[0], tag[1]);
+  return [].concat(tag).some(x => DAY_PARTS[x] ? inHours(h, DAY_PARTS[x][0], DAY_PARTS[x][1]) : true); }
+export const lineText = l => (typeof l === 'string' ? l : l?.t || '');
+export const lineHourOk = (l, h) => typeof l === 'string' || !l || hourOk(h, l.h);
+// a note signed once: `— sig` added unless the text already ends with a signature (initials like "J.E.", its own "— name", the name)
+export function signOff(text, sig) { const t = String(text || '').trimEnd(), last = t.split('\n').pop().trim(); if (!sig) return t;
+  if (/^—/.test(last) || /(?:^|\s)(?:[A-Z]\.){2,3}$/.test(last) || last.endsWith(sig)) return t; return `${t}\n— ${sig}`; }
 export function fill(line, vars) { return String(line || '').replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m)); }
 export const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 // "a man's oxford shirt" -> used mid-sentence; strip a leading "her/his" when someone else wears it

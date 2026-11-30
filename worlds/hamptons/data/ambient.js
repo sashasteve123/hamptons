@@ -31,7 +31,7 @@ export default {
     { kind: 'stroll', path: [[55, 9.6], [55, 3]], n: 4, dress: 'day', hours: [9, 21.5], wide: 20 },
     { kind: 'stroll', path: [[22, 48.4], [40, 48.4], [62, 48.6]], n: 6, dress: 'day', hours: [8.5, 20.5] },
     { kind: 'stroll', path: [[26, 49.4], [38, 52], [44, 52.6], [56, 56.6]], n: 4, dress: 'day', hours: [9, 20] },
-    { kind: 'stroll', path: [[20, 10.4], [40, 9.6], [60, 9.4], [70, 10.4]], n: 5, dress: 'beach', hours: [9, 19.5], seasons: ['summer', 'spring'] },
+    { kind: 'stroll', path: [[26, 8.3], [40, 7.8], [60, 8.2], [70, 8.6]], n: 5, dress: 'beach', hours: [9, 19.5], seasons: ['summer', 'spring'] }, // SENSE: along the water's edge of the bay beach, well back from the shops' roofs (a step behind a roof, they seem to stand on it)
     { kind: 'stroll', path: [[80.6, 18], [80.6, 12.4], [81.6, 7.6], [80.6, 5]], n: 3, dress: 'day', hours: [9, 20], wide: 10 },
     // walkers in the woods and round the pond, slower
     { kind: 'stroll', path: [[104.6, 31.6], [108.4, 29.6], [104.6, 25], [106, 19.4], [113, 17.2], [118.6, 18.6]], n: 3, dress: 'day', hours: [9, 18.5], seasons: ['spring', 'summer', 'autumn'], wide: 6, speed: .8 },

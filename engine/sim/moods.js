@@ -72,20 +72,26 @@ export function makeMoods(G) {
       case 'avoid': return { k: m.k, fold: (t % 30) < 18 };
     } return null; }
   const glanceAt = (p, q, away, ms) => { p.glance = { x: q.x, y: q.y, until: perf() + ms, away }; };
-  let shown = new Set(), acc = 0;
+  let shown = new Set(), acc = 0; const visit = { here: null, at: new Map() };
   function tick(dt) {
     if ((acc += dt) < 1.5) return; acc = 0; const s = S(), here = G.here(), me = G.me(), h = clock.hour(), t = perf();
     // what they drank where you could see (for the morning after)
     if (h >= 21 || h < 5) for (const p of Object.values(G.people)) if (!p.playing && !p.extra && p.drunk > 62) s.drank[p.id] = clock.dayIndex() - (h < 5 ? 1 : 0);
     const now = new Set();
+    // who was already here when you came (they've been putting up with each other all evening): -1; whoever comes in after, the time
+    if (here !== visit.here) { visit.here = here; visit.at = new Map(); for (const p of Object.values(G.people)) if (p.scene === here) visit.at.set(p.id, -1); }
+    for (const p of Object.values(G.people)) if (p.scene === here && !visit.at.has(p.id)) visit.at.set(p.id, clock.time);
     for (const p of Object.values(G.people)) { if (p.playing || p.extra || !p.scene || p.scene !== here) continue; const m = of(p), L = look(p, m);
       p._ml = L; p._pace = m ? PACE[m.k] || 1 : 1; if (L) now.add(p);
       if (!m) continue; const w = P(m.w), em = (k, gap) => { if (t - (p._moodEm || 0) > gap * 1000 && !p.pair && !(p.emote && p.emote.until > t)) { p._moodEm = t; G.emote(p, k, 2400); } };
       if ((m.k === 'angry' || m.k === 'avoid') && w && sameRoom(p, w)) { glanceAt(p, w, true, 1800); em('cross', 70); }
       else if (m.k === 'love' && w && sameRoom(p, w)) { if ((t / 1000 + strHash(p.id) % 13) % 20 < 4) glanceAt(p, w, false, 2600); em('heart', 80); }
       else if (m.k === 'heartbroken') em('tear', 55); else if (m.k === 'hungover') em('dots', 90); else if (m.k === 'happy') em('note', 110);
-      // avoiding someone: when they come into the room, leave it (not mid-meal, not held, not working)
-      if ((m.k === 'avoid' || m.k === 'angry') && w && sameRoom(p, w) && avoids(p).includes(w.id) && !p.hold && !p.follow && p.pose !== 'sleep' && !/work|lifeguard|shoot/.test(p.goal?.act || '') && clock.time - (s.left[p.id] ?? -1e9) > (D.avoidGap ?? 60) && Math.hypot(w.x - p.x, w.y - p.y) < 10 * TS) {
+      // avoiding someone: when they come into the room, leave it (not mid-meal, not held, not working: on a duty or at their job
+      // they stay and keep their distance). This runs only where you can see: two who were both here before you came have been
+      // putting up with each other all along, so your arrival doesn't send them off; one of them coming in while you watch (or you,
+      // if it's you they avoid) does
+      if ((m.k === 'avoid' || m.k === 'angry') && w && sameRoom(p, w) && avoids(p).includes(w.id) && !p.hold && !p.follow && p.pose !== 'sleep' && !/work|lifeguard|shoot/.test(p.goal?.act || '') && !G.own?.onDuty?.(p) && p.mind?.why?.kind !== 'job' && (w.playing || Math.max(visit.at.get(p.id) ?? -1, visit.at.get(w.id) ?? -1) >= 0) && clock.time - (s.left[p.id] ?? -1e9) > (D.avoidGap ?? 60) && Math.hypot(w.x - p.x, w.y - p.y) < 10 * TS) {
         s.left[p.id] = clock.time; glanceAt(p, w, true, 2500); G.emote(p, 'cross', 2200); G.wants?.force(p, 'home', 'sit', 75, { kind: 'avoid', who: w.id }); }
       // in love: drift over to them (an NPC; you get admirers coming over from MINDS)
       if (m.k === 'love' && w && !w.playing && !p.hold && !p.follow && (p.pose === 'stand' || !p.pose) && !p.moving && Math.hypot(w.x - p.x, w.y - p.y) > 2.5 * TS && !p._drift && !(G.outings?.live?.(p.id)) && Math.random() < .25) p._drift = { w: w.id, until: clock.time + 15 }; }

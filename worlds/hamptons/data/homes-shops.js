@@ -377,7 +377,7 @@ export default [
         acts: [{ t: 'Read the names on the boxes', say: ['VANDERHALTE, three boxes. ASHBY. HART, the paint worn thin. ARDEN. And at the end, one newer box with the lettering still bright: MALHOTRA.'] }] }),
       F('armchair', 9, 3, 1, 1, { facing: 'left', c: '#5a2a22', cushion: '#c8a878', name: 'A wing chair by the fire', desc: 'Mr Ellery\'s after six o\'clock, with the evening paper and one cigar. Nobody else sits in it, though nobody has ever been told not to.' }),
       // the clerk's desk, the safe, the waiting chesterfield by the door
-      F('desk', 8, 6, 3, 1, { id: 'clerk_desk', things: ['lamp', 'typewriter', 'book'], name: "The clerk's desk", desc: "Harper's desk in the afternoons: every pencil sharpened.",
+      F('desk', 8, 6, 3, 1, { id: 'clerk_desk', chairC: '#5a2a22', things: ['lamp', 'typewriter', 'book'], name: "The clerk's desk", desc: "Harper's desk in the afternoons: every pencil sharpened.",
         acts: [
           { t: 'Sharpen a pencil', say: ['The sharpener is screwed to the edge of the desk. You sharpen one pencil and then, unable to stop, all of them, to the same length. You understand Harper a little better.'] },
           { t: 'Look at the list on the blotter', say: ['A list of lists, in a tight upright hand: cases to read, people to thank, people not to thank. The last item is underlined twice: "Sleep."'] }] }),

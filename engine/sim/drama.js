@@ -162,7 +162,7 @@ export function makeDrama(G) {
     live.next = now() + Math.min(5200, 2200 + text.length * 45);
   }
   function end(full) {
-    const { v, cast, watched, leaned } = live; live = null; cast.forEach(p => { p.hold = false; p.approach = 0; p.gone = false; });
+    const { v, cast, watched, leaned } = live; live = null; cast.forEach(p => { p.hold = false; p.approach = 0; p.gone = false; p.goalKey = null; }); // back to what they were doing (the barre, the counter), not left standing where the scene was
     if (!v.gen) { S().seen[v.id] = clock.dayIndex() + 1; for (const f of [].concat(v.sets || [])) state.flags[f] = 1; if (watched) state.flags['saw_' + v.id] = 1; }
     for (const [a, b, f, r] of v.rel || []) G.social.bump(a, b, f || 0, r || 0);
     if (v.rumour) G.social.rumour(fill(v.rumour, {}), v.who, G.peopleHere().filter(p => !v.who.includes(p.id)).map(p => p.id).concat(watched ? [me().id] : []));

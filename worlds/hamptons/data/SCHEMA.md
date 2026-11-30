@@ -457,6 +457,10 @@ best, seatAll, tier, menu: [{ s, drinks, items: [{ n, d, p, food, mood, plate | 
 sex, icon, outfit | piece | read }] }] }`; `jobs[id] = { name, place, venue, boss | bossName, loop, days, hours, ranks, up,
 tips, uniform, carry, ambition, words }`; `business = { prices, hours, words, forSale: { id: { name, venue, price, upkeep,
 footfall, slots, roles, hours, seller, keep, lines: [[id, name, cost, price, appeal]] } } }`.
+Uniforms: someone on shift at a venue or shop who owns nothing for work this season wears the place's `uniform: { f, m }`
+(in `menus[placeId]` or `stores[id]`), else the world's `venues.uniform` (cover.js): each a list of kit outfit ids (roles.js) or
+outfits, the first that suits the season. Staff on shift stand at the place's `work` spots (`[x, y, 'work', face]` behind the
+counter); a second one on at once stands beside the first, on the same side of the counter, never in a customer's seat.
 <!-- ==== /VENUES ==== -->
 <!-- ==== COZY ==== -->
 ## cozy.js (world.cozy): lived-in homes, slow evenings, kinder needs

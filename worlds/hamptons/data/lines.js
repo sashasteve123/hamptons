@@ -17,7 +17,7 @@ export default {
     inviteNote: ['{what}, {when}{where}? Say yes.', 'Come with me: {what}, {when}{where}.', '{what}? It\'s {when}{where}. Don\'t make me go alone.'],
   },
   intro: { // the first thing you think when you take over someone, by time of day ({name}, {place})
-    morning: ['Morning at {place}. The day hasn\'t decided what it is yet.', 'Coffee first. Then everything else.', 'The sea is flat and silver. Nobody is up but the gulls.'],
+    morning: ['Morning at {place}. The day hasn\'t decided what it is yet.', 'Coffee first. Then everything else.', { t: 'The sea is flat and silver. Nobody is up but the gulls.', h: 'dawn' }],
     afternoon: ['{day} afternoon at {place}. The whole weekend is still ahead.', 'Salt on your skin, sun in your eyes, nowhere you have to be.', 'The afternoon is long and gold and it smells of sun cream.'],
     evening: ['The light goes pink over {place}. Somebody is already having a party.', 'Golden hour. Everyone looks better. Everyone knows it.', 'Evening. Time to be somebody.'],
     night: ['Late. The kind of late that becomes a story.', 'Somewhere a door bangs and a girl laughs.', 'The night has a pulse, and you can feel it.'],

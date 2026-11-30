@@ -1,7 +1,7 @@
 // The paper side of places that work: the little card that says where you are and what you can do here, the menu
 // card (ivory and gold at Ondine, red and chrome at Dot's), the bill (tip or not, split it or treat them), the shop
 // counter with what's on the rail, and you at the table: seated, served, eating, paying. Sim: engine/sim/venues.js.
-import { esc, el, pick, clamp, fill, strHash } from '../core/util.js';
+import { esc, el, pick, clamp, fill, strHash, lineText, lineHourOk } from '../core/util.js';
 import { paintFurniture } from '../world/scene.js';
 import { findPath, tileOf } from '../world/path.js';
 
@@ -171,7 +171,7 @@ export function makeVenueUI(G, uiRoot) {
   const dining = (() => {
     let P = null, greeted = null;
     const sayAs = (who, words, k, vars = {}) => { const all = [].concat(words?.[k] || []), fit = all.filter(t => !G.social?.sensible || G.social.sensible(t, who, { places: false })); // TALK: what fits the hour (no "Are you lunching?" at nine at night)
-      return fill(pick(fit.length ? fit : all) || '', { name: me().short, n: vars.n || 1, who: vars.who || '', place: vars.place || '' }); };
+      return fill(lineText(pick(fit.length ? fit : all.filter(t => lineHourOk(t, G.clock.hour())))) || '', { name: me().short, /* LINES: a line tagged for another hour (core/util.js) is never the fallback */ n: vars.n || 1, who: vars.who || '', place: vars.place || '' }); };
     const company = () => Object.values(G.people).filter(p => p.follow === me().id && p.scene === me().scene);
     // choose a table for you and whoever's with you: the best one if they know who you are
     function tableFor(d, n, prefer) { const seats = V.freeSeats(d).filter(s => !s.standing || d.kind === 'bar'); if (!seats.length) return null; const by = new Map(); for (const s of seats) { const k = s.table || s; if (!by.has(k)) by.set(k, []); by.get(k).push(s); }

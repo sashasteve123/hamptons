@@ -140,14 +140,19 @@ function nearMade(sc, x, y, [side, up, down = side], of) { const set = of ? new 
 // scatter: { t, on: ['grass'], area: [x,y,w,h], n, every, seed, params, clear: [side, up, down] (tiles kept free of made ground) }
 function scatter(sc, s) {
   const [ax, ay, aw, ah] = s.area || [0, 0, sc.w, sc.h], seed = s.seed || 7, n = s.n || 20;
+  // SENSE: ground cover (grass, flowers, reeds you walk through) keeps a tile clear round anything placed by hand: a stand and the
+  // spot behind it where someone works, a towel, a bench; nobody serves from, or lies in, a clump of dune grass
+  const made = s.walk ? sc.objects.filter(o => o.kind === 'prop' && o.p && !o.p._sc && o.p.x >= ax - 6 && o.p.x <= ax + aw + 6 && o.p.y >= ay - 3 && o.p.y <= ay + ah + 3) : [];
+  const nearHand = (x, y) => made.some(o => { const w = o.p.w || PROPS[o.p.t]?.foot?.[0] || 1; return x >= Math.floor(o.p.x) - 1 && x <= Math.ceil(o.p.x + w) && y >= Math.floor(o.p.y) - 1 && y <= Math.ceil(o.p.y) + 1; });
   let placed = 0;
   for (let i = 0; i < n * 8 && placed < n; i++) {
     const x = ax + Math.floor(hash(i, seed, 1) * aw), y = ay + Math.floor(hash(i, seed, 2) * ah);
     if (s.on && !s.on.includes(sc.ground[y]?.[x])) continue;
     if (!free(sc, x - (s.gap || 0), y - (s.gap || 0), 1 + (s.gap || 0) * 2, 1 + (s.gap || 0) * 2)) continue;
+    if (made.length && nearHand(x, y)) continue;
     if (s.clear && nearMade(sc, x, y, s.clear, s.clearOf)) continue; // SENSE: trees stand back from the roads they line (the canopy is above the trunk: more room up)
     const p = { t: s.t, x, y, seed: i + seed, ...(typeof s.params === 'function' ? s.params(i, x, y) : s.params || {}) };
-    if (s.walk) p.walk = true;
+    if (s.walk) p.walk = true; p._sc = 1;
     addProp(sc, p); placed++;
   }
 }

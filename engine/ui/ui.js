@@ -397,6 +397,12 @@ export function makeUI(G, root) {
     for (const p of Object.values(G.people)) { if (p === me || !p.scene || !(G.social.rel(me.id, p.id).met || G.social.rel(p.id, me.id).met)) continue; const pos = G.outdoorPos(p); if (!pos) continue;
       const d = el('span', 'dot-p'); d.title = `${p.name} · ${G.whereIs(p)}`; d.style.left = (pos[0] / W * 100) + '%'; d.style.top = (pos[1] / H * 100) + '%'; d.style.background = p.def.color || '#9a8a7a'; wrap.appendChild(d); }
     const pos = G.outdoorPos(me); if (pos) { const y = el('div', 'you', '<span>You</span>'); y.style.left = (pos[0] / W * 100) + '%'; y.style.top = (pos[1] / H * 100) + '%'; wrap.appendChild(y); }
+    // SENSE: a label by the map's edge is kept inside it (centred over its pin it would be cut off: "Ellery & Pratt, Attorneys")
+    const fitLabels = () => { if (!wrap.isConnected) return; const R = wrap.getBoundingClientRect(); if (!R.width) return;
+      for (const sp of wrap.querySelectorAll('.pin span, .you span')) { sp.style.transform = ''; const r = sp.getBoundingClientRect(), P = sp.parentElement.getBoundingClientRect(), c = P.left + P.width / 2, k = sp.parentElement.classList.contains('pin') ? 1.25 : 1, pad = 4; // a pin grows a quarter under the pointer, its label with it
+        const l = c + (r.left - c) * k, rr = c + (r.right - c) * k, dx = l < R.left + pad ? (R.left + pad - l) / k : rr > R.right - pad ? (R.right - pad - rr) / k : 0;
+        if (dx) sp.style.transform = `translateX(calc(-50% + ${Math.round(dx)}px))`; } };
+    requestAnimationFrame(() => requestAnimationFrame(fitLabels));
     // Where to? by kind of place
     const list = div('maplist'), groups = mapCat === 'all' ? cats : cats.filter(([k]) => k === mapCat);
     const row = pl => { const b = el('button', 'row', `<span class="pl"><b>${esc(pl.label || pl.name)}</b>${pl.label ? `<small>${esc(pl.name)}${pl.sub ? ' · ' + esc(pl.sub) : ''}</small>` : ''}</span>${here[pl.name] ? `<small>${esc(here[pl.name].slice(0, 3).join(', '))}${here[pl.name].length > 3 ? '…' : ''}</small>` : ''}`); b.type = 'button'; b.addEventListener('click', () => whereTo(pl, wrap)); return b; };
