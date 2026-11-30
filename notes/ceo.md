@@ -33,6 +33,11 @@ Kept by the manager (main chat). Dated, in the CEO's own words where given. Appl
 - Git author `Three Cities <three-cities@users.noreply.github.com>`, messages ending with the Co-Authored-By and Claude-Session lines.
 
 ## Taste verdicts and decisions (most recent first)
+- 2026-11-30: dialogue: "i dont like the dialogue. make it more sims 4 style or just more chill. i want my imagination to carry the
+  dialogue. u can include some personal quotes of theirs, but i dont want to always hear what they are saying".
+- 2026-11-30: bugs: "fix alixs money sent her money in notes but her bank stayed the same"; "model house isnt showing up as a workplace".
+- 2026-11-30: "u can create new work sessions for all of these" (separate cloud sessions allowed for new work, beyond the 2–3 local workers).
+- 2026-11-30: v47 plan (driving + duties check sheet, then release test, then publish; crowd fixes alongside): "yes to all".
 - 2026-11-29: "i want the car to be like sims 3 where its just in ur inventory".
 - 2026-11-29: duties plan: "looks good" (Alix kept light, as the bible's exception; Saskia's beach-bar shifts OK).
 - 2026-11-29: "alix and these people have been in the same circle for years. relationships should reflect that. they shouldnt just be aquintances."
