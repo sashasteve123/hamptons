@@ -24,17 +24,16 @@ glossy, romantic and cozy; a gossip-drama cast on the East End, the summer a gir
   decks, no oval pads, no overlapping footbridge); (2) DUTIES: every cast member's obligations (the list the CEO approved) seen in
   play, talked about, with consequences; every venue and shop staffed for its hours. Plan: a check sheet from the real game for
   these two, the CEO's verdict, then the release test, then publish as v47.
-- **Two workers paused by the usage limit** (their worktrees remain; a fresh chat can't message them, so start new workers from
-  their branches with the notes below):
-  - `worktree-agent-aa585581ffa9e2df7` (`.claude/worktrees/agent-aa585581ffa9e2df7`): **DAYS crowd fixes.** CLEAN's
+- **Two pieces of work paused by the usage limit** (the old workers and their worktrees belonged to the previous container; start
+  new workers):
+  - **DAYS crowd fixes** (not saved anywhere: redo from scratch). CLEAN's
     `tools/tests/sense.mjs` found nonsense from the DAYS NPC daily roster (Tuck in swimwear at the pharmacy, Silas kayaking in
-    swimwear on the grass, Ruth in night things outdoors); it was checking that rosters yield to duties. One uncommitted change in
-    `engine/sim/days.js`. Sonnet job. Done when sense.mjs is back to 0 FAIL and days.mjs passes.
-  - `worktree-agent-ae21ad2bafb4dacf9` (`.claude/worktrees/agent-ae21ad2bafb4dacf9`): **PURPOSE**: favours people ask, a Today
+    swimwear on the grass, Ruth in night things outdoors); it was checking that rosters yield to duties. Sonnet job. Done when sense.mjs is back to 0 FAIL and days.mjs passes.
+  - **PURPOSE**, on the GitHub branch `wip/purpose` (not merged, never seen by the CEO): favours people ask, a Today
     list each morning, spontaneous moments, playable jobs (the work as little games, wired into DUTIES' slots). 5 commits on the
     branch (merged with main incl. DUTIES and DRIVE); it was about to run the jobs section of `tools/tests/purpose.mjs`. Needs a
     check sheet and the CEO's verdict. (Rules for it: no pets or animal care, no weddings, no Sloane favours or goals.)
-- **GitHub: blocked on the CEO.** No GitHub account is linked (`gh` has no valid token; list_repos says none linked). The CEO must
+- **GitHub: done 2026-11-30.** https://github.com/sashasteve123/hamptons (`main`, plus `wip/purpose`). Earlier note, for reference: No GitHub account is linked (`gh` has no valid token; list_repos says none linked). The CEO must
   connect GitHub at https://claude.ai/connect-github and create an empty repository, then give its `owner/name`; then attach it
   with the add_repo tool (access "push"), add the remote and push `main` with its history (~100 commits). Author lines per ceo.md.
 - **Known rough spots (for a future look pass, Opus):** the cabin reads like a big house, not a log cabin; the rowboat is a flat
