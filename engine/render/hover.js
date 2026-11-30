@@ -12,7 +12,8 @@ import { wallDecor } from './furniture.js';
 const MASK = new WeakMap(), MARK = new WeakMap(), SOLID = new WeakMap();
 const TH = 170; // alpha that counts as the thing (soft shadows and glows painted into a sprite stay out); as paint.js ink()
 const K = 2; // cells per world unit in the mark
-const BEHIND = .22; // how much of the line is left where something nearer covers it
+const BEHIND = .22;
+const MIN = 12; // the least a thing's hit area is across, in world units, however small it's painted // how much of the line is left where something nearer covers it
 
 // the picture of a thing, or null: furniture and props carry theirs; a thing on the wall is painted here once
 export function spriteOf(o) {
@@ -28,15 +29,17 @@ function maskOf(sp) {
   let m = MASK.get(sp); if (m) return m;
   const W = Math.max(1, Math.ceil(sp.w)), H = Math.max(1, Math.ceil(sp.h)), c = canvas(W, H), g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(sp.c, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data, a = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) a[i] = d[i * 4 + 3] >= TH ? 1 : 0;
-  m = { a, W, H }; MASK.set(sp, m); return m;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (d[(y * W + x) * 4 + 3] < TH) continue; a[y * W + x] = 1; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const small = x1 < 0 ? 0 : Math.min(x1 - x0 + 1, y1 - y0 + 1); // a small thing (shoes on the floor, a cup) is given a little room round it
+  m = { a, W, H, grow: Math.min(4, Math.max(0, (MIN - small) / 2)) }; MASK.set(sp, m); return m;
 }
 
 // is the point p on the thing (within pad world units of its painted shape)?
 export function onThing(o, p, pad = 1.5) {
   const sp = spriteOf(o);
   if (!sp) { const [x, y, w, h] = o.rect; return p.x >= x - pad && p.x <= x + w + pad && p.y >= y - pad && p.y <= y + h + pad; }
-  const m = maskOf(sp), [sx, sy] = at(o, sp), lx = Math.floor(p.x - sx), ly = Math.floor(p.y - sy), r = Math.ceil(pad), r2 = pad * pad;
+  const m = maskOf(sp); pad += m.grow; const [sx, sy] = at(o, sp), lx = Math.floor(p.x - sx), ly = Math.floor(p.y - sy), r = Math.ceil(pad), r2 = pad * pad;
   for (let dy = -r; dy <= r; dy++) { const y = ly + dy; if (y < 0 || y >= m.H) continue; for (let dx = -r; dx <= r; dx++) { const x = lx + dx; if (x < 0 || x >= m.W || dx * dx + dy * dy > r2 + .5) continue; if (m.a[y * m.W + x]) return true; } }
   return false;
 }
