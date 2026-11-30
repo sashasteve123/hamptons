@@ -29,7 +29,9 @@ export default {
       rival: ['{Who} gives you a cool little nod.', '{Who} finds something interesting over your shoulder.', '{Who} smiles. It doesn\'t reach {their} eyes.'],
       again: ['{Who} looks up again, amused.', '{Who} turns back to you.'],
       low: ['{Who} manages a small smile.', '{Who} looks up, a little slowly.', '{Who} gives you a quiet hello.'], // someone sad, hurt or cross
-      emote: { low: null, stranger: null, known: 'smile', friend: 'wave', close: 'heart', love: 'heart', rival: 'dots', again: 'smile' },
+      drunk: ['{Who} sways a little and beams at you.', '{Who} throws an arm round you, glass first.', '{Who} greets you far too loudly.'],
+      tired: ['{Who} squints at you over {their} sunglasses.', '{Who} raises a hand, slowly. The morning after.', '{Who} winces a hello.'],
+      emote: { low: null, drunk: 'laugh', tired: 'dots', stranger: null, known: 'smile', friend: 'wave', close: 'heart', love: 'heart', rival: 'dots', again: 'smile' },
     },
     chat: {
       yes: ['You and {who} talk about {topic}.', 'You chat with {who} about {topic}. Easy and unhurried.', 'You and {who} talk about {topic}, then about nothing in particular.', '{Who} tells you about {topic}, and you trade stories.'],

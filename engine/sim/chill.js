@@ -68,11 +68,14 @@ export function makeChill(G) {
   function beat(npc, act, o = {}) { const a = A[act] || {}, st = stance(npc), v = vars(npc, o);
     v.topic = topic(npc, v); v.life = life(npc, v);
     const low = (npc.mood ?? 60) < 30 || /^(sad|heartbroken|angry|avoid)$/.test(G.moods?.of?.(npc)?.k || '');
-    const key = o.k || (act === 'hello' ? (o.again ? 'again' : low && a.low && st !== 'rival' ? 'low' : st) : o.ok === false ? 'no' : 'yes'); // someone sad greets you quietly
+    const drunk = (npc.drunk || 0) > 55, tired = !drunk && (npc.hangover || 0) > 30;
+    const key = o.k || (act === 'hello' ? (o.again ? 'again' : low && a.low && st !== 'rival' ? 'low' : drunk && a.drunk ? 'drunk' : tired && a.tired ? 'tired' : st) : o.ok === false ? 'no' : 'yes'); // someone sad greets you quietly; drunk or the morning after, as they are
     const list = a[key] || (act === 'hello' ? a.known : a.yes);
     let shown = o.shown || one(list, v, npc, st); if (o.after) shown = (shown + ' ' + String(o.after).trim()).trim();
     const em = o.emote !== undefined ? o.emote : act === 'hello' && low ? null /* no heart from someone sad, hurt or cross */ : a.emote?.[key]; if (em) G.emote?.(npc, em, 2600);
-    const quote = o.quote ? quoteOk(npc, o.quote, o.rate ?? (act === 'hello' ? P.hello ?? .35 : P.quote ?? .3), o) : null;
+    // a quote fits its line: someone sad, hurt or cross says nothing light (their cheerful hello, a chat line) — only a mood's own words
+    const light = /^(hello|chat|life|compliment|joke|drink|dance|follow|part|gift|invite|flirt|opinion)$/.test(act) && !(act === 'hello' && (drunk || tired));
+    const quote = o.quote && !((low || (st === 'rival' && act !== 'hello')) && light) /* a rival's cheerful chat line after a stiff word: no */ ? quoteOk(npc, o.quote, o.rate ?? (act === 'hello' ? P.hello ?? .35 : P.quote ?? .3), o) : null;
     return { shown, quote, before: o.before, who: npc.short }; } // the chips are worked out as the box opens (below)
   function show(npc, act, o = {}, mood) { const b = beat(npc, act, o);
     G.ui.converse(npc, mood || G.social.moodOf(npc, me()), [b], o.menu || G.social.menu(npc)); return b; }
