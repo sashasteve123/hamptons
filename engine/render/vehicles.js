@@ -137,6 +137,13 @@ export function drawConvertible(g, C, t, bust) {
   return { head: P(27, 0, CH - 2.6), tail: P(-26, 0, CH - 2.4), front: [c, s] };
 }
 
+// DRIVE (fixes 2): headlights at night: a soft cone from the lamps along the way it faces (lamps = what drawCar returned:
+// head, front), with the two lamp glows; a = how strong (night x fade). For every car (yours lights the road the same way)
+export function drawBeam(g, L, a, len = 90, spread = 28, one = false) { if (!L || a <= .01) return; const [hx, hy] = L.head, [fx, fy] = L.front, nx = -fy, ny = fx;
+  g.save(); g.globalCompositeOperation = 'lighter'; const G2 = g.createLinearGradient(hx, hy, hx + fx * len, hy + fy * len); G2.addColorStop(0, `rgba(255,240,200,${.2 * a})`); G2.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = G2;
+  g.beginPath(); g.moveTo(hx + nx * 4, hy + ny * 4); g.lineTo(hx + fx * len + nx * spread, hy + fy * len + ny * spread); g.lineTo(hx + fx * len - nx * spread, hy + fy * len - ny * spread); g.lineTo(hx - nx * 4, hy - ny * 4); g.closePath(); g.fill();
+  for (const k of one ? [0] : [-1, 1]) { const x = hx + nx * 3.3 * k, y = hy + ny * 3.3 * k, R = g.createRadialGradient(x, y, 0, x, y, 4); R.addColorStop(0, `rgba(255,246,215,${.55 * a})`); R.addColorStop(1, 'rgba(255,246,215,0)'); g.fillStyle = R; g.fillRect(x - 4, y - 4, 8, 8); }
+  g.restore(); }
 // a closed car: the glass house (windscreen, side windows, the back window) rising off the deck to a roof in the body's
 // colour (a wagon's long roof and its varnished wood sides); people inside are only a shape behind the glass
 function hardtop(g, P, C, col, c, s) {

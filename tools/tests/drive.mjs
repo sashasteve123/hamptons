@@ -95,6 +95,7 @@ async function manualTrip(p, name, re, tag) {
     if (!shotMid && i > R.pts.length * .45) { shotMid = true; await shot(p, `${tag}-mid`); }
     await W8(90);
   }
+  if (!done) console.log('  (where it stood) ' + JSON.stringify(await p.evaluate(() => { const G = __game, Cr = G.feel.driving(); if (!Cr) return null; return { at: [+(Cr.x / 16).toFixed(1), +(Cr.y / 16).toFixed(1), +Cr.h.toFixed(2)], v: Math.round(Cr.v), dbg: G.feel.car.status()?.dbg, held: G.feel.car.stats().held, near: G.feel.car.traffic().filter(o => Math.hypot(o.x - Cr.x, o.y - Cr.y) < 90).map(o => ({ id: o.id, x: +(o.x / 16).toFixed(1), y: +(o.y / 16).toFixed(1), h: +o.h.toFixed(2), v: Math.round(o.v), why: o.why })) }; })));
   for (const k of Object.keys(keys)) await set(k, false);
   await waitFor(p, () => !__game.feel.driving(), 8000);
   const T = await trkGet(p), s1 = await stats(p), secs = Math.round((Date.now() - t0) / 1000), out = await p.evaluate(() => { const G = __game, m = G.me(); return { room: +G.feel.car.room(m.x, m.y - 4).toFixed(1), walk: !G.outdoor.solid[Math.floor((m.y - 4) / 16)][Math.floor(m.x / 16)] }; });
@@ -142,7 +143,7 @@ if (want('bridges')) {
       if (how === 'auto') await p.evaluate(([Z, hw]) => { const off = hw >= 13 ? hw * .53 : 0, x = Z.x - Z.uy * off, y = Z.y + Z.ux * off; __game.feel.car.cruiseTo({ name: 'there', pt: [x, y], x: x / 16, y: y / 16 }); }, [Z, B.hw]);
       else await p.keyboard.down('ArrowUp');
       let shotOn = false;
-      let lastR = null; const crossed = await (async () => { while (Date.now() - t0 < 25000) { const r = await p.evaluate(([B, Z]) => { const Cr = __game.feel.driving(); if (!Cr) return { gone: 1 }; return { mid: Math.hypot(Cr.x - B.lane.x, Cr.y - B.lane.y), end: Math.hypot(Cr.x - Z.x, Cr.y - Z.y), past: (Cr.x - Z.x) * Z.ux + (Cr.y - Z.y) * Z.uy, at: [Math.round(Cr.x / 16), Math.round(Cr.y / 16)], v: Math.round(Cr.v), dbg: __game.feel.car.status()?.dbg }; }, [B, Z]); lastR = r;
+      let lastR = null; const crossed = await (async () => { while (Date.now() - t0 < 45000) { /* (45s: behind a bicycle on a lane, at its pace) */ const r = await p.evaluate(([B, Z]) => { const Cr = __game.feel.driving(); if (!Cr) return { gone: 1 }; return { mid: Math.hypot(Cr.x - B.lane.x, Cr.y - B.lane.y), end: Math.hypot(Cr.x - Z.x, Cr.y - Z.y), past: (Cr.x - Z.x) * Z.ux + (Cr.y - Z.y) * Z.uy, at: [Math.round(Cr.x / 16), Math.round(Cr.y / 16)], v: Math.round(Cr.v), dbg: __game.feel.car.status()?.dbg }; }, [B, Z]); lastR = r;
         if (r.gone) return false; if (!shotOn && r.mid < 30) { shotOn = true; await shot(p, `bridge-${B.at.join('-')}-${how}-${dir > 0 ? 'a' : 'b'}`); } if (r.end < 34 || r.past > 0) return true; await W8(150); } return false; })();
       if (how === 'keys') await p.keyboard.up('ArrowUp');
       const T = await trkGet(p); ok(crossed && T.stuck === 0 && T.minRoom >= -.5, `bridge at ${B.at}: ${how === 'auto' ? 'self-driven' : 'held ↑ (lane assist)'} ${dir > 0 ? 'one way' : 'the other'}: across in ${((Date.now() - t0) / 1000).toFixed(1)}s, least room ${T.minRoom}${crossed ? '' : ' last ' + JSON.stringify(lastR)}${T.stuck ? `, stuck ${T.stuck} at ${JSON.stringify(T.stuckAt)}` : ''}`);

@@ -54,7 +54,10 @@ export function makeView(canvas, world) {
   view.resize = (cssW, cssH) => { css = [cssW, cssH];
     // keep the world readable: about 225 world units tall, wider or narrower with the screen
     const aspect = cssW / Math.max(1, cssH); view.VH = 225; view.VW = Math.round(clamp(225 * aspect, 150, 520));
-    const base = Math.min(4, Math.max(3, Math.round(cssH * (globalThis.devicePixelRatio || 1) / 225 * 2) / 2)); /* drawn at the screen's own resolution (sharp on retina), within reason */
+    // DRIVE (fixes 2): a tall phone (390x844) or a very wide screen: the other side grows to the screen's shape rather than
+    // leaving black bands (it was letterboxed top and bottom on a phone, always, not only in the car)
+    if (225 * aspect < 150) view.VH = Math.round(Math.min(420, 150 / aspect)); else if (225 * aspect > 520) view.VH = Math.round(Math.max(150, 520 / aspect));
+    const base = Math.min(4, Math.max(3, Math.round(cssH * (globalThis.devicePixelRatio || 1) / view.VH * 2) / 2)); /* drawn at the screen's own resolution (sharp on retina), within reason */
     view.R = Math.max(2, Math.round(base * SCALE[Q.level] * 4) / 4); RR = view.R;
     canvas.width = view.VW * RR; canvas.height = view.VH * RR;
     bloomC.width = Math.ceil(canvas.width / 6); bloomC.height = Math.ceil(canvas.height / 6);

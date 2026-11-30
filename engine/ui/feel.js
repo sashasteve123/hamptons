@@ -32,7 +32,9 @@ const CSS = `
 .feel-drive small{font-size:12px;opacity:.75;padding:0 8px 0 4px;white-space:nowrap}
 @media (max-width:640px){.feel-drive{left:max(10px,env(safe-area-inset-left,0px));transform:none;bottom:calc(132px + env(safe-area-inset-bottom,0px));gap:5px;padding:5px}.feel-drive.off{transform:translateY(10px)}.feel-drive small{display:none}.feel-drive button{min-height:44px;padding:0 16px}}
 @media (pointer:coarse){.feel-drive small{display:none}}
+.ui:has(.feel-drive:not(.off)) .vn-chip{opacity:0!important;pointer-events:none!important} /* DRIVE (fixes 2): a place's corner card means nothing from the car (it sat under the bar on a phone) */
 @media (max-width:1100px){.ui:has(.feel-drive:not(.off)) .inner{bottom:calc(124px + env(safe-area-inset-bottom,0px))}} /* DRIVE (fixes): the line above the drive bar, never on it */
+@media (max-width:640px){.ui:has(.feel-drive:not(.off)) .toasts{top:calc(272px + env(safe-area-inset-top,0px))!important}} /* DRIVE (fixes 2): notices below the radio on a phone, not under it */
 @media (max-width:640px){.ui:has(.feel-drive:not(.off)) .inner{bottom:calc(204px + env(safe-area-inset-bottom,0px))}}
 .feel-card canvas{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 8px 24px rgba(60,30,20,.25)}
 .feel-card p{font:italic 18px/1.4 var(--f-body);margin:12px 4px 10px;min-height:2.8em}
