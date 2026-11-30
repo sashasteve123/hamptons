@@ -48,6 +48,22 @@ export function makeAmbient(world) { _world = world;
       style: bike ? null : hs < .5 ? 'saloon' : hs < .85 || owned.has(A.cars[(li * 3 + k) % A.cars.length]) ? 'wagon' : 'convertible' }); } } // DRIVE (fixes): mostly closed cars; the odd open one (never in your car's colour, data: ambient.cars)
   const along = (ln, s, off) => { const { P, N, cum } = ln, n = cum.length; let i = 1; while (i < n - 1 && cum[i] < s) i++; const f = Math.max(0, Math.min(1, (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1))), x = P[i * 2 - 2] + (P[i * 2] - P[i * 2 - 2]) * f, y = P[i * 2 - 1] + (P[i * 2 + 1] - P[i * 2 - 1]) * f;
     const nx = N[i * 2 - 2] + (N[i * 2] - N[i * 2 - 2]) * f, ny = N[i * 2 - 1] + (N[i * 2 + 1] - N[i * 2 - 1]) * f; return [x + nx * off, y + ny * off, Math.atan2(P[i * 2 + 1] - P[i * 2 - 1], P[i * 2] - P[i * 2 - 2])]; }; // DRIVE: `off` to the right of the way it goes (it was the left: oncoming traffic met you head-on in your lane)
+  // DRIVE (fixes): where two lanes of different roads cross (a junction), a car keeps out of the crossing while one from
+  // another lane is in it, and cars arriving together take turns (your car first, then the first in the list): never a knot
+  // of three or four in the middle of it. crossings: { x, y, at: Map(lane -> s along it) }
+  const lanes = [...new Set(pcars.map(c => c.lane))], crossings = [];
+  { const offLine = ln => { const off = ln.L.off ?? 9, n = ln.cum.length, Q = []; for (let i = 0; i < n; i++) Q.push([ln.P[i * 2] + ln.N[i * 2] * off, ln.P[i * 2 + 1] + ln.N[i * 2 + 1] * off]); return Q; };
+    const Qs = lanes.map(offLine);
+    for (let a = 0; a < lanes.length; a++) for (let b = a + 1; b < lanes.length; b++) { const A = Qs[a], B = Qs[b];
+      for (let i = 0; i < A.length - 1; i++) { const [ax, ay] = A[i], [bx, by] = A[i + 1]; for (let j = 0; j < B.length - 1; j++) { const [cx, cy] = B[j], [dx, dy] = B[j + 1];
+        if (Math.max(ax, bx) < Math.min(cx, dx) - 1 || Math.min(ax, bx) > Math.max(cx, dx) + 1 || Math.max(ay, by) < Math.min(cy, dy) - 1 || Math.min(ay, by) > Math.max(cy, dy) + 1) continue;
+        const den = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (Math.abs(den) < 1e-9) continue; const u = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / den, v = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / den; if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+        const x = ax + (bx - ax) * u, y = ay + (by - ay) * u, sa = lanes[a].cum[i] + (lanes[a].cum[i + 1] - lanes[a].cum[i]) * u, sb = lanes[b].cum[j] + (lanes[b].cum[j + 1] - lanes[b].cum[j]) * v;
+        const sin = Math.abs(((bx - ax) * (dy - cy) - (by - ay) * (dx - cx)) / (Math.hypot(bx - ax, by - ay) * Math.hypot(dx - cx, dy - cy) || 1)), r = Math.min(70, Math.max(26, 16 / Math.max(.2, sin) + 10)); // (a slant crossing is a long one)
+        let X = crossings.find(k => Math.hypot(k.x - x, k.y - y) < 40); if (!X) { X = { x, y, at: new Map(), r }; crossings.push(X); } X.r = Math.max(X.r, r);
+        if (!X.at.has(lanes[a])) X.at.set(lanes[a], sa); if (!X.at.has(lanes[b])) X.at.set(lanes[b], sb); } } } }
+  for (const C of pcars) for (const X of crossings) { const sx = X.at.get(C.lane); if (sx != null && Math.abs(C.s - sx) < X.r + 20) C.s = Math.max(0, sx - X.r - 40 - (C.seed % 3) * 30); } // (none starts the day stopped in the middle of a crossing)
+  WX.crossings = () => crossings.map(X => ({ x: X.x, y: X.y, lanes: X.at.size, r: X.r })); // (tests)
   // ==== /MAP ====
   for (const [li, L] of (A.traffic || []).entries()) { if (L.path) continue; // MAP: curved lanes are above
     const x0 = L.x[0] * T, x1 = L.x[1] * T, n = (L.n || 1) + (L.bikes || 0);
@@ -137,27 +153,40 @@ export function makeAmbient(world) { _world = world;
       const veh = pcars.filter(c => !c.parked && !c.held && c.x != null).map(c => ({ c, x: c.x, y: c.y, h: c.h, v: c.v, len: c.bike ? 14 : CAR_LEN, wid: c.bike ? 5 : CAR_WID, bike: c.bike }));
       if (WX.me) veh.push({ c: null, me: true, x: WX.me.x, y: WX.me.y, h: WX.me.h, v: Math.abs(WX.me.v), len: WX.me.len, wid: WX.me.wid });
       const onRoad = WX.onRoad || (() => true);
-      for (const C of pcars) { if (C.held) { const [sx, sy] = along(C.lane, 0, C.bike ? (C.lane.L.bikeOff ?? 12.5) : (C.lane.L.off ?? 8.5)); if (veh.some(o => o.c !== C && Math.hypot(o.x - sx, o.y - sy) < CAR_LEN + 10)) continue; C.held = false; C.s = 0; C.x = sx; C.y = sy; }
-        const ci = pcars.indexOf(C), ln = C.lane, parked = C.seed % 3 === 2 && quiet < 1, want = parked ? 0 : (C.bike ? 15 : ln.L.speed), base = C.bike ? (ln.L.bikeOff ?? 12.5) : (ln.L.off ?? 8.5);
+      for (const C of pcars) { if (C.held) { const [sx, sy] = along(C.lane, 0, C.bike ? (C.lane.L.bikeOff ?? 12.5) : (C.lane.L.off ?? 9)); if (veh.some(o => o.c !== C && Math.hypot(o.x - sx, o.y - sy) < CAR_LEN + 10)) continue; C.held = false; C.s = 0; C.x = sx; C.y = sy; }
+        const ci = pcars.indexOf(C), ln = C.lane, parked = C.seed % 3 === 2 && quiet < 1, want = parked ? 0 : (C.bike ? 15 : ln.L.speed), base = C.bike ? (ln.L.bikeOff ?? 12.5) : (ln.L.off ?? 9);
         C.parked = parked; if (C.off == null) C.off = base; const len = C.bike ? 14 : CAR_LEN, wid = C.bike ? 5 : CAR_WID;
-        const [x, y, h] = along(ln, C.s, C.off), fx = Math.cos(h), fy = Math.sin(h), rel = (px, py) => { const dx = px - x, dy = py - y; return [dx * fx + dy * fy, -dx * fy + dy * fx]; }; // [ahead, to the right]
+        const [x, y] = along(ln, C.s, C.off), [ax0, ay0] = along(ln, C.s - 12, C.off), [ax1, ay1] = along(ln, C.s + 12, C.off), ht = Math.atan2(ay1 - ay0, ax1 - ax0), dh = a => Math.atan2(Math.sin(a), Math.cos(a)); // DRIVE (fixes): its heading off the lane either side, eased (smooth round a bend, parallel in its lane: no yaw at a kink)
+        if (C.hs == null || Math.abs(dh(ht - C.hs)) > 1.4) C.hs = ht; else { const k = (.15 + Math.min(1, Math.abs(C.v) / 25)) * 1.6 * dt; C.hs += clamp(dh(ht - C.hs), -k, k); } // (a car standing still doesn't swing round)
+        const h = C.hs, fx = Math.cos(h), fy = Math.sin(h), rel = (px, py) => { const dx = px - x, dy = py - y; return [dx * fx + dy * fy, -dx * fy + dy * fx]; }; // [ahead, to the right]
         let free = 1e9, blk = null, sq = 0; // sq: an oncoming car close by: keep over a little
         let blkP = null; // someone standing in the road ahead
         if (!parked) { for (const p of people) { if (p.aboard || (C.pass && C.pass.person === p) || !onRoad(p.x, p.y - 3)) continue; const [a, l] = rel(p.x, p.y - 3); if (a > 0 && a < len / 2 + 44 && Math.abs(l) < wid / 2 + 6) { const g = a - len / 2 - 5; if (g < free) { free = g; blk = null; blkP = { p, a, l }; } } }
           for (const p of wild?.obstacles || []) { const [a, l] = rel(p.x, p.y); if (a > 0 && a < len / 2 + 60 && Math.abs(l) < wid / 2 + 8) free = Math.min(free, a - len / 2 - 10); }
           const swung = C.pass && Math.abs(C.off - C.passOff) < 2; // (out round it first, then by)
-          for (const o of veh) { if (o.c === C || (swung && ((o.c && o.c === C.pass) || (o.me && C.pass === 'me')))) continue; const [a, l] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; if (opp && a > -20 && a < 130 && l < 0) sq = Math.max(sq, Math.min(6, (wid + o.wid) / 2 + 3 + l)); if (a <= 0 || a > 170 + (opp ? o.v * 1.5 : 0) || Math.abs(l) > (wid + o.wid) / 2 + (opp ? 1.5 : 1)) continue; if (o.c && o.c.why === 'car:' + ci && !opp) { const a2 = (x - o.x) * Math.cos(o.h) + (y - o.y) * Math.sin(o.h); if (a < a2 && !boxHit(x + fx * 3, y + fy * 3, h, len + 6, wid, o.x, o.y, o.h, o.len, o.wid)) continue; } // DRIVE (fixes): two side by side, each waiting on the other (lanes that meet at a slant): the one further on goes
+          for (const o of veh) { if (o.c === C || (swung && ((o.c && o.c === C.pass) || (o.me && C.pass === 'me')))) continue; const [a, l] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; if (opp && a > -20 && a < 130 && l < 0) sq = Math.max(sq, Math.min(6, (wid + o.wid) / 2 + 3 + l)); const ext = Math.abs(o.len / 2 * Math.sin(o.h - h)) + Math.abs(o.wid / 2 * Math.cos(o.h - h)); if (a <= 0 || a > 170 + (opp ? o.v * 1.5 : 0) || Math.abs(l) > wid / 2 + ext + (opp ? 1.5 : 1)) continue; /* (its width across your way: a car at a slant is wider) */ if (o.c && (o.c.why === 'car:' + ci || o.c.why === 'junction:' + ci) && !boxHit(x + fx * 6, y + fy * 6, h, len + 2, wid + 1, o.x, o.y, o.h, o.len, o.wid)) { free = Math.min(free, 5); continue; } // (each waiting on the other at a slant: the one that can edge on without touching creeps by) // DRIVE (fixes): two side by side, each waiting on the other (lanes that meet at a slant): the one further on goes
           const g = a - (len + o.len) / 2 - (C.bike || o.bike ? 4 : 7); if (g < free) { free = g; blk = o; } } }
         // a crossing (a junction, a car turning in, yours): if the road just ahead would run it into another vehicle it waits;
         // two that would meet: the one first in the list goes (yours always has the way); a tangle held a long while unknots
         C.yieldMe = false; let junc = null;
-        if (!parked) { const knot = C.unknot > t, pr = knot ? 2 : 6 + C.v * .5, ci = pcars.indexOf(C); // (a tangle: it creeps on, but never into anyone)
+        if (!parked) { const knot = C.unknot > t, pr = knot ? 2 : 10 + C.v * .9, ci = pcars.indexOf(C); // (a tangle: it creeps on, but never into anyone)
           for (const o of veh) { if (o.c === C || (o.c && o.c === C.pass) || (o.me && C.pass === 'me') || Math.abs(o.x - x) > 90 || Math.abs(o.y - y) > 90) continue; const [a] = rel(o.x, o.y); if (a < -len / 2) continue;
             if (!boxHit(x + fx * pr / 2, y + fy * pr / 2, h, len + pr, wid + 2, o.x, o.y, o.h, o.len, o.wid)) continue;
-            let yieldIt = true; if (!o.me && !knot) { const opr = 6 + o.v * .5; if (boxHit(o.x + Math.cos(o.h) * opr / 2, o.y + Math.sin(o.h) * opr / 2, o.h, o.len + opr, o.wid + 2, x, y, h, len, wid)) yieldIt = pcars.indexOf(o.c) < ci; if (o.c.why === 'car:' + ci) yieldIt = false; } /* DRIVE (fixes): never give way to one queued behind you (it can't go till you do: a knot) */
+            let yieldIt = true; if (!o.me) { /* (in a tangle too: the first in the list goes, never everyone waiting) */ const opr = 10 + o.v * .9; if (boxHit(o.x + Math.cos(o.h) * opr / 2, o.y + Math.sin(o.h) * opr / 2, o.h, o.len + opr, o.wid + 2, x, y, h, len, wid)) yieldIt = pcars.indexOf(o.c) < ci; if (o.c.why === 'car:' + ci) yieldIt = false; } /* DRIVE (fixes): never give way to one queued behind you (it can't go till you do: a knot) */
             if (yieldIt) { if (o.me) C.yieldMe = true; junc = o; free = Math.min(free, 0); } } }
-        if (junc && C.waitT > 15) C.unknot = t + 2.5;
-        C.why = junc ? 'junction:' + (junc.me ? 'you' : pcars.indexOf(junc.c)) : blkP ? 'someone' : blk ? (blk.me ? 'you' : 'car:' + pcars.indexOf(blk.c)) : free < 1e8 ? 'other' : ''; // (tests)
+        C.xme = false; if (!parked) for (const X of crossings) { /* (bicycles too) */ const sx = X.at.get(ln); if (sx == null) continue; const XR = X.r, toX = sx - C.s; if (toX < -XR || toX > XR + 70) continue; // (passing through it, or past)
+          if (Math.hypot(x - X.x, y - X.y) < XR || toX < XR * .6) continue; // (in it already: carry on through)
+          let wait = !!(blk?.c && blk.c.lane === ln && blk.v < 5 && Math.hypot(blk.x - X.x, blk.y - X.y) < XR + len + 8); // (don't block the box: no room on the far side of it, wait short of it)
+          for (const o of veh) { if (o.c === C || (o.bike && !C.bike)) continue; const d = Math.hypot(o.x - X.x, o.y - X.y); if (d > XR + 70) continue; const oln = o.c?.lane, os = oln ? X.at.get(oln) : null;
+            if (oln === ln) continue; // (one of your own lane: the following distance minds it)
+            if (d < XR) { wait = true; break; } // someone of another lane is in it
+            if (o.me) { const ah = (X.x - o.x) * Math.cos(o.h) + (X.y - o.y) * Math.sin(o.h), [ma, ml] = rel(o.x, o.y), behind = ma < 0 && Math.abs(ml) < 14 && Math.cos(o.h - h) > .6; if (!behind && ah > 0 && d < XR + 45) { wait = true; C.xme = true; break; } continue; } // (unless it's behind you, the same way) // (your car coming up to it: yours first)
+            if (os != null && os - o.c.s > 0 && os - o.c.s < toX - 4) { wait = true; break; } // (one nearer it than you: its turn)
+            if (os != null && os - o.c.s > 0 && Math.abs((os - o.c.s) - toX) <= 4 && pcars.indexOf(o.c) < ci) { wait = true; break; } } // (neck and neck: the first in the list)
+          if (wait) free = Math.min(free, Math.max(0, toX - XR - len / 2)); }
+        if (!parked && !(C.backUp > t)) { const [nx, ny] = along(ln, C.s + 4, C.off); if (veh.some(o => o.c !== C && Math.abs(o.x - x) < 60 && Math.abs(o.y - y) < 60 && boxHit(nx, ny, ht, len, wid + .5, o.x, o.y, o.h, o.len, o.wid) && !boxHit(x, y, h, len, wid, o.x, o.y, o.h, o.len, o.wid))) free = Math.min(free, 0); } // (its next step, turning as the lane turns, would touch someone: it holds)
+        if (junc && C.waitT > 9) C.unknot = t + 2.5;
+        C.why = C.xme && free < 1e8 && !junc && !blk && !blkP ? 'crossing:you' : junc ? 'junction:' + (junc.me ? 'you' : pcars.indexOf(junc.c)) : blkP ? 'someone' : blk ? (blk.me ? 'you' : 'car:' + pcars.indexOf(blk.c)) : free < 1e8 ? 'other' : ''; // (tests)
         // pass a bicycle or a stopped car, the other side clear for a good way
         // DRIVE (fixes): never on a bridge or into a lane too narrow (WX.noPass, sim/drive.js); round your car only when you've
         // stood a good while (a car stopped at the kerb to let you out moves on in a moment: it waits); the oncoming lane clear
@@ -167,23 +196,31 @@ export function makeAmbient(world) { _world = world;
         if (!C.bike && !C.pass && !junc && blk && free < 26 && (blk.bike ? C.waitT > .5 : blk.v < 4 && C.waitT > (blk.me ? 9 : 2.5))) { const lo = blk.bike ? base - 9.5 : -base, clearL = oppClear(lo, 280) && passLane(lo, 160) && !people.some(p => { const [a, l] = rel(p.x, p.y - 3); return a > 0 && a < 120 && l < base && l > lo - wid && onRoad(p.x, p.y - 3); });
           if (clearL) { C.pass = blk.me ? 'me' : blk.c; C.passOff = lo; C.passT = t; } }
         // out on the other side and something coming: back in behind (unless already alongside: then on past, briskly)
-        if (C.pass) { const Pv = C.pass === 'me' ? WX.me : C.pass; const [pa] = Pv ? rel(Pv.x, Pv.y) : [-99]; if (pa > (len + (C.pass.person ? 4 : Pv?.len || CAR_LEN)) / 2 + 4 && !oppClear(C.passOff, 120)) { C.pass = null; } }
+        if (C.pass) { const Pv = C.pass === 'me' ? WX.me : C.pass; const [pa] = Pv ? rel(Pv.x, Pv.y) : [-99]; if (pa > (len + (C.pass.person ? 4 : Pv?.len || CAR_LEN)) / 2 + 4 && (!oppClear(C.passOff, 120) || (C.pass === 'me' && Math.abs(WX.me?.v || 0) > 4))) { C.pass = null; } } // (or your car moves off: back in behind it)
         // round someone who stays in the road (chatting there, waiting for a lift), on the other side if it's clear
         if (!C.bike && !C.pass && !junc && blkP && C.waitT > 2) { const lo = blkP.l - (wid / 2 + 7); if (lo > -base - 6 && passLane(lo, 90) && oppClear(lo, 240) && !people.some(q => q !== blkP.p && (() => { const [a, l] = rel(q.x, q.y - 3); return a > 0 && a < 90 && Math.abs(l - lo) < wid / 2 + 5 && onRoad(q.x, q.y - 3); })())) { C.pass = { person: blkP.p, x: blkP.p.x, y: blkP.p.y - 3, bike: true }; C.passOff = lo; } }
         if (C.pass === 'me' && !WX.me) C.pass = null; const P = C.pass === 'me' ? WX.me : C.pass;
         if (P) { const [a] = rel(P.x, P.y); if (a < -(len + (P.bike ? 14 : CAR_LEN)) / 2 - 10 || P.parked) C.pass = null; }
-        const tOff = C.pass ? C.passOff : base + (sq > 0 && !C.bike ? sq : 0); C.off += clamp(tOff - C.off, -16 * dt, 16 * dt);
+        const tOff = C.pass ? C.passOff : base + (sq > 0 && !C.bike ? sq : 0); { const k = (1.5 + Math.abs(C.v) * .35) * dt; C.off += clamp(tOff - C.off, -k, k); } // (nor slide sideways: it steers over as it goes)
         const target = Math.min(want, free < 1e8 ? Math.sqrt(2 * 90 * Math.max(0, free)) : want);
-        C.v += (target - C.v) * Math.min(1, dt * (target < C.v ? 5 : 1.2)); C.waitT = want > 0 && C.v < 3 ? (C.waitT || 0) + dt : 0;
+        if (C.backUp > t && veh.some(o => o.c !== C && Math.abs(o.x - x) < 80 && Math.abs(o.y - y) < 80 && rel(o.x, o.y)[0] < 2 && boxHit(x - fx * 3, y - fy * 3, h, len + 4, wid + 1, o.x, o.y, o.h, o.len, o.wid))) C.backUp = 0; // (someone come up behind: stop backing)
+        if (C.backUp > t) { C.v = -9; C.waitT = 0; } else { if (C.v < 0) C.v = 0; C.v += (target - C.v) * Math.min(1, dt * (target < C.v ? 5 : 1.2)); C.waitT = want > 0 && C.v < 3 ? (C.waitT || 0) + dt : 0; }
         if (C.waitT > 12 && !inView(x, y, 120)) { C.s += Math.max(0, free) + len + 60; C.waitT = 0; C.pass = null; } // held up far too long, out of sight: on past it
-        C.s += C.v * dt; if (C.s > ln.len) { C.s -= ln.len; C.held = true; C.v = 0; } // round again from the start (faded out at the end), once the start is clear
-        if (!C.gone && C.waitT > 8 && blk?.c && (blk.c.why === 'car:' + ci || blk.c.why === 'junction:' + ci) && ci > pcars.indexOf(blk.c)) C.gone = true;
-        if (!C.gone && C.waitT > 6 && (blk?.me || junc?.me) && WX.me && WX.me.wait === ci && Math.abs(WX.me.v) < 2) C.gone = true; // (face to face with your car, each waiting on the other: it turns off) // DRIVE (fixes): a knot that won't untie: the later one turns off (fades) and comes round again
-        if (C.gone) { C.goneA = (C.goneA ?? 1) - dt / 1.2; if (C.goneA <= 0) { C.gone = false; C.goneA = 1; C.held = true; C.s = 0; C.v = 0; C.pass = null; C.waitT = 0; } }
+        C.s = Math.max(0, C.s + C.v * dt); if (C.s > ln.len) { C.s -= ln.len; C.held = true; C.v = 0; } // round again from the start (faded out at the end), once the start is clear
+        // DRIVE (fixes): a knot that won't untie (each waiting on the other), or face to face with your car: out of sight, the later one
+        // turns off and comes round again; in sight, never (they creep it undone: C.unknot)
+        const knotWith = (junc?.c || blk?.c), mutual = knotWith && (knotWith.why === 'car:' + ci || knotWith.why === 'junction:' + ci);
+        const canBack = () => !veh.some(o => o.c !== C && Math.abs(o.x - x) < 80 && Math.abs(o.y - y) < 80 && rel(o.x, o.y)[0] < 2 && boxHit(x - fx * 9, y - fy * 9, h, len + 18, wid + 2, o.x, o.y, o.h, o.len, o.wid)); // (the whole of the way back clear)
+        if (!C.gone && mutual && C.waitT > 5) { const later = ci > pcars.indexOf(knotWith); if (later && C.waitT > 8 && !inView(x, y, 140)) C.gone = true; // (out of sight: the later one turns off and comes round again)
+          else if (!(C.backUp > t) && (later || C.waitT > 7)) { if (canBack()) { C.backUp = t + 1.6; C.waitT = 0; } else { // (the one queued behind it, waiting on it: that one backs up first)
+            const b = veh.find(o => o.c && o.c !== C && rel(o.x, o.y)[0] < 0 && Math.hypot(o.x - x, o.y - y) < 60 && (o.c.why === 'car:' + ci || o.c.why === 'junction:' + ci)); if (b && !(b.c.backUp > t)) { const bx = b.x - Math.cos(b.h) * 9, by = b.y - Math.sin(b.h) * 9; if (!veh.some(o => o !== b && o.c !== C && Math.abs(o.x - b.x) < 80 && Math.abs(o.y - b.y) < 80 && boxHit(bx, by, b.h, b.len + 18, b.wid + 2, o.x, o.y, o.h, o.len, o.wid) && ((o.x - b.x) * Math.cos(b.h) + (o.y - b.y) * Math.sin(b.h)) < 2)) b.c.backUp = t + 1.6; } } } } // (in sight: one with room behind backs up a length, out of the other's way, and the other goes)
+        if (!C.gone && C.waitT > 4 && (blk?.me || junc?.me) && WX.me && WX.me.wait === ci && Math.abs(WX.me.v) < 2) { if (!inView(x, y, 140)) C.gone = true; else if (!(C.backUp > t) && canBack()) { C.backUp = t + 1.6; C.waitT = 0; } } // (face to face with your car, each waiting on the other: it backs up out of your way; out of sight it turns off)
+        const atEnd = ln.len - C.s < 60; if (!C.gone && atEnd && C.waitT > 1.5) { C.gone = true; C.endGone = true; } // (held up in the last stretch of its lane, where it fades out anyway: it goes now)
+        if (C.gone && !C.endGone && inView(x, y, 100)) { C.gone = false; C.goneA = 1; } if (C.gone) { C.goneA = (C.goneA ?? 1) - dt / 1.2; if (C.goneA <= 0) { C.gone = false; C.endGone = false; C.goneA = 1; C.held = true; C.s = 0; C.v = 0; C.pass = null; C.waitT = 0; } }
         C.x = x; C.y = y; C.h = h; C.fade = clamp(Math.min(C.s, ln.len - C.s) / 50, 0, 1) * (C.goneA ?? 1);
         if (want === 0 || !inView(x, y, 70)) continue; const fade = C.fade; if (fade <= 0) continue;
         if (C.bike) { const sp = carSprite(C.c, fx >= 0 ? 'right' : 'left', C.hair, true); items.push({ z: y, drawPerson: g => { g.save(); g.globalAlpha = fade; g.drawImage(sp.c, x + sp.ox, y + sp.oy, sp.w, sp.h); g.restore(); } }); continue; }
-        const car = { x, y: y - 2, h, color: C.c, v: C.v, style: C.style, night: night > .2, brake: C.v > 1 && target < C.v - 3 || C.v < 1, top: wet ? 1 : 0, wipers: wet && C.v > 2, signal: C.pass || Math.abs(C.off - tOff) > 2 ? (tOff < C.off ? -1 : 1) : 0, crew: C.style === 'convertible' ? [{ p: null, fx: -6, fy: -4.6 }] : [] };
+        const car = { x, y, h, color: C.c, v: C.v, style: C.style, night: night > .2, brake: C.v > 1 && target < C.v - 3 || C.v < 1, top: wet ? 1 : 0, wipers: wet && C.v > 2, signal: C.pass || Math.abs(C.off - tOff) > 2 ? (tOff < C.off ? -1 : 1) : 0, crew: C.style === 'convertible' ? [{ p: null, fx: -6, fy: -4.6 }] : [] };
         items.push({ z: y + 6, drawPerson: g => { g.save(); g.globalAlpha = fade; drawCar(g, car, t, (pp, bx, by) => { fillEll(g, bx, by - 3, 2.8, 3.2, '#e8c0a0'); fillEll(g, bx - .4, by - 4.4, 3, 2.2, C.hair); }); g.restore(); } });
         if (night > .2) glow.push(g => headlights(g, x + fx * 4, y + 4, fx >= 0 ? 1 : -1, night * fade * (Math.abs(fx) > .5 ? 1 : .5))); }
       // ==== /MAP ====

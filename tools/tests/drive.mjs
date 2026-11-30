@@ -64,6 +64,7 @@ async function autoTrip(p, name, re, tag) {
   ok(await waitFor(p, () => !!__game.feel.driving(), 30000), `auto ${name}: the car comes round`); const stop = await p.evaluate(() => __game.feel.driving()?.dest?.spot || null); await p.waitForTimeout(2500); await shot(p, `${tag}-a`);
   let mid = false; const done = await waitFor(p, () => { const Cr = __game.feel.driving(); if (Cr && !window.__mid && Cr.route && Cr.route.s > Cr.route.len * .5) { window.__mid = 1; } return !Cr; }, 170000);
   const T = await trkGet(p), s1 = await stats(p), secs = Math.round((Date.now() - t0) / 1000);
+  if (!done) console.log('  (where it stood) ' + JSON.stringify(await p.evaluate(() => { const G = __game, Cr = G.feel.driving(); if (!Cr) return null; return { at: [+(Cr.x / 16).toFixed(1), +(Cr.y / 16).toFixed(1), +Cr.h.toFixed(2)], v: Math.round(Cr.v), dbg: G.feel.car.status()?.dbg, near: G.feel.car.traffic().filter(o => Math.hypot(o.x - Cr.x, o.y - Cr.y) < 90).map(o => ({ id: o.id, x: +(o.x / 16).toFixed(1), y: +(o.y / 16).toFixed(1), h: +o.h.toFixed(2), v: Math.round(o.v), why: o.why, w: +o.wait.toFixed(1) })) }; })));
   const me = await p.evaluate(([pl, stop]) => { const G = __game, m = G.me(), c = G.feel.car, d = pl.door || [pl.x, pl.y]; return { x: m.x / 16, y: m.y / 16, room: +c.room(m.x, m.y - 4).toFixed(1), ground: m.scene === 'east_end' ? G.outdoor.ground[Math.floor((m.y - 4) / 16)][Math.floor(m.x / 16)] : 'indoors', far: +Math.hypot(m.x / 16 - d[0] - .5, m.y / 16 - d[1] - 1).toFixed(1), stop: stop ? +(Math.hypot(m.x - stop[0], m.y - 4 - stop[1]) / 16).toFixed(1) : 99, scene: m.scene }; }, [pl, stop]);
   await p.waitForTimeout(900); await shot(p, `${tag}-b`);
   ok(done && s1.arrived > s0.arrived && me.stop < 3.5, `auto ${name}: there in ${secs}s (out ${me.stop} tiles from where it pulled up, ${me.far} from the door${me.far > 6 ? ': a walk on from the road' : ''})`);
@@ -135,15 +136,16 @@ if (want('bridges')) {
       const [A, Z] = dir > 0 ? [B.ends[1], B.ends[0]] : [B.ends[0], B.ends[1]]; // from one end (heading in) to the other
       await p.evaluate(A => { const G = __game, m = G.me(); G.feel.driving() && G.feel.getOut(); G.place(m, 'east_end', Math.floor(A.x / 16), Math.floor(A.y / 16)); }, A);
       await p.waitForTimeout(300); await p.evaluate(() => __game.feel.drive({})); await waitFor(p, () => !!__game.feel.driving(), 8000);
+      await waitFor(p, A => !__game.feel.car.traffic().some(o => Math.hypot(o.x - A.x, o.y - A.y) < 50), 15000, A); // (the start clear of traffic: never set down on top of a car)
       await p.evaluate(([A, hw]) => { const Cr = __game.feel.driving(), off = hw >= 13 ? hw * .53 : 0, ux = -A.ux, uy = -A.uy; Cr.x = A.x - uy * off; Cr.y = A.y + ux * off; Cr.h = Math.atan2(uy, ux); Cr.v = 0; Cr.alpha = 1; }, [A, B.hw]);
       await trk(p); const t0 = Date.now();
       if (how === 'auto') await p.evaluate(([Z, hw]) => { const off = hw >= 13 ? hw * .53 : 0, x = Z.x - Z.uy * off, y = Z.y + Z.ux * off; __game.feel.car.cruiseTo({ name: 'there', pt: [x, y], x: x / 16, y: y / 16 }); }, [Z, B.hw]);
       else await p.keyboard.down('ArrowUp');
       let shotOn = false;
-      const crossed = await (async () => { while (Date.now() - t0 < 25000) { const r = await p.evaluate(([B, Z]) => { const Cr = __game.feel.driving(); if (!Cr) return { gone: 1 }; return { mid: Math.hypot(Cr.x - B.lane.x, Cr.y - B.lane.y), end: Math.hypot(Cr.x - Z.x, Cr.y - Z.y), past: (Cr.x - Z.x) * Z.ux + (Cr.y - Z.y) * Z.uy }; }, [B, Z]);
+      let lastR = null; const crossed = await (async () => { while (Date.now() - t0 < 25000) { const r = await p.evaluate(([B, Z]) => { const Cr = __game.feel.driving(); if (!Cr) return { gone: 1 }; return { mid: Math.hypot(Cr.x - B.lane.x, Cr.y - B.lane.y), end: Math.hypot(Cr.x - Z.x, Cr.y - Z.y), past: (Cr.x - Z.x) * Z.ux + (Cr.y - Z.y) * Z.uy, at: [Math.round(Cr.x / 16), Math.round(Cr.y / 16)], v: Math.round(Cr.v), dbg: __game.feel.car.status()?.dbg }; }, [B, Z]); lastR = r;
         if (r.gone) return false; if (!shotOn && r.mid < 30) { shotOn = true; await shot(p, `bridge-${B.at.join('-')}-${how}-${dir > 0 ? 'a' : 'b'}`); } if (r.end < 34 || r.past > 0) return true; await W8(150); } return false; })();
       if (how === 'keys') await p.keyboard.up('ArrowUp');
-      const T = await trkGet(p); ok(crossed && T.stuck === 0 && T.minRoom >= -.5, `bridge at ${B.at}: ${how === 'auto' ? 'self-driven' : 'held ↑ (lane assist)'} ${dir > 0 ? 'one way' : 'the other'}: across in ${((Date.now() - t0) / 1000).toFixed(1)}s, least room ${T.minRoom}${T.stuck ? `, stuck ${T.stuck} at ${JSON.stringify(T.stuckAt)}` : ''}`);
+      const T = await trkGet(p); ok(crossed && T.stuck === 0 && T.minRoom >= -.5, `bridge at ${B.at}: ${how === 'auto' ? 'self-driven' : 'held ↑ (lane assist)'} ${dir > 0 ? 'one way' : 'the other'}: across in ${((Date.now() - t0) / 1000).toFixed(1)}s, least room ${T.minRoom}${crossed ? '' : ' last ' + JSON.stringify(lastR)}${T.stuck ? `, stuck ${T.stuck} at ${JSON.stringify(T.stuckAt)}` : ''}`);
       await trk(p, false); await p.evaluate(() => __game.feel.getOut()); await waitFor(p, () => !__game.feel.driving(), 6000);
     }
   }

@@ -44,9 +44,9 @@ export function DECOR_A({ W, DUNEPATHS, DUNE, roadY }) {
   Pp('bench', 33, 9.4, { id: 'baybeach_bench', c: '#f2ede2', name: 'A bench on the bay beach', desc: 'Behind the shops, out of everyone\'s way: the bay, the moorings, the point and its light.' });
   // ---- the west bank: the fish shack by the channel, the rentals' gardens ----
   // DRIVE (fixes): the shack stands back on the bank (the drawbridge used to run under it); the bridge's lifting gear at its
-  // hinge on the quay side, a gate arm at each end
-  Pp('bridge_gear', 21.3, 17.1, { dx: 16, dy: -61, name: 'The drawbridge', desc: 'Two green steel towers over the hinge, the counterweight hung between them. A bell rings and the gates come down when a mast wants through.' });
-  Pp('bridge_gate', 23.4, 17.3, { dir: 1 }); Pp('bridge_gate', 14, 15.3, { dir: -1 });
+  // hinge on the east side of the channel (the south tower on its pier in the water), a gate arm at each end
+  Pp('bridge_gear', 22.1, 17.72, { dx: 0, dy: -67, name: 'The drawbridge', desc: 'Two green steel towers over the hinge, the counterweight hung between them. A bell rings and the gates come down when a mast wants through.' });
+  Pp('bridge_gate', 23.6, 14.4, { dir: 1 }); Pp('bridge_gate', 14.2, 14.6, { dir: -1 });
   Pp('kiosk', 7, 16.4, { kind: 'fish', w: 4, name: 'The fish shack', desc: 'Weathered shingle by the channel, floats hung on the wall. The day\'s catch on ice, and fried clams in a paper cone.',
     acts: [{ t: 'Fried clams in a paper cone', money: -12, food: 30, mood: 5, time: 15, say: ['Hot, salty, the paper going translucent. You eat them on the bridge, watching it lift for a sailboat.'] }, { t: 'Ask what came in this morning', time: 5, say: ['"Fluke, porgies, a few lobsters. And this," holding up something with a great many teeth. "Nobody wants this."'] }] });
   Pp('picket', 1, 23, { w: 3, d: 0 }); Pp('picket', 6, 23, { w: 4, d: 0 }); Pp('mailbox', 4.4, 23.6); Pp('hydrangea', 2, 22, { color: 'blue' }); Pp('roses', 8, 22, { color: 'peach', climb: true });
