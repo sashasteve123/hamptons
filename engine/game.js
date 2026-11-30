@@ -457,7 +457,8 @@ export async function startGame(world, mount) {
   const dance0 = () => { const me = G.me(), h = clock.hour(); if (!me) return false; const pp = G.places[G.partyPlace()], sc = scenes[me.scene], out = sc?.outdoor, room = (x, y) => sc?.roomOf?.(Math.floor(x / TS), Math.floor((y - 4) / TS))?.name, mine = room(me.x, me.y);
     const near = (x, y, r) => out ? dist(x, y, me.x, me.y) < r : room(x, y) === mine; /* outdoors is one big scene: the dancing has to be near you; SENSE: indoors, in the same room (not at Ondine because Suite 4B is dancing upstairs) */
     const spot = t => Array.isArray(t) ? t : typeof t === 'string' ? sc?.spots?.[t] : null;
-    return (pp && pp.scene === me.scene && (h >= 19 || h < 4) && (pp.spots || []).some(t => { const s = spot(t); return s && near(centre(s[0]), centre(s[1]) + 4, 220); })) || G.peopleHere().some(p => p.pose === 'dance' && near(p.x, p.y, 110)); };
+    const floor = pp && (pp.party || (pp.spots || []).some(t => spot(t)?.[2] === 'dance')); // SENSE: the night's crowd at a diner eats pie in the booths; nobody dances at Dot's
+    return (floor && pp.scene === me.scene && (h >= 19 || h < 4) && (pp.spots || []).some(t => { const s = spot(t); return s && near(centre(s[0]), centre(s[1]) + 4, 220); })) || G.peopleHere().some(p => p.pose === 'dance' && near(p.x, p.y, 110)); };
   const inOpen = pl => { const h = clock.hour(); return h >= pl.open[0] && h < pl.open[1] || (pl.open[1] > 24 && h < pl.open[1] - 24); };
   function interactables() {
     const me = G.me(), sc = scenes[me.scene], list = [];

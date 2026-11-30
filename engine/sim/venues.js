@@ -204,7 +204,7 @@ export function makeVenues(G) {
     stepWalkers(dt); while (tasks.length) tasks.shift()();
     for (const T of Object.values(live)) { const p = T.who; if (walkers.has(p) || p.moving || (p.playing && !p.sitting)) continue; if (p.face !== T.seat.face) p.face = T.seat.face; if (!p.playing && (p.x !== T.seat.px || p.y !== T.seat.py)) { p.x = T.seat.px; p.y = T.seat.py; p.pose = T.seat.pose || 'sit'; } }
     if ((tickT += dt) < .5) return; tickT = 0;
-    for (const p of Object.values(G.people)) if (holdBy(p) && !p.playing && G.state.time - (p._vheld ?? G.state.time) > 100) letGo(p); // DUTIES: never held at a counter for hours (a skip, an order nobody served): their day goes on
+    for (const p of Object.values(G.people)) if (holdBy(p) && !p.playing && (G.state.time - (p._vheld ?? G.state.time) > 100 || (!p._vserving && !walkers.has(p) && !/work|cook/.test(p.goal?.act || '') && G.own?.mustNow?.(p)))) letGo(p); /* DUTIES: and a shift they must keep (the booth at ten) gets them up from the table */ // DUTIES: never held at a counter for hours (a skip, an order nobody served): their day goes on
     const d = here(); for (const dd of defs) if (dd.scene === me.scene && dd.type === 'menu') { adoptDiners(dd); if (dd.seatAll) keepRoom(dd); rounds(dd, .5); }
     // the meal runs its course: eaten, the plates cleared, then off they go
     for (const T of Object.values(live)) { if (T.who.playing) continue;
@@ -231,7 +231,7 @@ export function makeVenues(G) {
       walk(p, ent, () => { release(p); p.scene = null; p.transitUntil = clock.time + 45 + strHash(p.id) % 50; p.route = null; p.path = null; }, d); } }
   // staff are seen working: between the tables and the kitchen, laying places, even before the doors open (table service only:
   // behind a counter or a bar they stay at their post, and step out only to serve; `rounds: true` on a menu asks for it anyway)
-  function rounds(d, dt) { if (!(d.rounds ?? (d.kind === 'restaurant' || d.kind === 'diner'))) return; if ((d._roundT = (d._roundT ?? 8) - dt) > 0) return; d._roundT = 18 + Math.random() * 20; const tables = seatsOf(d); if (!tables.length) return;
+  function rounds(d, dt) { if (!(d.rounds ?? (d.kind === 'restaurant' || d.kind === 'diner'))) return; if ((d._roundT = (d._roundT ?? 8) - dt) > 0) return; d._roundT = 18 + Math.random() * 20; const tables = seatsOf(d); if (!tables.length || Object.values(live).some(T => T.venue === d && T.phase !== 'done')) return; // only in a quiet room: with tables to serve, they serve them and go back behind the counter
     const w = staffOf(d).find(p => !walkers.has(p) && !p._vserving && !p.moving); if (!w || G.work?.servingAt?.(d.id)) return;
     const s = tables[Math.floor(Math.random() * tables.length)]; w._vserving = { rounds: true };
     walk(w, s.ap, () => { faceTo(w, s.px, s.py); wait(w, 1.6, () => { const pt = passTile(d); const fin = () => { w._vserving = null; release(w); }; if (pt && Math.random() < .7) walk(w, pt, () => wait(w, 1.2, fin), d); else fin(); }); }, d); }
