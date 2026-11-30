@@ -253,7 +253,11 @@ const stretch = (RR, at, half) => { const cum = [0]; for (let k = 1; k < RR.leng
 for (const c of crossings.sort((a, b) => b.roadish - a.roadish)) { const { r, x, y, ux, uy, sin, cos, roadish, RR, at } = c, kind = r.o.cross || 'bridge';
   if (!roadish && crossings.some(o => o.roadish && Math.hypot(o.x - x, o.y - y) < 6)) continue;
   const half = roadish ? Math.min(3.4, Math.max(2, (1.4 + (r.w / 2 + .3) * cos) / Math.max(.35, sin) + .4)) : kind === 'ford' ? Math.min(2.1, (.8 + (r.w / 2) * cos) / Math.max(.35, sin)) : 2.1; // (stepping stones: just across the water, not a channel of their own)
-  curve(kind, roadish ? stretch(RR, at, half) : [[x - ux * half, y - uy * half], [x + ux * half, y + uy * half]], kind === 'ford' ? 1.2 : r.w + (roadish ? .5 : .3), kind === 'ford' ? { cap: 'butt' } : { rails: true, railC: roadish ? '#e8e2d6' : '#6a4a2e', cap: 'butt' }); }
+  // DRIVE (fixes): a bridge is straight, end to end, its ends square across it (a road on a bend: the deck as wide as it takes
+  // to carry the road's curve across, rather than rails bowed round the bend)
+  let pts = roadish ? stretch(RR, at, half) : [[x - ux * half, y - uy * half], [x + ux * half, y + uy * half]], extra = 0;
+  if (roadish) { const [a0, a1] = pts[0], [b0, b1] = pts[pts.length - 1], L = Math.hypot(b0 - a0, b1 - a1) || 1; for (const [px, py] of pts) extra = Math.max(extra, Math.abs((px - a0) * (b1 - a1) - (py - a1) * (b0 - a0)) / L); if (extra > .08) pts = [pts[0], pts[pts.length - 1]]; else extra = 0; }
+  curve(kind, pts, kind === 'ford' ? 1.2 : r.w + (roadish ? .5 + extra * 2 : .3), kind === 'ford' ? { cap: 'butt' } : { rails: true, railC: roadish ? '#e8e2d6' : '#6a4a2e', cap: 'butt' }); }
 
 // ---- the order the ground is laid in: the land first (water, sand, grass, lawns, the forest: soft, by tile), then the
 // made things over it (roads, lanes, trails, terraces, the square: smooth vector edges), then what sits in those

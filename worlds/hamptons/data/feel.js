@@ -100,13 +100,23 @@ export default {
     // the roads that run off the edge of the map carry on out of sight: east to Montauk (a place of its own), west to Southampton
     edges: { east: { name: 'Montauk', far: 'montauk' }, west: { name: 'Southampton' }, north: { name: 'the North Fork ferry' }, south: { name: 'the sea' } },
     say: {
-      start: ['The engine catches, the radio comes on, and the road opens out ahead.', 'Top down, sunglasses on. The air smells of cut grass and the sea.'],
-      startWith: ['{who} slides in beside you and kicks off their shoes.', '{who} puts their feet up on the dash. You let it go.'],
-      park: ['You pull over and step out onto the verge. The radio dies mid-song.', 'Out, and the door shut behind you. The leather was hot anyway.'],
-      rain: 'You stop and put the top up. The rain drums on the canvas.',
+      // (DRIVE fixes: each line fits the moment it's said in. `top`: true only with the hood up, false only with the top
+      // down; `dark`, `wx`, `se`: as the inner voice reads them. A line with no fit is not said at all.)
+      start: ['The engine catches, the radio comes on, and the road opens out ahead.',
+        { t: 'Top down, sunglasses on. The air smells of cut grass and the sea.', top: false, dark: false, se: ['summer', 'spring'] },
+        { t: 'The leather warm from the sun, one hand on the wheel. Off you go.', top: false, dark: false, se: ['summer', 'spring', 'autumn'] },
+        { t: 'The top up, the wipers going. The rain drums on the canvas.', top: true },
+        { t: 'Headlights on, the dials glowing. The road runs dark between the hedges.', dark: true, top: false },
+        { t: 'Headlights on and the heater going. The hedges slide by in the dark.', dark: true, se: ['autumn', 'winter'] }],
+      startWith: ['{who} slides in beside you and buckles up.', { t: '{who} slides in beside you and kicks off their shoes.', top: false, se: ['summer', 'spring'] },
+        { t: '{who} puts their feet up on the dash. You let it go.', top: false }, { t: '{who} shakes the rain off and climbs in beside you.', top: true }],
+      park: ['You pull over and step out. The radio dies mid-song.', { t: 'Out, and the door shut behind you. The leather was hot anyway.', top: false, dark: false, se: ['summer'] },
+        { t: 'Out into the rain, and the door shut behind you.', top: true }],
+      rain: 'The first drops. The top comes up, and the rain drums on the canvas.',
       storm: 'Nobody is driving in this. The roads are closed.',
       offroad: 'Cars stay on the road.',
-      arrive: ['You pull up at the kerb. Everyone climbs out, and the car purrs away.', 'At the door. The engine ticks, the doors clunk, and you’re on the pavement.'],
+      arrive: ['You pull up outside and step out onto the pavement.', 'Here. The engine ticks as you climb out.', { t: 'Here. A dash from the car through the rain.', top: true }],
+      arriveWith: ['You pull up outside. The doors clunk, and everyone’s out on the pavement.', 'Here. Everyone climbs out, stretching.', { t: 'Here. Everyone makes a dash for it through the rain.', top: true }],
       toRoad: 'Out to the road: the car is coming round',
       noCar: 'No car of your own: walk, cycle, take a taxi, or ask someone who drives.',
       noRoad: 'No road comes near here.',

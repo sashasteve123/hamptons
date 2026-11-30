@@ -40,11 +40,12 @@ export function makeAmbient(world) { _world = world;
   // the traffic: cars spread along each lane, a bicycle or two behind them
   // ==== MAP ==== lanes along a curving road (`path`: the road's control points): each car keeps its distance `s` along
   // the curve, on the right-hand side of it; they slow and stop for anyone ahead, as the straight lanes do
-  const pcars = [];
+  const pcars = [], owned = new Set(Object.values(world.feel?.drive?.colours || {})); // (the colours of people's own convertibles)
   for (const [li, L] of (A.traffic || []).entries()) { if (!L.path) continue; const P = smoothPts(L.path, false, 6), N = normals(P, false), n = P.length / 2, cum = new Float32Array(n);
     for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(P[i * 2] - P[i * 2 - 2], P[i * 2 + 1] - P[i * 2 - 1]);
     const lane = { P, N, cum, len: cum[n - 1], L }, m = (L.n || 0) + (L.bikes || 0);
-    for (let k = 0; k < m; k++) { const bike = k >= (L.n || 0); pcars.push({ lane, bike, s: lane.len * ((k + hash(li, k, 3) * .5) / m), v: 0, c: bike ? ['#7fb6c8', '#e8a0b0', '#f2e8d0', '#c8283a'][k % 4] : A.cars[(li * 3 + k) % A.cars.length], hair: ['#2a1c16', '#c8a060', '#6a4028', '#1a1418', '#a8682a'][(li + k) % 5], seed: li * 10 + k }); } }
+    for (let k = 0; k < m; k++) { const bike = k >= (L.n || 0), hs = hash(li, k, 17); pcars.push({ lane, bike, s: lane.len * ((k + hash(li, k, 3) * .5) / m), v: 0, c: bike ? ['#7fb6c8', '#e8a0b0', '#f2e8d0', '#c8283a'][k % 4] : A.cars[(li * 3 + k) % A.cars.length], hair: ['#2a1c16', '#c8a060', '#6a4028', '#1a1418', '#a8682a'][(li + k) % 5], seed: li * 10 + k,
+      style: bike ? null : hs < .5 ? 'saloon' : hs < .85 || owned.has(A.cars[(li * 3 + k) % A.cars.length]) ? 'wagon' : 'convertible' }); } } // DRIVE (fixes): mostly closed cars; the odd open one (never in your car's colour, data: ambient.cars)
   const along = (ln, s, off) => { const { P, N, cum } = ln, n = cum.length; let i = 1; while (i < n - 1 && cum[i] < s) i++; const f = Math.max(0, Math.min(1, (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1))), x = P[i * 2 - 2] + (P[i * 2] - P[i * 2 - 2]) * f, y = P[i * 2 - 1] + (P[i * 2 + 1] - P[i * 2 - 1]) * f;
     const nx = N[i * 2 - 2] + (N[i * 2] - N[i * 2 - 2]) * f, ny = N[i * 2 - 1] + (N[i * 2 + 1] - N[i * 2 - 1]) * f; return [x + nx * off, y + ny * off, Math.atan2(P[i * 2 + 1] - P[i * 2 - 1], P[i * 2] - P[i * 2 - 2])]; }; // DRIVE: `off` to the right of the way it goes (it was the left: oncoming traffic met you head-on in your lane)
   // ==== /MAP ====
@@ -137,7 +138,7 @@ export function makeAmbient(world) { _world = world;
       if (WX.me) veh.push({ c: null, me: true, x: WX.me.x, y: WX.me.y, h: WX.me.h, v: Math.abs(WX.me.v), len: WX.me.len, wid: WX.me.wid });
       const onRoad = WX.onRoad || (() => true);
       for (const C of pcars) { if (C.held) { const [sx, sy] = along(C.lane, 0, C.bike ? (C.lane.L.bikeOff ?? 12.5) : (C.lane.L.off ?? 8.5)); if (veh.some(o => o.c !== C && Math.hypot(o.x - sx, o.y - sy) < CAR_LEN + 10)) continue; C.held = false; C.s = 0; C.x = sx; C.y = sy; }
-        const ln = C.lane, parked = C.seed % 3 === 2 && quiet < 1, want = parked ? 0 : (C.bike ? 15 : ln.L.speed), base = C.bike ? (ln.L.bikeOff ?? 12.5) : (ln.L.off ?? 8.5);
+        const ci = pcars.indexOf(C), ln = C.lane, parked = C.seed % 3 === 2 && quiet < 1, want = parked ? 0 : (C.bike ? 15 : ln.L.speed), base = C.bike ? (ln.L.bikeOff ?? 12.5) : (ln.L.off ?? 8.5);
         C.parked = parked; if (C.off == null) C.off = base; const len = C.bike ? 14 : CAR_LEN, wid = C.bike ? 5 : CAR_WID;
         const [x, y, h] = along(ln, C.s, C.off), fx = Math.cos(h), fy = Math.sin(h), rel = (px, py) => { const dx = px - x, dy = py - y; return [dx * fx + dy * fy, -dx * fy + dy * fx]; }; // [ahead, to the right]
         let free = 1e9, blk = null, sq = 0; // sq: an oncoming car close by: keep over a little
@@ -145,22 +146,30 @@ export function makeAmbient(world) { _world = world;
         if (!parked) { for (const p of people) { if (p.aboard || (C.pass && C.pass.person === p) || !onRoad(p.x, p.y - 3)) continue; const [a, l] = rel(p.x, p.y - 3); if (a > 0 && a < len / 2 + 44 && Math.abs(l) < wid / 2 + 6) { const g = a - len / 2 - 5; if (g < free) { free = g; blk = null; blkP = { p, a, l }; } } }
           for (const p of wild?.obstacles || []) { const [a, l] = rel(p.x, p.y); if (a > 0 && a < len / 2 + 60 && Math.abs(l) < wid / 2 + 8) free = Math.min(free, a - len / 2 - 10); }
           const swung = C.pass && Math.abs(C.off - C.passOff) < 2; // (out round it first, then by)
-          for (const o of veh) { if (o.c === C || (swung && ((o.c && o.c === C.pass) || (o.me && C.pass === 'me')))) continue; const [a, l] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; if (opp && a > -20 && a < 130 && l < 0) sq = Math.max(sq, Math.min(6, (wid + o.wid) / 2 + 3 + l)); if (a <= 0 || a > 170 || Math.abs(l) > (wid + o.wid) / 2 + (opp ? -2.5 : 1)) continue; const g = a - (len + o.len) / 2 - (C.bike || o.bike ? 4 : 7); if (g < free) { free = g; blk = o; } } }
+          for (const o of veh) { if (o.c === C || (swung && ((o.c && o.c === C.pass) || (o.me && C.pass === 'me')))) continue; const [a, l] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; if (opp && a > -20 && a < 130 && l < 0) sq = Math.max(sq, Math.min(6, (wid + o.wid) / 2 + 3 + l)); if (a <= 0 || a > 170 + (opp ? o.v * 1.5 : 0) || Math.abs(l) > (wid + o.wid) / 2 + (opp ? 1.5 : 1)) continue; if (o.c && o.c.why === 'car:' + ci && !opp) { const a2 = (x - o.x) * Math.cos(o.h) + (y - o.y) * Math.sin(o.h); if (a < a2 && !boxHit(x + fx * 3, y + fy * 3, h, len + 6, wid, o.x, o.y, o.h, o.len, o.wid)) continue; } // DRIVE (fixes): two side by side, each waiting on the other (lanes that meet at a slant): the one further on goes
+          const g = a - (len + o.len) / 2 - (C.bike || o.bike ? 4 : 7); if (g < free) { free = g; blk = o; } } }
         // a crossing (a junction, a car turning in, yours): if the road just ahead would run it into another vehicle it waits;
         // two that would meet: the one first in the list goes (yours always has the way); a tangle held a long while unknots
         C.yieldMe = false; let junc = null;
         if (!parked) { const knot = C.unknot > t, pr = knot ? 2 : 6 + C.v * .5, ci = pcars.indexOf(C); // (a tangle: it creeps on, but never into anyone)
           for (const o of veh) { if (o.c === C || (o.c && o.c === C.pass) || (o.me && C.pass === 'me') || Math.abs(o.x - x) > 90 || Math.abs(o.y - y) > 90) continue; const [a] = rel(o.x, o.y); if (a < -len / 2) continue;
             if (!boxHit(x + fx * pr / 2, y + fy * pr / 2, h, len + pr, wid + 2, o.x, o.y, o.h, o.len, o.wid)) continue;
-            let yieldIt = true; if (!o.me && !knot) { const opr = 6 + o.v * .5; if (boxHit(o.x + Math.cos(o.h) * opr / 2, o.y + Math.sin(o.h) * opr / 2, o.h, o.len + opr, o.wid + 2, x, y, h, len, wid)) yieldIt = pcars.indexOf(o.c) < ci; }
+            let yieldIt = true; if (!o.me && !knot) { const opr = 6 + o.v * .5; if (boxHit(o.x + Math.cos(o.h) * opr / 2, o.y + Math.sin(o.h) * opr / 2, o.h, o.len + opr, o.wid + 2, x, y, h, len, wid)) yieldIt = pcars.indexOf(o.c) < ci; if (o.c.why === 'car:' + ci) yieldIt = false; } /* DRIVE (fixes): never give way to one queued behind you (it can't go till you do: a knot) */
             if (yieldIt) { if (o.me) C.yieldMe = true; junc = o; free = Math.min(free, 0); } } }
         if (junc && C.waitT > 15) C.unknot = t + 2.5;
         C.why = junc ? 'junction:' + (junc.me ? 'you' : pcars.indexOf(junc.c)) : blkP ? 'someone' : blk ? (blk.me ? 'you' : 'car:' + pcars.indexOf(blk.c)) : free < 1e8 ? 'other' : ''; // (tests)
         // pass a bicycle or a stopped car, the other side clear for a good way
-        if (!C.bike && !C.pass && !junc && blk && free < 26 && (blk.bike ? C.waitT > .5 : blk.v < 4 && C.waitT > (blk.me ? 3.5 : 2.5))) { const lo = blk.bike ? base - 9.5 : -base, clearL = !veh.some(o => o !== blk && o.c !== C && (() => { const [a, l] = rel(o.x, o.y); return a > -CAR_LEN && a < 280 && l < Math.max(base, lo + wid) && l > lo - wid - o.wid; })()) && !people.some(p => { const [a, l] = rel(p.x, p.y - 3); return a > 0 && a < 120 && l < base && l > lo - wid && onRoad(p.x, p.y - 3); });
-          if (clearL) { C.pass = blk.me ? 'me' : blk.c; C.passOff = lo; } }
+        // DRIVE (fixes): never on a bridge or into a lane too narrow (WX.noPass, sim/drive.js); round your car only when you've
+        // stood a good while (a car stopped at the kerb to let you out moves on in a moment: it waits); the oncoming lane clear
+        // for as far as the two would close while it's out there
+        const passLane = (lo, far) => { for (let d = -len / 2; d <= far; d += 8) { const px = x + fx * d - fy * lo, py = y + fy * d + fx * lo; if (WX.noPass?.(px, py, wid)) return false; } return true; };
+        const oppClear = (lo, far) => !veh.some(o => o !== blk && o.c !== C && !(o.c && o.c === C.pass) && !(o.me && C.pass === 'me') && (() => { const [a, l] = rel(o.x, o.y), opp = Math.cos(o.h) * fx + Math.sin(o.h) * fy < -.5; return a > -CAR_LEN && a < far + (opp ? o.v * 4 : 0) && l < Math.max(base, lo + wid) && l > lo - wid - o.wid; })());
+        if (!C.bike && !C.pass && !junc && blk && free < 26 && (blk.bike ? C.waitT > .5 : blk.v < 4 && C.waitT > (blk.me ? 9 : 2.5))) { const lo = blk.bike ? base - 9.5 : -base, clearL = oppClear(lo, 280) && passLane(lo, 160) && !people.some(p => { const [a, l] = rel(p.x, p.y - 3); return a > 0 && a < 120 && l < base && l > lo - wid && onRoad(p.x, p.y - 3); });
+          if (clearL) { C.pass = blk.me ? 'me' : blk.c; C.passOff = lo; C.passT = t; } }
+        // out on the other side and something coming: back in behind (unless already alongside: then on past, briskly)
+        if (C.pass) { const Pv = C.pass === 'me' ? WX.me : C.pass; const [pa] = Pv ? rel(Pv.x, Pv.y) : [-99]; if (pa > (len + (C.pass.person ? 4 : Pv?.len || CAR_LEN)) / 2 + 4 && !oppClear(C.passOff, 120)) { C.pass = null; } }
         // round someone who stays in the road (chatting there, waiting for a lift), on the other side if it's clear
-        if (!C.bike && !C.pass && !junc && blkP && C.waitT > 2) { const lo = blkP.l - (wid / 2 + 7); if (lo > -base - 6 && !veh.some(o => o.c !== C && (() => { const [a, l] = rel(o.x, o.y); return a > -CAR_WID && a < 240 && l < lo + wid && l > lo - wid - o.wid; })()) && !people.some(q => q !== blkP.p && (() => { const [a, l] = rel(q.x, q.y - 3); return a > 0 && a < 90 && Math.abs(l - lo) < wid / 2 + 5 && onRoad(q.x, q.y - 3); })())) { C.pass = { person: blkP.p, x: blkP.p.x, y: blkP.p.y - 3, bike: true }; C.passOff = lo; } }
+        if (!C.bike && !C.pass && !junc && blkP && C.waitT > 2) { const lo = blkP.l - (wid / 2 + 7); if (lo > -base - 6 && passLane(lo, 90) && oppClear(lo, 240) && !people.some(q => q !== blkP.p && (() => { const [a, l] = rel(q.x, q.y - 3); return a > 0 && a < 90 && Math.abs(l - lo) < wid / 2 + 5 && onRoad(q.x, q.y - 3); })())) { C.pass = { person: blkP.p, x: blkP.p.x, y: blkP.p.y - 3, bike: true }; C.passOff = lo; } }
         if (C.pass === 'me' && !WX.me) C.pass = null; const P = C.pass === 'me' ? WX.me : C.pass;
         if (P) { const [a] = rel(P.x, P.y); if (a < -(len + (P.bike ? 14 : CAR_LEN)) / 2 - 10 || P.parked) C.pass = null; }
         const tOff = C.pass ? C.passOff : base + (sq > 0 && !C.bike ? sq : 0); C.off += clamp(tOff - C.off, -16 * dt, 16 * dt);
@@ -168,10 +177,13 @@ export function makeAmbient(world) { _world = world;
         C.v += (target - C.v) * Math.min(1, dt * (target < C.v ? 5 : 1.2)); C.waitT = want > 0 && C.v < 3 ? (C.waitT || 0) + dt : 0;
         if (C.waitT > 12 && !inView(x, y, 120)) { C.s += Math.max(0, free) + len + 60; C.waitT = 0; C.pass = null; } // held up far too long, out of sight: on past it
         C.s += C.v * dt; if (C.s > ln.len) { C.s -= ln.len; C.held = true; C.v = 0; } // round again from the start (faded out at the end), once the start is clear
-        C.x = x; C.y = y; C.h = h; C.fade = clamp(Math.min(C.s, ln.len - C.s) / 50, 0, 1);
-        if (want === 0 || !inView(x, y, 70)) continue; const fade = clamp(Math.min(C.s, ln.len - C.s) / 50, 0, 1); if (fade <= 0) continue;
+        if (!C.gone && C.waitT > 8 && blk?.c && (blk.c.why === 'car:' + ci || blk.c.why === 'junction:' + ci) && ci > pcars.indexOf(blk.c)) C.gone = true;
+        if (!C.gone && C.waitT > 6 && (blk?.me || junc?.me) && WX.me && WX.me.wait === ci && Math.abs(WX.me.v) < 2) C.gone = true; // (face to face with your car, each waiting on the other: it turns off) // DRIVE (fixes): a knot that won't untie: the later one turns off (fades) and comes round again
+        if (C.gone) { C.goneA = (C.goneA ?? 1) - dt / 1.2; if (C.goneA <= 0) { C.gone = false; C.goneA = 1; C.held = true; C.s = 0; C.v = 0; C.pass = null; C.waitT = 0; } }
+        C.x = x; C.y = y; C.h = h; C.fade = clamp(Math.min(C.s, ln.len - C.s) / 50, 0, 1) * (C.goneA ?? 1);
+        if (want === 0 || !inView(x, y, 70)) continue; const fade = C.fade; if (fade <= 0) continue;
         if (C.bike) { const sp = carSprite(C.c, fx >= 0 ? 'right' : 'left', C.hair, true); items.push({ z: y, drawPerson: g => { g.save(); g.globalAlpha = fade; g.drawImage(sp.c, x + sp.ox, y + sp.oy, sp.w, sp.h); g.restore(); } }); continue; }
-        const car = { x, y: y - 2, h, color: C.c, v: C.v, night: night > .2, brake: C.v > 1 && target < C.v - 3 || C.v < 1, top: wet ? 1 : 0, wipers: wet && C.v > 2, signal: C.pass || Math.abs(C.off - tOff) > 2 ? (tOff < C.off ? -1 : 1) : 0, crew: [{ p: null, fx: -6, fy: -4.6 }] };
+        const car = { x, y: y - 2, h, color: C.c, v: C.v, style: C.style, night: night > .2, brake: C.v > 1 && target < C.v - 3 || C.v < 1, top: wet ? 1 : 0, wipers: wet && C.v > 2, signal: C.pass || Math.abs(C.off - tOff) > 2 ? (tOff < C.off ? -1 : 1) : 0, crew: C.style === 'convertible' ? [{ p: null, fx: -6, fy: -4.6 }] : [] };
         items.push({ z: y + 6, drawPerson: g => { g.save(); g.globalAlpha = fade; drawCar(g, car, t, (pp, bx, by) => { fillEll(g, bx, by - 3, 2.8, 3.2, '#e8c0a0'); fillEll(g, bx - .4, by - 4.4, 3, 2.2, C.hair); }); g.restore(); } });
         if (night > .2) glow.push(g => headlights(g, x + fx * 4, y + 4, fx >= 0 ? 1 : -1, night * fade * (Math.abs(fx) > .5 ? 1 : .5))); }
       // ==== /MAP ====

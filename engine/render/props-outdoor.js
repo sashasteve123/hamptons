@@ -284,7 +284,30 @@ function kiosk(g, o, se) { const W = (o.w || 3) * 16, k = o.kind || 'fish', snow
 }
 // ==== /MAP ====
 
+// DRIVE (fixes): a bascule drawbridge's lifting gear, at the hinge end of the deck: a steel tower either side of it (painted
+// harbour green, riveted), the overhead beam between their tops with the counterweight hung from it, the lifting cables down
+// to the deck's far end. Anchored on one tower's foot; o.dx, o.dy (units) the other tower's foot. Plus the gate arms.
+function bridgeGear(g, o) { const dx = o.dx || 0, dy = o.dy || -50, H = 46, c = '#3e5a4e', hi = shade(c, 1.35), lo = shade(c, .7);
+  const tower = (x, y) => { shadow(g, x + 4, y + 1, 7, 2, .25); g.fillStyle = '#8a8478'; g.fillRect(x - 6, y - 4, 12, 4); // the concrete pier
+    for (const sx of [-4, 3]) { g.fillStyle = c; g.fillRect(x + sx, y - H, 2.2, H - 4); g.fillStyle = hi; g.fillRect(x + sx, y - H, .6, H - 4); }
+    g.strokeStyle = lo; g.lineWidth = .7; g.beginPath(); for (let k = 0; k < 5; k++) { const y0 = y - 6 - k * 8; g.moveTo(x - 3.4, y0); g.lineTo(x + 3.6, y0 - 8); g.moveTo(x + 3.6, y0); g.lineTo(x - 3.4, y0 - 8); } g.stroke(); // the lattice
+    g.fillStyle = shade(c, .85); g.fillRect(x - 5, y - H - 3, 10, 3); g.fillStyle = '#d8b04a'; g.beginPath(); g.arc(x, y - H - 4, 1.2, 0, 7); g.fill(); }; // the cap and its lamp
+  const far = [dx, dy];
+  // the farther tower first (it's behind), the beam and the counterweight, then the near one
+  const back = dy < 0 ? far : [0, 0], front = dy < 0 ? [0, 0] : far; tower(...back);
+  const ax = 0, ay = -H - 2, bx = dx, by = dy - H - 2; g.fillStyle = shade(c, .9); g.beginPath(); g.moveTo(ax, ay - 2.4); g.lineTo(bx, by - 2.4); g.lineTo(bx, by + 2); g.lineTo(ax, ay + 2); g.closePath(); g.fill(); // the beam
+  g.strokeStyle = hi; g.lineWidth = .5; g.beginPath(); g.moveTo(ax, ay - 2.4); g.lineTo(bx, by - 2.4); g.stroke();
+  const mx = (ax + bx) / 2, my = (ay + by) / 2; g.strokeStyle = '#2a2a2a'; g.lineWidth = .5; g.beginPath(); g.moveTo(mx - 4, my); g.lineTo(mx - 4, my + 9); g.moveTo(mx + 4, my); g.lineTo(mx + 4, my + 9); g.stroke();
+  g.fillStyle = '#6a6660'; g.fillRect(mx - 7, my + 9, 14, 9); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(mx - 7, my + 9, 14, 1.4); // the counterweight
+  g.fillStyle = '#c8283a'; for (let i = 0; i < 4; i++) g.fillRect(mx - 7 + i * 4, my + 16, 2, 2); // its warning band
+  tower(...front); }
+// a gate arm at the end of a drawbridge: a striped post, the arm raised (the bridge is down)
+function bridgeGate(g, o) { const d = o.dir || 1; shadow(g, 1, 1, 4, 1.4, .22); g.fillStyle = '#e8e2d6'; g.fillRect(-1.6, -12, 3.2, 12); g.fillStyle = '#c8283a'; g.fillRect(-1.6, -9, 3.2, 2); g.fillRect(-1.6, -4, 3.2, 2);
+  g.fillStyle = '#3a3a3a'; g.fillRect(-2.4, -14, 4.8, 3); g.save(); g.translate(0, -12.5); g.rotate(-Math.PI / 2 + d * .12); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#c8283a' : '#f6f2ea'; g.fillRect(i * 3, -.8, 3, 1.6); } g.restore();
+  g.fillStyle = '#ffb030'; g.beginPath(); g.arc(0, -15.6, 1, 0, 7); g.fill(); }
 export const OUTDOOR_PROPS = {
+  bridge_gear: { draw: bridgeGear, foot: [1, 1], box: o => [Math.abs(o.dx || 0) * 2 + 40, Math.abs(o.dy ?? -50) + 84] }, // (anchored on the nearer tower: dy < 0)
+  bridge_gate: { draw: bridgeGate, foot: [1, 1], box: () => [30, 40] },
   haybale: { draw: haybale, foot: [1, 1], seat: 'sit', seatH: 8, box: o => [28 * (o.scale || 1), 22 * (o.scale || 1)] }, // MAP
   stile: { draw: stile, foot: null, box: () => [20, 22] }, // MAP
   kiosk: { draw: kiosk, foot: o => [o.w || 3, 1], deep: 2, box: o => [(o.w || 3) * 16 + 34, 60] }, // MAP

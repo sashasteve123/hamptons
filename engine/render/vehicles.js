@@ -87,12 +87,15 @@ const CH = 8.4;
 // drawn larger than life against the roads (a 1.7 m figure stands ~38 units; a two-lane road is 2 tiles, 32 units), so a
 // car is sized to the road, not to the figure: two pass on a two-lane road, one fits a drive or a bridge with room to spare.
 // CAR_LEN, CAR_WID: the body (bumper to bumper, side to side; ~37 x 15.4 units): what traffic keeps clear of.
-export const CAR_SCALE = .7, CAR_LEN = 53 * CAR_SCALE, CAR_WID = 22 * CAR_SCALE;
+// DRIVE (fixes): .5, not .7: at .7 a car (15.4 wide, its body rising 6 up the screen) filled a whole lane, so two passing
+// were drawn into each other. Now a car is 26.5 x 11, its body ~4 high: in its lane (kept 8.5 right of the line) it clears
+// the centre line by 3 and the kerb by 2, and two passing on a two-lane road never touch, even as drawn.
+export const CAR_SCALE = .5, CAR_LEN = 53 * CAR_SCALE, CAR_WID = 22 * CAR_SCALE;
 // a car at the shared scale, anchored on its centre (the plan of drawConvertible); people aboard a little larger than the
 // car's own scale so a face still reads. Returns the lamps in world units (for the headlights' glow).
 export function drawCar(g, C, t, bust, k = CAR_SCALE) {
   g.save(); g.translate(C.x, C.y); g.scale(k, k); g.translate(-C.x, -C.y);
-  const L = drawConvertible(g, C, t, bust && ((p, x, y, h, m) => { g.save(); g.translate(x, y); g.scale(1.15, 1.15); bust(p, 0, 0, h, m); g.restore(); }));
+  const L = drawConvertible(g, C, t, bust && ((p, x, y, h, m) => { g.save(); g.translate(x, y); g.scale(1.3, 1.3); bust(p, 0, 0, h, m); g.restore(); }));
   g.restore(); const W = ([x, y]) => [C.x + (x - C.x) * k, C.y + (y - C.y) * k];
   return { head: W(L.head), tail: W(L.tail), front: L.front };
 }
@@ -114,6 +117,9 @@ export function drawConvertible(g, C, t, bust) {
   g.fillStyle = C.night ? '#fff6d8' : '#f4f0e4'; for (const k of [-1, 1]) { const [x, y] = P(25.4, k * 6.6, CH - 2.6); g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
   g.fillStyle = C.brake ? '#ff3a30' : '#a8202a'; for (const k of [-1, 1]) { const [x, y] = P(-25.8, k * 7.6, CH - 2.4); g.beginPath(); g.arc(x, y, C.brake ? 1.5 : 1.15, 0, 7); g.fill(); }
   if (C.signal && (t * 1.6) % 1 < .5) { g.fillStyle = '#ffb030'; for (const fx of [24.6, -25.2]) { const [x, y] = P(fx, C.signal * 9.4, CH - 2.4); g.beginPath(); g.arc(x, y, 1.2, 0, 7); g.fill(); } } // DRIVE: the indicator, front and back
+  // DRIVE (fixes): everyone else's car is a hardtop, a saloon or a wood-sided station wagon (C.style): only the convertibles
+  // that belong to people (yours, a friend's) are open, so nothing parked or passing looks like your car
+  if (C.style === 'saloon' || C.style === 'wagon') { hardtop(g, P, C, col, c, s); g.restore(); return { head: P(27, 0, CH - 2.6), tail: P(-26, 0, CH - 2.4), front: [c, s] }; }
   // the cockpit: leather, the seat backs, the wheel
   g.fillStyle = shade(leather, .8); poly(g, P, [[6, -8.6], [6, 8.6], [-16, 8.9], [-17, 0], [-16, -8.9]], CH); g.fill();
   for (const fx of [-3.5, -14.5]) for (let k = 0; k < 3.2; k += .8) { g.fillStyle = shade(leather, .9 + k * .05); poly(g, P, [[fx + 1.3, -8.2], [fx + 1.3, 8.2], [fx - 1.3, 8.2], [fx - 1.3, -8.2]], CH + k); g.fill(); }
@@ -130,6 +136,27 @@ export function drawConvertible(g, C, t, bust) {
   g.restore();
   return { head: P(27, 0, CH - 2.6), tail: P(-26, 0, CH - 2.4), front: [c, s] };
 }
+
+// a closed car: the glass house (windscreen, side windows, the back window) rising off the deck to a roof in the body's
+// colour (a wagon's long roof and its varnished wood sides); people inside are only a shape behind the glass
+function hardtop(g, P, C, col, c, s) {
+  const wagon = C.style === 'wagon', RH = 6.2, lerp = (A, B, k) => A.map(([x, y], i) => [x + (B[i][0] - x) * k, y + (B[i][1] - y) * k]);
+  if (wagon) { g.strokeStyle = '#8a5a32'; g.lineWidth = 2.2; for (const k of [-1, 1]) { g.beginPath(); for (const [i, fx] of [18, 4, -10, -23].entries()) { const [x, y] = P(fx, k * 10.6, CH - 2.2); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(240,220,180,.7)'; g.lineWidth = .4; for (const k of [-1, 1]) { g.beginPath(); for (const [i, fx] of [18, -23].entries()) { const [x, y] = P(fx, k * 10.9, CH - 1); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } }
+  const base = wagon ? [[10, -9.6], [10, 9.6], [-23.5, 9.8], [-23.5, -9.8]] : [[10, -9.6], [10, 9.6], [-14.5, 9.8], [-14.5, -9.8]];
+  const top = wagon ? [[3, -8.2], [3, 8.2], [-22.5, 8.6], [-22.5, -8.6]] : [[3, -8.2], [3, 8.2], [-9.5, 8.4], [-9.5, -8.4]];
+  for (let u = 0; u <= RH; u += .7) { const k = u / RH; g.fillStyle = `rgba(${44 + k * 30 | 0},${62 + k * 34 | 0},${78 + k * 40 | 0},.94)`; poly(g, P, lerp(base, top, k), CH + u); g.fill(); }
+  // the pillars, in the body colour, and a sky glint across the windscreen
+  g.strokeStyle = shade(col, .9); g.lineWidth = .8; for (const i of wagon ? [0, 1, 2, 3] : [0, 1, 2, 3]) { const [bx, by] = base[i], [tx, ty] = top[i], A = P(bx, by, CH), B = P(tx, ty, CH + RH); g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); }
+  g.strokeStyle = 'rgba(235,245,255,.45)'; g.lineWidth = .5; { const A = P(8, -6, CH + 1.4), B = P(4.4, 3, CH + RH - 1); g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); }
+  // the roof
+  const R = top.map(([x, y]) => [x - .3, y * .97]), RG = g.createLinearGradient(...P(3, 0, CH + RH), ...P(-22, 0, CH + RH)); RG.addColorStop(0, shade(col, 1.12)); RG.addColorStop(1, shade(col, .98)); g.fillStyle = RG; poly(g, P, R, CH + RH); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = .5; poly(g, P, R, CH + RH); g.stroke();
+  if (wagon) { g.strokeStyle = 'rgba(200,200,196,.85)'; g.lineWidth = .5; for (const k of [-1, 1]) { const A = P(1, k * 6, CH + RH + .3), B = P(-20.5, k * 6.3, CH + RH + .3); g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); } } // the roof rails
+  if (C.wipers) { const a = Math.sin(t0() * 4.2) * .9; g.strokeStyle = 'rgba(30,30,34,.8)'; g.lineWidth = .6; for (const k of [-1, 1]) { const [x0, y0] = P(9.6, k * 5 - 2, CH + .6), [x1, y1] = P(9.6 - Math.abs(Math.sin(a)) * 3, k * 5 - 2 + Math.cos(a) * 5, CH + 2.4); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } }
+  void c; void s;
+}
+const t0 = () => performance.now() / 1000;
 
 // ---- hurricane: plywood, tape, the closed card, what's blown down, what the sea gives back ----
 export function drawBoards(g, x, y, w, h, seed) { // a sheet of plywood screwed over a window

@@ -16,7 +16,12 @@ export function makeExtras(G, world) {
     made = []; season = se;
     A.forEach((C, ci) => { const towels = C.kind === 'towel' ? spotsOf(C.place) : null;
       for (let k = 0; k < (towels ? Math.min(C.n, towels.length) : C.n); k++) {
-        const base = pool[Math.floor(hash(ci, k, 5) * pool.length)];
+        // DRIVE (fixes): never two of the same look side by side: not the same as the last few of this crowd (who may be walking
+        // with them), nor anyone else of the same painted face
+        const mine = made.filter(o => o.crowd === C), used = new Set(mine.map(o => o.def.id)), recent = new Set(mine.slice(-3).map(o => o.src)); let bi = Math.floor(hash(ci, k, 5) * pool.length);
+        const fresh = i => !used.has(pool[i].def.id) && !recent.has(pool[i].src); // (each look once in a crowd, while there are looks to go round)
+        if (pool.some((_, i) => fresh(i))) { while (!fresh(bi)) bi = (bi + 1) % pool.length; } else for (let n = 0; n < pool.length && recent.has(pool[bi].src); n++) bi = (bi + 1) % pool.length;
+        const base = pool[bi];
         const e = { id: `extra_${ci}_${k}`, extra: true, def: base.def, src: base.src, sex: base.sex, keepHair: base.keepHair, makeup: base.makeup, wet: false, crowd: C, k,
           x: 0, y: 0, face: 'down', step: 0, moving: false, pose: 'stand', u: hash(ci, k, 6), dir: hash(ci, k, 7) > .5 ? 1 : -1, wait: 0 };
         dress(e, C.dress || 'day', se); G.loadSource(e.src);
@@ -107,7 +112,7 @@ export function makeExtras(G, world) {
           // MINDS: walking together: beside the one they're with, at their pace (the lead goes first in the list)
           const L = e.lead && e.lead._f === frameNo && e.lead.crowd === C ? e.lead : null; if (L) { e.s = clamp(L.s - L.dir * (e.side < 0 ? 13 : 6), 0, len); e.dir = L.dir; }
           [x, y, dx, dy] = at(e.s); const lane = L ? clamp(L.lane + e.side * 10, -(C.wide || 8) / 2 - 5, (C.wide || 8) / 2 + 5) : (hash(e.k, 5, 9) - .5) * (C.wide || 8); e.lane = lane; e.dodge = (e.dodge || 0) * .96; x += -dy * (lane + e.dodge); y += dx * (lane + e.dodge);
-          const nx = x + dx * e.dir * 12, ny = y + dy * e.dir * 12, blocked = !L && people.some(p => p !== e && !p.aboard && Math.abs(p.x - nx) < 9 && Math.abs(p.y - ny) < 7); // DRIVE: someone in a car is the car's to mind (it waits, or goes round)
+          const nx = x + dx * e.dir * 12, ny = y + dy * e.dir * 12, blocked = !L && (people.some(p => p !== e && !p.aboard && Math.abs(p.x - nx) < 9 && Math.abs(p.y - ny) < 7) || (!!G.vehicleAt?.(nx, ny - 3, 6) && !G.vehicleAt?.(x, y - 3, 3))); // (a car across the way: wait at its edge; one come up round you: walk on out of it) // DRIVE: someone in a car is the car's to mind (it waits, or goes round)
           // another passer-by in the way: step aside a little and pass (never through them); a person: wait for them
           if (!L && !blocked) for (const o of C._out) if (o !== e.lead && o.lead !== e && Math.abs(o.x - nx) < 8 && Math.abs(o.y - ny) < 6) { e.dodge = clamp(e.dodge + (lane >= o.lane ? 1 : -1) * 40 * dt, -10, 10); break; }
           if (L) { e.moving = L.moving; e.step = L.step + .5; }

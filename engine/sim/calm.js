@@ -26,7 +26,7 @@ export function makeCalm(G) {
     if (G.journey?.()) return 'journey';
     if (G.romance?.live?.()) return 'date';
     if (G.momentView?.()) return 'moment';
-    if (G.feel?.sailing?.() || G.feel?.driving?.()) return 'away';
+    if (G.feel?.sailing?.() || G.feel?.driving?.() || G.feel?.car?.pending?.()) return 'away'; // DRIVE (fixes): out to the kerb for the car is on the way too
     if (cur && cur.until > perf()) return 'interruption';
     if (G.drama?.live?.()) return 'scene';
     if (G.town?.guest?.()) return 'guest';
