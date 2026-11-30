@@ -327,7 +327,9 @@ export function makeVenues(G) {
   const dKey = d => d.type + ':' + d.id, placesOf = d => new Set([d.id, ...(d.staff || []), ...(d.place?.id ? [d.place.id] : [])]);
   const coverRoles = d => d.type === 'store' ? (d.keeper?.roles || []) : (d.roles || []);
   const onShift = (p, d) => { if (p.playing || p.pose === 'sleep' || p._vcover === d.id) return false; const g = p.goal, pl = placesOf(d); return g ? pl.has(g.place) && WORKACT.test(g.act || '') : (() => { const r = G.routineNow(p); return pl.has(r.place) && WORKACT.test(r.act); })(); };
-  const canCover = (p, busy) => !p.playing && !p.extra && !p.core && !p.follow && !p.hold && p.pose !== 'sleep' && !p._vstaff && !p._vcover && !busy.has(p.id) && (p.def.age || 30) >= 16 && (p.def.age || 30) <= 68
+  const coverList = d => VD.cover?.[d.type];
+  // data: only people whose own life is working in town may cover (never a resident or a guest)
+  const canCover = (p, d, busy) => !p.playing && !(VD.cover?.never || []).includes(p.id) && (VD.cover ? (coverList(d) || []).includes(p.def.role) || (d.keeper?.ids || []).includes(p.id) : true) && !p.extra && !p.core && !p.follow && !p.hold && p.pose !== 'sleep' && !p._vstaff && !p._vcover && !busy.has(p.id) && (p.def.age || 30) >= 16 && (p.def.age || 30) <= 68
     && !G.wants?.sick?.(p) && !G.own?.onDuty?.(p) && !G.planFor?.(p.id) && !(p.goal && WORKACT.test(p.goal.act || '')) && !/work|cook|sleep|shoot|lifeguard/.test(G.routineNow(p).act) && !['sleep', 'swim'].includes(p.occasion);
   function coverTick(force) {
     if (G.state.noCover) { for (const k of Object.keys(cover)) end(k, []); return []; } const t = clock.time; if (!force && t < coverNext) return []; coverNext = t + 10; const h = clock.hour(), moved = [], busy = new Set(Object.values(cover).map(c => c.pid)); const all = Object.values(G.people);
@@ -338,7 +340,7 @@ export function makeVenues(G) {
       const pid = d.place?.id || d.id, cp = c && G.people[c.pid]; if (cp && !cp.playing && !G.wants?.sick?.(cp) && cp.pose !== 'sleep' && (!cp.goal || cp.goal.place === pid)) continue; // still covering
       if (c) end(k, moved);
       const ids = d.keeper?.ids || [], roles = coverRoles(d), rank = p => (ids.includes(p.id) ? 0 : roles.includes(p.def.role) ? 1 : 3) * 1000 + strHash(p.id + k + clock.dayIndex()) % 1000;
-      for (const p1 of all.filter(p => canCover(p, busy)).sort((a, b) => rank(a) - rank(b)).slice(0, 8)) { // whoever a claim (a family lunch, a plan, a night) hasn't already taken
+      for (const p1 of all.filter(p => canCover(p, d, busy)).sort((a, b) => rank(a) - rank(b)).slice(0, 8)) { // whoever a claim (a family lunch, a plan, a night) hasn't already taken
         p1._vcover = d.id; G.wants?.force?.(p1, pid, 'work', 240, { kind: 'job' });
         if (p1.goal && p1.goal.place !== pid) { p1._vcover = null; p1.mind = null; p1.goalKey = null; G.life?.decide?.(p1, true); continue; }
         cover[k] = { pid: p1.id }; busy.add(p1.id); moved.push(p1); break; } }

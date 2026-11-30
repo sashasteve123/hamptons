@@ -1,0 +1,11 @@
+// COVER: who may stand in when nobody who is meant to be at a venue or shop is there (engine/sim/venues.js, COVER).
+// Only people whose own life is working in town: never a summer resident, a socialite, a family of the big houses, an heir,
+// a retiree or a guest. The shop's own people and the venue's own roles come first; then these. If nobody is free at an hour,
+// give the place a night or a day person of its own in background.js rather than borrowing a resident.
+export default {
+  // by what the place is: someone who serves and pours for a restaurant, bar or counter; someone who keeps a shop for a shop
+  menu: ['waitress', 'bartender', 'chef', 'staff_hotel', 'night_manager', 'refugee', 'surfer'],
+  // the ones who run a place (or whose job is something else entirely) are never borrowed to stand a shift elsewhere
+  never: ['dianev'],
+  store: ['shopkeeper', 'staff_hotel', 'refugee', 'worker'],
+};
