@@ -21,7 +21,7 @@ export default {
     more: 'More…', flirt: 'Flirt…',
     groups: { talk: 'Talk', together: 'Together', romance: 'Romance', friends: 'Friends', trouble: 'Trouble', you: '' },
     match: [
-      ['^Chat$', 'talk', 'chat'], ['^Ask about their life$', 'talk', 'life'], ['^Compliment', 'talk', 'compliment'], ['^Gossip', 'talk', 'gossip'],
+      ['^Chat$', 'talk', 'chat'], ['^Ask about their life$', 'talk', 'life'], ['^Compliment', 'talk', 'compliment'], ['^Tell a joke', 'talk', 'joke'], ['^Gossip', 'talk', 'gossip'],
       ['^Mention Sloane$', 'talk', 'sloane'], ['recipe', 'talk', 'recipe'],
       ['^Our ', 'together', 'plan'], ['^Make a plan', 'together', 'plan_make'], ['^Come along|^Part ways', 'together', 'follow'], ['^Buy them a drink', 'together', 'drink'],
       ['^Ask them to dance', 'together', 'dance'], ['^Dance in time with', 'together', 'dance_game'], ['^Give a gift', 'together', 'gift'], ['together\\?$', 'together', 'night'],

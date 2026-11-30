@@ -91,6 +91,18 @@ const SIGN = /(?:—\s*[A-Z][\w.' ]{0,20}|\b(?:Yours|Love|Always|Ever yours)\b[^
 for (const l of lines) { if (/—\s*[A-Z][\w.]{0,12}\s*—\s*[A-Z][\w.]{0,12}\s*$/.test(l.t)) err(`${l.path}: signed twice: "${l.t.slice(-40)}"`);
   if (/(?:notes|note|letters|step|remember|text)(\.|$)/.test(l.path) && /\b(?:Yours|Love|Always),? [A-Z][a-z]+\.?\s*$/.test(l.t) && !/—/.test(l.t.slice(-30))) warn(`${l.path}: ends "Yours, X" (the engine keeps it as the signature): "${l.t.slice(-40)}"`); }
 
+// ---- 6. CHILL: the shown lines (world.chill): what happens, never what is said; everyone's pronouns; every act's lists ----
+if (world.chill) { const C = world.chill, OK = new Set(['who', 'Who', 'they', 'They', 'them', 'Them', 'their', 'Their', 'theirs', 'Theirs', 'topic', 'life', 'x', 'what', 'What']);
+  const each = (v, path, f) => { if (typeof v === 'string') f(v, path); else if (Array.isArray(v)) v.forEach((x, i) => each(typeof x === 'object' && x?.t ? x.t : x, path, f)); };
+  for (const [act, A] of Object.entries(C.acts || {})) { for (const [k, v] of Object.entries(A)) { if (k === 'emote') continue;
+      each(v, `chill.acts.${act}.${k}`, (t, p) => { for (const m of t.matchAll(/\{(\w+)\}/g)) if (!OK.has(m[1])) err(`${p}: unknown placeholder {${m[1]}}: "${t}"`);
+        if (/["“”]/.test(t) && act !== 'sloane') err(`${p}: a shown line has words in quotes (they belong in the quote): "${t}"`);
+        if (/\b(he|she|his|her|hers|him)\b/i.test(t.replace(/\{\w+\}/g, ''))) err(`${p}: a hard-coded he/she (use {they} {them} {their}): "${t}"`);
+        if (t.split(/\s+/).length > 22) warn(`${p}: a long shown line (${t.split(/\s+/).length} words): "${t}"`); }); }
+    for (const k of Object.keys(A.emote || {})) if (!A[k]) err(`chill.acts.${act}: an emote for "${k}" but no lines`); }
+  for (const t of ['warm', 'tease', 'honest', 'cool']) if (!C.tones?.[t]) err(`chill.tones: no words for the ${t} answer`);
+  for (const st of ['stranger', 'known', 'friend', 'close', 'love', 'rival', 'again']) if (!C.acts?.hello?.[st]) err(`chill.acts.hello: no lines for "${st}"`); }
+
 console.log(`check-lines ${name}: ${lines.length} lines read`);
 for (const e of errors) console.log('ERROR ' + e);
 const W = ALL ? warns : warns.slice(0, 40); for (const w of W) console.log('warn  ' + w); if (!ALL && warns.length > W.length) console.log(`… and ${warns.length - W.length} more warnings (--all)`);

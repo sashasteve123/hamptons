@@ -36,6 +36,7 @@ import arcs from './data/arcs.js'; // ARCS: their own summers, choices that come
 import nights from './data/nights.js'; import friends from './data/friends.js'; // NIGHTS: big summer nights, best friends
 import bloom from './data/bloom.js'; // BLOOM: gardens through the week, mown lawns, laundry, the far sea, the town dressed for its nights
 import games from './data/games.js'; // GAMES: things to actually play (tennis, croquet, dancing, cocktails, the helm, plating) and setting the table
+import chill from './data/chill.js'; // CHILL: conversations shown, not spoken
 import converse from './data/converse.js'; // TALK: a shorter talk menu, and conversations that branch
 import tidy from './data/tidy.js'; // TIDY: rooms that get messy, and putting things away
 import invite from './data/invite.js'; // INVITE: asking people to join you, here or where you're going
@@ -89,6 +90,7 @@ export default {
   minds, // MINDS: an inner voice that fits the moment, people who remember the evening and notice you, crowds (data/minds.js)
   outings, moods, // LIVES: the cast's own plans with each other (data/outings.js); moods that show, and kind words (data/moods.js)
   games, // GAMES: things to actually play, and the table and seating for a party at home (data/games.js)
+  chill, // CHILL: social actions shown, the words left to you; a quote now and then (data/chill.js)
   converse, // TALK: the talk menu's few first and More…, their questions, your tone, what they remember (data/converse.js)
   tidy, // TIDY: how tidy everyone is, what they leave about, housekeepers, and what they say when you do their room (data/tidy.js)
   arcs, // ARCS: each of the cast's own summer, dilemmas that come back days later, a reputation in words (data/arcs.js)

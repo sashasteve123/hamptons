@@ -339,18 +339,18 @@ export function makeDrawer(G) {
       if (seatOk) { // drawn seated, legs and all, the hands in the lap (or one up, holding something)
         if (fit.shin && dir === 'front') seatShin(ctx, sheet, sc, F, k, -sc.ox * k, -sc.oy * k, fit.shin); else figImg(ctx, sheet, sc, k, -sc.ox * k, -sc.oy * k, ml); if (ml?.glasses && dir !== 'back') shades(ctx, sc, F, k, dir, 0, ml); // LIVES: the head (sim/moods.js)
         if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, seatDrop, handAt(sc, k), !!sc.hold);
-        ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y + sdy - H - 7 + seatDrop, time); return; }
+        ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y + sdy - H - EMOTE_Y + seatDrop, time); return; }
       if (dir !== 'back') sitLegs(ctx, dir, H, seat, outfitSpec(o?.layers || []), p.def.look?.skin || '#e8c4a8');
       ctx.drawImage(sheet, fs.x, 0, fs.w, cut, -fs.ox * k, -seat - cut * k, fs.w * k, cut * k);
       if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, drop);
-      ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - 7 + drop, time); return; }
+      ctx.restore(); if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - EMOTE_Y + drop, time); return; }
     figImg(ctx, sheet, f, k, -f.ox * k, -f.oy * k + sy, ml); if (ml?.glasses && dir !== 'back' && pose !== 'dance') shades(ctx, f, F, k, dir, sy, ml); // LIVES: the head up or down, sunglasses (sim/moods.js)
     if (dir !== 'back') inHand(ctx, pr?.kind === 'toast' ? 'toast' : act, p, H, dir, t, seed, sy, pose === 'dance' ? null : handAt(f, k, sy), !!f.hold);
     doing(ctx, p, act, H, dir, t, seed, sy, G);
     feelGlisten(ctx, G, p, H, time); // FEEL: just out of the sea: skin glistening, drips
     ctx.restore();
     if (pr?.kind === 'toast' && pr.lead && time - pr.from > 500 && time - pr.from < 1400) { const x = (p.x + pr.with.x) / 2, y = p.y - H * .62, a = 1 - (time - pr.from - 500) / 900; ctx.fillStyle = `rgba(255,250,220,${a})`; for (let i = 0; i < 6; i++) { const an = i / 6 * 6.28; ctx.fillRect(x + Math.cos(an) * 3 * (1.2 - a) - .4, y + Math.sin(an) * 3 * (1.2 - a) - .4, .8, .8); } } // the clink
-    if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - 7 + bob, time);
+    if (p.emote && p.emote.until > time) emote(ctx, p.emote, p.x + px, p.y - H - EMOTE_Y + bob, time);
   };
 }
 
@@ -487,6 +487,7 @@ function doing(g, p, act, H, dir, t, seed, sy, G) {
 }
 
 // A feeling, over someone's head for a moment: a heart, a cross little puff, a jolt, an awkward pause, a tear, a tune
+const EMOTE_Y = 3; // CHILL: the icon sits just above the head (was 7)
 function emote(g, e, x, y, time) {
   const age = time - e.from, life = e.until - e.from, a = Math.min(1, age / 220, (e.until - time) / 380), up = Math.min(1, age / 300) * 2.5;
   g.save(); g.globalAlpha = Math.max(0, a); g.translate(x, y - up); const k = e.k;
@@ -499,6 +500,11 @@ function emote(g, e, x, y, time) {
   else if (k === 'note') { g.fillStyle = '#5a4a8e'; g.beginPath(); g.ellipse(-.8, 1.4, 1.2, .9, -.4, 0, 7); g.fill(); g.fillRect(.2, -2.6, .6, 4); g.fillRect(.2, -2.6, 2, .7); }
   // MINDS: a small wave (a hand, rocking), and a smile
   else if (k === 'wave') { g.rotate(Math.sin(age / 120) * .35); g.fillStyle = '#e8b894'; g.beginPath(); g.ellipse(0, .6, 1.7, 1.9, 0, 0, 7); g.fill(); for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(-1.35 + i * .9, -1.7, .38, 1.1, (i - 1.5) * .12, 0, 7); g.fill(); } g.beginPath(); g.ellipse(2, .1, .4, 1, -.7, 0, 7); g.fill(); }
+  // CHILL: a laugh: eyes shut in two little arcs, the mouth open, a tear of laughter at the side
+  else if (k === 'laugh') { const s = 1 + Math.abs(Math.sin(age / 110)) * .07; g.scale(s, s); g.strokeStyle = '#5a4a4e'; g.lineWidth = .55; g.lineCap = 'round';
+    for (const ex of [-1.2, 1.2]) { g.beginPath(); g.arc(ex, -1, .55, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+    g.fillStyle = '#b8586a'; g.beginPath(); g.moveTo(-1.7, .2); g.lineTo(1.7, .2); g.quadraticCurveTo(1.5, 2.6, 0, 2.6); g.quadraticCurveTo(-1.5, 2.6, -1.7, .2); g.fill();
+    g.fillStyle = '#7ab8e8'; g.beginPath(); g.ellipse(2.5, -.4, .32, .5, 0, 0, 7); g.fill(); }
   else if (k === 'smile') { g.strokeStyle = '#b8586a'; g.lineWidth = .8; g.lineCap = 'round'; g.beginPath(); g.arc(0, -.4, 2.1, .35, Math.PI - .35); g.stroke(); g.fillStyle = '#5a4a4e'; g.beginPath(); g.arc(-1.1, -1.3, .4, 0, 7); g.arc(1.1, -1.3, .4, 0, 7); g.fill(); }
   g.restore();
 }

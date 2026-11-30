@@ -74,6 +74,8 @@ export const CSS = `
 .dlg .who{position:absolute;top:-12px;left:18px;background:var(--who,var(--ink));color:#fffaf2;font:600 13px var(--f-display);letter-spacing:.02em;padding:3px 13px;border-radius:999px;box-shadow:0 3px 10px rgba(70,38,28,.18)}
 .dlg .heart{position:absolute;top:-11px;right:18px;font:italic 13px var(--f-body);color:var(--rose);background:var(--paper);border:1px solid var(--line2);border-radius:999px;padding:1px 10px}
 .dlg p{margin:0 0 8px;font-size:19.5px;line-height:1.4;color:var(--ink)}
+.dlg p.shown{font-style:italic;color:var(--ink2);font-size:19px}.dlg p.quote{margin:-2px 0 8px;font-size:18px;color:var(--ink);padding-left:12px;border-left:2px solid var(--who,var(--gold))}
+.dlg .chg{display:flex;gap:6px;margin:-2px 0 8px}.dlg .chg i{font:italic 13px var(--f-body);padding:1px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--ink2);background:rgba(255,250,242,.7)}.dlg .chg i.c-up,.dlg .chg i.c-spark{color:#8a5a2a;border-color:rgba(201,160,90,.55);background:rgba(201,160,90,.12)}.dlg .chg i.c-spark::before{content:'♥ ';color:var(--rose);font-style:normal}.dlg .chg i.c-up::before{content:'↑ ';font-style:normal}.dlg .chg i.c-down::before,.dlg .chg i.c-cold::before{content:'↓ ';font-style:normal}
 .dlg .choices{display:grid;grid-template-columns:1fr;gap:1px 20px;margin-top:2px}
 .dlg .choices.two{grid-template-columns:1fr 1fr}
 .dlg .choices button{all:unset;box-sizing:border-box;position:relative;display:block;padding:4px 8px 4px 20px;border-radius:10px;font:500 17px/1.3 var(--f-body);color:var(--ink);cursor:pointer;transition:background .18s}
@@ -308,15 +310,16 @@ export function makeUI(G, root) {
   // one quiet box at the bottom for everything said or chosen: a name tag, the words, the choices as a list, a portrait at the side
   const QUIET = /^(Leave it|Put it back|Never mind|Goodbye|Bye|Hang up|Let it ring|Not now|Not this time|Walk away)/;
   const tidy = t => { t = t.replace(/^"([^"]*)"$/, '$1'); return t.charAt(0).toUpperCase() + t.slice(1); }; // a whole line in quotes is just speech here
-  function box({ who, color, heart, text, choices, pic, mood, more, onMore }) {
-    closeLayer();
+  let boxNpc = null; // CHILL: who the talk box is with (the labels' pronouns)
+  function box({ who, color, heart, text, choices, pic, mood, more, onMore, beat }) {
+    closeLayer(); const labs = G.chill?.labels?.(boxNpc, choices) || []; // CHILL: your words as actions, one rule for every feature
     // ==== TALK ==== a choice may carry a tone (a small chip before your words); choices marked `_more` (a group's name) wait
     // behind the `_toggle` choice ("More…") in groups, in the same box (sim/converse.js shapes the main talk menu)
-    const btn = (c, k) => `<button type="button" data-k="${k}"${QUIET.test(c.t) ? ' class="quiet"' : c._toggle ? ' class="tog" aria-expanded="false"' : ''}>${c.tone ? `<i class="tone t-${esc(c.tone)}">${esc(G.world.converse?.tones?.[c.tone] || c.tone)}</i>` : ''}${esc(c.t)}</button>`;
+    const btn = (c, k) => `<button type="button" data-k="${k}"${QUIET.test(c.t) ? ' class="quiet"' : c._toggle ? ' class="tog" aria-expanded="false"' : ''}>${c.tone ? `<i class="tone t-${esc(c.tone)}">${esc(G.world.converse?.tones?.[c.tone] || c.tone)}</i>` : ''}${esc(labs[k] || c.t)}</button>`; // CHILL: a choice's action label (`act`, or made from your sentence) in place of your words
     const shown = choices.filter(c => !c._more), groups = []; choices.forEach((c, k) => { if (!c._more && c._more !== '') return; let g = groups.find(x => x.n === c._more); if (!g) groups.push(g = { n: c._more, h: [] }); g.h.push(btn(c, k)); });
     if (choices.some(c => c._more != null)) { const pre = choices.map((c, k) => (c._more == null ? btn(c, k) : '')).join(''); choices._html = `<div class="choices">${pre}</div><div class="rest">${groups.map(g => `<div class="grp">${g.n ? `<small>${esc(g.n)}</small>` : ''}${g.h.join('')}</div>`).join('')}</div>`; }
     // ==== /TALK ====
-    dlg.innerHTML = `<div class="box" style="--who:${color || 'var(--ink)'}">${who ? `<span class="who">${esc(who)}</span>` : ''}${heart ? `<span class="heart">${heart}</span>` : ''}${pic ? '<div class="pic"></div>' : ''}<div class="txt"><p>${esc(text ? tidy(text) : '…')}</p>${more ? '<button class="more" type="button">▾ more</button>' : choices._html || `<div class="choices${shown.length > 5 ? ' two' : ''}${choices.some(c => c.tone) ? ' tones' : ''}">${choices.map(btn).join('')}</div>`}</div></div>`;
+    dlg.innerHTML = `<div class="box" style="--who:${color || 'var(--ink)'}">${who ? `<span class="who">${esc(who)}</span>` : ''}${heart ? `<span class="heart">${heart}</span>` : ''}${pic ? '<div class="pic"></div>' : ''}<div class="txt">${beat ? shownHtml(beat) : `<p>${esc(text ? tidy(text) : '…')}</p>`}${more ? '<button class="more" type="button">▾ more</button>' : choices._html || `<div class="choices${shown.length > 5 ? ' two' : ''}${choices.some(c => c.tone) ? ' tones' : ''}">${choices.map(btn).join('')}</div>`}</div></div>`;
     if (pic) portraitInto(dlg.querySelector('.pic'), pic, mood || 'neutral');
     dlg.classList.remove('off');
     const bs = [...dlg.querySelectorAll('[data-k]')];
@@ -326,20 +329,25 @@ export function makeUI(G, root) {
     if (more) { const m = dlg.querySelector('.more'); dlg.querySelector('.box').addEventListener('click', onMore); m.focus({ preventScroll: true }); }
     else bs[0]?.focus({ preventScroll: true });
   }
+  // ==== CHILL ==== a beat shown, not spoken: what happens, in quiet italics; a few of their own words now and then; a chip if
+  // how you stand changed (sim/chill.js)
+  const shownHtml = b => `${b.shown || !b.quote ? `<p class="shown">${esc(tidy(b.shown || '…'))}</p>` : ''}${b.quote ? `<p class="quote">“${esc(b.quote)}”</p>` : ''}${b.chips?.length ? `<div class="chg">${b.chips.map(([k, t]) => `<i class="c-${esc(k)}">${esc(t)}</i>`).join('')}</div>` : ''}`;
+  // ==== /CHILL ====
   ui.converse = (npc, mood, lines, choices) => { // lines: their words, or [1, your words] / [0, theirs] for a back-and-forth
     if (G.hooks) { const c = { npc, mood, lines, choices, open: !!lines?.open, spare: lines?.spare }; G.hooks.emit('talkMenu', c); ({ mood, lines, choices } = c); } // HOOKS: a recipe to ask for (LOOPS), then charm (SKILLS); SPEECH: `open` (a hello: G.voice.room says whether a feature may add a beat to it) and `spare` (the hello's own next beat)
+    boxNpc = npc; // CHILL
     if (G.converse) choices = G.converse.shape(npc, choices); // TALK: the few that fit first, the rest under More… (sim/converse.js)
     const me = G.me(), heart = G.social.header ? G.social.header(npc, me) : '';
     let i = 0; const ls = lines.filter(l => Array.isArray(l) ? l[1] : l);
     const show = () => { const l = ls[i], mine = Array.isArray(l) && l[0] === 1, text = Array.isArray(l) ? l[1] : l;
-      box({ who: mine ? me.name : npc.name, color: mine ? (me.def.color || 'var(--ink)') : npc.def.color, heart: mine ? '' : heart, text, pic: mine ? me : npc, mood: mine ? 'smile' : mood, choices, more: i < ls.length - 1, onMore: () => { i++; show(); } }); };
+      box({ who: mine ? me.name : npc.name, color: mine ? (me.def.color || 'var(--ink)') : npc.def.color, heart: mine ? '' : heart, text, beat: l?.shown != null ? l : null, pic: mine ? me : npc, mood: mine ? 'smile' : mood, choices, more: i < ls.length - 1, onMore: () => { i++; show(); } }); };
     show();
   };
   ui.say = (who, text, then) => { // a line from you, or the world, with a single "go on"
-    const p = typeof who === 'object' ? who : null;
+    const p = typeof who === 'object' ? who : null; boxNpc = p && !p.playing ? p : null;
     box({ who: p ? p.name : who, color: p?.def?.color, text, pic: p, choices: [{ t: 'Go on', f: () => { ui.close(); then && then(); } }] });
   };
-  ui.choose = (title, text, options) => box({ who: title, text, choices: options.map(o => ({ t: o.t, f: () => { ui.close(); o.f(); } })) }); // a quiet choice (the blackout, the end of a night)
+  ui.choose = (title, text, options) => (boxNpc = null, box)({ who: title, text, choices: options.map(o => ({ t: o.t, f: () => { ui.close(); o.f(); } })) }); // a quiet choice (the blackout, the end of a night)
   ui.kiss = (npc, then) => { ui.fade(() => {}, then, 500); };
   // ==== TALK ==== 1 to 9 pick the choices you can see in the talk box, in order (More… counts as one)
   addEventListener('keydown', e => { if (!/^(Digit|Numpad)[1-9]$/.test(e.code) || e.ctrlKey || e.metaKey || e.altKey || dlg.classList.contains('off') || e.target?.closest?.('input,textarea,select')) return; const vs = [...dlg.querySelectorAll('[data-k]')].filter(b => b.offsetParent), b = vs[+e.code.slice(-1) - 1]; if (b) { e.preventDefault(); e.stopPropagation(); b.click(); } });
@@ -578,13 +586,14 @@ export function makeUI(G, root) {
       <h3>Pace</h3><div class="chips" data-s="pace"><button class="chip${s.pace !== 'lively' ? ' on' : ''}" data-v="calm">Calm</button><button class="chip${s.pace === 'lively' ? ' on' : ''}" data-v="lively">Lively</button></div><p class="sub" style="margin:6px 0 0">Calm: one thing at a time, with long, slow gaps between knocks, calls and scenes in town. Lively: the town comes to you more often.</p>
       <h3>Blackouts</h3><div class="chips" data-s="blackouts"><button class="chip${s.blackouts === 'ask' ? ' on' : ''}" data-v="ask">Ask me when it happens</button><button class="chip${s.blackouts === 'off' ? ' on' : ''}" data-v="off">Never: I'll keep going</button></div>
       <h3>People</h3><p class="sub" style="margin:0 0 6px">A gold ring and a little diamond: one of the cast. A faint ring: someone you can talk to. No ring: a passer-by.</p><div class="chips" data-s="names">${[['off', 'No names'], ['near', 'Names near me'], ['always', 'Names always']].map(([v, l]) => `<button class="chip${(s.names || 'near') === v ? ' on' : ''}" data-v="${v}">${l}</button>`).join('')}</div><div class="chips" data-s="rings" style="margin-top:6px"><button class="chip${s.rings !== false ? ' on' : ''}" data-v="1">Rings on</button><button class="chip${s.rings === false ? ' on' : ''}" data-v="0">Rings off</button></div>
+      ${G.chill ? `<h3>Conversations</h3><div class="chips" data-s="talk"><button class="chip${(s.talk || 'shown') === 'shown' ? ' on' : ''}" data-v="shown">Shown: what happens, a few words now and then</button><button class="chip${s.talk === 'spoken' ? ' on' : ''}" data-v="spoken">Spoken: every word</button></div>` : ''}
       <h3>Rooms</h3><div class="chips" data-s="focus"><button class="chip${!s.roomFocus ? ' on' : ''}" data-v="0">Show the whole house</button><button class="chip${s.roomFocus ? ' on' : ''}" data-v="1">Darken the other rooms</button></div>
       <h3>Moving</h3><div class="chips" data-s="run"><button class="chip${!s.alwaysRun ? ' on' : ''}" data-v="0">Walk (hold Shift to run)</button><button class="chip${s.alwaysRun ? ' on' : ''}" data-v="1">Run (hold Shift to walk)</button></div>
       <h3>Screen</h3><div class="chips"><button class="chip" data-fs type="button">Full screen</button></div>
       <p class="sub" style="margin:10px 0 4px">Graphics${G.view?.quality ? ` <small>(now: ${['full detail', 'lighter effects', 'lighter effects, a little softer', 'smoothest'][G.view.quality.level]})</small>` : ''}</p><div class="chips" data-s="quality">${[['auto', 'Auto: smooth first'], ['best', 'Best looking'], ['smooth', 'Smoothest']].map(([v, t]) => `<button class="chip${(s.quality || 'auto') === v ? ' on' : ''}" data-v="${v}" type="button">${t}</button>`).join('')}</div>
       <h3>Look</h3><div class="chips" data-s="bloom"><button class="chip${s.bloom !== false ? ' on' : ''}" data-v="1">Hazy and glowing</button><button class="chip${s.bloom === false ? ' on' : ''}" data-v="0">Plain (faster)</button></div>
       ${soundChips(s.sound || { music: .7, ambience: .8, muted: false })}`;
-    body.addEventListener('click', e => { if (e.target.closest('[data-fs]')) { ui.fullscreen(); return; } const c = e.target.closest('[data-v]'); if (!c) return; const k = c.parentElement.dataset.s; if (k === 'day') s.dayMinutes = +c.dataset.v; if (k === 'blackouts') s.blackouts = c.dataset.v; if (k === 'pace') s.pace = c.dataset.v; if (k === 'bloom') s.bloom = c.dataset.v === '1'; if (k === 'focus') s.roomFocus = c.dataset.v === '1'; if (k === 'names') s.names = c.dataset.v; if (k === 'rings') s.rings = c.dataset.v === '1'; if (k === 'run') s.alwaysRun = c.dataset.v === '1'; if (k === 'quality') s.quality = c.dataset.v; c.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); G.saveNow(); });
+    body.addEventListener('click', e => { if (e.target.closest('[data-fs]')) { ui.fullscreen(); return; } const c = e.target.closest('[data-v]'); if (!c) return; const k = c.parentElement.dataset.s; if (k === 'day') s.dayMinutes = +c.dataset.v; if (k === 'blackouts') s.blackouts = c.dataset.v; if (k === 'pace') s.pace = c.dataset.v; if (k === 'bloom') s.bloom = c.dataset.v === '1'; if (k === 'focus') s.roomFocus = c.dataset.v === '1'; if (k === 'names') s.names = c.dataset.v; if (k === 'talk') s.talk = c.dataset.v; /* CHILL */ if (k === 'rings') s.rings = c.dataset.v === '1'; if (k === 'run') s.alwaysRun = c.dataset.v === '1'; if (k === 'quality') s.quality = c.dataset.v; c.parentElement.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); G.saveNow(); });
     body.addEventListener('click', e => { const c = e.target.closest('[data-v]'), k = c?.parentElement.dataset.s; if (!k || !k.startsWith('snd-')) return; const so = s.sound ||= { music: .7, ambience: .8, muted: false };
       if (k === 'snd-on') so.muted = c.dataset.v === '0'; else so[k.slice(4)] = +c.dataset.v; G.sound?.setLevels(so); G.sound?.mute(so.muted); G.saveNow(); });
     G.glam?.settings?.(body); // ==== GLAM ==== Clothes: dress for where I'm going

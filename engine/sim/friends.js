@@ -78,7 +78,7 @@ export function makeFriends(G) {
   G.on('talk', npc => { const m = me(); if (npc && m && !npc.extra) { const A = S().arc[pk(m.id, npc.id)]; if (A || stage(npc, m) >= 2) { const a = arcOf(m.id, npc.id); a.seen = day(); a.forgotSent = 0; } } return false; }, { priority: 45, name: 'friends:seen' });
   G.on('greet', (g, npc, o) => { const m = me(); if (!npc || o?.phone) return g; const h = hurtOf(npc);
     if (h) { G.emote(npc, 'dots', 1800); return fill(pick(D.hurtLines?.[h.why] || D.hurtLines?.forgot || ['Oh. Hello.']), { other: P(h.other)?.short || 'them', name: m.short }); }
-    if (stage(npc, m) >= 2 && chance(.4)) { const j = jokeDue(npc); if (j) { j.n = (j.n || 0) + 1; j.said = day(); const J = jokeOf(j.id); if (J) { G.emote(npc, 'note', 2200); setTimeout(() => ui.inner(pick(D.jokeKnow || ['…'])), 2600); return pick(J.line); } } }
+    if (stage(npc, m) >= 2 && chance(.4)) { const j = jokeDue(npc); if (j) { j.n = (j.n || 0) + 1; j.said = day(); const J = jokeOf(j.id); if (J) { G.emote(npc, 'laugh', 2200); setTimeout(() => ui.inner(pick(D.jokeKnow || ['…'])), 2600); return pick(J.line); } } }
     const lent = S().lent.find(x => x.to === m.id && x.from === npc.id && mins() - x.t > 1440 * 4 && !x.asked); if (lent) { lent.asked = 1; return fill(pick(D.acts?.keptLong || ['My {thing}?']), { thing: lent.thing }); }
     return g; }, { priority: 5, name: 'friends' });
 
@@ -146,7 +146,7 @@ export function makeFriends(G) {
       U.card(L.kind, L, fill(pick(B.text), vars(L.npc)), B.choices.map(c => ({ t: fill(c.t, vars(L.npc)), f: () => react(c, next) }))); }; next(); }
   function pref(npc, s) { const St = D.styles?.[s]; if (!St) return 0; const N = nature(npc); let k = 0; for (const t of St.likes || []) if (N.has(t)) k++; for (const t of St.dislikes || []) if (N.has(t)) k--; return clamp(k, -2, 2); }
   function react(c, next) { const npc = L.npc, m = me(), R = peek(npc.id, m.id), pf = pref(npc, c.s), p = clamp(.45 + R.f / 200 + pf * .15 + ((npc.mood ?? 60) - 50) / 300, .08, .95), land = chance(p);
-    L.n++; if (land) { L.landed++; L.spark += 1 + (pf > 0 ? .5 : 0); G.emote(npc, c.s === 'laugh' || c.s === 'gossip' ? 'note' : 'heart', 2400); if (c.s === 'comfort') G.pair(m, npc, 'hug', 2000); else if (c.s === 'dare' || c.s === 'laugh') G.pair(m, npc, 'toast', 1400); } else { L.spark -= .5; G.emote(npc, 'dots', 1800); }
+    L.n++; if (land) { L.landed++; L.spark += 1 + (pf > 0 ? .5 : 0); G.emote(npc, c.s === 'laugh' || c.s === 'gossip' ? 'laugh' : 'heart', 2400); if (c.s === 'comfort') G.pair(m, npc, 'hug', 2000); else if (c.s === 'dare' || c.s === 'laugh') G.pair(m, npc, 'toast', 1400); } else { L.spark -= .5; G.emote(npc, 'dots', 1800); }
     const said = fill(c.t, vars(npc)); ui.inner(/^["“]/.test(said) ? 'You say it: ' + said : 'You ' + said.charAt(0).toLowerCase() + said.slice(1).replace(/[.!]?$/, '.'));
     G.ui.converse(npc, land ? 'smile' : 'neutral', [land ? V(npc, c.s) : V(npc, 'flat')], [{ t: 'Go on', f: () => { G.ui.close(); setTimeout(next, 150); } }]); }
   // getting ready: your face at the vanity, something borrowed, then out together

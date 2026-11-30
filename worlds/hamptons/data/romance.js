@@ -120,7 +120,7 @@ export default {
       land: ['Your hand brushes {theirs}. Neither of you moves it away.', 'Your fingers touch {theirs} on the rail. {They} stays.'], miss: ['Your hand brushes {theirs}. {They} moves it, kindly, to {their} glass.'] },
     { id: 'look', t: 'Hold {their} look a beat too long', s: 'deep', emote: 'heart',
       land: ['You hold {their} look a beat too long. {They} holds it back.', 'A look, and then neither of you looks away.'], miss: ['You hold {their} look. {They} glances away first, polite.'] },
-    { id: 'laugh', t: 'Make {them} laugh', s: 'funny', emote: 'note',
+    { id: 'laugh', t: 'Make {them} laugh', s: 'funny', emote: 'laugh',
       land: ['{They} laughs, properly, head back, and touches your arm.', '{They} laughs so hard {they} has to put {their} drink down.'], miss: ['{They} smiles. It doesn\'t quite reach a laugh.'] },
     { id: 'close', t: 'Stand a little too close', s: 'bold', emote: 'heart', move: true,
       land: ['You step in, a little too close. {They} doesn\'t step back.', 'There\'s no room between you now. Neither of you makes any.'], miss: ['You step in. {They} steps back, just a little.'] },

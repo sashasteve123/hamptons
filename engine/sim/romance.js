@@ -108,20 +108,22 @@ export function makeRomance(G) {
     const m = me(), R = rel(npc.id, m.id), vars = { name: m.short, me: npc.short, who: npc.short, ...pron(npc) }, S0 = S(), k = 'f:' + npc.id;
     const again = () => flirtMenu(npc, back), menu = [{ t: 'Again…', f: again }, { t: 'Back', f: back }];
     const said = f.id === 'compliment' ? compliment(npc) : null, lines = said ? [[1, said]] : [];
-    if (R.f <= -20 || !can(npc, m)) { soc().bump(npc.id, m.id, -3); G.emote(npc, 'cross', 2000); G.ui.converse(npc, 'neutral', [...lines, V(npc, 'flirt.cold', vars)], menu); return; }
+    if (R.f <= -20 || !can(npc, m)) { soc().bump(npc.id, m.id, -3); G.emote(npc, 'cross', 2000); if (G.chill?.on()) { G.chill.show(npc, 'flirt', { k: 'cold', quote: V(npc, 'flirt.cold', vars), emote: null, menu }, 'neutral'); return; } /* CHILL */ G.ui.converse(npc, 'neutral', [...lines, V(npc, 'flirt.cold', vars)], menu); return; }
     const recent = (S0.t[k] || []).filter(t => mins() - t < 30); S0.t[k] = [...recent, mins()].slice(-4);
     const other = heartElsewhere(npc, m), there = other && other.scene === npc.scene && dist(other, npc) < 12 * TS;
     const p = clamp(receptive(npc, m) + pref(npc, f.s) * .12 - recent.length * .08, .03, .95), land = chance(p);
     if (f.move) { const side = npc.x >= m.x ? -1 : 1, nx = npc.x + side * 13, sc = G.scene(m.scene); if (sc && !sc.solid[Math.floor((m.y - 4) / TS)]?.[Math.floor(nx / TS)]) m.x = nx; m.face = npc.x > m.x ? 'right' : 'left'; npc.face = npc.x > m.x ? 'left' : 'right'; }
-    const narr = land ? f.land : f.miss; if (narr?.length) G.inner(fill(pick(narr), vars));
+    const narr = (land ? f.land : f.miss)?.filter(t => !/\brail\b/.test(t) || G.voice?.ctx?.()?.kinds?.has?.('water') || /wharf|marina|boat|dock/i.test(G.placeName?.() || '')).filter(t => !/\b(drink|glass)\b/.test(t) || npc.act === 'drink' || G.danceHere?.() || /bar|party|club/.test(G.venueHere?.()?.kind || '') || G.voice?.ctx?.()?.kinds?.has?.('party')) /* SENSE: no drink to put down on the beach at noon */, CH = G.chill?.on(), narrT = narr?.length ? fill(pick(narr), vars) : null, before = CH ? G.chill.snap(npc) : null; if (narrT && !CH) G.inner(narrT); // CHILL: the move is the box's line, not a thought
     if (land) {
       soc().bump(npc.id, m.id, 1, 4 + Math.max(0, pref(npc, f.s)) * 2 + (recent.length ? 0 : 1)); G.emote(npc, nature(npc).has('shy') ? 'dots' : f.emote || 'heart', 2400); if (f.pair) G.pair(m, npc, f.pair, 1500);
       G.skills?.practise?.('charm', .3);
       seen(npc, 'flirt');
+      if (CH) { G.chill.show(npc, f.id === 'compliment' ? 'compliment' : 'flirt', { ok: true, shown: narrT || undefined, quote: V(npc, 'flirt.land', vars) || soc().line(npc, 'flirt.yes', vars), before, emote: null, menu }, 'flirt'); return; } // CHILL
       setTimeout(() => G.inner(fill(pick(D.inner?.land || ['Oh.']), vars)), 2600);
       G.ui.converse(npc, 'flirt', [...lines, V(npc, 'flirt.land', vars) || soc().line(npc, 'flirt.yes', vars) || '…'], menu);
     } else {
       soc().bump(npc.id, m.id, 0, -1); G.emote(npc, 'dots', 1800);
+      if (CH) { G.chill.show(npc, f.id === 'compliment' ? 'compliment' : 'flirt', { ok: false, shown: narrT || undefined, quote: there ? null : V(npc, 'flirt.miss', vars), before, emote: null, menu }, 'neutral'); return; } // CHILL
       G.ui.converse(npc, 'neutral', [...lines, there ? fill(V(npc, 'flirt.elsewhere', vars), { x: other.short }) : V(npc, 'flirt.miss', vars) || soc().line(npc, 'flirt.no', vars) || '…'], menu);
     }
   }

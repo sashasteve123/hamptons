@@ -51,6 +51,7 @@ import { makeArcs } from './sim/arcs.js'; import { makeArcsUI } from './ui/arcs.
 import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim/friends.js'; // NIGHTS
 import { makeGames } from './sim/games.js'; import { makeGamesUI } from './ui/games.js'; // GAMES
 import { makeConverse } from './sim/converse.js'; // TALK
+import { makeChill } from './sim/chill.js'; // CHILL
 import { makeTidy } from './sim/tidy.js'; // TIDY
 import { makeDays } from './sim/days.js'; // DAYS
 import { makeKin } from './sim/kin.js'; import { makeOwn } from './sim/own.js'; import { makeUndercurrent } from './sim/undercurrent.js'; // DEEP
@@ -745,7 +746,7 @@ export async function startGame(world, mount) {
     if (chance(dt * .35) && me && !ui.blocking() && !ui.innerBusy?.()) { const here = G.peopleHere().filter(p => p !== me && !p.moving && dist(p.x, p.y, me.x, me.y) < 240 && !bubble.some(b => b.p === p || b.pair?.includes(p)));
       for (let k = 0; k < 6 && here.length; k++) { const a = pick(here), b = here.find(q => q !== a && dist(q.x, q.y, a.x, a.y) < 60);
         if (b) { const ex = social.exchange(a, b, false); if (ex.length) { const [w, t] = ex[0]; addBubble({ p: w ? b : a, text: t, t: performance.now(), next: ex.slice(1), pair: [a, b], small: true }); a.face = b.x > a.x ? 'right' : 'left'; b.face = a.x > b.x ? 'right' : 'left'; break; } }
-        else if (a.def.voice?.chat?.length && chance(.3)) { addBubble({ p: a, text: social.line(a, 'chat', { name: me.short, me: a.short }) || pick(a.def.voice.chat), t: performance.now(), small: true }); break; } }
+        else if (a.def.voice?.chat?.length && chance(.3)) { addBubble({ p: a, text: social.line(a, 'chat', { name: me.short, me: a.short }) || pick(a.def.voice.chat), t: performance.now(), small: true, chat: 1 }); break; } /* CHILL: a word to nobody in particular (sim/chill.js may show it as an icon) */ }
       while (bubble.length > 3 && bubble.some(b => b.small)) bubble.splice(bubble.findIndex(b => b.small), 1); } // CALM SCREEN: small talk makes way; what a scene or someone greeting you says is never pushed out
     for (let i = bubble.length - 1; i >= 0; i--) { const b = bubble[i], dur = bubbleDur(b); if ((performance.now() - b.t) / 1000 > dur) { bubble.splice(i, 1); if (b.next?.length && (!b.pair || b.pair.every(q => q.scene && q.scene === G.here()) && Math.hypot(b.pair[0].x - b.pair[1].x, b.pair[0].y - b.pair[1].y) < 90)) { /* SENSE: the answer only if they're both still here, together */ const [w, t] = b.next[0]; addBubble({ p: w ? b.pair[1] : b.pair[0], text: t, t: performance.now(), next: b.next.slice(1), pair: b.pair, small: b.small }); } } }
     wx.tick(minutes); // WILD: the weather (engine/render/weather.js)
@@ -809,7 +810,7 @@ export async function startGame(world, mount) {
     const room = sc.outdoor ? null : sc.roomOf?.(tileOf(me.x), tileOf(me.y - 4)), now = performance.now(), rk = me.scene + '/' + (room?.name || '');
     if (rk !== whoRoom) { whoRoom = rk; whoAt = now; } const fresh = Math.max(entered, whoAt) > now - 5000;
     const inRoom = p => !room || sc.roomOf?.(tileOf(p.x), tileOf(p.y - 4)) === room;
-    const shown = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep').map(p => ({ p, d: dist(p.x, p.y, me.x, me.y), met: social.rel(me.id, p.id).met || social.rel(p.id, me.id).met, date: !!social.activePlan(p, me) }))
+    const shown = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep' && !(p.emote && p.emote.until > now) /* CHILL: an icon over their head shows instead of the name, for its moment */).map(p => ({ p, d: dist(p.x, p.y, me.x, me.y), met: social.rel(me.id, p.id).met || social.rel(p.id, me.id).met, date: !!social.activePlan(p, me) }))
       .filter(o => o.date || (o.p.def.core || o.met ? (mode === 'always' || (fresh && inRoom(o.p)) || o.d < 200) : o.d < (mode === 'always' ? 90 : 40) || target === o.p)) // strangers only when you're right by them; whoever you're meeting, always
       .sort((a, b) => (b.date ? 1 : 0) - (a.date ? 1 : 0) || (b.p.def.core ? 1 : 0) - (a.p.def.core ? 1 : 0) || a.d - b.d).slice(0, mode === 'always' || fresh ? 12 : 7);
     const taken = []; // labels already placed this frame: a label that would overlap one steps up above it
@@ -858,7 +859,8 @@ export async function startGame(world, mount) {
     look.x -= dx / k; look.y -= dy / k; const sc = scenes[G.me()?.scene], lim = sc ? Math.max(sc.w, sc.h) * TS : 2000; look.x = clamp(look.x, -lim, lim); look.y = clamp(look.y, -lim, lim); canvas.style.cursor = 'grabbing'; });
   input.on('dragend', () => { canvas.style.cursor = ''; });
   addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.target.closest?.('input,textarea,select') && !G.build?.active?.()) { look.x = look.y = 0; } }); // R: back to you
-  G.say = (p, text) => { if (p && text) addBubble({ p, text, t: performance.now() }); };
+  G.say = (p, text, o) => { if (p && text) addBubble({ p, text, t: performance.now(), said: 1, keep: o?.keep }); };
+  G.sayKeep = (p, text) => G.say(p, text, { keep: 1 }); // CHILL: words that a scene, a secret or a choice needs (never turned into an icon)
   G.bubbles = () => bubble; G.bubbleBoxes = () => placed; // CALM SCREEN: for the play-tests (what is said, and where it was drawn)
   // CALM: someone near you is talking (the inner voice waits for them)
   G.bubbling = () => { const me = G.me(), t = performance.now(); return !!me && bubble.some(b => b.p.scene === me.scene && (t - b.t) / 1000 < bubbleDur(b) && t >= b.t - 1500 && dist(b.p.x, b.p.y, me.x, me.y) < 260); };
@@ -1125,6 +1127,7 @@ export async function startGame(world, mount) {
   // ==== TALK ==== a shorter talk menu (the few that fit first, More… for the rest) and conversations that branch: they ask
   // you things, you answer in a tone, and it is remembered (sim/converse.js as G.converse; data world.converse)
   if (world.converse) G.converse = makeConverse(G);
+  if (world.chill) G.chill = makeChill(G); // CHILL: conversations shown, not spoken
   // ==== /TALK ====
   // ==== TIDY ==== rooms that get messy from the lives lived in them, and putting things away (sim/tidy.js as G.tidy, render/mess.js;
   // data world.tidy). Joins through hooks: menu, act, hint, greet, tick, rebuilt; a long press on bare floor (ui/calm-screen.js)

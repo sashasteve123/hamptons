@@ -164,7 +164,7 @@ export function makeConverse(G) {
     const df = (e.f ?? (verdict === 'good' ? 3 : verdict === 'bad' ? -2 : 1)) + (verdict === 'good' && tone === 'honest' ? (E.honestBonus ?? 1) : 0);
     const dr = verdict === 'good' && tone === 'tease' && R.r >= 15 && adult(npc) && adult(m) ? (E.teaseR ?? 2) : verdict === 'good' && tone === 'warm' && R.r >= 30 ? 1 : 0;
     G.social.bump(npc.id, m.id, df, dr); npc.mood = clamp((npc.mood ?? 60) + (verdict === 'good' ? 4 : verdict === 'bad' ? -3 : 1), 0, 100);
-    G.emote?.(npc, verdict === 'bad' ? (tone === 'cool' ? 'dots' : 'cross') : dr > 0 ? 'heart' : verdict === 'good' ? 'note' : 'smile', 2000);
+    G.emote?.(npc, verdict === 'bad' ? (tone === 'cool' ? 'dots' : 'cross') : dr > 0 ? 'heart' : verdict === 'good' ? (tone === 'tease' ? 'laugh' : 'smile') : 'smile', 2000); // CHILL: a laugh, not a music note
     if (verdict !== 'bad') G.skills?.practise?.('charm', verdict === 'good' ? 1.2 : .5, m);
     if (verdict === 'good' && tone === 'honest') G.arcs?.addTrust?.(npc.id, E.honestTrust ?? 1);
   }
@@ -172,17 +172,19 @@ export function makeConverse(G) {
   const W = D.words || {};
   function ask(npc, q, beat = 1, pre = []) {
     const m = me(), as = answers(q); if (as.length < 2) return false;
-    const choices = as.map(a => ({ t: a.t, tone: a.k, f: () => answer(npc, q, a, beat) }));
-    choices.push({ t: W.never || 'Never mind', f: () => toMenu(npc, G.social.moodOf(npc, m), [one(D.react?.never, varsFor(npc, m), npc) || '…']) });
-    G.ui.converse(npc, G.social.moodOf(npc, m), [...pre, q.text], choices); return true;
+    const CH = G.chill?.on(); // CHILL: their question in their words (the moment they really say something), your answer a tone, not words
+    const choices = as.map(a => ({ t: CH ? G.chill.toneWord(a.k, npc) : a.t, tone: CH ? undefined : a.k, f: () => answer(npc, q, a, beat) }));
+    choices.push({ t: W.never || 'Never mind', f: () => (CH ? G.chill.show(npc, 'never', {}) : toMenu(npc, G.social.moodOf(npc, m), [one(D.react?.never, varsFor(npc, m), npc) || '…'])) });
+    G.ui.converse(npc, G.social.moodOf(npc, m), CH ? [G.chill.beat(npc, 'ask', { quote: q.text, rate: 1, force: true, words: 40, emote: pre.length ? null : undefined, shown: pre.find(l => l?.shown)?.shown })] : [...pre, q.text], choices); return true;
   }
   function answer(npc, q, a, beat) {
     const m = me(), verdict = land(npc, m, a.k, q), done = asked(npc, m);
     effect(npc, m, a.k, verdict);
     done[q.id] = { k: a.k, t: Math.round(clock.time), g: a.g || '', top: q.topic || 'own' }; prune(npc, m);
     if (q.topic === 'think' && q.x && a.k === 'cool' && verdict === 'good') { const R = rel(npc.id, q.x.id); R.f = clamp(R.f - 2, -100, 100); }
-    const lines = [[1, a.t], reaction(npc, m, a.k, verdict, q)];
+    let lines = [[1, a.t], reaction(npc, m, a.k, verdict, q)];
     const tn = verdict === 'bad' ? null : turn(npc, m, a.k, verdict, beat);
+    if (G.chill?.on()) { const b = G.chill.beat(npc, 'answer', { k: verdict, quote: tn ? tn.line : lines[1], rate: tn ? 1 : .45, force: !!tn, words: tn ? 40 : 16 }); lines = [b]; if (tn) return G.ui.converse(npc, tn.mood || faceFor(verdict, a.k), lines, tn.choices); } // CHILL: how it landed, shown; where it turns, their words
     if (tn) { lines.push(tn.line); return G.ui.converse(npc, tn.mood || faceFor(verdict, a.k), lines, tn.choices); }
     if (verdict === 'good' && beat < (P.beats ?? 2) && chance(P.again ?? .4)) { const q2 = question(npc, m); if (q2 && q2.topic !== q.topic) { const pre = [lines[0], lines[1], one(D.then, varsFor(npc, m), npc)].filter(Boolean); /* their reply, then (a bridge, if D.then has one) the next question */ return ask(npc, q2, beat + 1, pre) || toMenu(npc, faceFor(verdict, a.k), lines); } }
     toMenu(npc, faceFor(verdict, a.k), lines);
@@ -200,7 +202,7 @@ export function makeConverse(G) {
       opts.push(['arc', Tn.arcOdds ?? .45, () => ({ line: (O?.arc && fit(O.arc, v, npc)) || one(Tn.arc, v, npc), choices: [{ t: Tn.tellMe || 'Tell me', f: () => G.arcs.about(npc) }, { t: Tn.another || 'Another time', f: back }] })]);
     const A = G.friends?.arc?.(npc, m), j = A?.jokes?.length && G.friends.jokeOf?.(A.jokes.at(-1).id);
     if (j && (tone === 'tease' || tone === 'warm') && (G.friends.stage?.(npc, m) || 0) >= 2)
-      opts.push(['joke', Tn.jokeOdds ?? .5, () => ({ line: pick([].concat(j.line)), mood: 'smile', choices: [{ t: Tn.laugh || 'Laugh', f: () => { G.social.bump(npc.id, m.id, 2, 0); G.emote?.(npc, 'note', 2000); toMenu(npc, 'smile', [one(Tn.laughed, v, npc) || '…']); } }] })]);
+      opts.push(['joke', Tn.jokeOdds ?? .5, () => ({ line: pick([].concat(j.line)), mood: 'smile', choices: [{ t: Tn.laugh || 'Laugh', f: () => { G.social.bump(npc.id, m.id, 2, 0); G.emote?.(npc, 'laugh', 2000); toMenu(npc, 'smile', [one(Tn.laughed, v, npc) || '…']); } }] })]);
     for (const [, p, f] of opts) if (chance(p)) return f();
     return null;
   }
@@ -216,7 +218,8 @@ export function makeConverse(G) {
     if (!sense(text, npc)) return false;
     const q = { id: 'back:' + id, topic: 'back', v, d: { a: D.backReply || {} } }, as = answers(q); if (as.length < 2) return false;
     G.emote?.(npc, 'note', 2000);
-    G.ui.converse(npc, 'smile', [text], [...as.map(x => ({ t: x.t, tone: x.k, f: () => answer(npc, q, x, P.beats ?? 2) }))]); return true;
+    const CH = G.chill?.on(); // CHILL: they remember, in their words; you answer with a tone
+    G.ui.converse(npc, 'smile', CH ? [G.chill.beat(npc, 'recall', { quote: text, rate: 1, force: true, words: 40, emote: null })] : [text], [...as.map(x => ({ t: CH ? G.chill.toneWord(x.k, npc) : x.t, tone: CH ? undefined : x.k, f: () => answer(npc, q, x, P.beats ?? 2) }))]); return true;
   }
   function prune(npc, m) { const d = asked(npc, m), ks = Object.keys(d); if (ks.length > (P.keep ?? 14)) { ks.sort((a, b) => d[a].t - d[b].t); for (const k of ks.slice(0, ks.length - (P.keep ?? 14))) if (d[k].cb || !d[k].g) delete d[k]; } }
   // Chat: a conversation, when there is one to have (not every time: their own line and small talk still come)
@@ -232,7 +235,7 @@ export function makeConverse(G) {
   }
   G.on('talkMenu', c => { const { npc } = c; if (!npc || npc.playing || npc.extra || !Array.isArray(c.choices)) return; const chat = W.chat || 'Chat';
     const i = c.choices.findIndex(x => x.t === chat); if (i < 0 || !c.choices.some(x => x.t === (W.goodbye || 'Goodbye')) || G.state.callWith === npc.id) return;
-    const o = c.choices[i], out = c.choices.slice(); out[i] = { ...o, f: () => { let did = false; try { did = branch(npc); } catch (e) { console.warn('converse', e); } if (!did) o.f(); } }; c.choices = out; }, { priority: 9, name: 'converse' });
+    const o = c.choices[i], out = c.choices.slice(); out[i] = { ...o, f: () => { let did = false; try { did = (!G.chill?.on() || chance(world.chill?.pace?.questions ?? .25)) && branch(npc); } /* CHILL: when talk is shown, their questions come more rarely */ catch (e) { console.warn('converse', e); } if (!did) o.f(); } }; c.choices = out; }, { priority: 9, name: 'converse' });
 
   const isMain = ch => Array.isArray(ch) && ch.some(c => c.t === (W.chat || 'Chat')) && ch.some(c => c.t === (W.goodbye || 'Goodbye')) && !ch.some(c => c.t === 'Hang up');
   return { shape, isMain, debug: {

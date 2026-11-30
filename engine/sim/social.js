@@ -120,6 +120,8 @@ export function makeSocial(G) {
     const hurt = !phone && !again && G.romance?.greet?.(npc); if (hurt) { greet = hurt; G.emote?.(npc, 'cross', 1800); } // ROMANCE: they saw, or heard
     else if (!first && !again && G.hooks) greet = G.hooks.filter('greet', greet, npc, { phone }) || greet; // HOOKS: MINDS (still cool after being stood up; sorry for standing you up; last night)
     G.voice?.touch?.(npc, me);
+    // CHILL: the hello shown (they look up, they wave you over), their own words only now and then; nothing tacked on
+    if (G.chill?.on()) { const b = G.chill.beat(npc, 'hello', { again, quote: greet, rate: hurt ? 1 : first ? .6 : undefined, emote: hurt ? 'cross' : undefined }); const ls = [b]; ls.open = 1; G.ui.converse(npc, moodOf(npc, me), ls, menu(npc)); return; }
     // what else they might say, each a candidate { k, t, do }: with SPEECH at most one is said, after the hello, and only if it flows
     const cands = [];
     // what they remember about you, now and then, in their own words
@@ -159,10 +161,11 @@ export function makeSocial(G) {
       return t;
     }
     const items = [{ t: 'Chat', f: () => doChat(npc) }, { t: 'Ask about their life', f: () => doLife(npc) }, { t: 'Compliment them', f: () => doCompliment(npc) }, { t: 'Gossip…', f: () => gossipMenu(npc) }];
+    if (G.chill?.on()) items.splice(3, 0, { t: G.chill.words.joke || 'Tell a joke', f: () => doJoke(npc) }); // CHILL
     const pl = activePlan(npc, me); if (pl) items.unshift({ t: `Our ${G.label(pl.what)}`, f: () => doPlan(npc, pl) });
     const tj = G.romance?.talkItem?.(npc); if (tj) items.unshift(tj); // ROMANCE: the talk that mends it or ends it
     if (G.bag().length) items.push({ t: 'Give a gift…', f: () => G.ui.giftTo(npc) });
-    const v = G.venueHere?.(); if (v && (v.offers || []).length && adult(npc) && adult(me)) items.push({ t: `Buy them a drink · ${G.price(L.drinkPrice || 24)}`, f: () => doBuyDrink(npc) }); // EASE: the price on the choice
+    const v = G.venueHere?.(), onDuty = /work|serve|bartend|shift/.test(G.routineNow?.(npc)?.act || ''); if (v && (v.offers || []).length && adult(npc) && adult(me) && !onDuty /* SENSE: not a drink for someone working the room */) items.push({ t: `Buy them a drink · ${G.price(L.drinkPrice || 24)}`, f: () => doBuyDrink(npc) }); // EASE: the price on the choice
     if (G.danceHere?.() && adult(npc)) items.push({ t: 'Ask them to dance', f: () => doDance(npc) });
     items.push({ t: 'Make a plan…', f: () => G.ui.planWith(npc) });
     items.push(npc.follow === me.id ? { t: 'Part ways for now', f: () => doPart(npc) } : { t: 'Come along with me', f: () => doFollow(npc) });
@@ -207,25 +210,38 @@ export function makeSocial(G) {
     G.ui.converse(npc, 'smile', [say(L.gossipAsk, { me: npc.short }) || '…'], o);
   }
   const again = (npc, mood, lines) => (speaking = npc, lines) ? G.ui.converse(npc, mood, lines, menu(npc)) : G.ui.converse(npc, mood, [`${npc.name} · ${header(npc, G.me())}`], menu(npc));
+  // CHILL: an action shown (what happens, an icon, a chip, their words now and then: sim/chill.js) when talk is shown; else their
+  // words, exactly as before. `old` is what the old talk would have said: their line in it is the candidate quote.
+  const theirLine = ls => (ls || []).map(l => (Array.isArray(l) ? (l[0] === 1 ? null : l[1]) : l)).filter(Boolean)[0];
+  function tell(npc, act, o, mood, old) { if (G.chill?.on()) { speaking = npc; G.chill.show(npc, act, { quote: theirLine(old), ...o }, mood); return; } again(npc, mood, old); }
   const warm = (npc, me, base) => Math.round(base * (moodToday(npc).k || 1) * (1 + (G.lives?.compat(npc, me) || 0) * .4)); // kindred natures warm faster
   // a chat: their own words, or a back-and-forth about where you are, the hour and how you stand
   function doChat(npc) {
-    const me = G.me(), vars = { name: me.short, me: npc.short, place: G.placeName() };
+    const me = G.me(), vars = { name: me.short, me: npc.short, place: G.placeName() }, before = G.chill?.snap(npc);
     if ((npc.chattedAt || -999) < clock.time - 60) { bump(npc.id, me.id, warm(npc, me, 3 + (npc.mood > 60 ? 1 : 0))); npc.chattedAt = clock.time; npc.mood = clamp(npc.mood + 2, 0, 100); }
+    if (G.chill?.on()) { const R = rel(npc.id, me.id); G.chill.show(npc, 'chat', { ok: R.f > -15 && npc.mood > 25, quote: line(npc, 'chat', vars), before }); return; } // CHILL
     const ex = exchange(npc, me, true);
     again(npc, moodOf(npc, me), ex.length ? ex : [line(npc, 'chat', vars) || say(L.bgChat, vars)]);
   }
   function doLife(npc) {
-    const me = G.me(), vars = { name: me.short, me: npc.short };
+    const me = G.me(), vars = { name: me.short, me: npc.short }, before = G.chill?.snap(npc);
     if ((npc.askedLifeAt || -999) < clock.time - 240) { bump(npc.id, me.id, 2); npc.askedLifeAt = clock.time; }
     const own = line(npc, 'life', vars) || (npc.def.core ? choose(npc, voice(npc).chat, vars) /* SPEECH: their own words about their life, not a passing remark */ : (npc.def.lines?.length ? choose(npc, npc.def.lines, vars) : null));
+    if (G.chill?.on()) { G.chill.show(npc, 'life', { ok: rel(npc.id, me.id).f > -15 && npc.mood > 20, quote: own, before }); return; } // CHILL
     again(npc, moodOf(npc, me), [own || say(L.life, vars)]);
   }
   function doCompliment(npc) {
-    const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, ok = R.f > -20 && npc.mood > 20;
+    const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, ok = R.f > -20 && npc.mood > 20, before = G.chill?.snap(npc);
     if ((npc.complimentAt || -999) < clock.time - 120) { bump(npc.id, me.id, ok ? warm(npc, me, 4) : -2, ok && adult(npc) && adult(me) && R.r >= 10 ? 2 : 0); npc.complimentAt = clock.time; }
+    if (G.chill?.on()) { G.chill.show(npc, 'compliment', { ok, quote: V(npc, ok ? 'compliment.yes' : 'compliment.no', ok ? L.compliment?.yes : L.compliment?.no, vars), before }, ok ? 'smile' : 'neutral'); return; } // CHILL
     again(npc, ok ? 'smile' : 'neutral', [[1, say(L.compliment?.say, vars) || 'You look wonderful.'], V(npc, ok ? 'compliment.yes' : 'compliment.no', ok ? L.compliment?.yes : L.compliment?.no, vars) || '…']);
   }
+  // CHILL: a joke (shown only): their natures decide if it lands
+  const JOKE = { party_animal: .2, flirt: .15, night_owl: .1, lazy: .1, social_butterfly: .15, musical: .05, snob: -.2, workaholic: -.1, loner: -.1, hothead: -.1 };
+  function doJoke(npc) { const me = G.me(), R = rel(npc.id, me.id), before = G.chill.snap(npc);
+    const p = .55 + R.f / 300 + (npc.mood - 50) / 250 + (npc.def.personality || []).reduce((s, t) => s + (JOKE[t] || 0), 0), ok = R.f > -20 && chance(clamp(p, .1, .92));
+    if ((npc.jokeAt || -999) < clock.time - 90) { bump(npc.id, me.id, ok ? warm(npc, me, 3) : -1); npc.jokeAt = clock.time; if (ok) npc.mood = clamp(npc.mood + 3, 0, 100); }
+    G.chill.show(npc, 'joke', { ok, before }, ok ? 'smile' : 'neutral'); }
   function doFlirt(npc) {
     const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short };
     const taken = !!takenElsewhere(npc.id, me.id);
@@ -236,18 +252,18 @@ export function makeSocial(G) {
   }
   function doWalk(npc) {
     const me = G.me(), vars = { name: me.short, me: npc.short };
-    G.ui.fade(() => { state.time += 40; bump(npc.id, me.id, 3, 5); me.mood = clamp(me.mood + 6, 0, 100); }, () => again(npc, 'flirt', [say(L.romance?.walk, vars) + scandal(npc, 'walking arm in arm')]));
+    G.ui.fade(() => { state.time += 40; bump(npc.id, me.id, 3, 5); me.mood = clamp(me.mood + 6, 0, 100); }, () => { const w = say(L.romance?.walk, vars), sc = scandal(npc, 'walking arm in arm'); tell(npc, 'walk', { after: sc, quote: null }, 'flirt', [w + sc]); /* CHILL: the walk shown for where you are (the sea only on the beach) */ });
   }
-  function doHands(npc) { const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, 2, 5); again(npc, 'flirt', [[1, say(L.romance?.hands, vars) + scandal(npc, 'holding hands')]]); }
+  function doHands(npc) { const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, 2, 5); const sc = scandal(npc, 'holding hands'); tell(npc, 'hands', { after: sc }, 'flirt', [[1, say(L.romance?.hands, vars) + sc]]); }
   function doLove(npc) {
     const me = G.me(), R = rel(npc.id, me.id), Rm = rel(me.id, npc.id), vars = { name: me.short, me: npc.short };
-    if (R.r + R.f / 2 > 70 || chance(.5)) { R.lovers = Rm.lovers = 1; bump(npc.id, me.id, 8, 10); if (!takenElsewhere(me.id, npc.id) && !takenElsewhere(npc.id, me.id)) rumour(fill(pick(L.romance?.inLove || ['{a} and {b} are in love, everyone says so']), { a: me.short, b: npc.short }), [me.id, npc.id], [npc.id]); again(npc, 'flirt', [[1, 'I love you.'], V(npc, 'love.yes', L.romance?.loveYes, vars)]); }
-    else { bump(npc.id, me.id, -2, -10); again(npc, 'sad', [[1, 'I love you.'], V(npc, 'love.no', L.romance?.loveNo, vars)]); }
+    if (R.r + R.f / 2 > 70 || chance(.5)) { R.lovers = Rm.lovers = 1; bump(npc.id, me.id, 8, 10); if (!takenElsewhere(me.id, npc.id) && !takenElsewhere(npc.id, me.id)) rumour(fill(pick(L.romance?.inLove || ['{a} and {b} are in love, everyone says so']), { a: me.short, b: npc.short }), [me.id, npc.id], [npc.id]); tell(npc, 'love', { ok: true, rate: .8 }, 'flirt', [[1, 'I love you.'], V(npc, 'love.yes', L.romance?.loveYes, vars)]); }
+    else { bump(npc.id, me.id, -2, -10); tell(npc, 'love', { ok: false, rate: .6 }, 'sad', [[1, 'I love you.'], V(npc, 'love.no', L.romance?.loveNo, vars)]); }
   }
   function doSecret(npc) {
     const me = G.me(), vars = { name: me.short, me: npc.short };
     G.ui.fade(() => { state.time += 120; bump(npc.id, me.id, 6, 8); me.mood = clamp(me.mood + 15, 0, 100); if (chance(.3)) { const w = pick(Object.values(P()).filter(p => !p.def.core && p.id !== npc.id)); if (w) rumour(fill(pick(L.romance?.secretRumour || ['{w} swears they saw {a} and {b} slipping out of the same door at midnight']), { w: w.short, a: me.short, b: npc.short }), [me.id, npc.id], [w.id]); } },
-      () => again(npc, 'flirt', [say(L.romance?.secret, vars)]));
+      () => { const s = say(L.romance?.secret, vars); tell(npc, 'secret', { shown: s, quote: null }, 'flirt', [s]); });
   }
   // being seen: an affair noticed by whoever is in the room, and the partner who hears about it
   const ACT = { flirting: 'flirt', 'walking arm in arm': 'walk', 'holding hands': 'hands', 'dancing close': 'dance', kissing: 'kiss' };
@@ -262,16 +278,17 @@ export function makeSocial(G) {
     return quiet ? '' : ' ' + fill(there ? say(L.scandal?.there || '{p} is right there. Their face goes white.') : say(L.scandal?.seen || '{w} saw everything.'), { p: there?.short || '', w: w[0].short });
   }
   const dist2 = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
-  function doArgue(npc) { const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -12); G.memory?.note(npc.id, 'quarrel'); /* MINDS */ again(npc, 'neutral', [V(npc, 'quarrel.argue', L.quarrel?.argue, vars)]); }
+  function doArgue(npc) { const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -12); G.memory?.note(npc.id, 'quarrel'); /* MINDS */ tell(npc, 'argue', {}, 'neutral', [V(npc, 'quarrel.argue', L.quarrel?.argue, vars)]); }
   function doInsult(npc) {
     const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -30); npc.mood = clamp(npc.mood - 15, 0, 100); G.memory?.note(npc.id, 'insulted'); // MINDS
     const w = G.peopleHere().filter(p => p !== me && p !== npc); if (w.length) rumour(fill(pick(L.quarrel?.insultRumour || ['{a} insulted {b} in front of everyone']), { a: me.short, b: npc.short }), [me.id, npc.id], w.map(p => p.id));
-    again(npc, 'sad', [V(npc, 'quarrel.insult', L.quarrel?.insult, vars)]);
+    tell(npc, 'insult', {}, 'sad', [V(npc, 'quarrel.insult', L.quarrel?.insult, vars)]);
   }
-  function doApologise(npc) { const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, was = R.f; bump(npc.id, me.id, 15); G.memory?.note(npc.id, 'apologised'); /* MINDS */ again(npc, was > -40 ? 'smile' : 'neutral', [[1, say(L.quarrel?.sorry, vars) || 'I\'m sorry.'], V(npc, was > -40 ? 'quarrel.forgive' : 'quarrel.maybe', was > -40 ? L.quarrel?.forgive : L.quarrel?.maybe, vars)]); }
+  function doApologise(npc) { const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, was = R.f; bump(npc.id, me.id, 15); G.memory?.note(npc.id, 'apologised'); /* MINDS */ tell(npc, 'apologise', { ok: was > -40 }, was > -40 ? 'smile' : 'neutral', [[1, say(L.quarrel?.sorry, vars) || 'I\'m sorry.'], V(npc, was > -40 ? 'quarrel.forgive' : 'quarrel.maybe', was > -40 ? L.quarrel?.forgive : L.quarrel?.maybe, vars)]); }
   function doThrow(npc) {
     const me = G.me(), vars = { name: me.short, me: npc.short }; bump(npc.id, me.id, -10); npc.wet = true; G.pcacheClear?.(); G.memory?.note(npc.id, 'drink_thrown'); // MINDS
     rumour(fill(pick(L.quarrel?.drinkRumour || ['{a} threw a drink at {b}. In public.']), { a: me.short, b: npc.short }), [me.id, npc.id], G.peopleHere().map(p => p.id));
+    if (G.chill?.on()) { G.chill.show(npc, 'throw', { menu: [{ t: 'Walk away', f: () => G.ui.close() }] }, 'sad'); return; } // CHILL
     G.ui.say(me, say(L.quarrel?.drink, vars) || 'Splash.', () => {});
   }
   function doBuyDrink(npc) {
@@ -280,26 +297,26 @@ export function makeSocial(G) {
     if (!state.cheats.money) me.money -= price;
     if ((npc.boughtAt || -999) < clock.time - 45) { bump(npc.id, me.id, warm(npc, me, 5), R0(npc, me) >= 15 ? 1 : 0); npc.boughtAt = clock.time; }
     npc.drunk = clamp(npc.drunk + 14, 0, 100); npc.peak = Math.max(npc.peak || 0, npc.drunk);
-    again(npc, 'smile', [V(npc, 'drink', L.drinkBuy, vars)]);
+    tell(npc, 'drink', {}, 'smile', [V(npc, 'drink', L.drinkBuy, vars)]);
   }
   const R0 = (npc, me) => rel(npc.id, me.id).r;
   function doDance(npc) {
     const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, ok = R.f > -10 && npc.mood > 25;
-    if (!ok) { again(npc, 'neutral', [say(L.danceNo, vars) || 'Not now.']); return; }
+    if (!ok) { tell(npc, 'dance', { ok: false }, 'neutral', [say(L.danceNo, vars) || 'Not now.']); return; }
     // a yes: you dance together, there and then, where everyone can see (no fade, no game; the game is 'Dance in time with…')
     bump(npc.id, me.id, 3, adult(npc) ? 4 : 0); me.mood = clamp(me.mood + 6, 0, 100); G.danceNow?.(); me.pose = 'dance'; me.sitting = false;
     if (!npc.playing) { npc.pose = 'dance'; npc.sitting = false; G.pair?.(me, npc, 'dance', 8000); G.romance?.seen?.(npc, 'dance'); }
-    again(npc, 'flirt', [say(L.dance, vars) + scandal(npc, 'dancing close')]);
+    { const d = say(L.dance, vars), sc = scandal(npc, 'dancing close'); tell(npc, 'dance', { ok: true, shown: d, after: sc, quote: null }, 'flirt', [d + sc]); }
   }
   function doFollow(npc) {
     const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short };
     const busy = /work|lifeguard|shoot|study|train/.test(G.routineNow(npc).act || ''), n = Object.values(P()).filter(p => p.follow === me.id).length;
-    if (n >= 3) { again(npc, 'neutral', [say(L.follow?.full, vars) || 'Three is a party. Four is a parade.']); return; }
-    if (busy) { again(npc, 'neutral', [say(L.follow?.busy, vars)]); return; }
-    if (R.f >= 15 || R.r >= 20 || (npc.drunk > 40 && R.f > -10)) { npc.follow = me.id; npc.goalKey = null; G.toast(`${npc.short} comes along`, 'They\'ll follow you until you part ways.'); again(npc, 'smile', [say(L.follow?.yes, vars)]); }
-    else { bump(npc.id, me.id, 1); again(npc, 'neutral', [say(L.follow?.no, vars)]); }
+    if (n >= 3) { tell(npc, 'follow', { k: 'full' }, 'neutral', [say(L.follow?.full, vars) || 'Three is a party. Four is a parade.']); return; }
+    if (busy) { tell(npc, 'follow', { k: 'busy' }, 'neutral', [say(L.follow?.busy, vars)]); return; }
+    if (R.f >= 15 || R.r >= 20 || (npc.drunk > 40 && R.f > -10)) { npc.follow = me.id; npc.goalKey = null; G.toast(`${npc.short} comes along`, 'They\'ll follow you until you part ways.'); tell(npc, 'follow', { ok: true }, 'smile', [say(L.follow?.yes, vars)]); }
+    else { bump(npc.id, me.id, 1); tell(npc, 'follow', { ok: false }, 'neutral', [say(L.follow?.no, vars)]); }
   }
-  function doPart(npc) { const me = G.me(), vars = { name: me.short, me: npc.short }; npc.follow = null; npc.goalKey = null; G.toast(`${npc.short} heads off`, ''); G.ui.converse(npc, 'smile', [say(L.follow?.part, vars) || 'See you later.'], [{ t: 'Goodbye', f: () => G.ui.close() }]); }
+  function doPart(npc) { const me = G.me(), vars = { name: me.short, me: npc.short }; npc.follow = null; npc.goalKey = null; G.toast(`${npc.short} heads off`, ''); const bye = [{ t: 'Goodbye', f: () => G.ui.close() }]; if (G.chill?.on()) { G.chill.show(npc, 'part', { quote: say(L.follow?.part, vars), menu: bye }, 'smile'); return; } G.ui.converse(npc, 'smile', [say(L.follow?.part, vars) || 'See you later.'], bye); }
   // a little back-and-forth: [[0, their line], [1, your line] ...]; a = the one speaking first
   const recentTopics = {};
   function exchange(a, b, withPlayer) {
@@ -336,14 +353,15 @@ export function makeSocial(G) {
   }
   function doKiss(npc) {
     const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short };
-    if (R.r < 25 && npc.drunk < 50) { bump(npc.id, me.id, -4, -3); again(npc, 'neutral', ['Whoa. Not here. Not like this.']); return; }
+    if (R.r < 25 && npc.drunk < 50) { bump(npc.id, me.id, -4, -3); tell(npc, 'kiss', { ok: false }, 'neutral', ['Whoa. Not here. Not like this.']); return; }
+    const before = R.kissed || R.dating || R.lovers || R.engaged; // SENSE: no "I wasn't expecting that" from someone you're already kissing
     bump(npc.id, me.id, 2, 10); R.kissed = rel(me.id, npc.id).kissed = 1;
     const seen = G.peopleHere().filter(p => p.id !== npc.id && p.id !== me.id).map(p => p.id);
     const sc = scandal(npc, 'kissing'); if (!sc && seen.length) rumour(`${me.short} and ${npc.short} were kissing at ${G.placeName()}`, [me.id, npc.id], seen);
     G.moment?.((me.x + npc.x) / 2, (me.y + npc.y) / 2 - 24, 5200, 2.1); // the camera leans in
     G.romance?.kissed?.(npc, true); // ROMANCE: after "are we...?", the kiss makes you together
     G.pair?.(me, npc, 'kiss', 4200); G.emote?.(npc, 'heart', 3000); G.memory?.note(npc.id, 'kiss');
-    G.ui.kiss(npc, () => again(npc, 'flirt', [(line(npc, 'kiss', vars) || '...') + (sc && sc.trim() ? '' : ''), ...(sc.trim() ? [[1, sc.trim()]] : [])]));
+    G.ui.kiss(npc, () => tell(npc, 'kiss', { ok: true, after: sc, emote: null, rate: .6 }, 'flirt', [((before ? choose(npc, (voice(npc).kiss || []).filter(t => !/expect|first time|finally|never thought|did that just|where did that come from|about time|at last/i.test(tx(t))), vars) || '...' : line(npc, 'kiss', vars)) || '...') + (sc && sc.trim() ? '' : ''), ...(sc.trim() ? [[1, sc.trim()]] : [])])); // CHILL: the kiss, then (as ever) the fade
   }
   function doNight(npc) {
     const me = G.me(); bump(npc.id, me.id, 4, 8); const R = rel(npc.id, me.id); R.nights = (R.nights || 0) + 1;
@@ -351,8 +369,8 @@ export function makeSocial(G) {
   }
   function doDate(npc) {
     const me = G.me(), R = rel(npc.id, me.id), p = .35 + (R.r - 45) / 60 + (R.f / 300);
-    if (chance(clamp(p, .1, .95))) { R.dating = rel(me.id, npc.id).dating = 1; bump(npc.id, me.id, 5, 8); rumour(`${me.short} and ${npc.short} are together now`, [me.id, npc.id], [npc.id]); again(npc, 'smile', ['Yes. God, yes. Obviously.']); }
-    else again(npc, 'neutral', ['Let\'s not put a name on it. Not yet.']);
+    if (chance(clamp(p, .1, .95))) { R.dating = rel(me.id, npc.id).dating = 1; bump(npc.id, me.id, 5, 8); rumour(`${me.short} and ${npc.short} are together now`, [me.id, npc.id], [npc.id]); tell(npc, 'date', { ok: true, rate: .6 }, 'smile', ['Yes. God, yes. Obviously.']); }
+    else tell(npc, 'date', { ok: false, rate: .6 }, 'neutral', ['Let\'s not put a name on it. Not yet.']);
   }
   // FRIENDS ONLY: end the romance and keep the friendship. Both ways the romance falls away and stays away for a while; how they
   // take it depends on how much they cared (relieved, gracious, a little hurt), and the friendship is never left in pieces.
@@ -364,41 +382,42 @@ export function makeSocial(G) {
     if (wasTogether) rumour(fill(pick(J.rumour || ['{a} and {b} have called it a day, and are still friends about it']), { a: me.short, b: npc.short }), [me.id, npc.id], [npc.id]);
     G.memory?.note?.(npc.id, 'justfriends');
     const k = wasTogether ? 'together' : cared >= 50 ? 'hurt' : cared >= 20 ? 'gracious' : 'relieved', own = voice(npc).justFriends?.[k];
-    again(npc, k === 'hurt' || k === 'together' ? 'sad' : 'smile', [fill(pick(own?.length ? own : J[k] || ['All right. Friends.']), { name: me.short, me: npc.short })]); }
+    tell(npc, 'friends', { k, rate: .6 }, k === 'hurt' || k === 'together' ? 'sad' : 'smile', [fill(pick(own?.length ? own : J[k] || ['All right. Friends.']), { name: me.short, me: npc.short })]); }
   // a truce: the rivalry ends, without anyone having to say sorry; a bitter enough rival needs time first
   function doTruce(npc) { const me = G.me(), R = rel(npc.id, me.id), M = rel(me.id, npc.id), T = L.truce || {}, ok = R.f > -70 && chance(clamp(.75 + R.f / 200, .25, .95));
-    if (!ok) { bump(npc.id, me.id, 2); again(npc, 'cool', [pick(T.no || ['Not yet. Ask me again in a week.'])]); return; }
+    if (!ok) { bump(npc.id, me.id, 2); tell(npc, 'truce', { ok: false }, 'cool', [pick(T.no || ['Not yet. Ask me again in a week.'])]); return; }
     for (const X of [R, M]) { X.f = Math.max(X.f, 8); X.wasRival = 0; X.lx = 0; }
     const fl = state.flags || {}; for (const k of Object.keys(fl)) if (k.includes('fallout') && k.includes(npc.id) && k.includes(me.id)) delete fl[k];
     G.memory?.note?.(npc.id, 'truce');
-    again(npc, 'smile', [fill(pick(T.yes || ['Fine. Truce. Don\'t make it weird.']), { name: me.short, me: npc.short })]); }
-  function doBreak(npc) { const me = G.me(), R = rel(npc.id, me.id); G.romance?.ended?.(npc); R.dating = rel(me.id, npc.id).dating = 0; R.lovers = rel(me.id, npc.id).lovers = 0; R.engaged = rel(me.id, npc.id).engaged = 0; bump(npc.id, me.id, -15, -20); rumour(`${me.short} ended it with ${npc.short}`, [me.id, npc.id], [npc.id]); again(npc, 'sad', ['Fine. Fine. I\'ll see you around, I guess.']); }
+    tell(npc, 'truce', { ok: true }, 'smile', [fill(pick(T.yes || ['Fine. Truce. Don\'t make it weird.']), { name: me.short, me: npc.short })]); }
+  function doBreak(npc) { const me = G.me(), R = rel(npc.id, me.id); G.romance?.ended?.(npc); R.dating = rel(me.id, npc.id).dating = 0; R.lovers = rel(me.id, npc.id).lovers = 0; R.engaged = rel(me.id, npc.id).engaged = 0; bump(npc.id, me.id, -15, -20); rumour(`${me.short} ended it with ${npc.short}`, [me.id, npc.id], [npc.id]); tell(npc, 'end', { rate: .6 }, 'sad', ['Fine. Fine. I\'ll see you around, I guess.']); }
   function doGossip(npc) {
     const me = G.me(), vars = { name: me.short, me: npc.short };
     const r = state.rumours.find(x => x.knows.includes(npc.id) && !x.knows.includes(me.id) && !x.about.includes(me.id) && !x.about.includes(npc.id)); // SPEECH: never about themselves
-    if (r) { r.knows.push(me.id); bump(npc.id, me.id, 2); again(npc, 'smile', [fill(line(npc, 'gossip', { ...vars, rumour: r.text }) || pick(L.gossip), { rumour: r.text })]); return; }
+    const xOf = r => (r.about || []).map(id => P()[id]?.short).filter(Boolean)[0] || 'someone';
+    if (r) { r.knows.push(me.id); bump(npc.id, me.id, 2); tell(npc, 'gossip', { k: 'heard', x: xOf(r), rate: .6, words: 26 }, 'smile', [fill(line(npc, 'gossip', { ...vars, rumour: r.text }) || pick(L.gossip), { rumour: r.text })]); return; }
     const mine = state.rumours.find(x => x.knows.includes(me.id) && !x.knows.includes(npc.id) && !x.about.includes(npc.id) && !x.about.includes(me.id)); // SPEECH: not to them about them
-    if (mine) { mine.knows.push(npc.id); bump(npc.id, me.id, 2); again(npc, 'smile', [[1, say(L.gossipTell || ['Have you heard? {rumour}.'], { rumour: mine.text })], say(L.gossipTold || ['No. NO.', 'I knew it. I absolutely knew it.', 'Stop. Who else knows?', 'That explains everything.'], vars)]); return; } // SPEECH: you tell it, in your words; they answer in theirs
-    again(npc, 'neutral', [line(npc, 'gossipNone', vars) || say(L.gossipNone || ['Nothing new. It\'s been a dull week, which is suspicious.', 'I don\'t know anything. Which means something\'s coming.'], vars)]);
+    if (mine) { mine.knows.push(npc.id); bump(npc.id, me.id, 2); tell(npc, 'gossip', { k: 'told', x: xOf(mine) }, 'smile', [[1, say(L.gossipTell || ['Have you heard? {rumour}.'], { rumour: mine.text })], say(L.gossipTold || ['No. NO.', 'I knew it. I absolutely knew it.', 'Stop. Who else knows?', 'That explains everything.'], vars)]); return; } // SPEECH: you tell it, in your words; they answer in theirs
+    tell(npc, 'gossip', { k: 'none' }, 'neutral', [line(npc, 'gossipNone', vars) || say(L.gossipNone || ['Nothing new. It\'s been a dull week, which is suspicious.', 'I don\'t know anything. Which means something\'s coming.'], vars)]);
   }
   function doGossipAbout(npc, x) {
     const me = G.me(), vars = { name: me.short, me: npc.short, x: x.short }, fond = rel(npc.id, x.id).f, love = rel(npc.id, x.id).r;
-    if (fond >= 45 || love >= 40 || npc.follow === x.id) { bump(npc.id, me.id, -3); again(npc, 'neutral', [[1, say(L.gossipAbout?.say, vars)], say(L.gossipAbout?.defend, vars)]); return; }
+    if (fond >= 45 || love >= 40 || npc.follow === x.id) { bump(npc.id, me.id, -3); tell(npc, 'about', { ok: false, x: x.short }, 'neutral', [[1, say(L.gossipAbout?.say, vars)], say(L.gossipAbout?.defend, vars)]); return; }
     rel(npc.id, x.id).f = clamp(rel(npc.id, x.id).f - 6, -100, 100); bump(npc.id, me.id, 3);
     const r = rumour(fill(pick(L.gossipAbout?.rumour || ['{a} has been saying things about {x}']), { a: me.short, x: x.short }), [me.id, x.id], [npc.id]); r.hurts = x.id; r.by = me.id;
-    again(npc, 'smile', [[1, say(L.gossipAbout?.say, vars)], say(L.gossipAbout?.reply, vars)]);
+    tell(npc, 'about', { ok: true, x: x.short }, 'smile', [[1, say(L.gossipAbout?.say, vars)], say(L.gossipAbout?.reply, vars)]);
   }
   function doSloane(npc) {
     const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short };
     const open = late(npc) && R.f >= 15;
     const t = open ? line(npc, 'sloane.late', vars) : line(npc, 'sloane.guarded', vars);
     if (open) { bump(npc.id, me.id, 3); npc.mood = clamp(npc.mood - 6, 0, 100); }
-    again(npc, open ? 'sad' : 'neutral', [t || '...']);
+    tell(npc, 'sloane', { k: open ? 'open' : 'guarded', rate: 1, force: true, words: 60 }, open ? 'sad' : 'neutral', [t || '...']); // CHILL: a story moment: their words, always
   }
   function giveGift(npc, item) {
     const me = G.me(), likes = npc.def.likes || [], love = likes.includes(item.id) || likes.includes(item.kind) || (item.tags || []).some(t => likes.includes(t)), /* NATURE: what you made or put up, by its tags */ vars = { name: me.short, me: npc.short };
     bump(npc.id, me.id, love ? 8 : 3, item.romantic ? 4 : 0); G.emote?.(npc, love ? 'heart' : 'note', 2400); G.memory?.note(npc.id, 'gift'); const Rg = rel(npc.id, me.id); Rg.gift = (item.name || '').replace(/^(a|an|the) /i, ''); Rg.giftAt = clock.time;
-    again(npc, 'smile', [line(npc, love ? 'gift.love' : 'gift.fine', vars) || (love ? 'Oh! How did you know?' : 'For me? That\'s sweet.')]);
+    tell(npc, 'gift', { k: love ? 'love' : 'fine', what: (item.name || 'it').replace(/^(a|an|the) /i, 'the '), emote: null }, 'smile', [line(npc, love ? 'gift.love' : 'gift.fine', vars) || (love ? 'Oh! How did you know?' : 'For me? That\'s sweet.')]);
   }
 
   // ---- plans: invitations that people remember (and keep, or don't) ----
@@ -408,13 +427,13 @@ export function makeSocial(G) {
     const busy = /work|train|lifeguard|shoot|study/.test(routineAt(npc, at)), clash = state.plans.some(pl => !pl.done && pl.comes !== false && (pl.with === npc.id || pl.by === npc.id) && Math.abs(pl.at - at) < 120);
     const p = .35 + R.f / 120 + R.r / 150 + (npc.mood - 50) / 200 - (busy ? .35 : 0) - (clash ? .5 : 0) - (tag === 'date' && R.r < 30 ? .25 : 0);
     const vars = { name: me.short, me: npc.short };
-    if (!chance(clamp(p, .08, .96))) { const no = (clash ? say(L.planBusy, vars) : null) || line(npc, 'invite.no', vars) || 'I can\'t, sorry. Another time?'; if (opts.quiet) return { ok: false, text: no }; again(npc, 'neutral', [no]); return false; }
+    if (!chance(clamp(p, .08, .96))) { const no = (clash ? say(L.planBusy, vars) : null) || line(npc, 'invite.no', vars) || 'I can\'t, sorry. Another time?'; if (opts.quiet) return { ok: false, text: no }; tell(npc, 'invite', { k: clash ? 'busy' : 'no', what: L.invite?.what?.[what] || G.label(what) }, 'neutral', [no]); return false; }
     const plan = { id: (state.plans.at(-1)?.id || 0) + 1, with: npc.id, by: me.id, what, place: placeId, act: act || kind?.act || 'sit', at, until: at + 150, tag,
       comes: chance(.9 - ((npc.def.traits || []).includes('late') || (npc.def.traits || []).includes('careless') ? .18 : 0) + R.f / 500) };
     state.plans.push(plan); bump(npc.id, me.id, 2);
     const yes = line(npc, 'invite.yes', vars) || 'Yes. I\'ll be there.', tagT = (L.planTags || {})[tag] || '';
     if (opts.quiet) return { ok: true, text: yes };
-    again(npc, 'smile', [yes]); G.toast(`In your diary${tagT ? ' · ' + tagT : ''}`, `${G.label(what)} with ${npc.short}, ${G.when(at)}`);
+    tell(npc, 'invite', { k: 'yes', what: L.invite?.what?.[what] || G.label(what) }, 'smile', [yes]); G.toast(`In your diary${tagT ? ' · ' + tagT : ''}`, `${G.label(what)} with ${npc.short}, ${G.when(at)}`);
     return true;
   }
   // the plan you have with this person right now, if you're both here for it
@@ -440,7 +459,7 @@ export function makeSocial(G) {
     G.ui.fade(() => { state.time += kind.mins || 90; pay(); bump(npc.id, me.id, 8, date ? 6 : pl.tag === 'maybe' ? 3 : 0); me.mood = clamp(me.mood + 12, 0, 100); npc.mood = clamp(npc.mood + 8, 0, 100);
       if (kind.drink) { me.drunk = clamp(me.drunk + kind.drink, 0, 100); me.peak = Math.max(me.peak || 0, me.drunk); npc.drunk = clamp(npc.drunk + kind.drink, 0, 100); }
       if (date) rumour(fill(pick(L.planRumour || ['{a} and {b} were seen together: {what}']), { a: me.short, b: npc.short, what: G.label(pl.what) }), [me.id, npc.id], G.peopleHere().filter(p => p !== me && p !== npc).map(p => p.id).concat(npc.id)); },
-      () => G.ui.converse(npc, date ? 'flirt' : 'smile', [[1, fill(pick(kind[date ? 'date' : 'friends'] || kind.friends || ['It was lovely.']), vars)], say(date ? L.planAfter?.date : L.planAfter?.friends, vars) || 'Let\'s do this again.'], menu(npc)), 700);
+      () => tell(npc, 'outing', { k: date ? 'date' : 'friends', what: L.invite?.what?.[pl.what] || G.label(pl.what), rate: .5 }, date ? 'flirt' : 'smile', [[1, fill(pick(kind[date ? 'date' : 'friends'] || kind.friends || ['It was lovely.']), vars)], say(date ? L.planAfter?.date : L.planAfter?.friends, vars) || 'Let\'s do this again.']), 700);
   }
   function routineAt(p, t) { const save = state.time; state.time = t; const r = G.routineNow(p); state.time = save; return r.act; }
   function planFor(id) { const now = clock.time; return state.plans.find(pl => (pl.with === id || (pl.by === id && !G.people[id]?.playing)) && pl.comes !== false && now >= pl.at - 25 && now <= pl.until) || null; }

@@ -1385,6 +1385,49 @@ comes), and works with mouse, keyboard and touch; on a phone (portrait) each gam
   twice. Errors exit 1. Runtime guards: a dress code's remark isn't made twice in a day (`drama.js`), a joke that names you
   both ("ladies") only between two women (`friends.js` `both`).
 <!-- ==== /TALK ==== -->
+<!-- ==== CHILL ==== -->
+## Conversations shown, not spoken (`sim/chill.js` as `G.chill`; data `world.chill`)
+
+The CEO, 2026-11-30: "make it more sims 4 style or just more chill. i want my imagination to carry the dialogue." With
+`world.chill` (and Settings → Conversations on "Shown", the default; "Spoken: every word" is the old way, untouched):
+- **A social action is shown**: one short italic line of what happens (`acts.<act>.yes/no`, or a key such as `heard`, `love`,
+  `date`), filled with their name and pronouns and a topic that fits the place, hour, season and their natures; an emote over
+  their head (`acts.<act>.emote`); a quiet chip if how you stand changed since the last box with them (↑ warmer, ♥ a spark,
+  ↓ cooler, ↓ a chill). Your own words are never written out: your compliment, your joke, your answer are left to you.
+- **A quote now and then**: the line the old talk would have said, passed in as `quote`, is shown under the line in their
+  voice only if it is speech (a line naming the speaker, or "She…", is narration), short (`pace.words`), not within
+  `pace.gap` game minutes of the last one with them, and by chance (`pace.quote`, `pace.hello`). Every existing line is
+  kept as the quote pool; nothing was rewritten.
+- **Everywhere** (`social.js` `tell`: chat, life, compliment, Tell a joke (new), gossip, talking about someone, a drink, a
+  dance, come along / part ways, a gift, a plan asked and an outing after, argue, insult, apologise, a truce, a thrown drink,
+  a walk, holding hands, "I love you", a secret meeting, a kiss (then the fade, as ever), a date, just friends, ending it;
+  `romance.js` flirts, whose own land/miss lines are the shown line): `tell(npc, act, o, mood, oldLines)` shows the beat in
+  Shown mode and does exactly what it did before in Spoken.
+- **Their questions** (TALK): the question is the quote (the rare moment they really say something; `pace.questions` thins how
+  often a chat turns into one); your answers are tones as actions (`tones`: Answer warmly, Tease her, Be honest, Play it cool);
+  how it landed is shown (`acts.answer.good/ok/bad`), with their reaction as a quote now and then; callbacks are `recall`.
+- **Story moments** keep words, in one page: a lore chapter is `acts.story` plus its `quote` (or its last line when you can reply to it, else its shortest full line);
+  "Mention Sloane" always quotes them (never solved). Any other feature's box (a dilemma, a scene that comes to you, a mood
+  asked about) is put in shown form by the `talkMenu` hook (priority -30): narration becomes the shown line, all their words one quote
+  on one page (`pace.story` can keep only the last few; 0 keeps all, so nothing a secret or a choice needs is cut), your words left
+  out: one shown line (narration, or `acts.aside` for a feature's question) and one short quote (`pace.storyWords`, cut at
+  sentences). **Your words are never written out**, by one rule in the talk box (`labels`): a choice's own `act` ("Cover for
+  her", "Ask about the sawdust": dilemmas' options and summers' openers carry one in data), else a label made from the sentence
+  (`labelFor`): a request becomes "Ask her to …", a question "Ask why" / "Ask her about it", a short line reported speech ("I'd
+  have danced with you." → "Say you'd have danced with her", pronouns and the verb turned), thanks and sorry what they do, a long
+  line a word for it (`choiceWords`); a menu's own actions are left as they are; two that would read the same get another word. A mood noticed and asked about (MOODS) is `acts.mood.<kind>` with
+  their answer as the quote, and how your words landed is `acts.moodAnswer`; a background person's life is `acts.bgLife` + their line. On the main menu, words tacked onto a hello become the quote or wait.
+- **Other people's small talk** (paired bubbles, and a lone word to nobody, `chat`): mostly icons over their heads (`bubbles`;
+  a new `laugh` icon: eyes shut, mouth open), the words `pace.overheard` of the time; a name tag gives way while an icon shows.
+  Icons sit just above the head (`EMOTE_Y` in sim/people.js). A feature's own word bubble (`G.say`: staff, pastimes, places) is in
+  words `pace.said` of the time, else an icon; scenes, the undercurrent, families, the town's stories and summers use `G.sayKeep`
+  (always words). A kiss between people already kissing never gets a line of surprise.
+- **Sense**: templates take voice tags (place, hour, season, weather, company `with`), `pose` (sit, stand, lie), `s` (stance) and
+  `adult`; a tagged line is used only where it fits. Flirt moves' lines about a drink or a rail need a bar or the water.
+- Checks: `check-lines.mjs` section 6 (placeholders, no quotes or hard-coded he/she in a shown line, every emote key has lines,
+  all tones and stances). Play-tests: `tools/tests/chill-sweep.mjs [shown|spoken] [outdir]` (every action, five pairs, slips
+  flagged, a shot per box), `tools/tests/chill.mjs` (the first sample). Saved: `state.chill.q` (when they were last quoted).
+<!-- ==== /CHILL ==== -->
 <!-- ==== TIDY ROOMS ==== -->
 ## Rooms that get messy, and putting things away (`sim/tidy.js` as `G.tidy`, `render/mess.js`; data `world.tidy`)
 

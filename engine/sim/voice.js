@@ -311,7 +311,7 @@ export function makeVoice(G) {
     const small = t => (typeof t === 'string' ? t.replace(/([a-z,;:] )The (?=[a-z])/g, '$1the ') : t); // a place's name dropped mid-sentence: "at the end of the wharf", not "at The end"
     if (Array.isArray(c.lines)) c.lines = c.lines.map(l => (Array.isArray(l) ? [l[0], small(l[1])] : small(l)));
     if (Array.isArray(c.lines)) { const out = []; for (const l of c.lines) { const t = Array.isArray(l) ? l[1] : l, prev = out.at(-1); if (prev && (Array.isArray(prev) ? prev[1] : prev) === t) continue; out.push(l); } c.lines = out; // the same words twice in a row: once
-      for (const l of out) if (!Array.isArray(l) || l[0] !== 1) heard(p, m, Array.isArray(l) ? l[1] : l); }
+      for (const l of out) if (!Array.isArray(l) || l[0] !== 1) heard(p, m, Array.isArray(l) ? l[1] : l?.shown ? l.quote : l); } // CHILL: a shown beat is remembered by its quote
   }, { priority: -40, name: 'minds:speech' });
 
   return { ctx, fits, choose, pick: pickFit, think, intro, event, lately, said,
