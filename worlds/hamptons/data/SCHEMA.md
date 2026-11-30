@@ -1098,3 +1098,14 @@ The header of each part of `nature.js` documents its fields. In short (engine: `
 - `book` (the field book's tabs and words), `games` (the little games' titles, help and calls), `skills` (foraging, fishing,
   crafting: data/skills.js), `cooking` (ingredients and recipes merged into world.cooking).
 <!-- ==== /NATURE ==== -->
+
+## chill.js (world.chill): conversations shown, not spoken (engine/sim/chill.js)
+
+A social action shows one short line of what happens, an emote, a chip if how you stand changed, and now and then a few of
+their own words (the line the old talk would have said, if short). Settings → Conversations switches back to every word.
+- `pace`: `quote` (chance per action), `hello` (per hello), `gap` (game minutes before another quote with the same person),
+  `words` (longest quote), `questions` (how often a chat still turns into one of their questions, against TALK's own rate).
+- `acts.<act>`: `yes` / `no` lists (hello: by stance `stranger known friend close love rival again`), and `emote` by outcome.
+  Lines take `{who} {they} {them} {their} {theirs}` (capitalised too), `{topic}`, `{life}`, voice tags, and `s` (stances).
+- `topics` (tagged by place, hour, season, weather), `likes` (topics by personality), `life`, `lifeLikes`, `chips`, `words`.
+See notes/dialogue-plan.md.

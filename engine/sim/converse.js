@@ -232,7 +232,7 @@ export function makeConverse(G) {
   }
   G.on('talkMenu', c => { const { npc } = c; if (!npc || npc.playing || npc.extra || !Array.isArray(c.choices)) return; const chat = W.chat || 'Chat';
     const i = c.choices.findIndex(x => x.t === chat); if (i < 0 || !c.choices.some(x => x.t === (W.goodbye || 'Goodbye')) || G.state.callWith === npc.id) return;
-    const o = c.choices[i], out = c.choices.slice(); out[i] = { ...o, f: () => { let did = false; try { did = branch(npc); } catch (e) { console.warn('converse', e); } if (!did) o.f(); } }; c.choices = out; }, { priority: 9, name: 'converse' });
+    const o = c.choices[i], out = c.choices.slice(); out[i] = { ...o, f: () => { let did = false; try { did = (!G.chill?.on() || chance(world.chill?.pace?.questions ?? .25)) && branch(npc); } /* CHILL: when talk is shown, their questions come more rarely */ catch (e) { console.warn('converse', e); } if (!did) o.f(); } }; c.choices = out; }, { priority: 9, name: 'converse' });
 
   const isMain = ch => Array.isArray(ch) && ch.some(c => c.t === (W.chat || 'Chat')) && ch.some(c => c.t === (W.goodbye || 'Goodbye')) && !ch.some(c => c.t === 'Hang up');
   return { shape, isMain, debug: {

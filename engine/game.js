@@ -50,6 +50,7 @@ import { makeArcs } from './sim/arcs.js'; import { makeArcsUI } from './ui/arcs.
 import { makeNights } from './sim/nights.js'; import { makeFriends } from './sim/friends.js'; // NIGHTS
 import { makeGames } from './sim/games.js'; import { makeGamesUI } from './ui/games.js'; // GAMES
 import { makeConverse } from './sim/converse.js'; // TALK
+import { makeChill } from './sim/chill.js'; // CHILL
 import { makeTidy } from './sim/tidy.js'; // TIDY
 import { makeDays } from './sim/days.js'; // DAYS
 import { makeKin } from './sim/kin.js'; import { makeOwn } from './sim/own.js'; import { makeUndercurrent } from './sim/undercurrent.js'; // DEEP
@@ -1122,6 +1123,7 @@ export async function startGame(world, mount) {
   // ==== TALK ==== a shorter talk menu (the few that fit first, More… for the rest) and conversations that branch: they ask
   // you things, you answer in a tone, and it is remembered (sim/converse.js as G.converse; data world.converse)
   if (world.converse) G.converse = makeConverse(G);
+  if (world.chill) G.chill = makeChill(G); // CHILL: conversations shown, not spoken
   // ==== /TALK ====
   // ==== TIDY ==== rooms that get messy from the lives lived in them, and putting things away (sim/tidy.js as G.tidy, render/mess.js;
   // data world.tidy). Joins through hooks: menu, act, hint, greet, tick, rebuilt; a long press on bare floor (ui/calm-screen.js)

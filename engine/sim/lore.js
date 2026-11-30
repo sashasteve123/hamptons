@@ -115,7 +115,7 @@ export function makeLore(G) {
     const i = ch.findIndex(x => x.t === ASK);
     if (i >= 0 && hasLore(npc)) { const o = ch[i]; put(i, { ...o, f: () => run(npc, o.f, (() => { const d = next(npc); if (d) return tell(npc, d); const t = !D.people?.[npc.id] && bgLine(npc); return t ? { lines: [t] } : null; })()) }); }
     const j = ch.findIndex(x => x.t === CHAT);
-    if (j >= 0 && opinionsOf(npc)) { const o = ch[j]; put(j, { ...o, f: () => { const a = aside(npc); run(npc, o.f, a ? (G.voice ? { lines: [a] } : { append: [a] }) : null); /* SPEECH: the chat turns to them, instead of a second subject after it */ if (pend?.npc === npc) pend = null; } }); }
+    if (j >= 0 && opinionsOf(npc)) { const o = ch[j]; put(j, { ...o, f: () => { const a = aside(npc); run(npc, o.f, a ? (G.chill?.on() ? { lines: [G.chill.beat(npc, 'chat', { quote: a, rate: .6, before: G.chill.snap(npc) })] } /* CHILL: what they think of someone is a chat shown, and now and then their words */ : G.voice ? { lines: [a] } : { append: [a] }) : null); /* SPEECH: the chat turns to them, instead of a second subject after it */ if (pend?.npc === npc) pend = null; } }); }
     const g = ch.findIndex(x => x.t === (W.gossipMarker || 'Talk about someone…'));
     if (g >= 0 && opinionsOf(npc)) { out ||= ch.slice(); out.splice(g + 1, 0, { t: W.think || 'What do you think of…', f: () => thinkMenu(npc) }); }
     if (out) c.choices = out;

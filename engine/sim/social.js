@@ -120,6 +120,8 @@ export function makeSocial(G) {
     const hurt = !phone && !again && G.romance?.greet?.(npc); if (hurt) { greet = hurt; G.emote?.(npc, 'cross', 1800); } // ROMANCE: they saw, or heard
     else if (!first && !again && G.hooks) greet = G.hooks.filter('greet', greet, npc, { phone }) || greet; // HOOKS: MINDS (still cool after being stood up; sorry for standing you up; last night)
     G.voice?.touch?.(npc, me);
+    // CHILL: the hello shown (they look up, they wave you over), their own words only now and then; nothing tacked on
+    if (G.chill?.on()) { const b = G.chill.beat(npc, 'hello', { again, quote: greet, rate: hurt ? 1 : first ? .6 : undefined, emote: hurt ? 'cross' : undefined }); const ls = [b]; ls.open = 1; G.ui.converse(npc, moodOf(npc, me), ls, menu(npc)); return; }
     // what else they might say, each a candidate { k, t, do }: with SPEECH at most one is said, after the hello, and only if it flows
     const cands = [];
     // what they remember about you, now and then, in their own words
@@ -159,6 +161,7 @@ export function makeSocial(G) {
       return t;
     }
     const items = [{ t: 'Chat', f: () => doChat(npc) }, { t: 'Ask about their life', f: () => doLife(npc) }, { t: 'Compliment them', f: () => doCompliment(npc) }, { t: 'Gossip…', f: () => gossipMenu(npc) }];
+    if (G.chill?.on()) items.splice(3, 0, { t: G.chill.words.joke || 'Tell a joke', f: () => doJoke(npc) }); // CHILL
     const pl = activePlan(npc, me); if (pl) items.unshift({ t: `Our ${G.label(pl.what)}`, f: () => doPlan(npc, pl) });
     const tj = G.romance?.talkItem?.(npc); if (tj) items.unshift(tj); // ROMANCE: the talk that mends it or ends it
     if (G.bag().length) items.push({ t: 'Give a gift…', f: () => G.ui.giftTo(npc) });
@@ -210,22 +213,31 @@ export function makeSocial(G) {
   const warm = (npc, me, base) => Math.round(base * (moodToday(npc).k || 1) * (1 + (G.lives?.compat(npc, me) || 0) * .4)); // kindred natures warm faster
   // a chat: their own words, or a back-and-forth about where you are, the hour and how you stand
   function doChat(npc) {
-    const me = G.me(), vars = { name: me.short, me: npc.short, place: G.placeName() };
+    const me = G.me(), vars = { name: me.short, me: npc.short, place: G.placeName() }, before = G.chill?.snap(npc);
     if ((npc.chattedAt || -999) < clock.time - 60) { bump(npc.id, me.id, warm(npc, me, 3 + (npc.mood > 60 ? 1 : 0))); npc.chattedAt = clock.time; npc.mood = clamp(npc.mood + 2, 0, 100); }
+    if (G.chill?.on()) { const R = rel(npc.id, me.id); G.chill.show(npc, 'chat', { ok: R.f > -15 && npc.mood > 25, quote: line(npc, 'chat', vars), before }); return; } // CHILL
     const ex = exchange(npc, me, true);
     again(npc, moodOf(npc, me), ex.length ? ex : [line(npc, 'chat', vars) || say(L.bgChat, vars)]);
   }
   function doLife(npc) {
-    const me = G.me(), vars = { name: me.short, me: npc.short };
+    const me = G.me(), vars = { name: me.short, me: npc.short }, before = G.chill?.snap(npc);
     if ((npc.askedLifeAt || -999) < clock.time - 240) { bump(npc.id, me.id, 2); npc.askedLifeAt = clock.time; }
     const own = line(npc, 'life', vars) || (npc.def.core ? choose(npc, voice(npc).chat, vars) /* SPEECH: their own words about their life, not a passing remark */ : (npc.def.lines?.length ? choose(npc, npc.def.lines, vars) : null));
+    if (G.chill?.on()) { G.chill.show(npc, 'life', { ok: rel(npc.id, me.id).f > -15 && npc.mood > 20, quote: own, before }); return; } // CHILL
     again(npc, moodOf(npc, me), [own || say(L.life, vars)]);
   }
   function doCompliment(npc) {
-    const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, ok = R.f > -20 && npc.mood > 20;
+    const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short }, ok = R.f > -20 && npc.mood > 20, before = G.chill?.snap(npc);
     if ((npc.complimentAt || -999) < clock.time - 120) { bump(npc.id, me.id, ok ? warm(npc, me, 4) : -2, ok && adult(npc) && adult(me) && R.r >= 10 ? 2 : 0); npc.complimentAt = clock.time; }
+    if (G.chill?.on()) { G.chill.show(npc, 'compliment', { ok, quote: V(npc, ok ? 'compliment.yes' : 'compliment.no', ok ? L.compliment?.yes : L.compliment?.no, vars), before }, ok ? 'smile' : 'neutral'); return; } // CHILL
     again(npc, ok ? 'smile' : 'neutral', [[1, say(L.compliment?.say, vars) || 'You look wonderful.'], V(npc, ok ? 'compliment.yes' : 'compliment.no', ok ? L.compliment?.yes : L.compliment?.no, vars) || '…']);
   }
+  // CHILL: a joke (shown only): their natures decide if it lands
+  const JOKE = { party_animal: .2, flirt: .15, night_owl: .1, lazy: .1, social_butterfly: .15, musical: .05, snob: -.2, workaholic: -.1, loner: -.1, hothead: -.1 };
+  function doJoke(npc) { const me = G.me(), R = rel(npc.id, me.id), before = G.chill.snap(npc);
+    const p = .55 + R.f / 300 + (npc.mood - 50) / 250 + (npc.def.personality || []).reduce((s, t) => s + (JOKE[t] || 0), 0), ok = R.f > -20 && chance(clamp(p, .1, .92));
+    if ((npc.jokeAt || -999) < clock.time - 90) { bump(npc.id, me.id, ok ? warm(npc, me, 3) : -1); npc.jokeAt = clock.time; if (ok) npc.mood = clamp(npc.mood + 3, 0, 100); }
+    G.chill.show(npc, 'joke', { ok, before }, ok ? 'smile' : 'neutral'); }
   function doFlirt(npc) {
     const me = G.me(), R = rel(npc.id, me.id), vars = { name: me.short, me: npc.short };
     const taken = !!takenElsewhere(npc.id, me.id);
