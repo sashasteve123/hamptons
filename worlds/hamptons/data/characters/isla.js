@@ -21,9 +21,9 @@ export default {
     { id: 'painters_trousers', name: 'paint-stained trousers and a beret', desc: "Flea-market painter's trousers gone stiff with cobalt, a black beret, a sketchbook under one arm.",
       for: ['day', 'work'], season: 'all',
       layers: [{ k: 'top', type: 'tee', c: '#e9e4da' }, { k: 'bottom', type: 'trousers', c: '#6d7280' }, { k: 'head', type: 'beret', c: '#17151a' }, { k: 'shoes', type: 'flats', c: '#17151a' }, { k: 'hand', type: 'notebook', c: '#3a3328' }] },
-    { id: 'barre_wrap', name: 'a wrap cardigan and leg warmers at the barre', desc: "Grey ballet wrap, black leotard, leg warmers pushed down, pointe ribbons still unsewn in the pocket.",
-      for: ['sport', 'work'], season: 'all', at: ['barn_studio', 'village_theatre'],
-      layers: [{ k: 'top', type: 'leotard', c: '#17151a' }, { k: 'outer', type: 'cardigan', c: '#a9a6a3', open: 1 }, { k: 'bottom', type: 'leggings', c: '#2a272c' }, { k: 'shoes', type: 'flats', c: '#d9b8b0' }, { k: 'hand', type: 'ballet_bag', c: '#2a272c' }] },
+    { id: 'barre_wrap', name: 'a black leotard and a practice skirt at the barre', desc: "Black leotard, a wisp of a chiffon practice skirt in old rose, pink slippers, pointe ribbons still unsewn in her bag by the mirror.",
+      for: ['sport', 'work'], season: 'all', at: ['barn_studio', 'village_theatre'], // SENSE: dressed to dance at the barre (the grey wrap and leggings read as street clothes; the bag waits by the mirror)
+      layers: [{ k: 'top', type: 'leotard', c: '#17151a', neck: 'straps', sleeves: 'none' }, { k: 'bottom', type: 'skirt', len: 'short', c: '#d8b4b8', texture: 'sheer', flare: 1.2 }, { k: 'shoes', type: 'flats', c: '#efc9c4' }] },
     { id: 'wrap_skirt_stripes', name: 'a wrap skirt, stripes and red lipstick', desc: "Black wrap skirt, a second-best Breton, mismatched flea-market earrings from the Marche aux Puces.",
       for: ['day', 'night'], season: 'summer',
       layers: [{ k: 'top', type: 'tee', c: '#f2eee6', pat: 'breton', patC: '#1f2a4a' }, { k: 'bottom', type: 'skirt', len: 'midi', c: '#17151a' }, { k: 'earrings', type: 'mismatched' }, { k: 'shoes', type: 'flats', c: '#17151a' }] },

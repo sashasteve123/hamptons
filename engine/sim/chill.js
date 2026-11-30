@@ -131,7 +131,7 @@ export function makeChill(G) {
     out = out.replace(/\b(she|he) ((?:still|just|never|always|really|only|also) )?([a-z']+)\b/g, (x, p, adv = '', vb) => { const m = { "don't": "doesn't", have: 'has', are: 'is', were: 'was', do: 'does' }[vb]; return p + ' ' + adv + (m || (KEEP.test(vb) || /ed$|s$/.test(vb) ? vb : third(vb))); });
     return out; }
   function lower(s) { const w = s.split(/\s+/)[0].replace(/[^A-Za-z']/g, ''); return w === 'I' || names().has(w) ? s : s.charAt(0).toLowerCase() + s.slice(1); }
-  function labelFor(npc, t) { t = String(t || '').trim(); if (!on() || !isSpeech(t)) return t; const raw = t.replace(/^["“]|["”]$/g, '').trim(), v = vars(npc), L = CW.ask || {};
+  function labelFor(npc, t) { t = String(t || '').trim(); if (!on() || !npc || !isSpeech(t)) return t; /* a quiet choice (ui.choose) has nobody to speak of */ const raw = t.replace(/^["“]|["”]$/g, '').trim(), v = vars(npc), L = CW.ask || {};
     const qs = raw.match(/[^.!?]*\?/g); if (qs && /\?\s*$/.test(raw)) { const q = qs[qs.length - 1].trim(), w = (q.match(/^(?:(?:and|so|but|then),?\s+)?(why|who|where|when|how)\b/i) || [])[1]?.toLowerCase(); return cap(fillV(w ? L[w] || 'Ask ' + w : L.yes || 'Ask {them} about it', v)); }
     for (const [re, l] of (CW.kinds || []).filter(k => k[2])) if (new RegExp(re, 'i').test(raw)) return cap(fillV(l, v)); // thanks and sorry: what it does, first
     let c = core(raw).replace(new RegExp('^' + esc(npc?.short || '§') + ',\\s*|,\\s*' + esc(npc?.short || '§') + '$', 'i'), '').trim();
@@ -144,5 +144,8 @@ export function makeChill(G) {
   // a whole menu: labels for your speech, and if two would read the same, the second keeps its own words
   function labels(npc, choices) { if (!on()) return null; const seen = new Set(); return choices.map(c => { if (c.act) { seen.add(c.act); return c.act; } let l = labelFor(npc, c.t); if (l === c.t) return null;
     if (seen.has(l)) l = (CW.alt || []).map(x => cap(fillV(x, vars(npc)))).find(x => !seen.has(x)) || null; if (!l) return null; seen.add(l); return l; }); } // a second that would read the same: another word for it
-  return { on, stance, beat, snap, show, speech, toneWord, label, labelFor, labels, words: D.words || {}, choices: D.choices || {} };
+  // news in their words (where they are and until when: a duty, a plan): it always comes through, as the box's quote, cut short
+  // (not left to chance like a hello's extras), so what they tell you is never lost to the shown form
+  function tell(c, t) { const npc = c.npc, b = on() && npc && (c.lines || []).find(l => l?.shown != null), s = b && speech(npc, t); if (!s) { c.lines = [...(c.lines || []), t]; return; } b.quote = short([s]); S().q[npc.id + '|' + me().id] = clock.time; }
+  return { on, stance, beat, snap, show, speech, tell, toneWord, label, labelFor, labels, words: D.words || {}, choices: D.choices || {} };
 }

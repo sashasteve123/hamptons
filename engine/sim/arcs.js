@@ -245,7 +245,7 @@ export function makeArcs(G) {
   const canDil = () => { if (dilDay.d !== day()) dilDay = { d: day(), n: 0 }; return dilDay.n < PACE.dilemmasPerDay && clock.time - lastDil >= C().scale(PACE.dilemmaGap); };
   const dilReady = (d, npc) => !S().d[d.id] && (S().k['dm:' + d.id] || 0) < 3 && cond(d.when, { npc, a: d.when?.arc ? arc(d.when.arc[0]) : null }) && !(d.when?.not || []).includes(me()?.id) && !d.who.includes(me()?.id);
   // they bring it up when you talk to them
-  function talkDilemma(npc, phone) { if (!canDil()) return false; const d = DIL.find(x => x.how === 'talk' && x.who[0] === npc.id && (!phone || x.phone) && dilReady(x, npc)); if (!d) return false;
+  function talkDilemma(npc, phone) { if (!canDil() || (!phone && G.own?.dutyFirst?.(npc))) return false; /* DUTIES: at work, they talk about the work first; the dilemma waits for the next talk */ const d = DIL.find(x => x.how === 'talk' && x.who[0] === npc.id && (!phone || x.phone) && dilReady(x, npc)); if (!d) return false;
     const v = dVars(d); dilDay.n++; lastDil = clock.time; S().d[d.id] = { c: null, t: Math.round(clock.time), by: me().id, open: 1 };
     G.ui.converse(npc, d.mood || 'neutral', [].concat(d.open || []).map(t => (Array.isArray(t) ? [t[0], fillT(t[1], v)] : fillT(t, v))), d.options.map(o => ({ t: fillT(o.t, v), act: o.act ? fillT(o.act, v) : undefined /* CHILL */, f: () => choose(d, o) })).concat(
       // TALK: "Not now" (twice at most): it waits for another day, and the talk goes on (their story, the rest of the menu)

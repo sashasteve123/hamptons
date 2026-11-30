@@ -6,6 +6,7 @@ import { outfitColours, SEAT_FB } from '../render/restyle.js';
 import { outfitSpec, hatsOff } from '../render/dress.js';
 import { drawPerson as drawVector, FIG_W } from '../render/people.js';
 import { footShadow } from '../render/shade.js'; // LOOK
+import { GROUND } from '../render/ground.js'; // SENSE: standing ground, not the water you can swim in
 
 const STAFF_ROLES = new Set(['staff_hotel', 'housekeeper', 'waitress', 'night_manager', 'bartender', 'chef']);
 
@@ -166,19 +167,27 @@ export function makeLife(G) {
     const isWork = s => (Array.isArray(s) ? s[2] : sc.spots[s]?.[2]) === 'work', forActs = s => (Array.isArray(s) && Array.isArray(s[4]) ? s[4] : null), order = [...Array(n).keys()].map(i => (start + i) % n);
     const rankOf = s => isWork(s) ? (act === 'work' ? -2 : 2) : forActs(s) ? (forActs(s).includes(act) ? -2 : 2) : 0;
     if (pl.spots.some(s => isWork(s) || forActs(s))) order.sort((a, b) => rankOf(pl.spots[a]) - rankOf(pl.spots[b]));
+    const hasWork = pl.spots.some(isWork), taken = (x, y) => Object.values(G.people || {}).some(o => o !== p && !o.playing && o.goal?.scene === pl.scene && Math.abs(o.goal.x - x) < .6 && Math.abs(o.goal.y - y) < .6);
     for (let i = 0; i < n; i++) {
       const idx = order[i]; if (occ[idx] && occ[idx] !== p.id && G.people[occ[idx]]?.goal?.place === pid) continue; // a seat is only taken while its sitter is still here
+      if (act === 'work' && hasWork && !isWork(pl.spots[idx])) break; // STAFF: a second one on shift doesn't take a customer's seat (below: beside the first, behind the counter)
       let s = pl.spots[idx]; if (typeof s === 'string') { const sp = sc.spots[s]; if (!sp) continue; s = [sp[0], sp[1], poseOfUse(sp[2]), sp[3]]; } else s = freeNear(sc, s);
       if (Object.values(G.people || {}).some(o => o !== p && !o.playing && o.goal?.scene === pl.scene && Math.abs(o.goal.x - s[0]) < .6 && Math.abs(o.goal.y - s[1]) < .6)) continue; // SENSE: a night, a plan or a scene already put someone on that very seat
       for (const k in occ) if (occ[k] === p.id) delete occ[k];
       occ[idx] = p.id;
       return { scene: pl.scene, x: s[0], y: s[1], pose: s[2] || 'stand', face: s[3], place: pid, swim: pl.swim };
     }
+    // STAFF: every work spot taken: stand beside one, along the same side of the counter (its row first), never out on the floor
+    if (act === 'work' && hasWork) for (const s0 of pl.spots.filter(isWork)) { const w = typeof s0 === 'string' ? sc.spots[s0] : s0; if (!w) continue; const room = sc.roomOf?.(w[0], w[1]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [2, 0], [-2, 0], [3, 0], [-3, 0], [1, -1], [-1, -1], [0, -1]]) { const x = w[0] + dx, y = w[1] + dy;
+        if (sc.solid[y]?.[x] !== false || taken(x, y) || (room && sc.roomOf?.(x, y) !== room)) continue;
+        for (const k in occ) if (occ[k] === p.id) delete occ[k]; return { scene: pl.scene, x, y, pose: 'work', face: w[3], place: pid }; } }
     // every spot taken: find some floor of their own in the same room (a crowd fills a room, it doesn't stack)
     const s = pl.spots[start]; const sp = typeof s === 'string' ? sc.spots[s] : s; if (!sp) return null;
     const room = sc.roomOf?.(sp[0], sp[1])?.rect || [sp[0] - 5, sp[1] - 3, 11, 7], k = strHash(p.id);
+    const dry = (x, y) => pl.swim || !sc.outdoor || !GROUND[sc.ground[y]?.[x]]?.water; // SENSE: a crowd at the marina stands on the docks, not in the harbour beside them
     for (let t = 0; t < 40; t++) { const x = room[0] + 1 + ((k >>> (t % 16)) + t * 7) % Math.max(1, room[2] - 2), y = room[1] + 2 + ((k >>> ((t + 5) % 16)) + t * 3) % Math.max(1, room[3] - 3);
-      if (sc.solid[y]?.[x] === false && !Object.values(G.people || {}).some(o => o !== p && o.goal?.scene === pl.scene && o.goal.x === x && o.goal.y === y)) return { scene: pl.scene, x, y, pose: pl.party || pid === partyPlace() ? 'dance' : 'stand', place: pid }; }
+      if (sc.solid[y]?.[x] === false && dry(x, y) && !Object.values(G.people || {}).some(o => o !== p && o.goal?.scene === pl.scene && o.goal.x === x && o.goal.y === y)) return { scene: pl.scene, x, y, pose: pl.party || pid === partyPlace() ? 'dance' : 'stand', place: pid }; }
     return { scene: pl.scene, x: sp[0], y: sp[1] + 1, pose: 'stand', place: pid };
   }
   // SENSE: where a sleeper's head goes: on the bed itself (its foot row), not on the tile you'd walk up to it from (a cot
@@ -190,7 +199,7 @@ export function makeLife(G) {
     const side = (Math.max(0, names.indexOf(id)) + (p.def.home?.shared ? 1 : 0)) % 2; return [f.x + Math.floor((w - 1) / 2) + side, f.y + d - 1]; }
   // a spot written as a coordinate should never land someone inside a lifeguard chair or a hedge
   function freeNear(sc, s) {
-    const [x, y] = s, ok = (x, y) => sc.solid[y] && sc.solid[y][x] === false;
+    const [x, y] = s, wetOk = s[2] === 'swim' || !sc.outdoor, ok = (x, y) => sc.solid[y] && sc.solid[y][x] === false && (wetOk || !GROUND[sc.ground[y]?.[x]]?.water); // SENSE: and not in the water, unless they're swimming
     if (ok(x, y)) return s;
     for (let r = 1; r < 5; r++) for (const [dx, dy] of [[0, r], [-r, 0], [r, 0], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) if (ok(x + dx, y + dy)) return [x + dx, y + dy, s[2]];
     return s;

@@ -13,7 +13,7 @@
 //    afterwards about what just happened (`event`: a date, a kiss, a row, a scene you saw, being stood up, a party, being
 //    treated), when you're somewhere it would come back to you.
 // Saved: state.voice = { said: { line: time }, ev: [{ k, who, v, t, done }], t: { kind: time }, seen: { scene: day } }.
-import { pick, fill, clamp } from '../core/util.js';
+import { pick, fill, clamp, DAY_PARTS } from '../core/util.js';
 import { tileOf } from '../world/path.js';
 
 export function makeVoice(G) {
@@ -21,7 +21,7 @@ export function makeVoice(G) {
   const S = () => { const s = (state.voice ||= {}); s.said ||= {}; s.ev ||= []; s.t ||= {}; s.seen ||= {}; return s; };
   const RX = new Map(), rx = src => { let r = RX.get(src); if (!r) RX.set(src, r = new RegExp(src, 'i')); return r; };
   const IN = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
-  const PARTS = { dawn: [4.5, 8], morning: [5, 12], noon: [11.5, 14.5], afternoon: [12, 18.5], day: [7, 19], golden: [16.5, 21], evening: [17, 23.5], night: [20, 5], late: [23, 5] };
+  const PARTS = DAY_PARTS; // LINES: the shared parts of the day (core/util.js hourOk)
 
   // ---- where, when, with whom ----
   let cc = null, ccT = 0;

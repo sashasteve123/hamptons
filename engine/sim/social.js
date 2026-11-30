@@ -1,7 +1,7 @@
 // Feelings between people, and talking: chat, flirt, kiss, a night together, gossip, invitations,
 // gifts, and the one subject nobody raises before midnight. Nothing is locked in: history and crushes
 // set where people start; what happens is up to whoever you are playing.
-import { pick, fill, clamp, strHash, chance } from '../core/util.js';
+import { pick, fill, clamp, strHash, chance, lineHourOk } from '../core/util.js';
 import { currentOutfit } from './people.js';
 
 export function makeSocial(G) {
@@ -37,7 +37,7 @@ export function makeSocial(G) {
   const tx = x => (typeof x === 'string' ? x : x?.t || '');
   const choose = (p, list, vars, sense = true) => { const a = [].concat(list || []).filter(Boolean); if (!a.length) return null;
     if (G.voice?.speak) return G.voice.speak(p, a, vars, { sense: sense ? t => sensible(t, p) : null });
-    const ok = sense ? a.filter(x => sensible(fill(tx(x), vars), p)) : a; return ok.length ? fill(tx(pick(ok)), vars) : null; };
+    const ok = sense ? a.filter(x => lineHourOk(x, clock.hour()) && sensible(fill(tx(x), vars), p)) : a; return ok.length ? fill(tx(pick(ok)), vars) : null; };
   const line = (p, path, vars) => { let v = voice(p); for (const k of path.split('.')) v = v?.[k];
     if (path === 'chat' && chance(.3)) { const tl = choose(p, (p.def.personality || []).flatMap(t => L.nature?.chat?.[t] || []), vars); if (tl) return tl; }
     const all = Array.isArray(v) ? v : [], s = choose(p, all, vars, !path.startsWith('invite')); if (s) return s;
@@ -81,7 +81,7 @@ export function makeSocial(G) {
   // everyone has a mood today, the same all day: it colours the greeting and how much a chat warms them
   const moodToday = p => { const M = L.moods || []; return M.length ? M[strHash(p.id + ':' + clock.dayIndex()) % M.length] : { k: 1 }; };
   const say = (v, vars) => { const a0 = [].concat(v || []); if (G.voice?.speak && speaking && !speaking.playing) { const t = choose(speaking, a0, vars || {}); if (t) return t; } // SPEECH: rotates, fits the moment
-    const a = a0.filter(x => typeof x !== 'string' || sensible(fill(x, vars || {}))); const b = a.length ? a : a0; return b.length ? fill(tx(pick(b)), vars) : ''; };
+    const a = a0.filter(x => lineHourOk(x, clock.hour()) && sensible(fill(tx(x), vars || {}))); const b = a.length ? a : a0.filter(x => lineHourOk(x, clock.hour())); /* LINES: a line tagged for another hour is never the fallback */ return b.length ? fill(tx(pick(b)), vars) : ''; };
   // ---- does a line make sense here and now? A line naming a place isn't said at that place ("Have you been to X yet?"
   // isn't asked of someone who was there today); "good morning", "tonight", "lunch" only at their hours; weather and season
   // words only when true. The table is world data: lines.nature.sense { hours, weather, seasons, places, askedBeen } ----
@@ -89,6 +89,7 @@ export function makeSocial(G) {
   const RX = new Map(), rx = src => { let r = RX.get(src); if (!r) RX.set(src, r = new RegExp(src, 'i')); return r; };
   const IN = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
   function sensible(text, p = speaking, o) { // o.places === false: only the hour, the weather, the season and the day (TALK: a venue's own words)
+    if (text && typeof text === 'object') { if (!lineHourOk(text, clock.hour())) return false; text = text.t; } // LINES: a line tagged with its time of day (core/util.js hourOk)
     const N = L.nature?.sense; if (!N || !text) return true;
     const t = String(text), h = clock.hour(), w = state.weather || 'clear', se = clock.season();
     for (const [re, a, b] of N.hours || []) if (rx(re).test(t) && !IN(h, a, b)) return false;

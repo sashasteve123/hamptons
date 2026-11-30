@@ -901,9 +901,9 @@ const saint = { // a deconsecrated whaling church: stained glass, pews, Dex in t
   floorColor: { carpet: '#6a2a4a' },
   furniture: [
     // the nave: DJ at the altar, pews for sitting out, a dance floor under the chandelier
-    F('dj_booth', 8, 2, 6, 1, { id: 'saint_booth', name: 'The DJ booth', desc: 'Where the altar was. Dex is always in it. Dex never sleeps.',
+    F('dj_booth', 8, 3, 6, 1, { id: 'saint_booth', /* a step out from the wall: the DJ stands behind it, between the decks and the stained glass */ name: 'The DJ booth', desc: 'Where the altar was. Dex is always in it. Dex never sleeps.',
       acts: [{ t: 'Request a song', say: ['Dex doesn\'t take requests. He nods, plays something else entirely, and it turns out to be exactly what you wanted.'] }, { t: 'Ask what\'s in the bag', say: ['"Ask what\'s in the song," Dex says, and turns it up.'] }] }),
-    F('floor_lamp', 7, 2, 1, 1, { name: 'An altar candlestick', desc: 'Brass, taller than a man, wired for electricity by someone who should not have been allowed.' }), F('floor_lamp', 14, 2, 1, 1, { name: 'An altar candlestick' }),
+    F('floor_lamp', 7, 3, 1, 1, { name: 'An altar candlestick', desc: 'Brass, taller than a man, wired for electricity by someone who should not have been allowed.' }), F('floor_lamp', 14, 3, 1, 1, { name: 'An altar candlestick' }),
     F('plant', 1, 2, 1, 1, { kind: 'palm', pot: '#2a1e2a' }), F('plant', 20, 2, 1, 1, { kind: 'palm', pot: '#2a1e2a' }),
     F('sculpture', 5, 2, 1, 1, { kind: 'bust', c: '#e8e2d8', name: 'A plaster saint', desc: 'Left behind when the church was sold. Someone gives her a new lipstick every night.',
       acts: [{ t: 'Give her tonight\'s lipstick', mood: 2, say: ['A fresh coat of red on a two-hundred-year-old mouth. She looks, frankly, delighted.'] }] }),
