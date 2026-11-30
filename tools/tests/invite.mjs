@@ -3,6 +3,7 @@
 // (they're together): he comes readily, finds her, and the table is for two. "Meet me there" from the travel chooser: they
 // arrive about when you do; a change of plan sends them a note. Home: Have someone over (and Host a party…); someone else's
 // house asks the host first. A phone (iPhone, 390x844, touch). Screenshots inv-*.
+// REACH: one person chosen is a call (the answer on the line, sim/reach.js), several a text each (answered when seen).
 // node tools/tests/invite.mjs [port] [outDir]
 import { createRequire } from 'module'; const { chromium } = createRequire('/home/user/three-cities/tools/play.mjs')('playwright');
 const PORT = process.argv[2] || '8765', S = (process.argv[3] || '/tmp/claude-0/-home-user/6baf35b6-edd4-5081-b216-fd84a6495f4c/scratchpad/inv') + '/inv-';
@@ -84,7 +85,10 @@ const watchToasts = p => p.evaluate(() => { window.__seen = []; new MutationObse
   ok(/probably yes|maybe/.test(a.word), 'a partner comes more readily');
   await p.evaluate(() => __game.inviteUI.openHere()); await p.waitForTimeout(600);
   const top = await p.$$eval('.ivp .ivr', rs => rs.slice(0, 3).map(r => r.dataset.id)); ok(top[0] === 'grant', `Grant is first in her list (${top.join(', ')})`);
-  await p.click('.ivr[data-id="grant"]'); await shot(p, 'lola-picker'); await watchToasts(p); await p.click('[data-send]');
+  await p.click('.ivr[data-id="grant"]'); await shot(p, 'lola-picker'); await watchToasts(p);
+  ok(/^Call Grant/.test(await p.$eval('[data-send]', e => e.textContent)), 'one person: a call (REACH)'); await p.click('[data-send]');
+  await p.waitForTimeout(2000); const line = await p.$eval('.dlg', e => e.classList.contains('off') ? '' : e.textContent.replace(/\s+/g, ' ')); console.log('on the line:', line.slice(0, 200));
+  ok(/coming|on his way|Who else/i.test(line), 'Grant answers on the line'); await shot(p, 'lola-call');
   await p.evaluate(() => { __game.state.settings.dayMinutes = 4; });
   let st = await until(p, st => st[0] && st[0].stage !== 'asked', 40); console.log(`  Grant: ${st[0]?.ans} "${st[0]?.line}"`);
   ok(st[0]?.ans === 'yes' || st[0]?.stage === 'ask', 'Grant says yes');
@@ -134,7 +138,7 @@ const watchToasts = p => p.evaluate(() => { window.__seen = []; new MutationObse
   ok(/Have someone over/.test(hp) && /Host a party/.test(hp), 'at home: have someone over, or host a party');
   await p.evaluate(() => { const G = __game, gr = G.people.grant, me = G.me(); G.ui.close(); G.place(me, 'halloway_house', 6, 9); G.place(gr, 'halloway_house', 7, 9); gr.hold = true; G.social.rel('grant', me.id).met = 1; G.social.rel('grant', me.id).f = 40; G.ui.close(); }); await p.waitForTimeout(400);
   await p.evaluate(() => __game.inviteUI.openHere()); await p.waitForTimeout(500);
-  const ask = await p.$eval('.dlg', e => e.textContent.replace(/\s+/g, ' ')); console.log("Grant's house:", ask.slice(0, 200)); ok(/mind if I ask someone over/.test(ask), 'in someone else\'s house, ask the host first');
+  const ask = await p.$eval('.dlg', e => e.textContent.replace(/\s+/g, ' ')); console.log("Grant's house:", ask.slice(0, 200)); ok(/mind if I ask someone over|Ask someone…/.test(ask) && /Never mind|Of course/.test(ask), /* CHILL: your question isn't written out; the host's answer and Ask someone… are */ 'in someone else\'s house, ask the host first');
   await shot(p, 'host-ask');
   await p.close(); }
 

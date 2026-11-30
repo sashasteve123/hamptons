@@ -27,6 +27,7 @@ import { makeSound } from './audio/sound.js';
 import { makeCook } from './ui/cook.js'; import { makeInventory } from './ui/inventory.js';
 import { makeBuild } from './ui/build.js';
 import { makeInvite } from './sim/invite.js'; import { makeInviteUI } from './ui/invite.js'; // INVITE
+import { makeReach } from './sim/reach.js'; import { makePhoneUI } from './ui/phone.js'; // REACH
 import { makeSkills } from './sim/skills.js'; import { makeHost } from './sim/host.js'; import { makeSkillsUI } from './ui/skills.js'; // SKILLS
 import { makeWeather } from './render/weather.js'; // WILD
 import { makeNeeds } from './sim/needs.js'; import { makeLives } from './sim/lives.js'; // PEOPLE
@@ -498,7 +499,7 @@ export async function startGame(world, mount) {
       case 'write': state.time += 60; me.mood = clamp(me.mood + 4, 0, 100); if (o.secret && !state.found.includes(o.secret.id)) return lookSecret(o); return work(me, 'write') || ui.inner(pick(['A page. Then another. Then you tear them both out.', 'The typewriter bell, the harbour, the coffee going cold.']));
       case 'play': case 'paint': me.mood = clamp(me.mood + 8, 0, 100); state.time += 45; return ui.inner(pick(['For an hour nothing else exists.', 'It isn\'t good. It\'s yours.', 'Somebody stops in the doorway to listen.']));
       case 'train': me.energy = clamp(me.energy - 10, 0, 100); state.time += 60; return work(me, 'train') || ui.inner('Plié, tendu, the ache that means it\'s working.');
-      case 'phone': return ui.openNotes('write');
+      case 'phone': return G.phoneUI ? G.phoneUI.open() : ui.openNotes('write'); // REACH: the house telephone, or your own
       case 'warm': me.mood = clamp(me.mood + 5, 0, 100); return ui.inner('The fire spits. Your hands come back to life.');
       case 'mirror': return ui.inner(me.polish > 70 ? pick(['Yes. That.', 'You look like a decision.']) : me.hangover > 30 ? 'Sunglasses. Indoors. It\'s that kind of day.' : pick(['Fine. Fine is fine.', 'Hair could be better. Everything could be better.']));
       case 'wash': me.polish = clamp(me.polish + 8, 0, 100); G.freshen(me, 15); return ui.inner('Cold water, a little powder, a new face.');
@@ -652,7 +653,7 @@ export async function startGame(world, mount) {
   input.on('key', (k) => {
     if (k === 'back') { if (!ui.back()) ui.openHelp(); return; }
     if (ui.blocking() && k !== 'back') return;
-    if (k === 'pause') { ui.togglePause(); return; } if (k === 'fullscreen') { ui.fullscreen(); return; } if (G.paused) return; if (k === 'act') G.act(); if (k === 'map') ui.openMap(); if (k === 'cast') ui.openCast(); if (k === 'diary') ui.openNotes(); if (k === 'help') ui.openHelp(); if (k === 'unstick') G.unstick(); if (k === 'home') G.goHomeAsk(); if (k === 'cheats') ui.openCheats();
+    if (k === 'pause') { ui.togglePause(); return; } if (k === 'fullscreen') { ui.fullscreen(); return; } if (G.paused) return; if (k === 'act') G.act(); if (k === 'map') ui.openMap(); if (k === 'cast') ui.openCast(); if (k === 'diary') ui.openNotes(); if (k === 'phone') (G.phoneUI ? G.phoneUI.open() : ui.openNotes('write')); if (k === 'help') ui.openHelp(); if (k === 'unstick') G.unstick(); if (k === 'home') G.goHomeAsk(); if (k === 'cheats') ui.openCheats();
     if (k === 'wait') { if (G.calmScreen) G.calmScreen.skips(); /* CALM SCREEN: let time pass: an hour, until tonight, the party, morning */ else ui.fade(() => { G.skip(60); }, () => ui.toast('An hour passes', clock.clockStr())); }
   });
   input.on('move', () => { const me = G.me(); if (me?.sitting || (me && ['sleep', 'lie', 'sit'].includes(me.pose))) { me.sitting = false; me.pose = 'stand'; G.unstick(me, true); } tapTarget = null; if (me) me.path = null; });
@@ -1148,6 +1149,10 @@ export async function startGame(world, mount) {
   // ==== INVITE ==== asking people to come to where you are, or to meet you where you're going (sim/invite.js as G.invite,
   // ui/invite.js as G.inviteUI; data world.invite). Joins through hooks: decide, tick, beforeTravel, now, diary; the venue chip.
   if (world.invite) { G.invite = makeInvite(G); G.inviteUI = makeInviteUI(G, ui, uiRoot); }
+  // ==== REACH ==== the phone in your pocket: call or text anyone you know, from anywhere, and answer the notes people leave
+  // you (sim/reach.js as G.reach, ui/phone.js as G.phoneUI; data world.reach). The invite picker calls one or texts a few;
+  // the telephone talk offers "Ask them to come to …"; a note in the Journal can be answered.
+  if (world.reach) { G.reach = makeReach(G); G.phoneUI = makePhoneUI(G, ui); }
   // ==== /INVITE ====
   // ==== DAYS ==== days as full as the nights (sim/days.js as G.days, ui/days.js, ui/play/days.js, render/days.js; data world.days):
   // things to do outdoors and to be pampered by, with whoever you ask; day trips beyond the map; a daytime calendar; and

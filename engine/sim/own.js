@@ -238,14 +238,16 @@ export function makeOwn(G) {
         if (st.end) continue;
         if (mins > 25) { const c = credit(p, d, now - mins, now); st.min += c.n; if (c.plan) st.plan = c.plan; } else if (h < d.until && atDuty(p, d)) st.min += mins;
         if (h < d.until) {
-          const pl = G.planFor?.(id); if (pl) st.plan = pl.by === id ? pl.with : pl.by; if (/^night:/.test(p.goalKey || '')) st.night = 1;
+          const pl = G.planFor?.(id); if (pl) st.plan = pl.by === id ? pl.with : pl.by;
+          const ins = G.invite?.live?.(id); if (ins?.insist === 'duty' && !G.state.cheats?.comeAlways) { st.plan = ins.by; st.insisted = 1; } // REACH: you made them leave it: missed for you if (/^night:/.test(p.goalKey || '')) st.night = 1;
           // arriving at it, where you can hear: a word, once
           if (!st.hi && d.say?.arrive && m && p.scene === G.here() && atDuty(p, d) && Math.hypot(p.x - m.x, p.y - m.y) < 12 * TS && !G.ui.blocking() && !G.drama.live?.() && (G.calm?.free?.('overheard') ?? true)) { const t = fitLine(d.say.arrive, p); if (t) { st.hi = 1; G.calm?.did?.('overheard', 6000); G.say(p, fill(t, { ...dv(d, p), name: m.short })); } }
           continue; }
         st.end = 1; const need = (d.until - Math.max(d.at, st.from)) * 60 * (d.need ?? .5);
         st.kept = st.min >= need; if (st.kept || !d.must || st.from > d.at + .5) continue;
         st.miss = st.plan ? 'plan' : st.night ? 'night' : skips(id, d, dd) ? 'skip' : G.wants?.sick?.(p) ? 'sick' : 'away';
-        const from = d.miss?.from; if (from && P(from) && from !== id) G.social.bump(from, id, -(d.npcF ?? 1)); } }
+        const from = d.miss?.from; if (from && P(from) && from !== id) G.social.bump(from, id, -(d.npcF ?? 1));
+        if (st.insisted && m && st.plan === m.id && (d.say?.forYou || d.say?.missed) && G.notes) { st.told = 1; G.notes.deliver(m.id, { from: id, kind: G.reach ? 'text' : 'note', phone: G.reach ? true : undefined, mood: 'cool', text: `${fill(pick([].concat(d.say.forYou || d.say.missed)), { ...dv(d, p), name: m.short })}\n— ${p.short}` }); } } } // REACH: and they tell you so
     if (dd !== npcTick.pruned) { npcTick.pruned = dd; for (const k of Object.keys(N)) if (+k.split(':').at(-1) < dd - 8) delete N[k]; } }
   // TALK: someone at a duty with something to say about it says that first (a dilemma or a favour waits for the next talk)
   const dutyFirst = p => { if (!p || p.playing || p.extra || !DUTY[p.id] || G.state.callWith === p.id) return false; const m = me(); if (!m || clock.time - (S().said['dt:' + p.id] ?? -1e9) < (D.pace?.dutyTalk ?? 150)) return false;

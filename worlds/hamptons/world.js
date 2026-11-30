@@ -40,6 +40,7 @@ import chill from './data/chill.js'; // CHILL: conversations shown, not spoken
 import converse from './data/converse.js'; // TALK: a shorter talk menu, and conversations that branch
 import tidy from './data/tidy.js'; // TIDY: rooms that get messy, and putting things away
 import invite from './data/invite.js'; // INVITE: asking people to join you, here or where you're going
+import reach from './data/reach.js'; // REACH: the phone in your pocket, and answering notes
 import days from './data/days.js'; // DAYS: things to do by day, day trips, the daytime calendar
 import kin from './data/kin.js'; import own from './data/own.js'; import undercurrent from './data/undercurrent.js'; // DEEP: families and the people back home, a private life when you play someone, the undercurrent
 
@@ -95,6 +96,7 @@ export default {
   tidy, // TIDY: how tidy everyone is, what they leave about, housekeepers, and what they say when you do their room (data/tidy.js)
   arcs, // ARCS: each of the cast's own summer, dilemmas that come back days later, a reputation in words (data/arcs.js)
   invite, // INVITE: who you can ask where, how they answer and come (data/invite.js)
+  reach, // REACH: calling and texting (who picks up, and why not), answering notes, in their own voices (data/reach.js)
   days, // DAYS: surfing, riding, golf, kayaks, bikes, volleyball, picnics, the spa, the salon, brunch; day trips; the daytime calendar (data/days.js)
   kin, own, undercurrent, // DEEP: families (visits, dinners, letters, opinions), private lives (a diary, secrets, money, duties), the anniversary's quiet (data/kin.js, data/own.js, data/undercurrent.js)
   characters, background, roles, relations, places, map, ambient, drama, homes, lines, events, shop, plans, where, catalogue, cooking: { shelves: SHELVES, ingredients: INGREDIENTS, made: MADE, recipes: RECIPES },

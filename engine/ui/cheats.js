@@ -9,7 +9,7 @@
 //    mean); start the summer's story over
 //  - Unlocks: every outfit in your closet, everything free, any job at any rank, any business, any house as your home
 //  - Rules: free shopping, needs never drop, no work needed, no consequences, instant travel, walk through walls
-// Saved in state.cheats: { money, needs, noWork, quiet, quietAt, travel, walls, secrets, outfits: { personId: 'same'|'all' },
+// Saved in state.cheats: { money, needs, noWork, comeAlways (REACH: everyone you call comes), quiet, quietAt, travel, walls, secrets, outfits: { personId: 'same'|'all' },
 // homes: { personId: { scene, bed } } }. Old saves have none of it and lose nothing. World-agnostic: everything comes
 // from the world data and the engine's own hooks (G.*).
 import { esc, el, clamp, cap, strHash, TS, wornBy } from '../core/util.js';
@@ -389,6 +389,7 @@ export function makeCheats(G, ui) {
     const s0 = section('House rules, suspended', 'Switch any of these on or off; they are saved with your game.', true), s = el('div', 'cht-togs'); s0.appendChild(s);
     s.appendChild(toggle('money', 'Free shopping', 'Shops, restaurants, the catalogue, taxis and parties charge nothing (your money shows ∞).'));
     s.appendChild(toggle('needs', 'Needs never drop', 'Food, fresh, sleep and joy stay where they are.'));
+    s.appendChild(toggle('comeAlways', 'People always come when called', 'Whoever you call or text picks up and comes, now: no work, no sleep, no grudge in the way, and no cost.')); // REACH
     s.appendChild(toggle('noWork', 'No work needed', 'Your jobs pay every shift without you turning up. No warnings, nobody lets you go.'));
     s.appendChild(toggle('quiet', 'No consequences', 'Nothing you do becomes a rumour, and nobody keeps a memory of it. What they already know stays.', on => { if (on) C().quietAt = Math.round(clock.time); else delete C().quietAt; }));
     s.appendChild(toggle('travel', 'Instant travel', 'Anywhere on the map, in a moment: no time passes and no fare.'));

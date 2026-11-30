@@ -215,7 +215,7 @@ export function makeUI(G, root) {
   root.innerHTML = `
     <div class="bar"><button class="me" type="button" data-a="cast" aria-label="Who you are"><canvas width="80" height="80"></canvas><span><b></b><small></small></span></button>
       <div class="clock" role="status"></div>
-      <div class="btns"><button class="btn" data-a="map" type="button" title="Map (M)">Map</button><button class="btn" data-a="people" type="button" title="People (K)">People</button><button class="btn" data-a="things" type="button" title="Things: your bag and pastimes (I)">Things</button><button class="btn" data-a="journal" type="button" title="Journal: notes, diary, skills (N)">Journal</button><button class="btn" data-a="pause" type="button" aria-label="Pause (P)" title="Pause (P)">❙❙</button><button class="btn" data-a="speed" type="button" aria-label="Play speed (])" title="Play speed: normal, faster, fastest (])">▶</button><button class="btn" data-a="full" type="button" aria-label="Full screen (F)" title="Full screen (F)">⛶</button><button class="btn" data-a="menu" type="button">Menu</button></div></div>
+      <div class="btns"><button class="btn" data-a="map" type="button" title="Map (M)">Map</button><button class="btn" data-a="people" type="button" title="People (K)">People</button><button class="btn" data-a="things" type="button" title="Things: your bag and pastimes (I)">Things</button><button class="btn" data-a="journal" type="button" title="Journal: notes, diary, skills (N)">Journal</button><button class="btn" data-a="phone" type="button" title="Your phone: call or text (L)">Phone</button><button class="btn" data-a="pause" type="button" aria-label="Pause (P)" title="Pause (P)">❙❙</button><button class="btn" data-a="speed" type="button" aria-label="Play speed (])" title="Play speed: normal, faster, fastest (])">▶</button><button class="btn" data-a="full" type="button" aria-label="Full screen (F)" title="Full screen (F)">⛶</button><button class="btn" data-a="menu" type="button">Menu</button></div></div>
     <button class="needs" type="button" aria-label="Your needs (click to fold)"><span data-n="food"><i>Food</i><b><u></u></b></span><span data-n="fresh"><i>Fresh</i><b><u></u></b></span><span data-n="sleep"><i>Sleep</i><b><u></u></b></span><span data-n="joy"><i>Joy</i><b><u></u></b></span></button>
     <div class="inner off"></div><div class="banner off"></div><div class="toasts"></div>
     <button class="hint off" type="button"></button>
@@ -224,7 +224,7 @@ export function makeUI(G, root) {
     <div class="layer"></div>
     <div class="fade"></div>`;
   $('.needs').addEventListener('click', () => $('.needs').classList.toggle('fold'));
-  root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'cast') openCast(); if (a === 'people') openPeople(); if (a === 'things') openThings(); if (a === 'journal') openNotes(); if (a === 'notices') openNotices(); if (a === 'map') openMap(); if (a === 'menu') openMenu(); if (a === 'pause') ui.togglePause(); if (a === 'speed') ui.cycleSpeed(); if (a === 'full') ui.fullscreen(); });
+  root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'cast') openCast(); if (a === 'people') openPeople(); if (a === 'things') openThings(); if (a === 'journal') openNotes(); if (a === 'phone') (G.phoneUI ? G.phoneUI.open() : openNotes('write')); if (a === 'notices') openNotices(); if (a === 'map') openMap(); if (a === 'menu') openMenu(); if (a === 'pause') ui.togglePause(); if (a === 'speed') ui.cycleSpeed(); if (a === 'full') ui.fullscreen(); });
   root.addEventListener('click', e => { if (e.target.closest?.('button,.chip,.row,[data-a],[data-k]')) G.sound?.ui('click'); }, true); // a soft click for every button (one listener)
   const layer = $('.layer'), dlg = $('.dlg'), hint = $('.hint'), inner = $('.inner'), banner = $('.banner'), toasts = $('.toasts'), tip = $('.tip'), fadeEl = $('.fade');
   hint.addEventListener('click', () => G.act());
@@ -475,15 +475,16 @@ export function makeUI(G, root) {
   function openNotes(tab = 'received', arg) {
     const N = G.notes, me = G.me(), body = div('notes');
     const more = G.hooks ? G.hooks.filter('journal', []) || [] : []; // DEEP: tabs of the features' own (the diary of whoever you play)
-    const tabs = [['received', `Notes${N.unread() ? ` · ${N.unread()}` : ''}`], ['write', 'Write or call'], ['plans', 'Diary'], ...(G.ambition?.() ? [['dream', 'Ambition']] : []), ...(G.skillsPane ? [['skills', 'Skills']] : []), ...more.map(x => [x.k, x.t])]; // SKILLS: the Skills tab
+    const tabs = [['received', `Notes${N.unread() ? ` · ${N.unread()}` : ''}`], ['write', G.phoneUI ? 'Call or write' : 'Write or call'], ['plans', 'Diary'], ...(G.ambition?.() ? [['dream', 'Ambition']] : []), ...(G.skillsPane ? [['skills', 'Skills']] : []), ...more.map(x => [x.k, x.t])]; // SKILLS: the Skills tab
     body.innerHTML = `<div class="tabs">${tabs.map(([k, t]) => `<button class="chip${k === tab ? ' on' : ''}" data-tab="${k}" type="button">${t}</button>`).join('')}</div><div class="pane"></div>`;
     body.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => openNotes(b.dataset.tab)));
     const pane = body.querySelector('.pane');
     if (tab === 'received') {
       const list = N.visible();
-      if (!list.length) pane.innerHTML = `<p class="sub">Nothing yet. Notes find you wherever you are: a waiter brings them to your table, the housekeeper leaves them on the hall stand.</p>`;
-      for (const n of list) { const p = sender(n); /* DEEP */ const b = el('button', 'msg' + (n.read ? '' : ' new'), `<span class="who"><b>${esc(p.short)}</b>${n.kind === 'invite' ? '<i class="tag">Invitation</i>' : ''}<small>${esc(ago(n.at))}</small></span><span class="first">${esc(n.text.split('\n')[0])}</span>`); b.type = 'button'; b.prepend(thumb(p, 22)); b.addEventListener('click', () => openNote(n)); pane.appendChild(b); }
-      panel('Journal', 'Cards, invitations and messages left for you.', body, true);
+      if (!list.length) pane.innerHTML = `<p class="sub">Nothing yet. Notes find you wherever you are: a waiter brings them to your table, the housekeeper leaves them on the hall stand.${G.reach ? ' Texts come to your phone.' : ''}</p>`;
+      for (const n of list) { const p = sender(n); /* DEEP */ const b = el('button', 'msg' + (n.read ? '' : ' new'), `<span class="who"><b>${esc(p.short)}</b>${n.kind === 'invite' ? '<i class="tag">Invitation</i>' : n.kind === 'text' ? '<i class="tag">Text</i>' : ''}${n.replied ? '<i class="tag">Answered</i>' : ''}<small>${esc(ago(n.at))}</small></span><span class="first">${esc(n.text.split('\n')[0])}</span>`); b.type = 'button'; b.prepend(thumb(p, 22)); b.addEventListener('click', () => openNote(n)); pane.appendChild(b); }
+      panel('Journal', G.reach ? 'Cards, invitations, texts and messages. Open one to answer it.' : 'Cards, invitations and messages left for you.', body, true);
+    } else if (tab === 'write' && G.phoneUI) { G.phoneUI.contacts(pane); panel('Journal', 'Call, text or write: choose someone.', body, true); // REACH: the phone's contacts
     } else if (tab === 'write') {
       const people = Object.values(G.people).filter(p => p !== me && (G.social.rel(me.id, p.id).met || G.social.rel(p.id, me.id).met));
       const R = p => G.social.rel(p.id, me.id), Rm = p => G.social.rel(me.id, p.id);
@@ -526,13 +527,17 @@ export function makeUI(G, root) {
   }
   function openNote(n) {
     n.read = true; ui.badge(); const p = sender(n) /* DEEP */, body = div('notes'), inv = n.invite;
-    body.innerHTML = `<div class="card ${n.mood || ''}"><div class="from">${n.kind === 'invite' ? 'An invitation' : n.phone ? 'A telephone message' : n.away ? 'A letter' /* DEEP */ : 'A note'} ·${esc(ago(n.at))}</div><p>${esc(n.text).replace(/\n/g, '<br>')}</p></div><div class="acts"></div>`;
+    body.innerHTML = `<div class="card ${n.mood || ''}"><div class="from">${n.kind === 'invite' ? 'An invitation' : n.kind === 'text' ? 'A text' : n.phone ? 'A telephone message' : n.away ? 'A letter' /* DEEP */ : 'A note'} ·${esc(ago(n.at))}</div><p>${esc(n.text).replace(/\n/g, '<br>')}</p></div><div class="acts"></div>`;
     const acts = body.querySelector('.acts'), btn = (t, f, primary) => { const b = el('button', 'btn' + (primary ? ' primary' : ''), esc(t)); b.type = 'button'; b.addEventListener('click', f); acts.appendChild(b); };
     if (inv?.state === 'open') { btn('I\'ll be there', () => { if (G.ease) return G.ease.acceptInvite(n, () => openNotes()); G.notes.answer(n, true); openNotes(); }, true); // EASE: can you afford it?
       btn('Not this time', () => { G.notes.answer(n, false); openNotes(); }); { const k = G.planKind?.(inv.what); if (k?.price && !p.anon) acts.appendChild(el('span', 'sub', `About ${esc(G.price(k.price))}. ${esc(p.short)} asked you, and means to pay.`)); } }
     else if (inv) acts.appendChild(el('span', 'sub', inv.state === 'yes' ? 'You said yes. It\'s in your diary.' : 'You declined.'));
     const away = n.kin && G.kin ? G.kin.replyButtons(n, btn, () => openNotes()) : false; // DEEP: a letter from home, answered its own way (a letter from away has nobody to telephone)
-    if (!p.anon && !away && !p.away) { btn('Write back', () => openContact(p)); if (G.notes.canCall()) btn(`Call ${p.short}`, () => { closeLayer(); G.notes.call(p); }); }
+    if (G.reach && !p.anon && !away && !p.away && G.reach.reachable(p)) { // REACH: answer it with what fits, or ring them
+      const rs = G.reach.replies(n); if (rs.length) { acts.appendChild(el('span', 'sub', 'Answer:')); for (const r of rs) btn(r.t, () => { G.reach.reply(n, r.k); openNote(n); }, r === rs[0]); }
+      else if (n.replied) acts.appendChild(el('span', 'sub', `You answered: ${esc((G.reach.data.reply?.labels?.[n.replied] || n.replied).replace(/\{\w+\}/g, p.short).toLowerCase())}.`));
+      btn(`Call ${p.short}`, () => { closeLayer(); G.reach.call(p); }); btn(`Text ${p.short}`, () => { closeLayer(); G.reach.textMenu(p); }); }
+    else if (!p.anon && !away && !p.away) { btn('Write back', () => openContact(p)); if (G.notes.canCall()) btn(`Call ${p.short}`, () => { closeLayer(); G.notes.call(p); }); }
     btn('All notes', () => openNotes());
     panel(p.anon ? 'Unsigned' : `From ${p.name}`, p.anon ? 'No name. No one saw who left it.' : '', body);
   }
@@ -545,12 +550,13 @@ export function makeUI(G, root) {
         if (k.k === 'gossip') { const r = G.state.rumours.find(x => x.knows.includes(G.me().id) && !x.knows.includes(p.id) && !x.about.includes(p.id)); N.write(p, 'gossip', r); }
         else N.write(p, k.k);
         closeLayer(); }); }
-    const call = el('button', 'btn' + (N.canCall() ? ' primary' : ''), N.canCall() ? `Telephone ${esc(p.short)}` : 'Find a telephone indoors to call'); call.type = 'button'; call.disabled = !N.canCall();
+    const call = el('button', 'btn' + (N.canCall() ? ' primary' : ''), N.canCall() ? `${G.reach ? 'Call' : 'Telephone'} ${esc(p.short)}` : 'Find a telephone indoors to call'); call.type = 'button'; call.disabled = !N.canCall();
     call.addEventListener('click', () => { closeLayer(); N.call(p); }); const wrap = div('acts'); wrap.appendChild(call); body.appendChild(wrap);
-    panel(`To ${p.short}`, 'What will you say?', body);
+    if (G.reach) { const tx = el('button', 'btn', `Text ${esc(p.short)}`); tx.type = 'button'; tx.addEventListener('click', () => { closeLayer(); G.reach.textMenu(p); }); wrap.appendChild(tx); body.insertBefore(wrap, acts); acts.before(el('p', 'sub', 'Or write a note, carried by hand:')); } // REACH: the phone first, a note as well
+    panel(`To ${p.short}`, G.reach ? 'Call, text, or write.' : 'What will you say?', body);
   }
   // a note arrives: a small toast and the badge; a telephone rings if you're at home
-  ui.noteArrived = n => { const p = G.people[n.from] || G.kin?.sender?.(n); /* DEEP */ G.sound?.ui('note'); ui.toast(!p ? (n.kind === 'invite' ? 'An invitation' : 'A note, unsigned') : n.kind === 'invite' ? `An invitation from ${p.short}` : `A note from ${p.short}`, 'In your journal (N).', { pri: 2 }); if (log[0]) log[0].note = n; ui.badge(); };
+  ui.noteArrived = n => { const p = G.people[n.from] || G.kin?.sender?.(n); /* DEEP */ G.sound?.ui('note'); ui.toast(!p ? (n.kind === 'invite' ? 'An invitation' : 'A note, unsigned') : n.kind === 'invite' ? `An invitation from ${p.short}` : n.kind === 'text' ? `A text from ${p.short}` : `A note from ${p.short}`, n.kind === 'text' ? `“${String(n.text).split('\n')[0].slice(0, 90)}”` : 'In your journal (N).', { pri: 2 }); /* REACH: a text says itself */ if (log[0]) log[0].note = n; ui.badge(); };
   // the camera leaning in: black bars top and bottom
   ui.letterbox = on => { let L = $('.letterbox'); if (!L) { L = document.createElement('div'); L.className = 'letterbox'; L.innerHTML = '<i></i><i></i>'; root.prepend(L); } /* under the HUD and every panel */ L.classList.toggle('on', !!on); };
   // the chip: notices you never saw, and notes not yet read
@@ -573,10 +579,10 @@ export function makeUI(G, root) {
   }
   ui.ring = (who, kind, text, invite) => {
     G.sound?.ui('ring');
-    ui.choose('The telephone rings', `It's ${who.short}.`, [
+    ui.choose(G.reach ? 'Your phone rings' : 'The telephone rings', `It's ${who.short}.`, [
       { t: 'Pick up', f: () => { if (invite) { const note = G.notes.deliver(G.me().id, { from: who.id, kind: 'invite', text: `${text}\n— ${who.short}`, invite, phone: true, mood: kind }); note.read = true; ui.converse(who, 'smile', [text], [{ t: 'I\'ll be there', f: () => { ui.close(); if (G.ease) G.ease.acceptInvite(note); else G.notes.answer(note, true); } }, { t: 'Not this time', f: () => { G.notes.answer(note, false); ui.close(); } }]); }
         else { G.state.callWith = who.id; ui.converse(who, kind === 'cold' ? 'neutral' : 'smile', [text], G.social.menu(who)); } } },
-      { t: 'Let it ring', f: () => G.notes.deliver(G.me().id, { from: who.id, kind: invite ? 'invite' : 'note', phone: true, text: `${who.short} telephoned. "${text}"`, invite, mood: kind }) },
+      { t: 'Let it ring', f: () => G.notes.deliver(G.me().id, { from: who.id, kind: invite ? 'invite' : G.reach ? 'text' : 'note', phone: true, text: G.reach ? `${text}\n— ${who.short}` : `${who.short} telephoned. "${text}"`, invite, mood: kind }) },
     ]);
   };
 
@@ -617,9 +623,9 @@ export function makeUI(G, root) {
   function openHelp() {
     const body = div(''); body.innerHTML = `<p><span class="kbd">←↑↓→</span> or <span class="kbd">WASD</span> walk, <span class="kbd">Shift</span> run. Or tap where you want to go.</p>
       <p><span class="kbd">E</span> or <span class="kbd">Space</span> talk or use what's in front of you. Tap a person or a thing to walk over and use it; tap a seat to sit down. Right-click anything, or hold a finger on it, for everything it offers. Rest the mouse on someone to see who they are. Tap the clock to let time pass.</p>
-      <p><span class="kbd">M</span> map · <span class="kbd">K</span> people (or <span class="kbd">C</span>) · <span class="kbd">I</span> things: your bag and pastimes (or <span class="kbd">O</span>) · <span class="kbd">N</span> journal: notes, diary, skills · <span class="kbd">T</span> let time pass · <span class="kbd">H</span> go home · <span class="kbd">P</span> pause · <span class="kbd">F</span> full screen · <span class="kbd">U</span> unstuck · drag to look around (two fingers on a phone, where one finger steers; <span class="kbd">R</span> back to you) · <span class="kbd">?</span> help · <span class="kbd">Esc</span> back · <span class="kbd">\`</span> cheats · <span class="kbd">Shift</span>+<span class="kbd">\`</span> debug</p>
+      <p><span class="kbd">M</span> map · <span class="kbd">K</span> people (or <span class="kbd">C</span>) · <span class="kbd">I</span> things: your bag and pastimes (or <span class="kbd">O</span>) · <span class="kbd">N</span> journal: notes, diary, skills · <span class="kbd">L</span> your phone: call or text · <span class="kbd">T</span> let time pass · <span class="kbd">H</span> go home · <span class="kbd">P</span> pause · <span class="kbd">F</span> full screen · <span class="kbd">U</span> unstuck · drag to look around (two fingers on a phone, where one finger steers; <span class="kbd">R</span> back to you) · <span class="kbd">?</span> help · <span class="kbd">Esc</span> back · <span class="kbd">\`</span> cheats · <span class="kbd">Shift</span>+<span class="kbd">\`</span> debug</p>
       <p>Every home is open. Try someone's closet, sit at their vanity, put on a record, lie on the bed. Things in a room sometimes catch the light: look closer. Nothing is written down for you; you remember, the way a reader does.</p>
-      <p>Four places hold everything: <b>People</b> (everyone you know, the web between them, and Play as… to step into someone else's life), <b>Things</b> (your bag and your pastimes), the <b>Journal</b> (notes, your diary, your ambition and skills) and the <b>Map</b>. News you missed waits in the little chip under the buttons. The small <b>Now</b> card under your needs says what's worth doing next, with a Go.</p>
+      <p>Four places hold everything: <b>People</b> (everyone you know, the web between them, and Play as… to step into someone else's life), <b>Things</b> (your bag and your pastimes), the <b>Journal</b> (notes, your diary, your ambition and skills) and the <b>Map</b>, and your <b>Phone</b> to call or text anyone you know (they can come right away). News you missed waits in the little chip under the buttons. The small <b>Now</b> card under your needs says what's worth doing next, with a Go.</p>
       <p>People keep their own days. Notes and invitations find you wherever you are; to telephone someone, find a telephone indoors. Plans go in your diary. Drink and the night gets looser; the morning after, it's quieter.</p>`;
     panel('How to play', '', body);
   }

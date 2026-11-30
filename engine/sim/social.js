@@ -122,7 +122,7 @@ export function makeSocial(G) {
     else if (!first && !again && G.hooks) greet = G.hooks.filter('greet', greet, npc, { phone }) || greet; // HOOKS: MINDS (still cool after being stood up; sorry for standing you up; last night)
     G.voice?.touch?.(npc, me);
     // CHILL: the hello shown (they look up, they wave you over), their own words only now and then; nothing tacked on
-    if (G.chill?.on()) { const b = G.chill.beat(npc, 'hello', { again, quote: greet, rate: hurt ? 1 : first ? .6 : undefined, emote: hurt ? 'cross' : undefined }); const ls = [b]; ls.open = 1; G.ui.converse(npc, moodOf(npc, me), ls, menu(npc)); return; }
+    if (G.chill?.on()) { const b = G.chill.beat(npc, 'hello', { again, quote: greet, rate: hurt ? 1 : first ? .6 : undefined, emote: hurt ? 'cross' : undefined, ...(phone && G.reach ? { shown: G.reach.pickedUp(npc), emote: null } : {}) }); /* REACH: on the phone, they pick up (no hand through your arm down a telephone line) */ const ls = [b]; ls.open = 1; G.ui.converse(npc, moodOf(npc, me), ls, menu(npc)); return; }
     // what else they might say, each a candidate { k, t, do }: with SPEECH at most one is said, after the hello, and only if it flows
     const cands = [];
     // what they remember about you, now and then, in their own words
@@ -158,6 +158,7 @@ export function makeSocial(G) {
       const t = [{ t: 'Chat', f: () => doChat(npc) }, { t: 'Ask about their life', f: () => doLife(npc) }, { t: 'Gossip…', f: () => gossipMenu(npc) }, { t: 'Flirt', f: () => doFlirt(npc) }, { t: 'Make a plan…', f: () => G.ui.planWith(npc) }];
       if ((R.r >= 55 || R.lovers) && !R.lovers && !R.engaged) t.push({ t: 'Say "I love you"', f: () => doLove(npc) });
       if (voice(npc).sloane && (h >= 21 || h < 4 || me.drunk > 40)) t.push({ t: 'Mention Sloane', f: () => doSloane(npc) });
+      if (G.reach) t.splice(0, 0, ...G.reach.callItems(npc)); // REACH: ask them to come to where you are, first
       t.push({ t: 'Hang up', f: () => { state.callWith = null; G.ui.close(); } });
       return t;
     }

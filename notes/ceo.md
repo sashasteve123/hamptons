@@ -33,6 +33,7 @@ Kept by the manager (main chat). Dated, in the CEO's own words where given. Appl
 - Git author `Three Cities <three-cities@users.noreply.github.com>`, messages ending with the Co-Authored-By and Claude-Session lines.
 
 ## Taste verdicts and decisions (most recent first)
+- 2026-11-30: "Yes": the phone, note replies, override and cheat go into v47.
 - 2026-11-30: on calling people over: "I can override tho and make them come regardless" (an Insist choice plus a cheat).
 - 2026-11-30: "Approve" (dialogue, money + model house, hover highlight, crowd fixes: merged to main for v47).
 - 2026-11-30: "I can't reply to notes, if I ask someone to join me somewhere it sends a note I'd rather a better way to reach them so they can come right away".
