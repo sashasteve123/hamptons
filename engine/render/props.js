@@ -314,9 +314,12 @@ function drawStand(g, o, se) { // ice cream / farm stand: striped awning kiosk w
   if (o.goods === 'ice_cream') for (let i = 0; i < 6; i++) fillEll(g, -W / 2 + 6 + i * (W - 12) / 5, -14, 2.4, 1.8, ['#f7c6d6', '#fff2d8', '#8a5a3a', '#c6e8c0', '#f8e08a', '#e8506a'][i]);
   if (o.goods === 'produce' && o.grow) growStand(g, o, se, o.grow, W); // BLOOM: the week's harvest
   else if (o.goods === 'produce') for (let i = 0; i < 10; i++) fillEll(g, -W / 2 + 5 + i * (W - 10) / 9, -12 - (i % 2), 2, 1.6, ['#d8342c', '#e8a03a', '#6aa040', '#f0d050', '#8a3a7a'][i % 5]);
-  for (let i = 0; i < W / 4; i++) { g.fillStyle = i % 2 ? c1 : c2; g.beginPath(); g.moveTo(-W / 2 - 2 + i * 4, -30); g.lineTo(-W / 2 + 2 + i * 4, -30); g.lineTo(-W / 2 + 2.5 + i * 4, -22); g.quadraticCurveTo(-W / 2 + .5 + i * 4, -20.5, -W / 2 - 1.5 + i * 4, -22); g.fill(); }
-  g.fillStyle = shade(c1, .8); g.fillRect(-W / 2 - 2, -31, W + 4, 1.5);
-  if (o.label) { g.fillStyle = '#fff7ee'; rrect(g, -W * .35, -38, W * .7, 7, 2); g.fill(); g.fillStyle = shade(c1, .7); g.font = 'italic 4.6px Georgia, serif'; g.textAlign = 'center'; g.fillText(o.label, 0, -33); }
+  // STAFF: the awning stands on two posts above head height, so whoever keeps the stand is seen behind the counter, under it
+  // (a stand is a counter: its keeper stands a step behind it, drawn first; the counter hides their legs, the awning is over them)
+  const A = -40; g.fillStyle = shade('#f4ede0', .78); g.fillRect(-W / 2 + .5, -22 + A, 1.6, -A); g.fillRect(W / 2 - 2.1, -22 + A, 1.6, -A);
+  for (let i = 0; i < W / 4; i++) { g.fillStyle = i % 2 ? c1 : c2; g.beginPath(); g.moveTo(-W / 2 - 2 + i * 4, -30 + A); g.lineTo(-W / 2 + 2 + i * 4, -30 + A); g.lineTo(-W / 2 + 2.5 + i * 4, -22 + A); g.quadraticCurveTo(-W / 2 + .5 + i * 4, -20.5 + A, -W / 2 - 1.5 + i * 4, -22 + A); g.fill(); }
+  g.fillStyle = shade(c1, .8); g.fillRect(-W / 2 - 2, -31 + A, W + 4, 1.5);
+  if (o.label) { g.fillStyle = '#fff7ee'; rrect(g, -W * .35, -38 + A, W * .7, 7, 2); g.fill(); g.fillStyle = shade(c1, .7); g.font = 'italic 4.6px Georgia, serif'; g.textAlign = 'center'; g.fillText(o.label, 0, -33 + A); }
 }
 function drawSign(g, o) { // a painted signboard on two posts
   const W = Math.max(18, (o.label || '').length * 2.6 + 6);
@@ -382,7 +385,7 @@ export const PROPS = {
   bicycle: { draw: drawBicycle, foot: null, box: () => [20, 18] },
   boat: { draw: drawBoat, foot: null, water: true, box: () => [60, 50] },
   dock_post: { draw: drawDockPost, foot: null, box: () => [6, 12] },
-  stand: { draw: drawStand, foot: o => [o.w || 3, 1], box: o => [(o.w || 3) * 16 + 12, 44] },
+  stand: { draw: drawStand, foot: o => [o.w || 3, 1], box: o => [(o.w || 3) * 16 + 12, 84] },
   sign: { draw: drawSign, foot: null, box: o => [Math.max(24, (o.label || '').length * 2.6 + 12), 26] },
   tent: { draw: drawTent, foot: null, light: { y: -16, r: 80, c: [255, 220, 160] }, box: o => [(o.w || 6) * 16 + 10, (o.d || 4) * 16 * .6 + 30] },
   string_lights: { draw: drawStringLights, foot: null, anchor: 'left', light: { y: -26, r: 60, c: [255, 214, 150] }, box: o => [(o.w || 6) * 16 + 4, 34] },

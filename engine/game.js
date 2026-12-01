@@ -454,6 +454,8 @@ export async function startGame(world, mount) {
   };
   const venueAt = me => world.places.find(pl => pl.scene === me.scene && pl.offers && (!pl.open || inOpen(pl)));
   G.venueHere = () => { const me = G.me(); return me && venueAt(me); };
+  // STAFF: someone at work right now (a duty, a shift, the barre, the chair): a scene, a chat or a hello waits for their break
+  G.atWork = p => !!p && !p.playing && !p.extra && (!!G.own?.onDuty?.(p) || p.mind?.why?.kind === 'job' || /^(work|cook|train|lifeguard|shoot|study)$/.test(p.goal?.act || ''));
   G.danceHere = () => dance0() || hooks.claim('danceHere'); // HOOKS: other dance floors (SKILLS: a club at night)
   const dance0 = () => { const me = G.me(), h = clock.hour(); if (!me) return false; const pp = G.places[G.partyPlace()], sc = scenes[me.scene], out = sc?.outdoor, room = (x, y) => sc?.roomOf?.(Math.floor(x / TS), Math.floor((y - 4) / TS))?.name, mine = room(me.x, me.y);
     const near = (x, y, r) => out ? dist(x, y, me.x, me.y) < r : room(x, y) === mine; /* outdoors is one big scene: the dancing has to be near you; SENSE: indoors, in the same room (not at Ondine because Suite 4B is dancing upstairs) */

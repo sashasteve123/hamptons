@@ -101,6 +101,7 @@ export function makeOutings(G) {
   function steer(p, force) {
     if (p.playing || p.hold || p.follow || (p.approach && p.approach > performance.now())) return false;
     const o = live(p.id); if (!o) return false; if (G.planFor?.(p.id)) return false; // a plan with you comes first
+    if (G.own?.mustNow?.(p)) return false; // DUTIES: and a shift they must keep (the booth at Saint at ten): the outing goes on without them
     const d0 = K[o.k] || {}, away = d0.away && clock.time >= o.at + d0.away && clock.time < o.until - 10, g0 = (o.goals ||= goalsFor(o))[p.id]; if (!g0) return false;
     const key = `out:${o.id}:${away ? 'away' : 'there'}`; if (!force && p.goalKey === key && p.goal) return true;
     p.goalKey = key; p.goal = { ...g0, out: o.id };
