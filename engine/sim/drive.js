@@ -132,9 +132,9 @@ export function makeDrive(G, D, F) {
 
   // DRIVE (fixes): the car's own lines fit the moment. A line may be tagged (data: feel.drive.say): top (true: the hood up,
   // false: the top down), and anything the inner voice reads (dark, wx, se, h: sim/voice.js); only a line that fits is said
-  // (never a stale fallback), and it is dropped if the moment has passed before it gets its turn on screen (valid()).
+  // (never a stale fallback); `at`, where (kindAt: 'road' out in the country, 'town', 'gravel', 'bridge'); it is dropped if the moment has passed before it gets its turn on screen (valid()).
   function line(list, vars = {}, valid) { const L = [].concat(list || []).filter(Boolean), top = CAR ? CAR.top > .5 : wx().rain > .2, v2 = { name: me()?.short || '', ...vars };
-    const ok = L.filter(l => typeof l === 'string' || l.top == null || !!l.top === top); if (!ok.length) return;
+    const P0 = CAR || me(), here = P0 ? kindAt(P0.x, P0.y) : 'road', ok = L.filter(l => typeof l === 'string' || ((l.top == null || !!l.top === top) && (l.at == null || [].concat(l.at).includes(here)))); if (!ok.length) return; // (fixes 3: at: the kind of road it's said on (kindAt: road, town, gravel, bridge): no hedges on Main Street)
     const t = G.voice ? G.voice.choose(ok, v2, false, { again: 30 }) : fill(typeof ok[0] === 'string' ? pick(ok) : pick(ok).t, v2); if (t) ui.inner(t, { valid }); }
   // ================================================================== who has a car, and the ways in
   const owns = p => !!p && G.ride?.(p) === 'car';
@@ -290,7 +290,8 @@ export function makeDrive(G, D, F) {
     // move, sliding along the edge rather than stopping at it
     { const x0 = Cr.x, y0 = Cr.y, h0 = Cr.h; move(Cr, dt); // DRIVE (fixes 2): never into another vehicle: a step that would touch one (or close on one already touching) is undone
       for (const o of WX.vehicles?.() || []) { if (Math.abs(o.x - Cr.x) > 50 || Math.abs(o.y - Cr.y) > 50) continue; const L = o.len || 20, Wd = o.wid || 8;
-        if (boxHit(Cr.x, Cr.y, Cr.h, CAR_LEN, CAR_WID, o.x, o.y, o.h, L, Wd) && (!boxHit(x0, y0, h0, CAR_LEN, CAR_WID, o.x, o.y, o.h, L, Wd) || Math.hypot(Cr.x - o.x, Cr.y - o.y) < Math.hypot(x0 - o.x, y0 - o.y))) { Cr.x = x0; Cr.y = y0; Cr.h = h0; Cr.v = 0; stats.held = (stats.held || 0) + 1; break; } } }
+        if (boxHit(Cr.x, Cr.y, Cr.h, CAR_LEN, CAR_WID, o.x, o.y, o.h, L, Wd) && (!boxHit(x0, y0, h0, CAR_LEN, CAR_WID, o.x, o.y, o.h, L, Wd) || Math.hypot(Cr.x - o.x, Cr.y - o.y) < Math.hypot(x0 - o.x, y0 - o.y))) { Cr.x = x0; Cr.y = y0; Cr.h = h0; Cr.v = 0; stats.held = (stats.held || 0) + 1; break; } }
+      separate(Cr); }
     keepClear(Cr);
     wedgeWatch(Cr, dt, throttle, desired);
     // off the edge of the map by hand: the road carries on
@@ -304,6 +305,17 @@ export function makeDrive(G, D, F) {
     if (Cr.out && Math.abs(Cr.v) < 2) { unload(Cr.out.pl); return; }
     if (now() > Cr.djT) { Cr.djT = now() + 70000 + Math.random() * 50000; djLine(); }
   }
+  // DRIVE (fixes 3): the car is never left inside another vehicle (a long frame, the traffic stepping as you did): it is
+  // pushed out the shortest way (separating axes), along the road, never off it; the traffic does the same on its side
+  // (render/ambient.js), so two can never stand locked together
+  function separate(Cr) { for (let pass = 0; pass < 3; pass++) { let moved = false;
+    for (const o of WX.vehicles?.() || []) { if (Math.abs(o.x - Cr.x) > 50 || Math.abs(o.y - Cr.y) > 50) continue; const L = o.len || 20, Wd = o.wid || 8, dx = o.x - Cr.x, dy = o.y - Cr.y; let best = null;
+      for (const a of [Cr.h, Cr.h + Math.PI / 2, o.h, o.h + Math.PI / 2]) { const c = Math.cos(a), s = Math.sin(a), pa = Math.abs(CAR_LEN / 2 * Math.cos(Cr.h - a)) + Math.abs(CAR_WID / 2 * Math.sin(Cr.h - a)), pb = Math.abs(L / 2 * Math.cos(o.h - a)) + Math.abs(Wd / 2 * Math.sin(o.h - a)), pr = dx * c + dy * s, ov = pa + pb - Math.abs(pr);
+        if (ov <= 0) { best = null; break; } if (!best || ov < best.ov) best = { ov, c: -Math.sign(pr || 1) * c, s: -Math.sign(pr || 1) * s }; }
+      if (!best) continue; const k = best.ov + .6; let nx = Cr.x + best.c * k, ny = Cr.y + best.s * k;
+      if (room(nx, ny) < HARD - .2) { const fx = Math.cos(Cr.h), fy = Math.sin(Cr.h), al = best.c * fx + best.s * fy, sg = al === 0 ? -Math.sign(dx * fx + dy * fy) || -1 : Math.sign(al); nx = Cr.x; ny = Cr.y; for (let m = 1; m <= 30; m++) { const px = Cr.x + fx * sg * m, py = Cr.y + fy * sg * m; if (room(px, py) < HARD - .2) break; nx = px; ny = py; if (!boxHit(px, py, Cr.h, CAR_LEN, CAR_WID, o.x, o.y, o.h, L, Wd)) break; } } // (off the road that way: back or on along it instead)
+      if (nx !== Cr.x || ny !== Cr.y) { Cr.x = nx; Cr.y = ny; Cr.v = 0; stats.seps = (stats.seps || 0) + 1; moved = true; } }
+    if (!moved) return; } }
   function move(Cr, dt) { const step = Cr.v * dt; if (Math.abs(step) < 1e-4) return; const fx = Math.cos(Cr.h), fy = Math.sin(Cr.h); let dx = fx * step, dy = fy * step; const nx = Cr.x + dx, ny = Cr.y + dy, r1 = room(nx, ny);
     if (r1 >= HARD || r1 >= room(Cr.x, Cr.y) + .01) { Cr.x = nx; Cr.y = ny; return; }
     const [gx, gy] = grad(nx, ny), dn = dx * gx + dy * gy; if (dn < 0) { dx -= gx * dn; dy -= gy * dn; } // take away the part of the move into the verge: a slide
@@ -318,7 +330,7 @@ export function makeDrive(G, D, F) {
   let band = null, bandT = 0;
   function readBand() { if (typeof document === 'undefined') return null; const cv = document.querySelector('canvas#view') || document.querySelector('canvas'); if (!cv) return null; const R = cv.getBoundingClientRect(); if (!R.height) return null;
     let top = R.top, bot = R.bottom; const mid = R.top + R.height / 2;
-    for (const e of document.querySelectorAll('.ui .bar, .ui .me, .ui .needs, .ui .btns, .ui .clock')) { const r = e.getBoundingClientRect(); if (r.height && r.bottom < mid) top = Math.max(top, r.bottom); }
+    for (const e of document.querySelectorAll('.ui .bar, .ui .me, .ui .needs, .ui .btns, .ui .clock, .inner:not(.off)')) { /* (fixes 3: the line, where a phone puts it up top) */ const r = e.getBoundingClientRect(); if (r.height && r.bottom < mid) top = Math.max(top, r.bottom); }
     for (const e of document.querySelectorAll('.feel-drive:not(.off), .hint:not(.off), .inner:not(.off)')) { const r = e.getBoundingClientRect(); if (r.height && r.top > mid) bot = Math.min(bot, r.top); }
     const Z = G.view.zoom || 1, s = R.height / (G.view.VH / Z); // css px per world unit
     return { top: (top - R.top) / s, bot: (bot - R.top) / s, w: R.width / s, h: R.height / s }; }
@@ -376,7 +388,7 @@ export function makeDrive(G, D, F) {
   function arrived() { const Cr = CAR; if (!Cr) return; const pl = Cr.dest?.pl; stats.arrived++; if (pl?.pt) { Cr.mode = 'free'; Cr.route = null; Cr.dest = null; D.ui?.drivebar?.(true); return; } getOut(pl || null); }
   function getOut(pl) { const Cr = CAR; if (!Cr || Cr.out) return; if (Cr.busy) { Cr.busy = false; ui.close?.(); } /* (at the map's edge, a choice open: out here instead) */ Cr.out = { pl, t0: now() }; Cr.mode = 'free'; Cr.route = null; }
   // everyone steps out onto the pavement (the side nearest the door), never into the road; the car pulls away and is gone
-  function dropTiles(Cr, toward) { const sc = out(), L = []; for (let r = 0; r <= 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = C(Cr.x) + dx, y = C(Cr.y) + dy;
+  function dropTiles(Cr, toward) { const sc = out(), L = []; for (let r = 0; r <= 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = C(Cr.x) + dx, y = C(Cr.y) + dy;
       if (sc.solid[y]?.[x] !== false || GROUND[sc.ground[y][x]]?.water || (sc.under?.[y]?.[x] && GROUND[sc.under[y][x]]?.water)) continue; const cx = (x + .5) * TS, cy = (y + .5) * TS, rr = room(cx, cy), gr = sc.ground[y][x]; const d = dist(cx, cy, Cr.x, Cr.y) + (rr > -3 ? (gr === 'gravel' ? 14 : 70) + Math.max(0, rr) * 2 : 0) + (gr === (DR.bridge || 'bridge') ? 400 : 0) + (wetNear(x, y) ? 120 : 0) /* DRIVE (fixes): dry ground, off the bridge, not at the water's edge */ + (toward ? dist(cx, cy, toward[0], toward[1]) * .35 : 0); L.push({ x, y, d }); } // the pavement, a verge; a forecourt at a pinch; the road never if there's anything else
     return L.sort((a, b) => a.d - b.d); }
   const wetNear = (x, y) => { const sc = out(); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const g = sc.ground[y + j]?.[x + i]; if (g && (GROUND[g]?.water || g === (DR.bridge || 'bridge'))) return true; } return false; };
@@ -469,7 +481,7 @@ export function makeDrive(G, D, F) {
         const dx = p.x - o.x, dy = p.y - 3 - o.y, al = dx * fx + dy * fy, lt = -dx * fy + dy * fx; if (al < 0 || al > (o.len || 26) / 2 + 50 || Math.abs(lt) > (o.wid || 11) / 2 + 7) continue;
         const sgn = room(p.x - fy * 10, p.y - 3 + fx * 10) < room(p.x + fy * 10, p.y - 3 - fx * 10) ? 1 : -1, k = 46 * dt, nx = p.x - fy * sgn * k, ny = p.y + fx * sgn * k; if (!D.blocked(sc, nx, ny)) { p.x = nx; p.y = ny; p.face = Math.abs(fy) > Math.abs(fx) ? (-fy * sgn > 0 ? 'right' : 'left') : (fx * sgn > 0 ? 'down' : 'up'); } } } }
   function frame(dt) { const m = me(); if (!m) return false; trafficCourtesy(dt); ghostTick(dt); if (pend) pendTick(); if (!CAR) { WX.me = null; return false; } if (ui.blocking()) { m.moving = false; return true; } carUpdate(dt); return true; }
-  function hint() { if (!CAR) return undefined; const Cr = CAR; return Cr.chauffeur ? fill(SAY.chauffeurT || '{who} at the wheel', { who: Cr.chauffeur.short }) + ' · E: out' : Cr.mode === 'cruise' ? `To ${Cr.dest?.pl?.label || Cr.dest?.pl?.name || (DR.edges?.[Cr.dest?.edge?.side]?.name ?? 'the edge of the map')}… · E: out` : 'E: out'; }
+  function hint() { if (!CAR) return undefined; if (touch()) return ''; /* (fixes 3: on a touch screen there's no E: the bar has Get out and Arrive) */ const Cr = CAR; return Cr.chauffeur ? fill(SAY.chauffeurT || '{who} at the wheel', { who: Cr.chauffeur.short }) + ' · E: out' : Cr.mode === 'cruise' ? `To ${Cr.dest?.pl?.label || Cr.dest?.pl?.name || (DR.edges?.[Cr.dest?.edge?.side]?.name ?? 'the edge of the map')}… · E: out` : 'E: out'; }
   // a save from before the car lived in your inventory: the parked cars go (silently)
   function init() { const s = S(); if (s.cars) delete s.cars; // (the road is read once, when the game is idle, not as you first get in)
     if (!RF) { const go = () => { try { field(); } catch (e) { console.error(e); } }; if (typeof requestIdleCallback === 'function') setTimeout(() => requestIdleCallback(go, { timeout: 8000 }), 6000); else setTimeout(go, 6000); } const m = me(); if (m?.aboard === 'car') m.aboard = null; for (const p of Object.values(G.people)) if (p.aboard === 'car') { p.aboard = null; p.hold = false; } }
