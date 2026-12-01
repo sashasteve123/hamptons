@@ -97,6 +97,7 @@ async function manualTrip(p, name, re, tag) {
   }
   if (!done) console.log('  (where it stood) ' + JSON.stringify(await p.evaluate(() => { const G = __game, Cr = G.feel.driving(); if (!Cr) return null; return { at: [+(Cr.x / 16).toFixed(1), +(Cr.y / 16).toFixed(1), +Cr.h.toFixed(2)], v: Math.round(Cr.v), dbg: G.feel.car.status()?.dbg, held: G.feel.car.stats().held, near: G.feel.car.traffic().filter(o => Math.hypot(o.x - Cr.x, o.y - Cr.y) < 90).map(o => ({ id: o.id, x: +(o.x / 16).toFixed(1), y: +(o.y / 16).toFixed(1), h: +o.h.toFixed(2), v: Math.round(o.v), why: o.why })) }; })));
   for (const k of Object.keys(keys)) await set(k, false);
+  if (!done) { await p.waitForTimeout(1500); await p.keyboard.press('KeyE'); } /* (out of time: E all the same, so where she steps out is checked too) */
   await waitFor(p, () => !__game.feel.driving(), 8000);
   const T = await trkGet(p), s1 = await stats(p), secs = Math.round((Date.now() - t0) / 1000), out = await p.evaluate(() => { const G = __game, m = G.me(); return { room: +G.feel.car.room(m.x, m.y - 4).toFixed(1), walk: !G.outdoor.solid[Math.floor((m.y - 4) / 16)][Math.floor(m.x / 16)] }; });
   await p.waitForTimeout(600); await shot(p, `${tag}-out`);

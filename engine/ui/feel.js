@@ -34,8 +34,8 @@ const CSS = `
 @media (pointer:coarse){.feel-drive small{display:none}}
 .ui:has(.feel-drive:not(.off)) .vn-chip{opacity:0!important;pointer-events:none!important} /* DRIVE (fixes 2): a place's corner card means nothing from the car (it sat under the bar on a phone) */
 @media (max-width:1100px){.ui:has(.feel-drive:not(.off)) .inner{bottom:calc(124px + env(safe-area-inset-bottom,0px))}} /* DRIVE (fixes): the line above the drive bar, never on it */
-@media (max-width:640px){.ui:has(.feel-drive:not(.off)) .toasts{top:calc(272px + env(safe-area-inset-top,0px))!important}} /* DRIVE (fixes 2): notices below the radio on a phone, not under it */
-@media (max-width:640px){.ui:has(.feel-drive:not(.off)) .inner{bottom:calc(204px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:640px){.ui:has(.feel-drive:not(.off)) .toasts{top:calc(352px + env(safe-area-inset-top,0px))!important}} /* DRIVE (fixes 2): notices below the radio on a phone, not under it (fixes 3: and below the line) */
+@media (max-width:640px){.ui:has(.feel-drive:not(.off)) .inner{top:calc(272px + env(safe-area-inset-top,0px));bottom:auto}} /* DRIVE (fixes 3): on a phone the line goes up top, under the radio: the lower half is the thumb's (the stick lands wherever it touches) */
 .feel-card canvas{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 8px 24px rgba(60,30,20,.25)}
 .feel-card p{font:italic 18px/1.4 var(--f-body);margin:12px 4px 10px;min-height:2.8em}
 .feel-card .acts{display:flex;flex-wrap:wrap;gap:8px}

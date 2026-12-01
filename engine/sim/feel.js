@@ -404,7 +404,7 @@ export function makeFeel(G, D) {
     if (idle && shelterNow() && G.scene(m.scene)?.inside) { shelterMenu(); return true; }
     return false; }
   function hint(text) { const m = me(); if (!m || ui.blocking()) return undefined;
-    { const h = DRV.hint(); if (h) return h; }
+    { const h = DRV.hint(); if (h != null) return h || undefined; } // (driving on a touch screen: no key chip at all, '')
     if (BOAT) return sea.offBoat ? (dist(m.x, m.y, BOAT.x, BOAT.y) < 34 ? 'Climb aboard…' : 'In the water…') : race && !race.done ? `Round mark ${Math.min(race.me.next + 1, race.marks.length)} · ${race.me.next >= race.marks.length ? 'to the line!' : 'E for the boat'}` : `${SA.boat?.name || 'The boat'}…`;
     if (nearTreasure(m) && !text) return 'Pick it up';
     { const s2 = !text && !m.moving && G.scene(m.scene) === out() && slip(); if (s2 && !s2.prop && dist(m.x, m.y, (s2.dock[0] + .5) * TS, (s2.dock[1] + .5) * TS) < 24) return `${SA.boat?.name || 'The boat'}…`; }
