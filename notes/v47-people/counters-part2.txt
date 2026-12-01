@@ -1,0 +1,19 @@
+100% shop:bookshop         40/40 samples at their post
+100% shop:boutique         36/36 samples at their post
+100% shop:farm_stand       44/44 samples at their post
+100% shop:florist          40/40 samples at their post
+100% shop:gallery          36/36 samples at their post
+100% shop:general_store    52/52 samples at their post
+100% shop:hardware_store   40/40 samples at their post
+ 94% ice_cream        47/50 samples at their post
+       away: Tue 3:13 pm bonnie at 54.4,2.5 (goal 51,2,work) walking
+       away: Tue 6:39 pm mimi at 53.9,2.5 (goal 51,2,work) walking
+       away: Tue 9:09 pm mimi at 56.7,2.5 (goal 51,2,work) walking, serving
+100% shop:jewellers        32/32 samples at their post
+ 93% le_bleu          54/58 samples at their post
+       away: Mon 1:42 pm kenji at 52.8,96.5 (goal 57,96,work) walking
+       away: Mon 2:12 pm kenji at 56.6,96.5 (goal 57,96,work) walking
+       away: Mon 6:11 pm kai at 53.7,101.3 (goal 57,96,work) walking, serving
+       away: Tue 1:03 pm kenji at 45.5,98.5 (goal 57,96,work) stand, serving
+100% pharmacy         48/48 samples at their post
+100% shop:pharmacy         48/48 samples at their post
