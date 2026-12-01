@@ -40,7 +40,7 @@ export function makeArcs(G) {
   const fit = (list, p, vars) => { const all = [].concat(list || []).map(t => fillT(t, vars)).filter(Boolean); const ok = all.filter(t => sensible(t, p) && (!G.drama?.fits || G.drama.fits(t))); return pick(ok.length ? ok : []) || ''; };
   const C = () => G.calm || { free: () => true, ok: () => true, did() {}, scale: n => n, fewer: p => p };
   const busyAct = /work|sleep|train|lifeguard|shoot|study/;
-  const free = p => p && !p.playing && !p.extra && !p.follow && !p.hold && !(p.approach > now()) && p.pose !== 'sleep' && !G.planFor?.(p.id);
+  const free = p => p && !p.playing && !p.extra && !p.follow && !p.hold && !(p.approach > now()) && p.pose !== 'sleep' && !G.planFor?.(p.id) && !G.atWork?.(p); // STAFF: a scene waits for their break
   const awake = p => p.pose !== 'sleep' && G.routineNow?.(p)?.act !== 'sleep';
   const memo = (id, kind, data = {}) => G.memory?.note(id, kind, { ...data, arcs: true });
   const say = (p, t) => { if (p && t && p.scene === G.here()) G.sayKeep(p, t); };

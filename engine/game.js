@@ -408,7 +408,7 @@ export async function startGame(world, mount) {
     save();
   }
   // the arrival banner's second line: the cast and people you've met who are here (awake), nearest first
-  function whoIsHere(me) { const L = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep' && !(p.goal && p.goal.scene !== me.scene) && !p.route?.length /* SENSE: not someone on their way out */ && (p.def.core || social.rel(me.id, p.id).met)).sort((a, b) => dist(a.x, a.y, me.x, me.y) - dist(b.x, b.y, me.x, me.y)).map(p => p.short);
+  function whoIsHere(me) { const L = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep' && !(p.goal && p.goal.scene !== me.scene) && !p.route?.length /* SENSE: not someone on their way out */ && !(G.moods?.debug?.avoids?.(p)?.includes?.(me.id) && !G.atWork?.(p)) /* nor someone about to walk out because you came in (they avoid you) */ && (p.def.core || social.rel(me.id, p.id).met)).sort((a, b) => dist(a.x, a.y, me.x, me.y) - dist(b.x, b.y, me.x, me.y)).map(p => p.short);
     if (!L.length) return ''; const n = L.length > 4 ? [...L.slice(0, 3), 'others'] : L; return (n.length === 1 ? n[0] + ' is' : n.slice(0, -1).join(', ') + ' and ' + n.at(-1) + ' are') + ' here'; }
   // a line that fits the hour and place (MINDS: G.voice), from their own list first, else the general one ('Noon…' is never thought at night)
   function fitLine(own, general) { const V = G.voice; if (!V) return pick([].concat(own || general || [])); return V.choose(own, {}, false, { again: 30 }) || V.choose(general, {}, false, { again: 30 }) || V.choose(general || own, {}, false, { any: true, again: 30 }); }
@@ -454,6 +454,8 @@ export async function startGame(world, mount) {
   };
   const venueAt = me => world.places.find(pl => pl.scene === me.scene && pl.offers && (!pl.open || inOpen(pl)));
   G.venueHere = () => { const me = G.me(); return me && venueAt(me); };
+  // STAFF: someone at work right now (a duty, a shift, the barre, the chair): a scene, a chat or a hello waits for their break
+  G.atWork = p => !!p && !p.playing && !p.extra && (!!G.own?.onDuty?.(p) || p.mind?.why?.kind === 'job' || /^(work|cook|train|lifeguard|shoot|study)$/.test(p.goal?.act || ''));
   G.danceHere = () => dance0() || hooks.claim('danceHere'); // HOOKS: other dance floors (SKILLS: a club at night)
   const dance0 = () => { const me = G.me(), h = clock.hour(); if (!me) return false; const pp = G.places[G.partyPlace()], sc = scenes[me.scene], out = sc?.outdoor, room = (x, y) => sc?.roomOf?.(Math.floor(x / TS), Math.floor((y - 4) / TS))?.name, mine = room(me.x, me.y);
     const near = (x, y, r) => out ? dist(x, y, me.x, me.y) < r : room(x, y) === mine; /* outdoors is one big scene: the dancing has to be near you; SENSE: indoors, in the same room (not at Ondine because Suite 4B is dancing upstairs) */

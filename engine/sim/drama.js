@@ -112,7 +112,7 @@ export function makeDrama(G) {
       if ((S().seen[v.id] && !(v.repeat && clock.dayIndex() + 1 - S().seen[v.id] >= v.repeat)) || !dayOk(v) || !flagsOk(v) || (v.season && v.season !== clock.season()) || (v.hours && !hourIn(v.hours)) || (v.fromDay && seasonDay() < v.fromDay)) continue;
       const scId = v.scene || placeScene(v.at); if (scId !== here) continue;
       if ((shelter() && G.scene(scId)?.outdoor) || !beatsFit(v.beats)) continue; // TOWN: not in a storm outdoors, not in the wrong weather (it waits for the right day)
-      const cast = v.who.map(P); if (cast.some(p => !p || p === m || p.follow || p.playing)) continue;
+      const cast = v.who.map(P); if (cast.some(p => !p || p === m || p.follow || p.playing || G.atWork?.(p))) continue; // STAFF: not while one of them is at work (the barre, a shift): it waits for a break
       const sc = G.scene(here), spots = v.at ? spotsOf(v.at, sc) : [], spot = v.tile || spots[Math.floor(hash(v.id.length, 3) * spots.length)] || null; if (!spot) continue;
       const sx = (spot[0] + .5) * TS, sy = (spot[1] + .5) * TS + 4, d = Math.hypot(m.x - sx, m.y - sy); if (sc.outdoor && d > 15 * TS) continue; // outdoors, only near you
       G.calm?.did('scene'); bring(v, cast, sx, sy); return;
@@ -132,7 +132,7 @@ export function makeDrama(G) {
   }
   // TOWN: any scene, staged where you are: v = { kind, who: [ids], beats, inner, rumour, rel, poses, faces, noChoice, onEnd }, opts.at = [tx, ty]
   function stage(v, opts = {}) {
-    if (live || G.ui.blocking()) return false; const cast = v.who.map(P), m = me(); if (cast.some(p => !p || p === m || p.playing || p.follow)) return false;
+    if (live || G.ui.blocking()) return false; const cast = v.who.map(P), m = me(); if (cast.some(p => !p || p === m || p.playing || p.follow || G.atWork?.(p))) return false;
     const at = opts.at || [Math.round(m.x / TS), Math.round(m.y / TS)], sx = (at[0] + .5) * TS, sy = (at[1] + .5) * TS + 4;
     v.gen = true; bring(v, cast, sx, sy, opts); return true;
   }

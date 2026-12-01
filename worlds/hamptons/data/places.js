@@ -11,7 +11,7 @@ export default [
   { id: 'lifeguard_stand', name: 'The lifeguard stand', scene: 'east_end', spots: [[88, 102, 'work'], [136, 102, 'work'], [22, 102, 'work']] },
   // DUTIES: the chair on Main Beach, up in it (the lifeguard prop's perch); and the bar at Le Bleu, behind the counter
   { id: 'lifeguard_chair', name: 'The lifeguard chair on Main Beach', scene: 'east_end', spots: [[88, 102, 'sit', 'down']] },
-  { id: 'le_bleu_bar', name: 'The bar at Le Bleu', scene: 'east_end', spots: [[56, 96, 'stand', 'down'], [58, 96, 'stand', 'down']] },
+  { id: 'le_bleu_bar', name: 'The bar at Le Bleu', scene: 'east_end', spots: [[56, 96, 'work', 'down']] }, // STAFF: behind the stand beside Le Bleu's own (57, 96), under the awning; not the back corner in the dunes
   { id: 'dunes_hollow', name: 'A hollow in the dunes', scene: 'east_end', beach: true, spots: [[125, 92, 'sit'], [127, 92, 'sit'], [126, 93, 'lie']] },
   { id: 'sloane_spot', name: 'A place on the beach', scene: 'east_end', spots: [[128, 102, 'stand'], [127, 103, 'sit']] },
   // the Dune Club
@@ -67,7 +67,7 @@ export default [
   { id: 'seawatch', name: 'Seawatch', scene: 'seawatch', spots: [[5, 14, 'sit'], [15, 15, 'stand']] },
   // the rest of the East End
   { id: 'dunn_farm', name: 'The Dunn farm', scene: 'east_end', spots: [[72, 56, 'work'], [78, 58, 'work'], [82, 54, 'work']] },
-  { id: 'farm_stand', name: 'The farm stand', scene: 'east_end', spots: [[63, 50, 'work'], [64, 52, 'stand']], offers: ['tomatoes', 'cherries', 'flowers'], open: [8, 19] },
+  { id: 'farm_stand', name: 'The farm stand', scene: 'east_end', spots: [[63, 49, 'work', 'down'], [64, 52, 'stand']] /* STAFF: a step behind the stand, under its awning */, offers: ['tomatoes', 'cherries', 'flowers'], open: [8, 19] },
   { id: 'motel', name: 'The Sea Breeze Motor Inn', scene: 'east_end', spots: [[161, 12, 'stand'], [171, 11, 'sit'], [173, 9, 'swim']] },
   // NATURE: the cabin at Cedar Pond (nobody's; anyone may stay): outside by the pond, and in by the fire
   { id: 'cabin', name: 'The cabin at Cedar Pond', scene: 'east_end', spots: [[184, 25, 'stand'], [182, 27.6, 'stand'], [190.6, 28.6, 'sit'], [197, 24.5, 'stand'], [186, 30, 'stand'], [200.8, 32.2, 'sit']] },
