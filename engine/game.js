@@ -408,7 +408,7 @@ export async function startGame(world, mount) {
     save();
   }
   // the arrival banner's second line: the cast and people you've met who are here (awake), nearest first
-  function whoIsHere(me) { const L = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep' && !(p.goal && p.goal.scene !== me.scene) && !p.route?.length /* SENSE: not someone on their way out */ && (p.def.core || social.rel(me.id, p.id).met)).sort((a, b) => dist(a.x, a.y, me.x, me.y) - dist(b.x, b.y, me.x, me.y)).map(p => p.short);
+  function whoIsHere(me) { const L = G.peopleHere().filter(p => p !== me && !p.extra && p.pose !== 'sleep' && !(p.goal && p.goal.scene !== me.scene) && !p.route?.length /* SENSE: not someone on their way out */ && !(/^(avoid|angry)$/.test(G.moods?.of?.(p)?.k || '') && G.moods?.of?.(p)?.w === me.id) /* nor someone about to walk out because you came in */ && (p.def.core || social.rel(me.id, p.id).met)).sort((a, b) => dist(a.x, a.y, me.x, me.y) - dist(b.x, b.y, me.x, me.y)).map(p => p.short);
     if (!L.length) return ''; const n = L.length > 4 ? [...L.slice(0, 3), 'others'] : L; return (n.length === 1 ? n[0] + ' is' : n.slice(0, -1).join(', ') + ' and ' + n.at(-1) + ' are') + ' here'; }
   // a line that fits the hour and place (MINDS: G.voice), from their own list first, else the general one ('Noon…' is never thought at night)
   function fitLine(own, general) { const V = G.voice; if (!V) return pick([].concat(own || general || [])); return V.choose(own, {}, false, { again: 30 }) || V.choose(general, {}, false, { again: 30 }) || V.choose(general || own, {}, false, { any: true, again: 30 }); }

@@ -183,8 +183,8 @@ export function makeVenues(G) {
     for (const p of cands) { if (k >= n) break; if (!party.length) party = pickSeats(d, Math.min(2, n - k)); const s = party.shift(); if (!s) break;
       p.scene = d.scene; p.x = centre(ent[0]); p.y = centre(ent[1]) + 4; p.route = null; p.path = null; p.transitUntil = 0; hold(p); reserved[s.key] = { id: p.id, until: clock.time + 60 };
       if (p.occasion !== 'night' && clock.hour() >= 18.5 && d.tier >= 2) { p.occasion = 'night'; if (!p.dressedByPlayer) dress(p, 'night', clock.season()); }
-      if (instant) { seatPerson(p, s); const T = sitDown(p, d, s, { items: choose(d, p) }); T.npc = true; T.guest = true; const r = strHash(p.id + clock.time) % 3; T.minutes = 20 + strHash(p.id) % 30;
-        if (r === 0) tasks.push(() => serve(T)); else { T.phase = 'served'; T.servedAt = clock.time; T.until = clock.time + T.minutes; if (r === 2) { T.phase = 'eaten'; T.items.forEach(x => { if (!x.it.glass) x.eaten = true; }); T.clearAt = clock.time + 4 + strHash(p.id) % 10; } } k++; continue; }
+      if (instant) { seatPerson(p, s); const T = sitDown(p, d, s, { items: choose(d, p) }); T.npc = true; T.guest = true; const r = strHash(p.id + clock.time) % 6; T.minutes = 20 + strHash(p.id) % 30; // STAFF: one in six still waiting to order, as with those already seated
+        if (r === 0) tasks.push(() => serve(T)); else { T.phase = 'served'; T.servedAt = clock.time; T.until = clock.time + T.minutes; if (r === 5) { T.phase = 'eaten'; T.items.forEach(x => { if (!x.it.glass) x.eaten = true; }); T.clearAt = clock.time + 4 + strHash(p.id) % 10; } } k++; continue; }
       const go = () => walk(p, s.ap, () => { seatPerson(p, s); const T = sitDown(p, d, s); T.npc = true; T.guest = true; T.minutes = 30 + strHash(p.id) % 25; tasks.push(() => serve(T)); }, d);
       const i = k % 2; if (d.kind === 'counter' && d.counter) queueUp(d, p, go); else if (d.kind === 'restaurant' && staffOf(d).length) hostWait(d, p, go, i, s); else if (i) wait(p, .8, go); else go(); k++; } // MINDS: a queue at the counter; the host seats you
     return k; }
