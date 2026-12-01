@@ -1,0 +1,21 @@
+ 96% dots_diner       114/119 samples at their post
+       away: Mon 12:00 am jonah at 7.6,3.5 (goal 4,3,work) walking, serving
+       away: Mon 6:13 am dot at 1.5,10.5 (goal 2,3,work) stand, serving
+       away: Mon 10:14 am lacey at 13.3,4.3 (goal 2,3,work) walking
+       away: Mon 10:43 am lacey at 11.4,6.5 (goal 2,3,work) walking
+ 98% cafe_lila        43/44 samples at their post
+       away: Mon 7:44 am alma at 16.1,8.1 (goal 15,2,work) walking, serving
+100% saint            56/56 samples at their post
+ 95% ondine           72/76 samples at their post
+       away: Mon 5:40 pm lacey at 33.2,22.5 (goal 36,22,work) walking
+       away: Mon 5:40 pm calvin at 35.2,18.5 (goal 36,18,work) walking
+       away: Mon 6:13 pm lacey at 32.5,17.8 (goal 36,22,work) walking, serving
+       away: Mon 6:13 pm calvin at 36.5,20.9 (goal 36,18,work) walking, serving
+ 95% dune_club_bar    55/58 samples at their post
+       away: Mon 12:13 pm mateo at 7,23 (goal 8,16,work) walking
+       away: Mon 1:06 pm mateo at 7.5,16.5 (goal 8,16,work) walking, serving
+       away: Mon 4:35 pm vincent at 7.1,16.9 (goal 9,16,work) walking, serving
+ 95% linden_club      54/57 samples at their post
+       away: Mon 10:10 am harold at 16.5,5.1 (goal 19,9,work) walking
+       away: Mon 11:38 am harold at 13.8,8.5 (goal 19,9,work) walking, serving
+       away: Mon 4:01 pm tomasz at 12.3,8.5 (goal 19,8,work) walking, serving
